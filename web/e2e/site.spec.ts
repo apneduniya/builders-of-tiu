@@ -1,0 +1,155 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+const errorsOf = (page: import("@playwright/test").Page) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  return errors;
+};
+
+test("board renders ranked rows, podium and tabs with no errors", async ({
+  page,
+}) => {
+  const errors = errorsOf(page);
+  await page.goto("./");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Who's building at TIU",
+  );
+  await expect(
+    page.getByRole("navigation", { name: "Boards" }).getByRole("link"),
+  ).toHaveCount(3);
+  await expect(
+    page.getByRole("list", { name: "Ranked students" }).locator("> li"),
+  ).toHaveCount(50);
+  await expect(page.locator("#podium-title")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("styles are intact: responsive rows and no stray 'You' badges", async ({
+  page,
+  isMobile,
+}) => {
+  // guards against a broken stylesheet (e.g. Tailwind scanning build output), which tests on behaviour alone miss
+  await page.goto("./");
+  const first = page
+    .getByRole("list", { name: "Ranked students" })
+    .locator("> li")
+    .first();
+  await expect(first.locator("[data-you]")).toBeHidden();
+  // the level badge is hidden on phones and shown from sm up: only true when the responsive CSS loaded
+  await expect(
+    first.getByText(/^(Top|Strong|Builder|Getting started|Newcomer)$/),
+  ).toBeVisible({
+    visible: !isMobile,
+  });
+  const border = await first.evaluate(
+    (el) => getComputedStyle(el).borderBottomWidth,
+  );
+  expect(Number.parseFloat(border)).toBeGreaterThan(0);
+});
+
+test("the site makes no third-party requests (privacy: ADR 0005)", async ({
+  page,
+}) => {
+  const foreign: string[] = [];
+  page.on("request", (r) => {
+    const u = new URL(r.url());
+    if (u.hostname !== "127.0.0.1" && !u.protocol.startsWith("data"))
+      foreign.push(r.url());
+  });
+  for (const path of ["./", "leetcode/", "method/"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+  }
+  expect(foreign).toEqual([]);
+});
+
+test("level filter narrows the board and lives in the URL", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: /^Filter/ }).click();
+  await page.getByRole("checkbox", { name: "Strong" }).check();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/level=strong/);
+  const rows = page
+    .getByRole("list", { name: "Ranked students" })
+    .locator("> li");
+  // the filter popover closes on Escape; the list updates through CSS
+  await expect(page.locator("#board-filter")).toBeHidden();
+  const visible = rows.filter({ visible: true });
+  await expect.poll(() => visible.count()).toBeGreaterThan(0);
+  await expect.poll(() => visible.count()).toBeLessThan(50);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Remove filter Strong" }),
+  ).toBeVisible();
+});
+
+test("find yourself: search opens with / and goes to a profile", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("./");
+  if (isMobile)
+    await page.getByRole("button", { name: /Find yourself/ }).click();
+  else await page.keyboard.press("/");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const first = dialog.getByRole("option").first();
+  await expect(first).toBeVisible();
+  const name =
+    (await first.locator("span span").first().textContent())?.trim() ?? "";
+  await dialog.getByRole("combobox").fill(name);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/u\/[a-z0-9-]+\/?$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+});
+
+test("'This is me' pins the person on the board", async ({ page }) => {
+  await page.goto("./");
+  const firstRow = page
+    .getByRole("list", { name: "Ranked students" })
+    .locator("> li")
+    .nth(5)
+    .getByRole("link")
+    .first();
+  const name = (await firstRow.textContent())?.trim() ?? "";
+  await firstRow.click();
+  await page.getByRole("button", { name: "This is me" }).click();
+  await expect(
+    page.getByRole("button", { name: "This is you" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.goto("./");
+  await expect(
+    page.getByRole("link", { name: new RegExp(`You, ${name.split(" ")[0]}`) }),
+  ).toBeVisible();
+});
+
+test("methodology renders the published scoring rules", async ({ page }) => {
+  await page.goto("method/");
+  await expect(
+    page.getByRole("heading", { name: "GitHub score (0–100 points)" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table").filter({ hasText: "Outside contributions" }),
+  ).toHaveCount(1);
+});
+
+for (const path of ["./", "leetcode/", "graduates/", "method/"]) {
+  test(`no serious accessibility violations on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const res = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .analyze();
+    const serious = res.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
+    expect(
+      serious.map(
+        (v) => `${v.id}: ${v.nodes.length} × ${v.nodes[0]?.target.join(" ")}`,
+      ),
+    ).toEqual([]);
+  });
+}

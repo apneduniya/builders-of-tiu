@@ -1,0 +1,20 @@
+node_modules/
+data/private/
+data/cache/
+.env*
+*.log
+data/public/
+web/public/avatars/
+data/history/
+.impeccable/review/
+.impeccable/mocks/
+web/out/
+web/.next/
+web/node_modules/
+web/next-env.d.ts
+design/build-v1/
+web/dist/
+# third-party screenshots and design explorations stay local
+design/refs/
+design/prototypes/
+design/MOODBOARD.html

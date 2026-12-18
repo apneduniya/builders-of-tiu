@@ -1,0 +1,120 @@
+// Derived, display-only numbers for the site. Pure functions over fetched data; no scoring here.
+import type { GitHubUser, PullRequest } from "./sources/github";
+import { count, isMeaningfulPR, isProject } from "./score";
+
+const DAY = 86_400_000;
+const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/** Daily contribution counts keyed by YYYY-MM-DD, from the GitHub calendar. */
+export function dailyMap(u: GitHubUser): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const w of u.contributionsCollection.contributionCalendar.weeks)
+    for (const d of w.contributionDays) m.set(d.date, d.contributionCount);
+  return m;
+}
+
+/** Counts for the `n` days ending on `end` (inclusive), oldest first. Missing days count as 0. */
+export function lastDays(m: Map<string, number>, n: number, end: number): number[] {
+  const out: number[] = [];
+  for (let i = n - 1; i >= 0; i--) out.push(m.get(iso(end - i * DAY)) ?? 0);
+  return out;
+}
+
+export function streaks(days: number[]): { longest: number; current: number } {
+  let longest = 0;
+  let run = 0;
+  for (const c of days) {
+    run = c > 0 ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  }
+  // current streak: count back from the end; today being empty doesn't break it yet
+  let current = 0;
+  let i = days.length - 1;
+  if (i >= 0 && days[i] === 0) i--;
+  for (; i >= 0 && days[i]! > 0; i--) current++;
+  return { longest, current };
+}
+
+export function githubStats(u: GitHubUser, prs: PullRequest[], now: number) {
+  const m = dailyMap(u);
+  // the calendar ends on the last day GitHub reported; anchor on that so time zones don't drop "today"
+  const lastDate = [...m.keys()].sort().at(-1);
+  const end = lastDate ? Date.parse(`${lastDate}T00:00:00Z`) : now;
+  const calendar = lastDays(m, 371, end);
+  const weekly: number[] = [];
+  for (let w = 0; w < 52; w++) weekly.push(calendar.slice(7 + w * 7, 14 + w * 7).reduce((s, c) => s + c, 0));
+  const { longest, current } = streaks(calendar);
+  const projects = u.repositories.nodes.filter((r) => isProject(r).ok);
+  const own = u.repositories.nodes.filter((r) => !r.isFork);
+  const langs = new Map<string, number>();
+  for (const r of projects) for (const e of r.languages.edges) langs.set(e.node.name, (langs.get(e.node.name) ?? 0) + e.size);
+  return {
+    projects: projects.length,
+    outsidePRs: prs.filter((p) => p.repository.owner.login.toLowerCase() !== u.login.toLowerCase() && isMeaningfulPR(p)).length,
+    stars: own.reduce((s, r) => s + r.stargazerCount, 0),
+    contributions: u.contributionsCollection.contributionCalendar.totalContributions,
+    activeWeeks: weekly.filter((w) => w > 0).length,
+    longestStreak: longest,
+    currentStreak: current,
+    languages: [...langs.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([n]) => n),
+    weekly,
+    daily: calendar.slice(-35),
+    calendar,
+    calendarStart: iso(end - 370 * DAY),
+  };
+}
+
+/** The repos worth showing on a profile: counted projects first, by stars then recent work. */
+export function topRepos(u: GitHubUser, n = 3) {
+  return u.repositories.nodes
+    .filter((r) => !r.isFork && !r.isArchived)
+    .map((r) => ({ r, counts: isProject(r).ok, why: isProject(r).why }))
+    .sort(
+      (a, b) =>
+        Number(b.counts) - Number(a.counts) ||
+        b.r.stargazerCount - a.r.stargazerCount ||
+        Date.parse(b.r.pushedAt ?? "0") - Date.parse(a.r.pushedAt ?? "0"),
+    )
+    .filter(({ r }) => r.name.toLowerCase() !== u.login.toLowerCase()) // the profile README repo
+    .slice(0, n)
+    .map(({ r, counts, why }) => ({
+      name: r.name,
+      counts,
+      note: counts ? "Counts toward the score" : `Not counted: ${why}`,
+      description: r.description,
+      stars: r.stargazerCount,
+      lang: r.primaryLanguage?.name ?? null,
+      homepage: r.homepageUrl && /^https?:\/\//.test(r.homepageUrl) ? r.homepageUrl : null,
+      commits: r.defaultBranchRef?.target?.history?.totalCount ?? 0,
+    }));
+}
+
+// Which part to name when several are equally full: the more telling signal first.
+const PRIORITY = ["outside", "rating", "impact", "shipping", "projects", "solved", "consistency", "contests", "breadth", "recency", "tenure"];
+const num = (d: string) => Number((d.match(/\d[\d,]*/)?.[0] ?? "0").replace(/,/g, ""));
+const PHRASE: Record<string, (d: string) => string> = {
+  outside: (d) => `${count(num(d), "PR")} merged into other repos`,
+  projects: (d) => `${count(num(d), "project")} that count`,
+  consistency: (d) => `Active ${num(d)} of 52 weeks`,
+  impact: (d) => `${count(num(d), "star")} on own repos`,
+  breadth: (d) => `Real code in ${count(num(d), "language")}`,
+  shipping: (d) => `${count(num(d), "project")} shipped with a live link`,
+  tenure: () => "On GitHub for years",
+  solved: (d) => {
+    const [e = 0, m = 0, h = 0] = (d.match(/\d+/g) ?? []).map(Number);
+    return `${(e + m + h).toLocaleString("en-IN")} solved, ${h} hard`;
+  },
+  rating: (d) => `Contest rating ${num(d)}`,
+  contests: (d) => count(num(d), "contest"),
+  recency: () => "Solved something this quarter",
+};
+
+/** One short line naming what carries the score: the fullest part, ties broken by how telling it is. */
+export function why(parts: { key: string; points: number; max: number; detail: string }[], exclude: string[] = []): string {
+  const rank = (k: string) => (PRIORITY.indexOf(k) + 1 || 99);
+  const best = [...parts]
+    .filter((p) => p.points > 0 && p.key !== "tenure" && !exclude.includes(p.key))
+    .sort((a, b) => Math.round((b.points / b.max) * 10) - Math.round((a.points / a.max) * 10) || rank(a.key) - rank(b.key))[0];
+  if (!best) return "Just getting started";
+  return (PHRASE[best.key] ?? ((d: string) => d.charAt(0).toUpperCase() + d.slice(1)))(best.detail);
+}

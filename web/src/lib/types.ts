@@ -1,0 +1,51 @@
+// Client-safe shapes derived from the public snapshot (types only; the schema lives in the pipeline).
+import type { Level, Move } from "@pipeline/schema";
+
+export type {
+  GitHubBoard,
+  LeetCodeBoard,
+  Level,
+  Move,
+  Part,
+  Person,
+  Snapshot,
+} from "@pipeline/schema";
+export type BoardId = "github" | "leetcode" | "graduates";
+
+/** One row on a board: only what the list needs, so the page stays small. */
+export type Row = {
+  id: string;
+  name: string;
+  github: string | null;
+  leetcode: string | null;
+  linkedin: string | null;
+  website: string | null;
+  avatar: boolean;
+  year: string | null;
+  dept: string | null;
+  rank: number | null;
+  /** points out of 100 (sum of the parts) */
+  score: number;
+  /** Builder Quotient, the headline number out of 10 */
+  bq: number;
+  level: Level;
+  move: Move;
+  why: string;
+  parts: { key: string; label: string; points: number; max: number }[];
+  /** github: projects, merged PRs; leetcode: solved, contest rating */
+  a: number;
+  b: number | null;
+  /** github: the last 35 days of contributions; leetcode: [easy, medium, hard] */
+  activity: number[];
+};
+
+export type SearchEntry = {
+  id: string;
+  name: string;
+  github: string | null;
+  leetcode: string | null;
+  avatar: boolean;
+  gh: number | null;
+  lc: number | null;
+  graduate: boolean;
+};

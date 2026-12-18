@@ -1,0 +1,266 @@
+// Step 3: decide who is publishable, score them, and write the public snapshot from an allow-list of fields.
+import YAML from "yaml";
+import type { PersonRaw } from "./fetch";
+import { atLeast, best, linkedInUrl, linkGitHubLeetCode, portfolioUrl, studentStatus, tiuFromOrgs, tiuFromText, type Claim, type Status } from "./link";
+import { paths, readJson, writeJson } from "./lib/paths";
+import { type AvatarSource, syncAvatars } from "./avatars";
+import { type DayRanks, type History, historyDir, movement, rankSeries, readHistory, scrub, writeDay } from "./history";
+import { LEVELS, type Level, type Person, Snapshot as SnapshotSchema, type Snapshot } from "./schema";
+import { bq, githubScore, leetcodeScore, levelKey, SCORING_VERSION } from "./score";
+import { githubStats, topRepos, why } from "./stats";
+
+export type Manual = {
+  confirm_tiu?: string[]; // keys (github login or lc:username) confirmed as TIU by Adarsh
+  reject_tiu?: string[];
+  leetcode?: Record<string, string>; // github login -> leetcode username, confirmed
+  year?: Record<string, string>;
+  dept?: Record<string, string>;
+  status?: Record<string, "student" | "graduate">; // overrides detection
+  class_of?: Record<string, number>;
+};
+
+async function readYaml<T>(file: string, fallback: T): Promise<T> {
+  const f = Bun.file(file);
+  return (await f.exists()) ? ((YAML.parse(await f.text()) as T) ?? fallback) : fallback;
+}
+
+export function decide(p: PersonRaw, manual: Manual): { tiu: Claim | null; lc: { entry: PersonRaw["leetcode"][number]; claim: Claim } | null } {
+  const u = p.github?.user;
+  const claims: Claim[] = [];
+  if (manual.confirm_tiu?.includes(p.key)) claims.push({ value: "TIU", confidence: "certain", evidence: "confirmed by hand" });
+  // On a private seed list Adarsh checked and marked confirmed (ADR 0002)
+  if (p.sources.some((s) => s.startsWith("confirmed:"))) claims.push({ value: "TIU", confidence: "high", evidence: "on a confirmed seed list" });
+  if (u) {
+    for (const [field, text] of [["GitHub bio", u.bio], ["GitHub company", u.company], ["GitHub location", u.location]] as const) {
+      const c = tiuFromText(text, field);
+      if (c) claims.push(c);
+    }
+    const org = tiuFromOrgs(u.organizations.nodes.map((o) => o.login));
+    if (org) claims.push(org);
+  }
+  // LeetCode link
+  const manualLc = manual.leetcode?.[p.key];
+  let lc: { entry: PersonRaw["leetcode"][number]; claim: Claim } | null = null;
+  for (const entry of p.leetcode) {
+    if (!entry.data) continue;
+    const claim = u
+      ? linkGitHubLeetCode({
+          ghLogin: u.login,
+          ghName: u.name,
+          ghLinkedIn: p.github!.readmeLinks.linkedin,
+          foundIn: manualLc?.toLowerCase() === entry.username ? "manual" : entry.foundIn,
+          lcUsername: entry.data.user.username,
+          lcGithubUrl: entry.data.user.githubUrl,
+          lcLinkedinUrl: entry.data.user.linkedinUrl,
+          lcRealName: entry.data.user.profile.realName,
+        })
+      : { value: entry.username, confidence: (p.key.startsWith("lc:") ? "high" : "low") as Claim["confidence"], evidence: "LeetCode-only profile" };
+    const school = tiuFromText(entry.data.user.profile.school, "LeetCode school");
+    if (school && atLeast(claim.confidence, "high")) claims.push(school);
+    if (atLeast(claim.confidence, "high") && (!lc || claim.confidence === "certain")) lc = { entry, claim };
+  }
+  let tiu = best(claims) ?? null;
+  if (manual.reject_tiu?.includes(p.key)) tiu = null;
+  return { tiu, lc };
+}
+
+type Raw = { p: PersonRaw; row: Person; ghRaw: ReturnType<typeof githubScore> | null; lcRaw: ReturnType<typeof leetcodeScore> | null; created: number };
+
+const emptyMove = { d7: null, d30: null, d365: null, isNew: false };
+
+export function buildSnapshot(
+  people: PersonRaw[],
+  manual: Manual,
+  suppress: string[],
+  now = Date.now(),
+  history: History = [],
+  avatars: Set<string> = new Set(),
+): { snapshot: Snapshot; ranks: DayRanks; avatarSources: AvatarSource[] } {
+  const blocked = new Set(suppress.map((s) => s.toLowerCase()));
+  const today = new Date(now).toISOString().slice(0, 10);
+  const raws: Raw[] = [];
+  const avatarSources: AvatarSource[] = [];
+  for (const p of people) {
+    const { tiu, lc } = decide(p, manual);
+    if (!tiu || !atLeast(tiu.confidence, "high")) continue;
+    const u = p.github?.user ?? null;
+    const lcData = lc?.entry.data ?? null;
+    const lcUser = lcData?.user ?? null;
+    const ids = [p.key, u?.login, lcUser?.username].filter(Boolean).map((s) => s!.toLowerCase());
+    if (ids.some((id) => blocked.has(id) || blocked.has(`lc:${id}`))) continue;
+
+    const gh = u ? githubScore(u, p.github!.prs, now) : null;
+    const lcs = lcData ? leetcodeScore(lcData, now) : null;
+    if (!gh && !lcs) continue;
+    const st: Status = manual.status?.[p.key]
+      ? { status: manual.status[p.key]!, classOf: manual.class_of?.[p.key] ?? null, evidence: "confirmed by hand" }
+      : u
+        ? studentStatus([u.bio, u.company, p.github!.readme], u.createdAt)
+        : { status: "unknown", classOf: null, evidence: "LeetCode-only" };
+    if (manual.class_of?.[p.key]) st.classOf = manual.class_of[p.key]!;
+    // LinkedIn only when it comes from the person's own profile (GitHub social accounts / README / LeetCode)
+    const li =
+      u?.socialAccounts.nodes.find((s) => s.provider === "LINKEDIN")?.url ??
+      (p.github?.readmeLinks.linkedin[0] ? linkedInUrl(p.github.readmeLinks.linkedin[0]) : null) ??
+      (lcUser?.linkedinUrl && /linkedin\.com\/in\//.test(lcUser.linkedinUrl) ? lcUser.linkedinUrl : null);
+    const id = (u?.login ?? `lc-${lcUser!.username}`).toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    avatarSources.push({
+      id,
+      urls: [u ? `https://avatars.githubusercontent.com/${u.login}?s=256` : null, lcUser?.profile.userAvatar ?? null].filter(Boolean) as string[],
+    });
+    const n = (k: string) => lcData?.user.submitStatsGlobal.acSubmissionNum.find((x) => x.difficulty === k)?.count ?? 0;
+    const lcDays = new Set((lcData?.recentAcTimestamps ?? []).filter((t) => now - t * 1000 < 30 * 86_400_000).map((t) => new Date(t * 1000).toISOString().slice(0, 10)));
+    const row: Person = {
+      id,
+      name: (u?.name || lcUser?.profile.realName || u?.login || lcUser?.username || "").trim(),
+      github: u?.login ?? null,
+      leetcode: lcUser?.username ?? null,
+      linkedin: li ?? null,
+      website: portfolioUrl(u?.websiteUrl),
+      avatar: avatars.has(id),
+      year: manual.year?.[p.key] ?? null,
+      dept: manual.dept?.[p.key] ?? null,
+      status: st.status,
+      classOf: st.classOf,
+      gh: gh && u
+        ? {
+            score: gh.total, bq: bq(gh.total), level: levelKey(gh.total), rank: null, parts: gh.parts, flags: gh.flags,
+            move: emptyMove, history: [], why: why(gh.parts), whyRow: why(gh.parts, ["outside", "projects"]),
+            stats: githubStats(u, p.github!.prs, now),
+            repos: topRepos(u),
+          }
+        : null,
+      lc: lcs && lcData
+        ? {
+            score: lcs.total, bq: bq(lcs.total), level: levelKey(lcs.total), rank: null, parts: lcs.parts, flags: lcs.flags,
+            move: emptyMove, history: [], why: why(lcs.parts), whyRow: why(lcs.parts, ["solved", "rating"]),
+            solved: { easy: n("Easy"), medium: n("Medium"), hard: n("Hard"), total: n("All") || n("Easy") + n("Medium") + n("Hard") },
+            rating: lcData.contest && lcData.contest.attendedContestsCount > 0 ? Math.round(lcData.contest.rating) : null,
+            contests: lcData.contest?.attendedContestsCount ?? 0,
+            topPercent: lcData.contest?.topPercentage ?? null,
+            activeDays30: lcDays.size,
+          }
+        : null,
+    };
+    raws.push({ p, row, ghRaw: gh, lcRaw: lcs, created: u ? Date.parse(u.createdAt) : now });
+  }
+
+  // Ranks per board; graduates are listed, never ranked. Ties: the board's tiebreak part, then the older account.
+  const partOf = (b: { parts: { key: string; points: number }[] } | null, key: string) => b?.parts.find((x) => x.key === key)?.points ?? 0;
+  const assign = (board: "gh" | "lc", tieKey: string) => {
+    raws
+      .filter((r) => r.row[board] && r.row.status !== "graduate")
+      .sort((a, b) => b.row[board]!.score - a.row[board]!.score || partOf(b.row[board], tieKey) - partOf(a.row[board], tieKey) || a.created - b.created)
+      .forEach((r, i) => (r.row[board]!.rank = i + 1));
+  };
+  assign("gh", "outside");
+  assign("lc", "rating");
+
+  const ranks: DayRanks = {};
+  for (const { row } of raws) ranks[row.id] = [row.gh?.rank ?? null, row.lc?.rank ?? null];
+  for (const { row } of raws) {
+    if (row.gh) {
+      row.gh.move = movement(history, today, row.id, 0, row.gh.rank);
+      row.gh.history = rankSeries(history, today, row.id, 0, row.gh.rank);
+    }
+    if (row.lc) {
+      row.lc.move = movement(history, today, row.id, 1, row.lc.rank);
+      row.lc.history = rankSeries(history, today, row.id, 1, row.lc.rank);
+    }
+  }
+
+  const rows = raws.map((r) => r.row);
+  rows.sort((a, b) => (a.gh?.rank ?? 1e9) - (b.gh?.rank ?? 1e9) || (a.lc?.rank ?? 1e9) - (b.lc?.rank ?? 1e9) || a.name.localeCompare(b.name));
+  const students = rows.filter((r) => r.status !== "graduate");
+  const countLevels = (board: "gh" | "lc") => {
+    const c = Object.fromEntries(LEVELS.map((l) => [l, 0])) as Record<Level, number>;
+    for (const r of students) if (r[board]) c[r[board]!.level]++;
+    return c;
+  };
+  const weeks = 12;
+  const weeklyContrib = Array.from({ length: weeks }, (_, w) => students.reduce((s, r) => s + (r.gh?.stats.weekly[52 - weeks + w] ?? 0), 0));
+  const weeklyActive = Array.from({ length: weeks }, (_, w) => students.filter((r) => (r.gh?.stats.weekly[52 - weeks + w] ?? 0) > 0).length);
+  const oldest = history[0]?.date;
+  const snapshot: Snapshot = {
+    schema: 2,
+    scoringVersion: SCORING_VERSION,
+    generatedAt: new Date(now).toISOString(),
+    college: "Techno India University",
+    board: {
+      counts: {
+        listed: rows.length,
+        rankedGithub: students.filter((r) => r.gh).length,
+        rankedLeetcode: students.filter((r) => r.lc).length,
+        graduates: rows.length - students.length,
+      },
+      levels: { github: countLevels("gh"), leetcode: countLevels("lc") },
+      totals: {
+        outsidePRs: students.reduce((s, r) => s + (r.gh?.stats.outsidePRs ?? 0), 0),
+        contributions: students.reduce((s, r) => s + (r.gh?.stats.contributions ?? 0), 0),
+        solved: students.reduce((s, r) => s + (r.lc?.solved.total ?? 0), 0),
+        activeThisWeek: students.filter((r) => (r.gh?.stats.daily.slice(-7).some((c) => c > 0) ?? false)).length,
+      },
+      weekly: { contributions: weeklyContrib, activePeople: weeklyActive },
+      hasHistory: !!oldest && Date.parse(today) - Date.parse(oldest) >= 7 * 86_400_000,
+    },
+    people: rows,
+  };
+  SnapshotSchema.parse(snapshot);
+  assertNoPII(snapshot);
+  return { snapshot, ranks, avatarSources };
+}
+
+// Fails the build if anything that looks like private data made it into the public snapshot.
+export function assertNoPII(snap: Snapshot) {
+  const s = JSON.stringify(snap);
+  const bad: [string, RegExp][] = [
+    ["email address", /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/],
+    ["phone number", /(?:\+91[\s-]?)?\b[6-9]\d{9}\b/],
+    ["date of birth field", /date_of_birth|"dob"/i],
+    ["X/Instagram link", /(?:twitter\.com|x\.com|instagram\.com)\//i],
+  ];
+  for (const [what, re] of bad) if (re.test(s)) throw new Error(`public snapshot contains a ${what}: ${s.match(re)![0]}`);
+}
+
+async function main() {
+  const people = await readJson<PersonRaw[]>(paths.people, []);
+  const manual = await readYaml<Manual>(paths.manual, {});
+  const suppress = await readYaml<string[]>(paths.suppress, []);
+  const hdir = historyDir(paths.root);
+  const history = await readHistory(hdir);
+  const now = Date.now();
+  // first pass finds who is listed; avatars are synced for exactly those people, then the snapshot is rebuilt with the flags
+  const first = buildSnapshot(people, manual, suppress, now, history);
+  const listed = new Set(first.snapshot.people.map((p) => p.id));
+  await scrub(hdir, history, new Set([...new Set(history.flatMap((d) => Object.keys(d.ranks)))].filter((id) => !listed.has(id) && suppress.some((s) => s.toLowerCase() === id || `lc-${s.toLowerCase().replace(/^lc:/, "")}` === id))));
+  const avatars = await syncAvatars(paths.avatars, first.avatarSources, now);
+  const { snapshot, ranks } = buildSnapshot(people, manual, suppress, now, history, avatars);
+  await writeJson(paths.snapshot, snapshot);
+  await writeDay(hdir, snapshot.generatedAt.slice(0, 10), ranks);
+  await writeReview(people, snapshot);
+  const st = (k: string) => snapshot.people.filter((p) => p.status === k).length;
+  console.log(
+    `snapshot v2: ${snapshot.people.length} listed of ${people.length} candidates (${snapshot.board.counts.rankedLeetcode} on LeetCode); students ${st("student")}, unknown ${st("unknown")}, graduates ${st("graduate")}; avatars ${avatars.size}; history days ${history.length}`,
+  );
+}
+
+// Review list for Adarsh: possible LeetCode matches that need a yes, and status guesses
+async function writeReview(people: PersonRaw[], snap: Snapshot) {
+  const lines = ["# Needs a look (generated)", "", "## Possible LeetCode matches (same username + same name): add to manual.yaml `leetcode:` if right", ""];
+  for (const p of people) {
+    const u = p.github?.user;
+    if (!u) continue;
+    for (const e of p.leetcode) {
+      if (!e.data) continue;
+      const c = linkGitHubLeetCode({ ghLogin: u.login, ghName: u.name, ghLinkedIn: p.github!.readmeLinks.linkedin, foundIn: e.foundIn, lcUsername: e.data.user.username, lcGithubUrl: e.data.user.githubUrl, lcLinkedinUrl: e.data.user.linkedinUrl, lcRealName: e.data.user.profile.realName });
+      if (c.confidence === "medium") lines.push(`- ${p.key} → ${e.data.user.username} (${u.name ?? ""} / ${e.data.user.profile.realName ?? ""}; school: ${e.data.user.profile.school ?? "–"})`);
+    }
+  }
+  lines.push("", "## Status guessed from account age (graduate unless you say otherwise): add to manual.yaml `status:`", "");
+  for (const r of snap.people.filter((r) => r.status === "graduate")) lines.push(`- ${r.github ?? r.id}: ${r.name}`);
+  lines.push("", "## Status unknown (ranked as students for now)", "");
+  for (const r of snap.people.filter((r) => r.status === "unknown")) lines.push(`- ${r.github ?? r.id}: ${r.name}`);
+  await Bun.write(paths.private + "/review.md", lines.join("\n") + "\n");
+}
+
+if (import.meta.main) await main();

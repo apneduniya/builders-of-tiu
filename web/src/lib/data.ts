@@ -1,0 +1,87 @@
+import "server-only";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { BoardId, Person, Row, SearchEntry, Snapshot } from "./types";
+
+// Read once per build. The pipeline validated this file against the shared zod schema before writing it.
+let cached: Snapshot | null = null;
+export function snapshot(): Snapshot {
+  if (!cached) {
+    const file =
+      process.env.SNAPSHOT_PATH ??
+      join(process.cwd(), "..", "data", "public", "snapshot.json");
+    const s = JSON.parse(readFileSync(file, "utf8")) as Snapshot;
+    if (s.schema !== 2)
+      throw new Error(
+        `snapshot schema ${String(s.schema)} is not supported; rerun the pipeline`,
+      );
+    cached = s;
+  }
+  return cached;
+}
+
+export const people = () => snapshot().people;
+export const person = (id: string) => people().find((p) => p.id === id) ?? null;
+
+function toRow(p: Person, board: "gh" | "lc"): Row | null {
+  const b = p[board];
+  if (!b) return null;
+  return {
+    id: p.id,
+    name: p.name,
+    github: p.github,
+    leetcode: p.leetcode,
+    linkedin: p.linkedin,
+    website: p.website,
+    avatar: p.avatar,
+    year: p.year,
+    dept: p.dept,
+    rank: b.rank,
+    score: b.score,
+    bq: b.bq,
+    level: b.level,
+    move: b.move,
+    why: b.whyRow,
+    parts: b.parts.map(({ key, label, points, max }) => ({
+      key,
+      label,
+      points,
+      max,
+    })),
+    a: board === "gh" ? p.gh!.stats.projects : p.lc!.solved.total,
+    b: board === "gh" ? p.gh!.stats.outsidePRs : p.lc!.rating,
+    activity:
+      board === "gh"
+        ? p.gh!.stats.daily
+        : [p.lc!.solved.easy, p.lc!.solved.medium, p.lc!.solved.hard],
+  };
+}
+
+export function rows(board: BoardId): Row[] {
+  const all = people();
+  if (board === "graduates") {
+    return all
+      .filter((p) => p.status === "graduate")
+      .map((p) => toRow(p, p.gh ? "gh" : "lc"))
+      .filter((r): r is Row => !!r)
+      .sort((a, b) => b.score - a.score);
+  }
+  const key = board === "github" ? "gh" : "lc";
+  return all
+    .filter((p) => p.status !== "graduate" && p[key]?.rank != null)
+    .map((p) => toRow(p, key)!)
+    .sort((a, b) => a.rank! - b.rank!);
+}
+
+export function searchIndex(): SearchEntry[] {
+  return people().map((p) => ({
+    id: p.id,
+    name: p.name,
+    github: p.github,
+    leetcode: p.leetcode,
+    avatar: p.avatar,
+    gh: p.gh?.rank ?? null,
+    lc: p.lc?.rank ?? null,
+    graduate: p.status === "graduate",
+  }));
+}

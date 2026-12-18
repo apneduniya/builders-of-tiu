@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Daily refresh for Builders of TIU (tiu.boogles.dev): fetch public data, rebuild, test, deploy.
+# Run by the user systemd timer tiu-leaderboard-daily. Deploys only when the build and the browser tests pass.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+LOG="$ROOT/data/private/daily.log"
+mkdir -p "$(dirname "$LOG")"
+exec >>"$LOG" 2>&1
+exec 9>"$ROOT/data/private/daily.lock"
+flock -n 9 || { echo "$(date -Is) already running"; exit 0; }
+
+fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU daily refresh failed at: $1. Site left as it was. Log: data/private/daily.log" || true; exit 1; }
+echo "=== $(date -Is) start"
+
+cd "$ROOT/pipeline"
+bun src/discover.ts || fail "discover"
+bun src/fetch.ts || fail "fetch"
+bun src/build.ts || fail "build snapshot"
+
+cd "$ROOT/web"
+SITE_URL=https://tiu.boogles.dev bun run dist || fail "site build"
+bunx playwright test --project=desktop --reporter=line || fail "browser tests"
+wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
+
+# quick live check: the page answers and the stylesheet carries the board rules
+css=$(curl -fsS https://tiu.boogles.dev/ | grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' | head -3)
+ok=0
+for c in $css; do curl -fsS --compressed "https://tiu.boogles.dev$c" | grep -q "data-you" && ok=1; done
+[ "$ok" = 1 ] || fail "live check (stylesheet)"
+echo "=== $(date -Is) done"

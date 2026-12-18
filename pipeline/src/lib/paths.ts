@@ -1,0 +1,30 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+const root = join(import.meta.dir, "..", "..", "..", "data");
+
+export const paths = {
+  root,
+  avatars: join(import.meta.dir, "..", "..", "..", "web", "public", "avatars"),
+  private: join(root, "private"),
+  cache: join(root, "cache"),
+  public: join(root, "public"),
+  candidates: join(root, "private", "candidates.json"),
+  seeds: join(root, "private", "seeds.yaml"),
+  eventSeeds: join(root, "private", "events", "seeds.yaml"),
+  manual: join(root, "private", "manual.yaml"),
+  suppress: join(root, "private", "suppress.yaml"),
+  people: join(root, "private", "people.json"),
+  snapshot: join(root, "public", "snapshot.json"),
+};
+
+for (const dir of [paths.private, paths.cache, paths.public]) mkdirSync(dir, { recursive: true });
+
+export async function readJson<T>(file: string, fallback: T): Promise<T> {
+  const f = Bun.file(file);
+  return (await f.exists()) ? ((await f.json()) as T) : fallback;
+}
+
+export async function writeJson(file: string, data: unknown) {
+  await Bun.write(file, JSON.stringify(data, null, 1));
+}

@@ -1,0 +1,22 @@
+# Cloudflare Pages headers (THREAT-MODEL.md 3b). The site loads nothing from other origins.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  X-Frame-Options: DENY
+
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/avatars/*
+  Cache-Control: public, max-age=86400
+
+/rows/*
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
+
+/opengraph-image
+  Content-Type: image/png
+/u/*/opengraph-image
+  Content-Type: image/png

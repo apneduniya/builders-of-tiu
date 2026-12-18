@@ -1,0 +1,303 @@
+import { describe, expect, test } from "bun:test";
+import { assertNoPII, buildSnapshot } from "../src/build";
+import type { PersonRaw } from "../src/fetch";
+import { findLeetCodeUsernames, findLinkedIn, linkGitHubLeetCode, portfolioUrl, studentStatus, tiuFromText } from "../src/link";
+import { bq, githubScore, isMeaningfulPR, isProject, leetcodeScore, level } from "../src/score";
+import { streaks, why } from "../src/stats";
+import type { GitHubUser, Repo } from "../src/sources/github";
+
+const NOW = Date.parse("2026-12-17T00:00:00Z");
+
+const repo = (o: Partial<Repo> & { commits?: number }): Repo => ({
+  name: o.name ?? "app",
+  isFork: o.isFork ?? false,
+  isArchived: false,
+  isTemplate: false,
+  stargazerCount: o.stargazerCount ?? 0,
+  forkCount: o.forkCount ?? 0,
+  createdAt: o.createdAt ?? "2026-01-01T00:00:00Z",
+  pushedAt: o.pushedAt ?? "2026-03-01T00:00:00Z",
+  homepageUrl: o.homepageUrl ?? null,
+  diskUsage: o.diskUsage ?? 500,
+  description: null,
+  primaryLanguage: { name: "TypeScript" },
+  languages: { edges: [{ size: 20_000, node: { name: "TypeScript" } }] },
+  defaultBranchRef: { target: { history: { totalCount: o.commits ?? 20 } } },
+});
+
+const user = (repos: Repo[], o: Partial<GitHubUser> = {}): GitHubUser => ({
+  id: "U1",
+  login: "alice",
+  name: "Alice Das",
+  bio: "CSE @ Techno India University",
+  company: null,
+  location: "Kolkata",
+  websiteUrl: null,
+  createdAt: "2024-01-01T00:00:00Z",
+  followers: { totalCount: 5 },
+  socialAccounts: { nodes: [{ provider: "LINKEDIN", url: "https://www.linkedin.com/in/alice-das" }, { provider: "TWITTER", url: "https://x.com/alice" }] },
+  repositories: { totalCount: repos.length, nodes: repos },
+  contributionsCollection: {
+    restrictedContributionsCount: 0,
+    contributionCalendar: {
+      totalContributions: 100,
+      weeks: Array.from({ length: 52 }, (_, i) => ({ contributionDays: [{ contributionCount: i % 2 ? 2 : 0, date: "2026-01-01" }] })),
+    },
+  },
+  organizations: { nodes: [] },
+  ...o,
+});
+
+describe("project filter", () => {
+  test("counts a real multi-day repo", () => expect(isProject(repo({})).ok).toBe(true));
+  test("drops forks without own work", () => expect(isProject(repo({ isFork: true, commits: 3 })).ok).toBe(false));
+  test("drops tiny commit counts", () => expect(isProject(repo({ commits: 3 })).ok).toBe(false));
+  test("drops one-day dumps", () =>
+    expect(isProject(repo({ createdAt: "2026-02-01T10:00:00Z", pushedAt: "2026-02-01T12:00:00Z" })).ok).toBe(false));
+  test("tutorial clones need 20+ commits", () => {
+    expect(isProject(repo({ name: "netflix-clone", commits: 12 })).ok).toBe(false);
+    expect(isProject(repo({ name: "netflix-clone", commits: 25 })).ok).toBe(true);
+  });
+});
+
+describe("outside PRs", () => {
+  const pr = (repoName: string, add: number, title = "Add feature") => ({
+    additions: add, deletions: 0, title, repository: { nameWithOwner: repoName, stargazerCount: 100, owner: { login: repoName.split("/")[0]! } },
+  });
+  test("is-a-dev/register and typo PRs don't count", () => {
+    expect(isMeaningfulPR(pr("is-a-dev/register", 20))).toBe(false);
+    expect(isMeaningfulPR(pr("sympy/sympy", 2))).toBe(false);
+    expect(isMeaningfulPR(pr("sympy/sympy", 40, "Fix typo in docs"))).toBe(false);
+    expect(isMeaningfulPR(pr("sympy/sympy", 40))).toBe(true);
+  });
+  test("PRs into a famous repo beat PRs into a friend's repo", () => {
+    const u = user([]);
+    const famous = githubScore(u, [pr("sympy/sympy", 50)], NOW).parts.find((p) => p.key === "outside")!.points;
+    const friend = githubScore(u, [{ ...pr("bob/x", 50), repository: { nameWithOwner: "bob/x", stargazerCount: 0, owner: { login: "bob" } } }], NOW).parts.find((p) => p.key === "outside")!.points;
+    expect(famous).toBeGreaterThan(friend);
+  });
+});
+
+describe("github score", () => {
+  test("parts are capped and total stays within 100", () => {
+    const many = Array.from({ length: 40 }, (_, i) => repo({ name: `p${i}`, stargazerCount: 5000, homepageUrl: "https://x.dev" }));
+    const s = githubScore(user(many), [], NOW);
+    for (const p of s.parts) expect(p.points).toBeLessThanOrEqual(p.max);
+    expect(s.total).toBeLessThanOrEqual(100);
+  });
+  test("private contributions count at 25%", () => {
+    const pub = githubScore(user([]), [], NOW).parts.find((p) => p.key === "consistency")!.points;
+    const priv = githubScore(
+      user([], { contributionsCollection: { ...user([]).contributionsCollection, restrictedContributionsCount: 100 } }),
+      [], NOW,
+    ).parts.find((p) => p.key === "consistency")!.points;
+    expect(priv).toBeCloseTo(pub * 0.25, 0);
+  });
+});
+
+describe("leetcode score", () => {
+  const lc = (easy: number, med: number, hard: number, rating?: number, contests = 0) => ({
+    user: {
+      username: "alice", profile: { realName: "Alice", school: null, countryName: null, ranking: null }, githubUrl: null, linkedinUrl: null,
+      submitStatsGlobal: { acSubmissionNum: [{ difficulty: "Easy", count: easy }, { difficulty: "Medium", count: med }, { difficulty: "Hard", count: hard }] },
+    },
+    contest: rating ? { rating, attendedContestsCount: contests, topPercentage: null } : null,
+    recentAcTimestamps: [NOW / 1000 - 86400],
+  });
+  test("hard problems weigh more than easy", () =>
+    expect(leetcodeScore(lc(0, 0, 50), NOW).total).toBeGreaterThan(leetcodeScore(lc(50, 0, 0), NOW).total));
+  test("rating with under 3 contests counts at half", () => {
+    const two = leetcodeScore(lc(10, 10, 0, 1900, 2), NOW).parts.find((p) => p.key === "rating")!.points;
+    const five = leetcodeScore(lc(10, 10, 0, 1900, 5), NOW).parts.find((p) => p.key === "rating")!.points;
+    expect(two).toBeCloseTo(five / 2, 1);
+  });
+});
+
+describe("linking", () => {
+  test("finds LeetCode usernames in READMEs and ignores reserved paths", () => {
+    expect(findLeetCodeUsernames("see https://leetcode.com/u/alice_99/ and https://leetcode.com/problems/two-sum/")).toEqual(["alice_99"]);
+    expect(findLeetCodeUsernames("![](https://leetcard.jacoblin.cool/bobcodes?theme=dark)")).toEqual(["bobcodes"]);
+  });
+  test("finds LinkedIn slugs", () => expect(findLinkedIn("https://www.linkedin.com/in/Alice-Das/")).toEqual(["alice-das"]));
+  test("TIU detection excludes other Techno India colleges", () => {
+    expect(tiuFromText("B.Tech @ Techno India University, Kolkata", "bio")).not.toBeNull();
+    expect(tiuFromText("Techno Main Salt Lake", "bio")).toBeNull();
+    expect(tiuFromText("Techno India College of Technology", "bio")).toBeNull();
+    expect(tiuFromText("TIU, Salt Lake Sector V", "bio")).not.toBeNull();
+  });
+  test("seed-only link with nothing else is low confidence", () => {
+    const c = linkGitHubLeetCode({ ghLogin: "alice", ghName: "Alice", ghLinkedIn: [], foundIn: "seed", lcUsername: "zzz", lcGithubUrl: null, lcLinkedinUrl: null, lcRealName: null });
+    expect(c.confidence).toBe("low");
+  });
+  test("LeetCode linking back to the GitHub is high", () => {
+    const c = linkGitHubLeetCode({ ghLogin: "alice", ghName: "Alice", ghLinkedIn: [], foundIn: "seed", lcUsername: "zzz", lcGithubUrl: "https://github.com/Alice", lcLinkedinUrl: null, lcRealName: null });
+    expect(c.confidence).toBe("high");
+  });
+});
+
+describe("snapshot", () => {
+  const raw = (login: string, bio: string | null): PersonRaw => ({
+    key: login, sources: ["test"], leetcode: [],
+    github: { user: { ...user([repo({})]), login, bio }, prs: [], prTotal: 0, readmeLinks: { leetcode: [], linkedin: [] }, fetchedAt: "" },
+  });
+  test("only TIU-verified people are published", () => {
+    const s = buildSnapshot([raw("alice", "Techno India University"), raw("bob", "IIT Kharagpur")], {}, [], NOW).snapshot;
+    expect(s.people.map((p) => p.github)).toEqual(["alice"]);
+  });
+  test("manual confirmation publishes, suppress list removes", () => {
+    const s = buildSnapshot([raw("alice", "Techno India University"), raw("bob", null)], { confirm_tiu: ["bob"] }, ["alice"], NOW).snapshot;
+    expect(s.people.map((p) => p.github)).toEqual(["bob"]);
+  });
+  test("X links never reach the snapshot; LinkedIn does", () => {
+    const s = buildSnapshot([raw("alice", "Techno India University")], {}, [], NOW).snapshot;
+    expect(JSON.stringify(s)).not.toContain("x.com");
+    expect(s.people[0]!.linkedin).toContain("linkedin.com/in/alice-das");
+  });
+  test("PII guard throws on emails and phones", () => {
+    const base = buildSnapshot([raw("alice", "Techno India University")], {}, [], NOW).snapshot;
+    expect(() => assertNoPII({ ...base, people: [{ ...base.people[0]!, name: "alice@gmail.com" }] })).toThrow();
+    expect(() => assertNoPII({ ...base, people: [{ ...base.people[0]!, name: "Alice 9876543210" }] })).toThrow();
+  });
+  test("ranks are assigned per board", () => {
+    const s = buildSnapshot([raw("alice", "Techno India University"), raw("carol", "TIU Kolkata")], {}, [], NOW).snapshot;
+    expect(s.people.map((p) => p.gh?.rank).sort()).toEqual([1, 2]);
+  });
+  test("graduates are listed but never ranked", () => {
+    const s = buildSnapshot([raw("alice", "Techno India University"), raw("dan", "Techno India University, class of 2023")], {}, [], NOW).snapshot;
+    const dan = s.people.find((p) => p.github === "dan")!;
+    expect(dan.status).toBe("graduate");
+    expect(dan.gh!.rank).toBeNull();
+    expect(s.people.find((p) => p.github === "alice")!.gh!.rank).toBe(1);
+  });
+  test("a confirmed seed publishes someone whose profile doesn't say TIU; a plain seed doesn't", () => {
+    const ev = { ...raw("erin", null), sources: ["seed:list", "confirmed:list"] };
+    const plain = { ...raw("frank", null), sources: ["seed:list"] };
+    expect(buildSnapshot([ev, plain], {}, [], NOW).snapshot.people.map((p) => p.github)).toEqual(["erin"]);
+  });
+  test("portfolio comes from the GitHub website field, socials dropped", () => {
+    const withSite = (w: string) => {
+      const r = raw("alice", "Techno India University");
+      r.github!.user.websiteUrl = w;
+      return buildSnapshot([r], {}, [], NOW).snapshot.people[0]!.website;
+    };
+    expect(withSite("alice.dev")).toBe("https://alice.dev");
+    expect(withSite("https://x.com/alice")).toBeNull();
+  });
+  test("manual status overrides detection", () => {
+    const s = buildSnapshot([raw("dan", "Techno India University, class of 2023")], { status: { dan: "student" } }, [], NOW).snapshot;
+    expect(s.people[0]!.gh!.rank).toBe(1);
+  });
+});
+
+describe("snapshot v2", () => {
+  const raw = (login: string, bio: string | null): PersonRaw => ({
+    key: login,
+    sources: [],
+    leetcode: [],
+    github: { user: { ...user([repo({})]), login, bio }, prs: [], prTotal: 0, readmeLinks: { leetcode: [], linkedin: [] }, fetchedAt: "" },
+  });
+  test("validates against the schema and carries stats", () => {
+    const s = buildSnapshot([raw("alice", "Techno India University")], {}, [], NOW).snapshot;
+    expect(s.schema).toBe(2);
+    const a = s.people[0]!;
+    expect(a.gh!.stats.weekly).toHaveLength(52);
+    expect(a.gh!.stats.daily).toHaveLength(35);
+    expect(a.gh!.stats.calendar).toHaveLength(371);
+    expect(a.gh!.why.length).toBeGreaterThan(0);
+    expect(a.avatar).toBe(false);
+    expect(s.board.counts.rankedGithub).toBe(1);
+  });
+  test("movement compares with the snapshot a week earlier; new people are marked", () => {
+    const today = new Date(NOW).toISOString().slice(0, 10);
+    const weekAgo = new Date(NOW - 8 * 86_400_000).toISOString().slice(0, 10);
+    const history = [{ date: weekAgo, ranks: { alice: [2, null] as [number, null] } }];
+    const s = buildSnapshot([raw("alice", "Techno India University"), raw("carol", "TIU Kolkata")], {}, [], NOW, history).snapshot;
+    const a = s.people.find((p) => p.id === "alice")!;
+    const c = s.people.find((p) => p.id === "carol")!;
+    expect(a.gh!.move.d7).toBe(2 - a.gh!.rank!);
+    expect(a.gh!.move.isNew).toBe(false);
+    expect(c.gh!.move.isNew).toBe(true);
+    expect(a.gh!.history.at(-1)).toEqual([today, a.gh!.rank!]);
+  });
+  test("a second run on the same day marks nobody as new", () => {
+    const today = new Date(NOW).toISOString().slice(0, 10);
+    const history = [{ date: today, ranks: { alice: [1, null] as [number, null] } }];
+    const s = buildSnapshot([raw("alice", "Techno India University"), raw("carol", "TIU Kolkata")], {}, [], NOW, history).snapshot;
+    expect(s.people.every((p) => !p.gh!.move.isNew)).toBe(true);
+  });
+  test("history files hold ids and ranks only", () => {
+    const { ranks } = buildSnapshot([raw("alice", "Techno India University")], {}, [], NOW);
+    expect(ranks).toEqual({ alice: [1, null] });
+  });
+});
+
+describe("stats", () => {
+  test("streaks: today empty does not break the current streak", () => {
+    expect(streaks([1, 1, 0, 2, 3, 4, 0])).toEqual({ longest: 3, current: 3 });
+    expect(streaks([0, 0])).toEqual({ longest: 0, current: 0 });
+  });
+  test("why names the part carrying the score", () => {
+    expect(why([{ key: "projects", points: 4, max: 28, detail: "1 repos pass" }, { key: "outside", points: 10, max: 24, detail: "5 merged PRs into other people's repos" }])).toBe("5 PRs merged into other repos");
+    // equally full: the more telling part wins
+    expect(why([{ key: "projects", points: 28, max: 28, detail: "40 repos pass" }, { key: "outside", points: 24, max: 24, detail: "91 merged PRs" }])).toBe("91 PRs merged into other repos");
+    expect(why([])).toBe("Just getting started");
+  });
+});
+
+test("BQ curve: anchors, monotone, bounded", () => {
+  expect([0, 10, 25, 50, 75, 100].map(bq)).toEqual([0, 4, 6, 8, 9, 10]);
+  expect(bq(68.3)).toBe(8.7);
+  expect(bq(4.3)).toBe(1.7);
+  expect(bq(150)).toBe(10);
+  for (let p = 0; p < 100; p++) expect(bq(p + 1)).toBeGreaterThanOrEqual(bq(p));
+});
+
+test("levels", () => {
+  expect(level(80)).toBe("Top");
+  expect(level(5)).toBe("Newcomer");
+});
+
+describe("portfolio url", () => {
+  test("keeps personal sites, drops socials and junk", () => {
+    expect(portfolioUrl("http://www.alice.dev/?ref=gh")).toBe("https://www.alice.dev");
+    expect(portfolioUrl("alice.github.io/portfolio")).toBe("https://alice.github.io/portfolio");
+    expect(portfolioUrl("alice.vercel.app")).toBe("https://alice.vercel.app");
+    for (const bad of ["https://instagram.com/a", "twitter.com/a", "https://www.linkedin.com/in/a", "github.com/alice", "linktr.ee/a", "a@b.com", "localhost:3000", "", null])
+      expect(portfolioUrl(bad)).toBeNull();
+  });
+});
+
+describe("student status", () => {
+  const DEC_2026 = Date.parse("2026-12-18T00:00:00Z");
+  const st = (bio: string) => studentStatus([bio], undefined, DEC_2026);
+  test("class of in the past = graduate, future = student", () => {
+    expect(st("B.Tech CSE, TIU 2019-2023").status).toBe("graduate");
+    expect(st("B.Tech CSE @ TIU (2024-2028)")).toMatchObject({ status: "student", classOf: 2028 });
+    expect(st("batch of 2027").classOf).toBe(2027);
+  });
+  test("short years: TIU'30 and CSE'26", () => {
+    expect(st("B.Tech CSE - Techno India University’30 | Exploring Full-Stack")).toMatchObject({ status: "student", classOf: 2030 });
+    expect(st("Techno India University B.tech,CSE'26").status).toBe("graduate");
+  });
+  test("the current year's class counts as graduated only from July", () => {
+    expect(studentStatus(["B.Tech CSE, TIU 2022-2026"], undefined, Date.parse("2026-03-01")).status).toBe("student");
+    expect(studentStatus(["B.Tech CSE, TIU 2022-2026"], undefined, Date.parse("2026-08-01")).status).toBe("graduate");
+  });
+  test("present-tense words beat years", () => {
+    expect(st("Currently studying at Techno India University with B.Sc IT (2021-2024)").status).toBe("student");
+    expect(st("I am Sarwan Siraj, I am studying at Techno India University").status).toBe("student");
+    expect(st("2nd year student at TIU").status).toBe("student");
+  });
+  test("graduate words win; school years in a README don't count", () => {
+    expect(st("TIU alumnus, SDE at Flipkart").status).toBe("graduate");
+    expect(st("Higher secondary 2018-2020. Building things.").status).toBe("unknown");
+  });
+  test("a branch at TIU is not a job; a bare 'student' is present tense", () => {
+    expect(st("Electrical engineer at techno India University").status).toBe("unknown");
+    expect(st("Techno India University B.tech,CSE'26 Computer Science student").status).toBe("student");
+    expect(st("SDE at Flipkart").status).toBe("graduate");
+  });
+  test("account age is never used", () => {
+    expect(studentStatus(["Techno India University"], "2019-05-01T00:00:00Z", DEC_2026).status).toBe("unknown");
+  });
+});

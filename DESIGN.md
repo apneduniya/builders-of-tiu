@@ -1,0 +1,375 @@
+---
+name: Builders of TIU
+description: TIU students ranked on what they ship on GitHub and solve on LeetCode, where every rank explains itself. ("Builders of TIU" is a placeholder name.)
+colors:
+  signal-blue: "#2F5BEA"
+  signal-blue-dark: "#5B82FF"
+  signal-blue-wash: "#EEF2FE"
+  signal-blue-wash-dark: "#131C38"
+  ink: "#0A0A0A"
+  page: "#FAFAFA"
+  card: "#FFFFFF"
+  quiet-surface: "#F4F4F5"
+  secondary-ink: "#5C5C5C"
+  faint-ink: "#737373"
+  hairline: "#EBEBEB"
+  rule-strong: "#D4D4D4"
+  ink-dark: "#EDEDED"
+  page-dark: "#0A0A0A"
+  card-dark: "#111111"
+  popover-dark: "#161616"
+  quiet-surface-dark: "#1C1C1C"
+  secondary-ink-dark: "#A1A1A1"
+  faint-ink-dark: "#8A8A8A"
+  hairline-dark: "#222222"
+  rule-strong-dark: "#333333"
+  rise-green: "#18794E"
+  fall-amber: "#B54708"
+  rise-green-dark: "#3DD68C"
+  fall-amber-dark: "#F5A065"
+  gh-0: "#EBEDF0"
+  gh-1: "#9BE9A8"
+  gh-2: "#40C463"
+  gh-3: "#30A14E"
+  gh-4: "#216E39"
+  gh-0-dark: "#161B22"
+  gh-1-dark: "#0E4429"
+  gh-2-dark: "#006D32"
+  gh-3-dark: "#26A641"
+  gh-4-dark: "#39D353"
+  lc-easy: "#1CBBBA"
+  lc-medium: "#FFB700"
+  lc-hard: "#F63737"
+  lc-easy-ink: "#0E7C7B"
+  lc-medium-ink: "#9A6B00"
+  lc-hard-ink: "#C42B2B"
+  lc-easy-ink-dark: "#2CC6C5"
+  lc-medium-ink-dark: "#FFC01E"
+  lc-hard-ink-dark: "#FF6B6B"
+typography:
+  display:
+    fontFamily: "Geist, sans-serif"
+    fontSize: "clamp(2.25rem, 5vw, 3.5rem)"
+    fontWeight: 600
+    lineHeight: 1.02
+    letterSpacing: "-0.045em"
+  headline:
+    fontFamily: "Geist, sans-serif"
+    fontSize: "1.4375rem"
+    fontWeight: 600
+    letterSpacing: "-0.03em"
+  title:
+    fontFamily: "Geist, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 600
+    letterSpacing: "-0.02em"
+  body:
+    fontFamily: "Geist, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  body-small:
+    fontFamily: "Geist, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+  label:
+    fontFamily: "Geist, sans-serif"
+    fontSize: "0.6875rem"
+    fontWeight: 500
+  number-hero:
+    fontFamily: "Geist Mono, monospace"
+    fontSize: "2.9375rem"
+    fontWeight: 400
+    lineHeight: 1
+    letterSpacing: "-0.05em"
+    fontFeature: "tnum"
+  number-tile:
+    fontFamily: "Geist Mono, monospace"
+    fontSize: "1.8125rem"
+    fontWeight: 500
+    letterSpacing: "-0.025em"
+    fontFeature: "tnum"
+  number-row:
+    fontFamily: "Geist Mono, monospace"
+    fontSize: "15px"
+    fontWeight: 500
+    fontFeature: "tnum"
+  number-small:
+    fontFamily: "Geist Mono, monospace"
+    fontSize: "0.6875rem"
+    fontWeight: 400
+    fontFeature: "tnum"
+rounded:
+  tick: "1px"
+  sm: "4px"
+  md: "9.6px"
+  lg: "12px"
+  xl: "16.8px"
+  2xl: "21.6px"
+  full: "9999px"
+spacing:
+  hair: "1px"
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "20px"
+  2xl: "24px"
+  3xl: "32px"
+  row-min: "68px"
+  container: "1200px"
+components:
+  card:
+    backgroundColor: "{colors.card}"
+    rounded: "{rounded.2xl}"
+    padding: "20px 24px"
+  button-outline:
+    backgroundColor: "{colors.page}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    height: "28px"
+    padding: "0 10px"
+  button-outline-hover:
+    backgroundColor: "{colors.quiet-surface}"
+  button-ink:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.card}"
+    rounded: "{rounded.md}"
+    height: "28px"
+    padding: "0 10px"
+  board-tabs:
+    backgroundColor: "{colors.quiet-surface}"
+    rounded: "{rounded.xl}"
+    padding: "4px"
+  board-tab-active:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    height: "36px"
+    padding: "0 14px"
+  board-tab-idle:
+    textColor: "{colors.secondary-ink}"
+    rounded: "{rounded.lg}"
+    height: "36px"
+    padding: "0 14px"
+  range-option-active:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.card}"
+    rounded: "{rounded.md}"
+    padding: "6px 12px"
+  filter-chip:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.card}"
+    rounded: "{rounded.full}"
+    height: "32px"
+    padding: "0 12px"
+  level-badge:
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.md}"
+    height: "24px"
+    padding: "0 10px 0 8px"
+  you-badge:
+    backgroundColor: "{colors.signal-blue}"
+    textColor: "{colors.card}"
+    rounded: "{rounded.sm}"
+    padding: "2px 6px"
+  you-bar:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.card}"
+    rounded: "{rounded.2xl}"
+    width: "320px"
+    padding: "12px 16px"
+  search-trigger:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.secondary-ink}"
+    rounded: "{rounded.lg}"
+    height: "36px"
+    width: "256px"
+    padding: "0 12px"
+  score-strip:
+    backgroundColor: "{colors.quiet-surface}"
+    rounded: "{rounded.full}"
+    height: "6px"
+---
+
+# Design System: Builders of TIU
+
+## Overview
+
+**Creative North Star: "The Open Scorecard"**
+
+Builders of TIU is a clean product surface for one question: where do I stand, and why? Every number on it can be taken apart. A score is never a bare figure; it is drawn as the parts it is made of, in greys, with the empty track showing what is still on the table, and the profile expands the same strip into a line-by-line breakdown with the fastest way up. The system is quiet so that this explanation is the loudest thing on the page.
+
+The ground is near-white (light by default, with a full dark theme), panels are white cards on hairline borders, and the only colour that carries meaning on its own is a single signal blue, rationed to three things: the active control, "you", and #1. Data that belongs to a platform wears that platform's colours (GitHub's contribution greens, LeetCode's easy/medium/hard), because students already read them. Everything else is ink and grey. Geist sets the words; Geist Mono sets every number, so ranks, scores and counts line up and read as data.
+
+Density is that of a working list, not a dashboard poster: 68px rows, small labels, long boards read on phones in class. The system came from the pinned clean-product direction (Kaggle Rankings and checkgithub.fun rows), restyled from curated component registries to these tokens. Credit goes to Adarsh personally; no club identity appears anywhere.
+
+**Key Characteristics:**
+- One accent, three meanings: active control, "you", #1.
+- The score strip is the signature: every score drawn as its scoring parts in greys.
+- Platform data in platform colours; everything else ink and grey.
+- Geist for words, Geist Mono with tabular figures for every number.
+- White cards on a near-white page, hairline borders, almost no shadow.
+- Light by default, with a complete dark theme.
+- Server-rendered, fast on slow Android phones: CSS over data attributes, not client state.
+
+## Colors
+
+A greyscale product palette with one rationed blue and two borrowed platform palettes. Hex values in the frontmatter are normative; each light token has a `-dark` partner applied under `.dark`.
+
+### Primary
+- **Signal Blue** (`signal-blue`, `signal-blue-dark` in dark): the only accent. Used for the "You" badge and the text of your rank, the #1 podium photo ring and #1 score, the #1 rank on a profile, the tall middle bar of the logo mark (the #1 bar), and the keyboard focus ring. Never on a chart, a heading, a link or decoration.
+- **Signal Blue Wash** (`signal-blue-wash`, `signal-blue-wash-dark`): the background of your own row on the board. Nothing else.
+
+### Secondary (borrowed platform palettes, data only)
+- **GitHub greens** (`gh-0` to `gh-4`, with dark variants matching GitHub's dark theme): contribution grids (row "last 5 weeks", profile calendar), the "Active this week" trend line. Buckets are quartiles of the person's own active days, like GitHub.
+- **LeetCode difficulty** (`lc-easy`, `lc-medium`, `lc-hard`): fills of the easy/medium/hard bar. Their darker `-ink` partners carry the counts as text so small numbers pass contrast.
+
+### Tertiary (movement)
+- **Rise Green** (`rise-green`) and **Fall Amber** (`fall-amber`): rank movement and the "fastest way up" arrow only, always at small size and always with an arrow glyph and a screen-reader sentence, so colour never carries the meaning alone.
+
+### Neutral
+- **Ink** (`ink` / `ink-dark`): text, the first score-strip part, active range option, filter chips, the "you" bar, the ink button.
+- **Page** (`page` / `page-dark`): the page ground behind cards.
+- **Card** (`card` / `card-dark`, popover `popover-dark`): every panel, the header (at 75–85% with blur), the raised active tab.
+- **Quiet Surface** (`quiet-surface`): score-strip track, tab rail, table header band (60%), hover fills, the "fastest way up" box.
+- **Secondary Ink** (`secondary-ink`, 6.4:1 on white): explainers, captions, idle tabs and nav.
+- **Faint Ink** (`faint-ink`, 4.7:1 on white): the smallest metadata (handles, units, "of 100"). Darkest grey that still reads as faint while passing AA.
+- **Hairline** (`hairline`): every border and divider.
+- **Strong Rule** (`rule-strong`): link underlines, input borders, card hover border, dashed empty-state border.
+
+### Named Rules
+**The Three Meanings Rule.** Blue appears only on the active control (focus ring included), on "you", and on #1. If a blue pixel can't be named as one of those three, it is wrong. Active tabs and range options are marked by ink and a raised card, not by blue.
+
+**The Borrowed Palette Rule.** A chart uses the colours of the platform its data comes from, or ink and greys. Charts never use the accent, not even for a highlight; the highlighted bar is ink.
+
+**The Never-Alone Rule.** Colour never carries meaning by itself: movement has arrows and a sentence, levels have words and tick counts, difficulty has labels.
+
+## Typography
+
+**Display Font:** Geist (via `next/font`, CSS variable `--font-geist-sans`)
+**Body Font:** Geist
+**Number Font:** Geist Mono (`--font-geist-mono`), always with tabular figures
+
+**Character:** a neutral, engineered sans that stays out of the way, paired with its own mono so numbers read as measured data and align in columns.
+
+The type scale is a shifted Tailwind ramp: 11, 13, 15, 17, 19, 23, 29, 35, 47px (`text-xs` to `text-5xl`). Headings are tight (negative tracking grows with size), body is regular.
+
+### Hierarchy
+- **Display** (600, `clamp(2.25rem, 5vw, 3.5rem)`, 1.02, -0.045em): the board headline ("Who's building at TIU"), max 16ch, balanced. Profile names use a smaller step (`clamp(1.75rem, 4vw, 2.5rem)`, 1.05, -0.04em); the method page `clamp(2rem, 4.5vw, 3rem)`.
+- **Headline** (600, 23px, -0.03em): section heads on the method page.
+- **Title** (600, 15–17px, -0.02em): panel and section titles ("Top of the GitHub board", "Activity", "Projects").
+- **Body** (400, 15px; lead paragraphs 17px on larger screens): explainers capped at 58ch; method prose at 72ch, 28px leading.
+- **Body small** (13px): row names (500, -0.01em), tabs, nav, filter options, "fastest way up".
+- **Label** (11–12px, 500 or regular): table header band, row metadata, units under numbers. Sentence case, no tracking, no uppercase.
+- **Numbers** (Geist Mono, tabular): profile score 47px/1/-0.05em; #1 podium score 44px (others 36px); stat tiles 29px/500; profile rank 29px; row score 15px/500; secondary columns 13px; movement, difficulty counts and tab counts 11–12px.
+
+### Named Rules
+**The Mono-Is-Data Rule.** Geist Mono is for numbers and nothing else: scores, ranks, counts, ratings, keyboard hints. Never for labels, headings, kickers or decoration.
+
+**The Tabular Rule.** Every number gets tabular figures (`.tabular` / `tabular-nums`) so columns and rolling values don't jitter.
+
+## Layout
+
+A single centred column, max 1200px, with 16px side padding on phones and 24px from 640px. The board page stacks: headline and explainer, three stat tiles, the podium, the board panel, then a two-up row of side panels (1fr / 1.4fr on GitHub at 1024px+). Panels are separated by a steady 16px; the podium and board open with 24–32px.
+
+The board is a CSS grid shared by the column header band and every row, so columns line up without a table. Columns appear by breakpoint: phones show rank (28px), person, score; from 640px, level and a 176px score column join; from 1024px, "what carries it", two numeric columns and the activity grid. On phones the score strip drops to a full-width second line aligned under the name. Rows are at least 68px tall with 24px link targets.
+
+The profile uses the same container: header card (photo, name, links, actions, rank tiles in a divided strip), then a two-up grid of score panels at 1024px+, the full-width activity calendar (last 26 weeks on phones, a year from 640px), then projects. Breakpoints are Tailwind's defaults: 640, 768, 1024px.
+
+### Named Rules
+**The Server-Rendered Board Rule.** Board rows are server components. Filtering, the movement range and the "you" highlight act through CSS over data attributes on each row (`data-level`, `data-year`, `data-dept`, `data-mv`, `data-id`), with selectors injected as a `<style>` element; no per-row JavaScript hydrates.
+
+**The First Fifty Rule.** Only the first 50 rows ship as HTML. The rest of a board loads as one static JSON file, only when someone filters or taps "Show all".
+
+**The Draw-Once Rule.** Grids are drawn as one SVG `<path>` per colour (five paths for a whole contribution calendar or row grid), with a same-colour 2px round-joined stroke rounding each cell. Never one element per cell.
+
+**The Sprite Rule.** Icons repeated on every row (GitHub, LeetCode, LinkedIn) are defined once in an SVG sprite at the top of the body and referenced with `<use>`.
+
+**The Earned Client Rule.** A component that only draws (charts, tiles, grids, strips) is a server component. Client code is reserved for real interaction, and anything heavy (search dialog, rank chart) loads on first use. There is no global motion provider; the few animated pieces read `prefers-reduced-motion` themselves.
+
+## Elevation & Depth
+
+Flat by default. Depth comes from tone (white cards on a near-white page, quiet-surface rails and wells) and hairline borders that thin to 0.5px on 2x screens. Shadows are reserved for things that float above the page or need to read as physically raised.
+
+### Shadow Vocabulary
+- **Raised tab** (`box-shadow: 0 1px 2px rgba(0,0,0,0.06), 0 0 0 1px var(--border)`): the active board tab sitting in its grey rail.
+- **Popover** (Tailwind `shadow-lg`): the native filter popover.
+- **Floating "you" bar** (`box-shadow: 0 10px 30px rgba(0,0,0,0.18)`): the pinned bar showing your rank and the gap to the next place.
+
+### Named Rules
+**The Float-Only Shadow Rule.** A shadow means the element sits above the page (popover, pinned bar) or is the selected segment of a control. Cards, rows and tiles never carry one; hover is a border shift to `rule-strong` or a quiet fill.
+
+## Shapes
+
+Softly rounded, from a 12px base radius. Cards and the "you" bar use the largest step (21.6px), tab rails and popovers 16.8px, tab pills, inputs and the search trigger 12px, small buttons and badges 9.6px. Anything that is a quantity or a removable token is a full pill: score strips, the difficulty bar, the level split bar, filter chips, avatars (circles with a 1px 5% ring).
+
+Bars are built from segments separated by 1px (score strip, difficulty) or 3px (level split) gaps of track colour, never from outlines. Level badges carry a 14px hexagon emblem from the podium medal's family that fills up level by level: an outline, an outline with a dot, an inner hexagon, solid ink, and gold with a star for Top (after Kaggle's tier glyphs: one shape gaining detail). Borders are hairlines throughout; the one dashed border marks an empty state ("No LeetCode linked").
+
+## Components
+
+### Buttons
+- **Shape:** gently rounded (9.6px at the small size used everywhere, 28px tall).
+- **Outline (default action):** page-colour fill, hairline border, ink text, 13px medium; hover fills quiet surface. Used for Filter (as a pill), "Show all", "Clear filters", Share.
+- **Ink:** solid ink with white text, for a confirmed state ("This is you").
+- **Icon (theme toggle):** 36px square, 12px radius, secondary ink, quiet fill on hover.
+- **Focus:** 2px signal-blue outline, 2px offset, everywhere.
+
+### Chips
+- **Filter chips:** ink pill, white 12px medium text, close icon; one per active filter, tap to remove.
+- **Level badge:** a tinted grey label (ink at 12%, 7%, 5%, 3.5% by level, top level semibold) with the tier emblem and the level word. Greys, except the Top emblem, which uses the gold medal colours as a reward. The word always carries the meaning.
+- **Row stats:** each numeric cell has a 13px faint icon before the number (folder for projects, pull request for outside PRs, tick for solved, trophy for rating), from the sprite. Icons label; they never carry colour.
+
+### Cards / Containers
+- **Corner Style:** 21.6px.
+- **Background:** card on page.
+- **Shadow Strategy:** none (see Elevation).
+- **Border:** hairline; podium cards shift to strong rule on hover.
+- **Internal Padding:** 20px, 24px from 640px; the profile header 32px.
+
+### Inputs / Fields
+- **Search trigger ("Find yourself"):** card-coloured field look, input border, 12px radius, 36px tall, search icon, `/` key hint in mono; hover darkens border and text. Opens a cmdk dialog loaded on first use.
+- **Filter popover:** native `popover`, 240px, 16.8px radius, checkboxes tinted ink, 36px option rows with quiet hover.
+- **Range toggle:** a hairline-bordered segmented radio group; the checked option is ink with white text.
+
+### Navigation
+- **Header:** sticky, 64px, translucent card with blur and a hairline bottom. Logo mark and "Builders of TIU" left, two text links (secondary ink, current page medium ink), search and theme toggle right.
+- **Board tabs:** a grey rail (16.8px radius, 4px padding) of links; the current board is a raised white pill with ink text and a filled icon, idle tabs are secondary ink with outline icons. Counts sit beside labels in 12px mono. Each board is its own page.
+- **Footer:** hairline top, data freshness and scoring-version link left, "Built by Adarsh Gupta" right. No club marks.
+
+### Score Strip (signature)
+Every score is drawn as its scoring parts out of 100: a pill track in quiet surface, with one segment per part whose width is its points, separated by 1px gaps. Parts step from dark to light in the order the published method lists them (ink at 100, 75, 55, 40, 30, 22, 16%); the empty track is what is still available. Heights: 6px in board rows and the podium, 4px on the phone second line, 10px on the profile. On the profile it expands into a list keyed by the same greys (points / max in mono) and a "Fastest way up" box. It always carries an accessible sentence of its parts. It never takes the accent or a platform colour.
+
+### Board Row
+A full-row link (the name's pseudo-element covers the row; the outline rings the whole row on focus). Rank in 15px mono with movement beneath; 40px avatar; name, handle and sprite icons; level badge; score with "what carries it" beside it (no strip on rows or the podium: a stacked bar without labels read as decoration; the labelled breakdown lives on the profile); then two mono stats with faint units and the GitHub greens grid or the LeetCode difficulty bar. Your row gets the blue wash, a blue rank and a blue "You" badge.
+
+### Podium
+Top three placed 2-1-3 on a 1 / 1.12 / 1 grid, read in rank order. #1 is taller, has a 72px photo with a 3px signal-blue ring and a blue score; #2 and #3 are ink. A drawn hexagonal medal (gold, silver, bronze rims) sits on each photo.
+
+### Stat Tile
+After Pixel UI's stat tile, server-rendered: semibold secondary label, 29px mono number, optional trend line with a soft area fill in the data's platform colour, caption. On phones the three collapse into one divided row of numbers.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep signal blue (#2F5BEA light, #5B82FF dark) to the active control, "you" and #1 only.
+- **Do** draw every score as its scoring parts in greys with the score strip, at 6px in rows, 4px on phones and 10px on the profile.
+- **Do** colour GitHub data in GitHub's greens and LeetCode difficulty in LeetCode's easy/medium/hard, and everything else in ink and greys.
+- **Do** set every number in Geist Mono with tabular figures, and every word in Geist.
+- **Do** ship light by default and keep every token's dark partner in step.
+- **Do** credit Adarsh Gupta personally in the footer and on the method page.
+- **Do** pair every colour signal with a word, arrow, tick count or screen-reader sentence.
+- **Do** server-render board rows and filter them with CSS over data attributes; ship only the first 50 rows as HTML.
+- **Do** draw grids as one SVG path per colour and take repeated row icons from the SVG sprite.
+- **Do** keep shadows to the raised tab, popovers and the floating "you" bar.
+
+### Don't:
+- **Don't** use the accent in any chart, including a highlight or a rank-over-time line; the highlighted bar is ink.
+- **Don't** mark active tabs or toggles in blue; they are ink or a raised white pill.
+- **Don't** use Geist Mono for labels, headings or kickers.
+- **Don't** add Takshila, GDG or any club branding.
+- **Don't** use textured styles: dither, ASCII art, foil, or editorial serifs.
+- **Don't** render one DOM element per grid cell, or hydrate per-row JavaScript on the board.
+- **Don't** add a global motion provider or an animation library for list or tab transitions.
+- **Don't** put shadows on cards, rows or tiles.

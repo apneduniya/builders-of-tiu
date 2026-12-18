@@ -1,0 +1,72 @@
+// Step 1: collect candidate GitHub logins (and LeetCode hints) from every source we have.
+// Public sources can make someone publishable; private seed lists only suggest candidates, unless an entry is confirmed (ADR 0002).
+import YAML from "yaml";
+import { paths, readJson, writeJson } from "./lib/paths";
+import { rest, searchUsers } from "./sources/github";
+
+export type Candidate = { github?: string; leetcode?: string[]; sources: string[] };
+// tiu: Adarsh checked this entry and confirmed the person is at TIU (ADR 0002)
+type Seed = { github?: string; leetcode?: string; source: string; tiu?: boolean };
+
+const SEARCHES = [
+  '"Techno India University"',
+  '"Techno India Univ"',
+  "technoindiauniversity",
+  '"TIU" kolkata',
+  '"TIU" "salt lake"',
+];
+const ORGS = ["GDG-on-Campus-TIU", "gdg-tiu"];
+
+async function main() {
+  const out = new Map<string, Candidate>();
+  const add = (login: string, source: string, lc?: string) => {
+    const k = login.toLowerCase();
+    const c = out.get(k) ?? { github: login, leetcode: [], sources: [] };
+    if (!c.sources.includes(source)) c.sources.push(source);
+    if (lc && !c.leetcode!.includes(lc)) c.leetcode!.push(lc);
+    out.set(k, c);
+  };
+
+  for (const q of SEARCHES) {
+    const logins = await searchUsers(q);
+    logins.forEach((l) => add(l, `github-search:${q}`));
+    console.log(`search ${q}: ${logins.length}`);
+    await Bun.sleep(2_500);
+  }
+
+  for (const org of ORGS) {
+    const members = await rest<{ login: string }[]>(`orgs/${org}/public_members?per_page=100`).catch(() => []);
+    members.forEach((m) => add(m.login, `org-member:${org}`));
+    const repos = await rest<{ name: string; fork: boolean }[]>(`orgs/${org}/repos?per_page=100`).catch(() => []);
+    for (const r of repos.filter((r) => !r.fork)) {
+      const contribs = await rest<{ login: string; type: string }[]>(`repos/${org}/${r.name}/contributors?per_page=100`).catch(() => []);
+      contribs.filter((c) => c.type === "User").forEach((c) => add(c.login, `org-contributor:${org}`));
+    }
+    console.log(`org ${org}: ${members.length} public members, ${repos.length} repos`);
+  }
+
+  for (const file of [paths.seeds, paths.eventSeeds]) {
+    const seedFile = Bun.file(file);
+    if (!(await seedFile.exists())) continue;
+    const seeds = (YAML.parse(await seedFile.text()) as Seed[] | null) ?? [];
+    let lcOnly = 0;
+    for (const s of seeds) {
+      const sources = [`seed:${s.source}`, ...(s.tiu ? [`confirmed:${s.source}`] : [])];
+      if (s.github) for (const src of sources) add(s.github, src, s.leetcode);
+      else if (s.leetcode) {
+        const k = `lc:${s.leetcode.toLowerCase()}`;
+        const c = out.get(k) ?? { leetcode: [s.leetcode], sources: [] };
+        for (const src of sources) if (!c.sources.includes(src)) c.sources.push(src);
+        out.set(k, c);
+        lcOnly++;
+      }
+    }
+    console.log(`seeds ${file.split("/").slice(-2).join("/")}: ${seeds.length} (${lcOnly} LeetCode-only, ${seeds.filter((s) => s.tiu).length} confirmed)`);
+  }
+
+  const prev = await readJson<Candidate[]>(paths.candidates, []);
+  await writeJson(paths.candidates, [...out.values()]);
+  console.log(`candidates: ${out.size} (was ${prev.length})`);
+}
+
+if (import.meta.main) await main();

@@ -1,0 +1,59 @@
+// LeetCode has no official API. This uses the public GraphQL endpoint the site itself uses,
+// throttled to one request every 2 s and cached by the caller. If it starts failing, the board runs GitHub-only.
+import { z } from "zod";
+
+const UA = "Mozilla/5.0 (compatible; tiu-leaderboard; +https://boogles.dev)";
+let last = 0;
+
+export const LeetCodeUser = z.object({
+  username: z.string(),
+  profile: z.object({
+    realName: z.string().nullable(),
+    school: z.string().nullable(),
+    countryName: z.string().nullable(),
+    ranking: z.number().nullable(),
+    userAvatar: z.string().nullable().optional(),
+  }),
+  githubUrl: z.string().nullable(),
+  linkedinUrl: z.string().nullable(),
+  submitStatsGlobal: z.object({ acSubmissionNum: z.array(z.object({ difficulty: z.string(), count: z.number() })) }),
+});
+
+export const LeetCodeContest = z
+  .object({ rating: z.number(), attendedContestsCount: z.number(), topPercentage: z.number().nullable() })
+  .nullable();
+
+export type LeetCodeData = {
+  user: z.infer<typeof LeetCodeUser>;
+  contest: z.infer<typeof LeetCodeContest>;
+  recentAcTimestamps: number[];
+};
+
+const Q = `query($u:String!){
+  matchedUser(username:$u){ username profile{realName school countryName ranking userAvatar} githubUrl linkedinUrl
+    submitStatsGlobal{acSubmissionNum{difficulty count}} }
+  userContestRanking(username:$u){ rating attendedContestsCount topPercentage }
+  recentAcSubmissionList(username:$u, limit:20){ timestamp }
+}`;
+
+export async function fetchLeetCode(username: string): Promise<LeetCodeData | null> {
+  const wait = last + 2_000 - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  last = Date.now();
+  const res = await fetch("https://leetcode.com/graphql", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "User-Agent": UA, Referer: "https://leetcode.com" },
+    body: JSON.stringify({ query: Q, variables: { u: username } }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) throw new Error(`LeetCode ${res.status}`);
+  const body = (await res.json()) as { data?: Record<string, unknown> };
+  if (!body.data?.matchedUser) return null;
+  return {
+    user: LeetCodeUser.parse(body.data.matchedUser),
+    contest: LeetCodeContest.parse(body.data.userContestRanking ?? null),
+    recentAcTimestamps: ((body.data.recentAcSubmissionList as { timestamp: string }[] | null) ?? []).map((s) =>
+      Number(s.timestamp),
+    ),
+  };
+}

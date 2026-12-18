@@ -1,0 +1,16 @@
+import { rows } from "@/lib/data";
+import type { BoardId } from "@/lib/types";
+
+// /data/<board>.json-style static files: the full row list, fetched only when someone filters or asks for every row.
+export const dynamic = "force-static";
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return [{ board: "github" }, { board: "leetcode" }, { board: "graduates" }];
+}
+
+export async function GET(
+  _req: Request,
+  { params }: { params: Promise<{ board: string }> },
+) {
+  return Response.json(rows((await params).board as BoardId));
+}

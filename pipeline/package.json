@@ -1,0 +1,22 @@
+{
+  "name": "tiu-leaderboard-pipeline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "discover": "bun src/discover.ts",
+    "fetch": "bun src/fetch.ts",
+    "build": "bun src/build.ts",
+    "all": "bun src/discover.ts && bun src/fetch.ts && bun src/build.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "sharp": "0.35.6",
+    "yaml": "^2.9.1",
+    "zod": "3"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T22:57:50.727210+00:00",
+  "title": "Design System: Standings",
+  "extensions": {
+    "colorMeta": {
+      "signal-blue": {
+        "role": "primary",
+        "displayName": "Signal Blue",
+        "tonalRamp": [
+          "#0F1D4D",
+          "#182E78",
+          "#2244B8",
+          "#2F5BEA",
+          "#5B82FF",
+          "#8FA9FF",
+          "#C7D4FD",
+          "#EEF2FE"
+        ],
+        "darkPartner": "signal-blue-dark",
+        "purpose": "Active control, you, #1 only."
+      },
+      "signal-blue-wash": {
+        "role": "primary",
+        "displayName": "Signal Blue Wash",
+        "darkPartner": "signal-blue-wash-dark",
+        "purpose": "Your own row on the board."
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "#0A0A0A",
+          "#262626",
+          "#404040",
+          "#5C5C5C",
+          "#737373",
+          "#A1A1A1",
+          "#D4D4D4",
+          "#FAFAFA"
+        ],
+        "darkPartner": "ink-dark",
+        "purpose": "Text, first strip part, active range, chips, you bar."
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Page",
+        "darkPartner": "page-dark"
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card",
+        "darkPartner": "card-dark"
+      },
+      "quiet-surface": {
+        "role": "neutral",
+        "displayName": "Quiet Surface",
+        "darkPartner": "quiet-surface-dark",
+        "purpose": "Strip track, tab rail, wells, hover."
+      },
+      "secondary-ink": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "darkPartner": "secondary-ink-dark",
+        "purpose": "6.4:1 on white."
+      },
+      "faint-ink": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "darkPartner": "faint-ink-dark",
+        "purpose": "4.7:1 on white; smallest metadata."
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "darkPartner": "hairline-dark"
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule",
+        "darkPartner": "rule-strong-dark"
+      },
+      "rise-green": {
+        "role": "tertiary",
+        "displayName": "Rise Green",
+        "darkPartner": "rise-green-dark",
+        "purpose": "Rank up, small text with arrow."
+      },
+      "fall-amber": {
+        "role": "tertiary",
+        "displayName": "Fall Amber",
+        "darkPartner": "fall-amber-dark",
+        "purpose": "Rank down, small text with arrow."
+      },
+      "gh-0": {
+        "role": "secondary",
+        "displayName": "GitHub Green 0",
+        "tonalRamp": [
+          "#EBEDF0",
+          "#9BE9A8",
+          "#40C463",
+          "#30A14E",
+          "#216E39"
+        ],
+        "darkPartner": "gh-0-dark",
+        "purpose": "GitHub contribution buckets 0-4 (ramp is the full GitHub scale)."
+      },
+      "lc-easy": {
+        "role": "secondary",
+        "displayName": "LeetCode Easy",
+        "purpose": "Text partner lc-easy-ink."
+      },
+      "lc-medium": {
+        "role": "secondary",
+        "displayName": "LeetCode Medium",
+        "purpose": "Text partner lc-medium-ink."
+      },
+      "lc-hard": {
+        "role": "secondary",
+        "displayName": "LeetCode Hard",
+        "purpose": "Text partner lc-hard-ink."
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Board headline; profile and method H1 use smaller clamps."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Method page section heads."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and section titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Explainers (58ch) and method prose (72ch, 28px leading)."
+      },
+      "body-small": {
+        "displayName": "Body small",
+        "purpose": "Row names, tabs, nav, options."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Header band, metadata, units. Sentence case."
+      },
+      "number-hero": {
+        "displayName": "Number hero",
+        "purpose": "Profile score."
+      },
+      "number-tile": {
+        "displayName": "Number tile",
+        "purpose": "Stat tiles, profile rank."
+      },
+      "number-row": {
+        "displayName": "Number row",
+        "purpose": "Rank and score in board rows."
+      },
+      "number-small": {
+        "displayName": "Number small",
+        "purpose": "Movement, difficulty counts, tab counts."
+      }
+    },
+    "shadows": [
+      {
+        "name": "raised-tab",
+        "value": "0 1px 2px rgba(0,0,0,0.06), 0 0 0 1px var(--border)",
+        "purpose": "Active board tab in its rail."
+      },
+      {
+        "name": "popover",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Native filter popover (Tailwind shadow-lg)."
+      },
+      {
+        "name": "floating-you",
+        "value": "0 10px 30px rgba(0,0,0,0.18)",
+        "purpose": "Pinned 'you' bar."
+      }
+    ],
+    "motion": [
+      {
+        "name": "color-transition",
+        "value": "color/background/border 150ms (Tailwind transition-colors)",
+        "purpose": "Hover on tabs, links, cards, search. No list, tab or draw-in animation."
+      },
+      {
+        "name": "theme-switch",
+        "value": "none (disableTransitionOnChange)",
+        "purpose": "Theme toggles without transitions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ],
+    "hairline": {
+      "value": "1px; 0.667px at 1.5dppx; 0.5px at 2dppx; 0.333px at 3dppx; 0.25px at 4dppx",
+      "purpose": "Default border width (--hairline)."
+    },
+    "scoreStripShades": [
+      "100%",
+      "75%",
+      "55%",
+      "40%",
+      "30%",
+      "22%",
+      "16%"
+    ],
+    "implementation": [
+      "Board rows are server components; filters, movement range and 'you' are CSS over data attributes.",
+      "Only the first 50 rows ship as HTML; the rest loads as one static JSON on filter or 'Show all'.",
+      "Repeated row icons come from one SVG sprite via <use>.",
+      "Activity and calendar grids are one SVG path per colour.",
+      "No global motion provider; heavy client pieces (search dialog, rank chart) load on first use."
+    ]
+  },
+  "components": [
+    {
+      "name": "Score Strip",
+      "kind": "custom",
+      "refersTo": "score-strip",
+      "description": "Signature: every score drawn as its scoring parts out of 100, in greys.",
+      "html": "<div class=\"ds-strip\" role=\"img\" aria-label=\"Score parts\"><span style=\"width:28%\"></span><span style=\"width:18%\"></span><span style=\"width:12%\"></span><span style=\"width:8%\"></span><span style=\"width:5%\"></span><span style=\"width:4%\"></span><span style=\"width:3%\"></span></div>",
+      "css": ".ds-strip{display:flex;gap:1px;width:240px;height:6px;border-radius:9999px;overflow:hidden;background:var(--muted,#f4f4f5)}.ds-strip span{height:100%;background:var(--foreground,#0a0a0a)}.ds-strip span:nth-child(2){opacity:.75}.ds-strip span:nth-child(3){opacity:.55}.ds-strip span:nth-child(4){opacity:.4}.ds-strip span:nth-child(5){opacity:.3}.ds-strip span:nth-child(6){opacity:.22}.ds-strip span:nth-child(7){opacity:.16}"
+    },
+    {
+      "name": "Board Tabs",
+      "kind": "nav",
+      "refersTo": "board-tab-active",
+      "description": "Grey rail of board links; current board is a raised white pill.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab ds-on\" aria-current=\"page\">GitHub <b>201</b></a><a class=\"ds-tab\">LeetCode <b>19</b></a><a class=\"ds-tab\">Graduates <b>18</b></a></nav>",
+      "css": ".ds-tabs{display:inline-flex;padding:4px;border:1px solid var(--border,#ebebeb);border-radius:16.8px;background:var(--muted,#f4f4f5);font-family:var(--font-geist-sans,Geist,sans-serif)}.ds-tab{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:12px;font-size:13px;color:var(--muted-foreground,#5c5c5c);text-decoration:none;cursor:pointer;transition:color .15s,background .15s}.ds-tab b{font:400 11px var(--font-geist-mono,'Geist Mono',monospace);color:var(--muted-foreground,#5c5c5c)}.ds-tab:hover{background:rgba(255,255,255,.6);color:var(--foreground,#0a0a0a)}.ds-tab:focus-visible{outline:2px solid var(--ring,#2f5bea);outline-offset:2px}.ds-on{background:var(--card,#fff);color:var(--foreground,#0a0a0a);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.06),0 0 0 1px var(--border,#ebebeb)}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Default action: Filter, Show all, Share.",
+      "html": "<button class=\"ds-btn\">Show all 201</button>",
+      "css": ".ds-btn{height:28px;padding:0 10px;border:1px solid var(--border,#ebebeb);border-radius:9.6px;background:var(--background,#fafafa);color:var(--foreground,#0a0a0a);font:500 13px var(--font-geist-sans,Geist,sans-serif);cursor:pointer;transition:background .15s}.ds-btn:hover{background:var(--muted,#f4f4f5)}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:2px solid var(--ring,#2f5bea);outline-offset:2px}"
+    },
+    {
+      "name": "Ink Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "Confirmed state, e.g. 'This is you'.",
+      "html": "<button class=\"ds-btn-ink\">This is you</button>",
+      "css": ".ds-btn-ink{height:28px;padding:0 10px;border:0;border-radius:9.6px;background:var(--foreground,#0a0a0a);color:var(--card,#fff);font:500 13px var(--font-geist-sans,Geist,sans-serif);cursor:pointer}.ds-btn-ink:hover{opacity:.8}.ds-btn-ink:focus-visible{outline:2px solid var(--ring,#2f5bea);outline-offset:2px}"
+    },
+    {
+      "name": "Range Toggle",
+      "kind": "input",
+      "refersTo": "range-option-active",
+      "description": "Segmented radio; checked option is ink, not blue.",
+      "html": "<div class=\"ds-range\"><label class=\"ds-r ds-r-on\">7 days</label><label class=\"ds-r\">30 days</label><label class=\"ds-r\">1 year</label></div>",
+      "css": ".ds-range{display:inline-flex;padding:2px;border:1px solid var(--input,#d4d4d4);border-radius:12px;font:12px var(--font-geist-sans,Geist,sans-serif)}.ds-r{padding:6px 12px;border-radius:9.6px;color:var(--muted-foreground,#5c5c5c);cursor:pointer}.ds-r:hover{color:var(--foreground,#0a0a0a)}.ds-r-on{background:var(--foreground,#0a0a0a);color:var(--card,#fff)}"
+    },
+    {
+      "name": "Search Trigger",
+      "kind": "input",
+      "refersTo": "search-trigger",
+      "description": "'Find yourself' field that opens the search dialog.",
+      "html": "<button class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><span>Find yourself</span><kbd>/</kbd></button>",
+      "css": ".ds-search{display:flex;align-items:center;gap:10px;width:256px;height:36px;padding:0 12px;border:1px solid var(--input,#d4d4d4);border-radius:12px;background:var(--card,#fff);color:var(--muted-foreground,#5c5c5c);font:13px var(--font-geist-sans,Geist,sans-serif);cursor:pointer;transition:border-color .15s,color .15s}.ds-search span{flex:1;text-align:left}.ds-search kbd{padding:0 6px;border:1px solid var(--input,#d4d4d4);border-radius:4px;font:11px var(--font-geist-mono,'Geist Mono',monospace)}.ds-search:hover{border-color:rgba(10,10,10,.3);color:var(--foreground,#0a0a0a)}.ds-search:focus-visible{outline:2px solid var(--ring,#2f5bea);outline-offset:2px}"
+    },
+    {
+      "name": "Level Badge",
+      "kind": "chip",
+      "refersTo": "level-badge",
+      "description": "Grey tint, five ticks and the level word.",
+      "html": "<span class=\"ds-level\"><i></i><i></i><i></i><i class=\"off\"></i><i class=\"off\"></i>Builder</span>",
+      "css": ".ds-level{display:inline-flex;align-items:center;gap:2px;height:24px;padding:0 10px 0 8px;border-radius:9.6px;background:rgba(10,10,10,.05);color:rgba(10,10,10,.8);font:500 11px var(--font-geist-sans,Geist,sans-serif)}.ds-level i{width:3px;height:10px;border-radius:1px;background:currentColor}.ds-level i:last-of-type{margin-right:6px}.ds-level i.off{opacity:.25}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Active filter; tap to remove.",
+      "html": "<button class=\"ds-chip\">2nd year <span aria-hidden=\"true\">&times;</span></button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:9999px;background:var(--foreground,#0a0a0a);color:var(--background,#fafafa);font:500 12px var(--font-geist-sans,Geist,sans-serif);cursor:pointer}.ds-chip:hover{opacity:.85}.ds-chip:focus-visible{outline:2px solid var(--ring,#2f5bea);outline-offset:2px}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Every panel: white on page, hairline, no shadow.",
+      "html": "<section class=\"ds-card\"><h2>Most active this week</h2><p>GitHub contributions, last 7 days</p></section>",
+      "css": ".ds-card{max-width:360px;padding:20px 24px;border:1px solid var(--border,#ebebeb);border-radius:21.6px;background:var(--card,#fff);font-family:var(--font-geist-sans,Geist,sans-serif);transition:border-color .15s}.ds-card:hover{border-color:var(--line-2,#d4d4d4)}.ds-card h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.02em;color:var(--foreground,#0a0a0a)}.ds-card p{margin:4px 0 0;font-size:11px;color:var(--muted-foreground,#5c5c5c)}"
+    },
+    {
+      "name": "You Bar",
+      "kind": "custom",
+      "refersTo": "you-bar",
+      "description": "Pinned bar with your rank and the gap to the next place.",
+      "html": "<a class=\"ds-you\"><b>#12</b><span><strong>You, Riya</strong><small>3.4 points behind #11</small></span></a>",
+      "css": ".ds-you{display:flex;align-items:center;gap:12px;width:320px;padding:12px 16px;border-radius:21.6px;background:var(--foreground,#0a0a0a);color:var(--background,#fafafa);box-shadow:0 10px 30px rgba(0,0,0,.18);font-family:var(--font-geist-sans,Geist,sans-serif);text-decoration:none;cursor:pointer}.ds-you b{font:400 17px var(--font-geist-mono,'Geist Mono',monospace)}.ds-you strong{display:block;font-size:13px;font-weight:500}.ds-you small{display:block;font-size:11px;opacity:.7}.ds-you:focus-visible{outline:2px solid var(--ring,#2f5bea);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Open Scorecard",
+    "overview": "Standings is a clean product surface for one question: where do I stand, and why? Every number on it can be taken apart. A score is never a bare figure; it is drawn as the parts it is made of, in greys, with the empty track showing what is still on the table, and the profile expands the same strip into a line-by-line breakdown with the fastest way up. The system is quiet so that this explanation is the loudest thing on the page.\n\nThe ground is near-white (light by default, with a full dark theme), panels are white cards on hairline borders, and the only colour that carries meaning on its own is a single signal blue, rationed to three things: the active control, \"you\", and #1. Data that belongs to a platform wears that platform's colours (GitHub's contribution greens, LeetCode's easy/medium/hard), because students already read them. Everything else is ink and grey. Geist sets the words; Geist Mono sets every number, so ranks, scores and counts line up and read as data.\n\nDensity is that of a working list, not a dashboard poster: 68px rows, small labels, long boards read on phones in class. The system came from the pinned clean-product direction (Kaggle Rankings and checkgithub.fun rows), restyled from curated component registries to these tokens. Credit goes to Adarsh personally; no club identity appears anywhere.",
+    "keyCharacteristics": [
+      "One accent, three meanings: active control, \"you\", #1.",
+      "The score strip is the signature: every score drawn as its scoring parts in greys.",
+      "Platform data in platform colours; everything else ink and grey.",
+      "Geist for words, Geist Mono with tabular figures for every number.",
+      "White cards on a near-white page, hairline borders, almost no shadow.",
+      "Light by default, with a complete dark theme.",
+      "Server-rendered, fast on slow Android phones: CSS over data attributes, not client state."
+    ],
+    "rules": [
+      {
+        "name": "The Three Meanings Rule",
+        "body": "Blue appears only on the active control (focus ring included), on \"you\", and on #1. If a blue pixel can't be named as one of those three, it is wrong. Active tabs and range options are marked by ink and a raised card, not by blue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Borrowed Palette Rule",
+        "body": "A chart uses the colours of the platform its data comes from, or ink and greys. Charts never use the accent, not even for a highlight; the highlighted bar is ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never-Alone Rule",
+        "body": "Colour never carries meaning by itself: movement has arrows and a sentence, levels have words and tick counts, difficulty has labels.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono-Is-Data Rule",
+        "body": "Geist Mono is for numbers and nothing else: scores, ranks, counts, ratings, keyboard hints. Never for labels, headings, kickers or decoration.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number gets tabular figures (`.tabular` / `tabular-nums`) so columns and rolling values don't jitter.",
+        "section": "typography"
+      },
+      {
+        "name": "The Server-Rendered Board Rule",
+        "body": "Board rows are server components. Filtering, the movement range and the \"you\" highlight act through CSS over data attributes on each row (`data-level`, `data-year`, `data-dept`, `data-mv`, `data-id`), with selectors injected as a `<style>` element; no per-row JavaScript hydrates.",
+        "section": "layout"
+      },
+      {
+        "name": "The First Fifty Rule",
+        "body": "Only the first 50 rows ship as HTML. The rest of a board loads as one static JSON file, only when someone filters or taps \"Show all\".",
+        "section": "layout"
+      },
+      {
+        "name": "The Draw-Once Rule",
+        "body": "Grids are drawn as one SVG `<path>` per colour (five paths for a whole contribution calendar or row grid), with a same-colour 2px round-joined stroke rounding each cell. Never one element per cell.",
+        "section": "layout"
+      },
+      {
+        "name": "The Sprite Rule",
+        "body": "Icons repeated on every row (GitHub, LeetCode, LinkedIn) are defined once in an SVG sprite at the top of the body and referenced with `<use>`.",
+        "section": "layout"
+      },
+      {
+        "name": "The Earned Client Rule",
+        "body": "A component that only draws (charts, tiles, grids, strips) is a server component. Client code is reserved for real interaction, and anything heavy (search dialog, rank chart) loads on first use. There is no global motion provider; the few animated pieces read `prefers-reduced-motion` themselves.",
+        "section": "layout"
+      },
+      {
+        "name": "The Float-Only Shadow Rule",
+        "body": "A shadow means the element sits above the page (popover, pinned bar) or is the selected segment of a control. Cards, rows and tiles never carry one; hover is a border shift to `rule-strong` or a quiet fill.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep signal blue (#2F5BEA light, #5B82FF dark) to the active control, \"you\" and #1 only.",
+      "**Do** draw every score as its scoring parts in greys with the score strip, at 6px in rows, 4px on phones and 10px on the profile.",
+      "**Do** colour GitHub data in GitHub's greens and LeetCode difficulty in LeetCode's easy/medium/hard, and everything else in ink and greys.",
+      "**Do** set every number in Geist Mono with tabular figures, and every word in Geist.",
+      "**Do** ship light by default and keep every token's dark partner in step.",
+      "**Do** credit Adarsh Gupta personally in the footer and on the method page.",
+      "**Do** pair every colour signal with a word, arrow, tick count or screen-reader sentence.",
+      "**Do** server-render board rows and filter them with CSS over data attributes; ship only the first 50 rows as HTML.",
+      "**Do** draw grids as one SVG path per colour and take repeated row icons from the SVG sprite.",
+      "**Do** keep shadows to the raised tab, popovers and the floating \"you\" bar."
+    ],
+    "donts": [
+      "**Don't** use the accent in any chart, including a highlight or a rank-over-time line; the highlighted bar is ink.",
+      "**Don't** mark active tabs or toggles in blue; they are ink or a raised white pill.",
+      "**Don't** use Geist Mono for labels, headings or kickers.",
+      "**Don't** add Takshila, GDG or any club branding.",
+      "**Don't** use textured styles: dither, ASCII art, foil, or editorial serifs.",
+      "**Don't** render one DOM element per grid cell, or hydrate per-row JavaScript on the board.",
+      "**Don't** add a global motion provider or an animation library for list or tab transitions.",
+      "**Don't** put shadows on cards, rows or tiles."
+    ]
+  }
+}

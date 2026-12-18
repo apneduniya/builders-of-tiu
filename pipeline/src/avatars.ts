@@ -1,0 +1,83 @@
+// Mirror profile photos into the site's public folder (ADR 0005): GitHub avatar, else LeetCode avatar.
+// Two sizes as WebP. Refreshed weekly; people no longer listed are removed.
+import { mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { join } from "node:path";
+import sharp from "sharp";
+
+const UA = "Mozilla/5.0 (compatible; tiu-leaderboard; +https://boogles.dev)";
+const WEEK = 7 * 86_400_000;
+const ALLOWED = /^https:\/\/(avatars\.githubusercontent\.com|assets\.leetcode\.com|aliyun-lc-upload\.oss-cn-hangzhou\.aliyuncs\.com)\//;
+// LeetCode's default avatar is a generic picture; the site's own gradient is nicer than that.
+const LC_DEFAULT = /default_avatar|avatar_\d+\.png$/i;
+
+export type AvatarSource = { id: string; urls: string[] };
+
+/** GitHub's default avatar is a two-colour 5x5 pixel pattern. Sampled small, it has at most two colours; a photo has many.
+ *  Those people get the site's generated gradient instead of a pattern that looks like an error. */
+export async function isIdenticon(input: Buffer | string) {
+  const { data } = await sharp(input).resize(24, 24, { kernel: "nearest", fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  let px: [number, number, number][] = [];
+  for (let i = 0; i < data.length; i += 3) px.push([data[i]!, data[i + 1]!, data[i + 2]!]);
+  const total = px.length;
+  const near = (a: number[], b: number[]) => Math.abs(a[0]! - b[0]!) + Math.abs(a[1]! - b[1]!) + Math.abs(a[2]! - b[2]!) < 40;
+  let covered = 0;
+  for (let round = 0; round < 2 && px.length; round++) {
+    // the most common colour (compression noise tolerated), then everything close to it
+    const seed = px.reduce((best, p) => (px.filter((q) => near(p, q)).length > px.filter((q) => near(best, q)).length ? p : best), px[0]!);
+    const rest = px.filter((q) => !near(seed, q));
+    covered += px.length - rest.length;
+    px = rest;
+  }
+  return covered / total >= 0.92;
+}
+
+export async function syncAvatars(dir: string, sources: AvatarSource[], now = Date.now(), markers = join(dir, "..", "..", "..", "data", "cache", "avatar-none")): Promise<Set<string>> {
+  mkdirSync(dir, { recursive: true });
+  mkdirSync(markers, { recursive: true });
+  const have = new Set<string>();
+  const keep = new Set<string>();
+  const fresh = (file: string) => {
+    try {
+      return now - statSync(file).mtimeMs < WEEK;
+    } catch {
+      return false;
+    }
+  };
+  for (const { id, urls } of sources) {
+    const sm = join(dir, `${id}-96.webp`);
+    const lg = join(dir, `${id}-256.webp`);
+    const none = join(markers, `${id}.none`); // remembers "no usable photo" for a week, so default avatars aren't refetched daily
+    keep.add(`${id}-96.webp`).add(`${id}-256.webp`);
+    if (fresh(none)) continue;
+    if (fresh(lg)) {
+      if (!(await isIdenticon(lg))) {
+        have.add(id);
+        continue;
+      }
+    }
+    let found = false;
+    for (const url of urls) {
+      if (!ALLOWED.test(url) || LC_DEFAULT.test(url)) continue;
+      try {
+        const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(20_000) });
+        if (!res.ok) continue;
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (await isIdenticon(buf)) continue; // try the next source (LeetCode), else the gradient
+        // strip metadata; square crop; two sizes
+        await sharp(buf).resize(256, 256, { fit: "cover" }).webp({ quality: 82 }).toFile(lg);
+        await sharp(buf).resize(96, 96, { fit: "cover" }).webp({ quality: 80 }).toFile(sm);
+        have.add(id);
+        found = true;
+        break;
+      } catch (e) {
+        console.error(`avatar ${id}: ${(e as Error).message}`);
+      }
+    }
+    if (!found) await Bun.write(none, "");
+  }
+  for (const f of readdirSync(dir)) {
+    const id = f.replace(/-(96|256)\.webp$/, "");
+    if (!keep.has(f) || (f.endsWith(".webp") && !have.has(id))) rmSync(join(dir, f));
+  }
+  return have;
+}

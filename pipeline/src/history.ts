@@ -1,0 +1,71 @@
+// Rank history: one small file per day (data/history/YYYY-MM-DD.json) holding only {id: [ghRank, lcRank]}.
+// No names, no scores. Suppressed ids are scrubbed from every file on each run.
+import { readdirSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+export type DayRanks = Record<string, [number | null, number | null]>;
+export type History = { date: string; ranks: DayRanks }[]; // oldest first
+
+const DAY = 86_400_000;
+
+export function historyDir(root: string) {
+  const dir = join(root, "history");
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+export async function readHistory(dir: string): Promise<History> {
+  const files = readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+  const out: History = [];
+  for (const f of files) out.push({ date: f.slice(0, 10), ranks: (await Bun.file(join(dir, f)).json()) as DayRanks });
+  return out;
+}
+
+export async function writeDay(dir: string, date: string, ranks: DayRanks) {
+  await Bun.write(join(dir, `${date}.json`), JSON.stringify(ranks));
+}
+
+export async function scrub(dir: string, history: History, ids: Set<string>) {
+  for (const day of history) {
+    const hit = Object.keys(day.ranks).filter((id) => ids.has(id));
+    if (!hit.length) continue;
+    for (const id of hit) delete day.ranks[id];
+    await writeDay(dir, day.date, day.ranks);
+  }
+}
+
+/** The newest snapshot at least `days` days before `today`, if any. */
+function dayBefore(history: History, today: string, days: number) {
+  const cutoff = Date.parse(today) - days * DAY;
+  for (let i = history.length - 1; i >= 0; i--) if (Date.parse(history[i]!.date) <= cutoff) return history[i]!;
+  return null;
+}
+
+/** Positive = moved up (rank number went down). null when there is no comparison point. */
+export function movement(history: History, today: string, id: string, board: 0 | 1, now: number | null) {
+  const at = (days: number) => {
+    const d = dayBefore(history, today, days);
+    const was = d?.ranks[id]?.[board] ?? null;
+    return d && was != null && now != null ? was - now : null;
+  };
+  const seenBefore = history.some((d) => d.date < today && d.ranks[id]?.[board] != null);
+  const hadEarlierDay = history.some((d) => d.date < today); // a re-run on the same day is not "earlier"
+  return { d7: at(7), d30: at(30), d365: at(365), isNew: hadEarlierDay && !seenBefore && now != null };
+}
+
+/** Weekly points for the rank chart, last 52 weeks, plus today. */
+export function rankSeries(history: History, today: string, id: string, board: 0 | 1, now: number | null): [string, number][] {
+  const pts: [string, number][] = [];
+  let lastWeek = -1;
+  for (const d of history) {
+    if (d.date >= today || Date.parse(today) - Date.parse(d.date) > 365 * DAY) continue;
+    const r = d.ranks[id]?.[board];
+    if (r == null) continue;
+    const wk = Math.floor(Date.parse(d.date) / (7 * DAY)); // keep the last point of each week
+    if (wk === lastWeek) pts[pts.length - 1] = [d.date, r];
+    else pts.push([d.date, r]);
+    lastWeek = wk;
+  }
+  if (now != null) pts.push([today, now]);
+  return pts;
+}
