@@ -47,6 +47,23 @@ Trust boundaries: (a) external APIs → pipeline, (b) private store → public s
 - **Confirmed seeds:** a private seed entry can be marked confirmed. Seed files stay in `data/private/` (git-ignored); only handles and the flag feed the pipeline, and the PII guard still fails the build on any email or phone in the snapshot. A wrong handle on a confirmed entry would list a real person's public profile; the suppress list still wins.
 - **New public field:** `website` comes from the person's own GitHub website field. It is forced to https and stripped of query strings, and it's dropped for social or link-hub hosts (X, Instagram, LinkedIn, Linktree and others), so the "no X/Instagram" rule holds. Links carry `rel="noopener noreferrer nofollow"`.
 
+## 3d. Delta for claimed profiles (18 Dec 2026, docs/specs/claim-profile.md)
+New boundary: **visitors → claim API** (Pages Functions on the same origin, one D1 database).
+
+| Risk | Mitigation | Status |
+|---|---|---|
+| Claiming someone else's profile | Matched on the GitHub account's node id from GitHub itself, never on a typed name; one claim per account and per profile (unique keys) | build |
+| OAuth login CSRF / code injection | `state` in a signed 10-minute HttpOnly cookie scoped to `/api/auth`, plus PKCE (S256); a mismatch is treated as cancelled | build |
+| Token theft or over-reach | No scopes requested (public data only); the grant is deleted right after reading the account id; no token, code or email is stored | build |
+| Session theft | HMAC-signed HttpOnly, Secure, SameSite=Lax cookie; a per-claim version `v` means unclaiming signs out every device | build |
+| CSRF on settings | Writes need the session cookie, a same-origin `Origin` header and a JSON body; unknown fields are rejected | build |
+| Borrowing a stranger's LeetCode | A one-time code (30 min) must appear in that account's LeetCode summary; one verified owner per LeetCode account | build |
+| Spoofed LinkedIn | Only `linkedin.com/in/<slug>` is accepted and normalised; it can't be verified, but only appears on the owner's own profile | accepted |
+| Join-request spam / brute force | Per-IP (hashed, salted daily, rows deleted after 2 h) and per-account hourly limits; one pending request per account; every request is checked by hand | build |
+| Under-18s | Self-declared 18+ checkbox, time-stamped with the consent version (DPDP Act); under-18s use opt-out by hand instead | accepted |
+| Data kept after unclaim | Unclaim deletes the claim, any LeetCode code and any join request in one batch | build |
+| Claim data reaching the public repo | `claims.json` is exported to `data/private/` (0600, git-ignored); only the public fields it changes reach the snapshot, under the same allow-list and PII guard | build |
+
 ## 4. Review
 Review before launch and after adding each new college. Open accepted risks: LeetCode's unofficial API; self-declared TIU claims.
 

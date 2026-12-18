@@ -57,3 +57,20 @@ export async function fetchLeetCode(username: string): Promise<LeetCodeData | nu
     ),
   };
 }
+
+/** The profile summary ("About me"), for the claim check; null when the user doesn't exist. */
+export async function fetchLeetCodeSummary(username: string): Promise<string | null> {
+  const wait = last + 2_000 - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  last = Date.now();
+  const res = await fetch("https://leetcode.com/graphql", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "User-Agent": UA, Referer: "https://leetcode.com" },
+    body: JSON.stringify({ query: "query($u:String!){matchedUser(username:$u){profile{aboutMe}}}", variables: { u: username } }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) throw new Error(`LeetCode ${res.status}`);
+  const body = (await res.json()) as { data?: { matchedUser: { profile: { aboutMe: string | null } } | null } };
+  if (!body.data) throw new Error("LeetCode: bad response");
+  return body.data.matchedUser ? (body.data.matchedUser.profile.aboutMe ?? "") : null;
+}

@@ -9,10 +9,15 @@ exec >>"$LOG" 2>&1
 exec 9>"$ROOT/data/private/daily.lock"
 flock -n 9 || { echo "$(date -Is) already running"; exit 0; }
 
+# site switches (NEXT_PUBLIC_CLAIMS=1 once the GitHub OAuth app exists); private, not in git
+[ -f "$ROOT/data/private/site.env" ] && set -a && . "$ROOT/data/private/site.env" && set +a
+
 fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU daily refresh failed at: $1. Site left as it was. Log: data/private/daily.log" || true; exit 1; }
 echo "=== $(date -Is) start"
 
 cd "$ROOT/pipeline"
+# claimed profiles first, so discover and fetch see verified LeetCode accounts and join requests
+bun src/claims-sync.ts || fail "read claims"
 bun src/discover.ts || fail "discover"
 bun src/fetch.ts || fail "fetch"
 bun src/build.ts || fail "build snapshot"
@@ -20,7 +25,7 @@ bun src/build.ts || fail "build snapshot"
 cd "$ROOT/web"
 SITE_URL=https://tiu.boogles.dev bun run dist || fail "site build"
 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
-wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
+bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
 
 # quick live check: the page answers and the stylesheet carries the board rules
 css=$(curl -fsS https://tiu.boogles.dev/ | grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' | head -3)

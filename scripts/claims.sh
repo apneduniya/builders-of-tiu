@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Hourly for Builders of TIU (docs/specs/claim-profile.md): pick up changes students made to their
+# claimed profiles, finish queued LeetCode checks, and republish only when something changed.
+# Run by the user systemd timer tiu-leaderboard-claims. Shares the daily job's lock, so they never overlap.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+LOG="$ROOT/data/private/claims.log"
+mkdir -p "$(dirname "$LOG")"
+exec >>"$LOG" 2>&1
+exec 9>"$ROOT/data/private/daily.lock"
+flock -n 9 || { echo "$(date -Is) daily job running, skipping"; exit 0; }
+# site switches (NEXT_PUBLIC_CLAIMS=1 once the GitHub OAuth app exists); private, not in git
+[ -f "$ROOT/data/private/site.env" ] && set -a && . "$ROOT/data/private/site.env" && set +a
+
+fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU claims sync failed at: $1. Site left as it was. Log: data/private/claims.log" || true; exit 1; }
+echo "=== $(date -Is) start"
+
+cd "$ROOT/pipeline"
+out=$(bun src/claims-sync.ts) || fail "read claims"
+echo "$out"
+if ! grep -qx changed <<<"$out"; then echo "=== $(date -Is) nothing changed"; exit 0; fi
+only=$(grep '^only=' <<<"$out" | cut -d= -f2)
+if [ -n "$only" ]; then ONLY="$only" bun src/fetch.ts || fail "fetch verified LeetCode"; fi
+bun src/build.ts || fail "build snapshot"
+
+cd "$ROOT/web"
+SITE_URL=https://tiu.boogles.dev bun run dist || fail "site build"
+bunx playwright test --project=desktop --reporter=line || fail "browser tests"
+bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
+echo "=== $(date -Is) done"

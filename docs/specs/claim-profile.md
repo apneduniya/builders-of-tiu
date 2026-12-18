@@ -1,6 +1,6 @@
 # Spec: Claim your profile
 
-- Status: draft for review (18 Dec 2026). Nothing is built yet.
+- Status: built 18 Dec 2026 (phases 1 and 2), switched off until the GitHub OAuth app exists. Phase 3 below.
 - Builds: ADR 0006 §3 Tier 1, plus verified LeetCode links. Tier 2 (verified private work) stays out of scope.
 - Designs: Doop canvas `5fjtHjpabR`, page "F · Claim your profile" (https://doop.design/c/5fjtHjpabR?page=SG--9HOrbF). Frames 1–7, plus a dark-theme check (2b). The designs use the live site's tokens (`--color-l-*` on the canvas = `DESIGN.md`).
 
@@ -72,8 +72,9 @@ VPS hourly job ── wrangler d1 export (claims) ──► pipeline build ─�
   1. `state` plus PKCE S256, kept in a 10-minute HttpOnly cookie.
   2. Exchange the code for a token.
   3. Call `GET /user` to read `id`, `node_id` and `login`.
-  4. **Revoke at once** with `DELETE /applications/{client_id}/token`.
+  4. **Delete the grant at once** with `DELETE /applications/{client_id}/grant`, so the app also disappears from the student's authorized apps.
 - We never store tokens or codes.
+- If LeetCode blocks the site's check, the code is queued and the hourly job on the VPS checks it within the hour.
 - **Matching:** compare GitHub's `node_id` with the person's GitHub node `id`, which the pipeline already fetches. Add it to the snapshot as `ghId`. This keeps working after a username change.
 
 ### Session

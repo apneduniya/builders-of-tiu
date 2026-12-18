@@ -1,5 +1,5 @@
 # 0006: Scoring v0.3 (anti-farming) and claimed profiles
-- Status: accepted (v0.3 rules implemented 18 Dec 2026; claimed profiles not built yet)
+- Status: accepted (v0.3 rules implemented 18 Dec 2026; claimed profiles Tier 1 built 18 Dec 2026, switched off until the GitHub OAuth app exists)
 - Date: 18 Dec 2026
 
 ## Context
