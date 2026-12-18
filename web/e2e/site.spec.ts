@@ -107,7 +107,9 @@ test("find yourself: search opens with / and goes to a profile", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 });
 
-test("'This is me' pins the person on the board", async ({ page }) => {
+test("'This is me' (or the signed-in owner) pins the person on the board", async ({
+  page,
+}) => {
   await page.goto("./");
   const firstRow = page
     .getByRole("list", { name: "Ranked students" })
@@ -117,10 +119,28 @@ test("'This is me' pins the person on the board", async ({ page }) => {
     .first();
   const name = (await firstRow.textContent())?.trim() ?? "";
   await firstRow.click();
-  await page.getByRole("button", { name: "This is me" }).click();
-  await expect(
-    page.getByRole("button", { name: "This is you" }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/u\/[a-z0-9-]+\/?$/);
+  const claim = page.getByRole("link", { name: "Claim profile" });
+  const meButton = page.getByRole("button", { name: "This is me" });
+  await expect(claim.or(meButton)).toBeVisible();
+  if (await claim.isVisible()) {
+    // claims switched on: "you" comes from the signed-in owner's cookie (docs/specs/claim-profile.md)
+    const id = new URL(page.url()).pathname.split("/").filter(Boolean).pop()!;
+    await expect(claim).toHaveAttribute("href", `/claim/${id}/`);
+    await page.context().addCookies([
+      {
+        name: "bt_in",
+        value: id,
+        domain: new URL(page.url()).hostname,
+        path: "/",
+      },
+    ]);
+  } else {
+    await meButton.click();
+    await expect(
+      page.getByRole("button", { name: "This is you" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  }
   await page.goto("./");
   await expect(
     page.getByRole("link", { name: new RegExp(`You, ${name.split(" ")[0]}`) }),
