@@ -6,12 +6,14 @@ import { Avatar } from "@/components/site/avatar";
 import { LeetCodeIcon } from "@/components/site/brand-icons";
 import { DifficultyBar } from "@/features/board/activity";
 import { Movement } from "@/features/board/movement";
+import { ClaimedLabel } from "@/features/claim/claimed-label";
+import { ProfileActions } from "@/features/claim/profile-actions";
 import { ContributionCalendar } from "@/features/profile/contribution-calendar";
-import { MeButton } from "@/features/profile/me-button";
 import { RankChart } from "@/features/profile/rank-chart";
 import { ScorePanel } from "@/features/profile/score-panel";
 import { ScrollEnd } from "@/features/profile/scroll-end";
 import { ShareButton } from "@/features/profile/share-button";
+import { CLAIMS } from "@/lib/claims";
 import { people, person, rows, snapshot } from "@/lib/data";
 import { gapText, nf, siteLabel } from "@/lib/format";
 import type { BoardId, Person } from "@/lib/types";
@@ -139,9 +141,12 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
               priority
             />
             <div className="min-w-0">
-              <h1 className="text-[clamp(1.75rem,4vw,2.5rem)] leading-[1.05] font-semibold tracking-[-0.04em] text-balance">
-                {p.name}
-              </h1>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <h1 className="text-[clamp(1.75rem,4vw,2.5rem)] leading-[1.05] font-semibold tracking-[-0.04em] text-balance">
+                  {p.name}
+                </h1>
+                {CLAIMS && p.claimed && <ClaimedLabel />}
+              </div>
               <p className="mt-2 text-sm text-muted-foreground">{meta}</p>
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                 {p.github && (
@@ -192,7 +197,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             </div>
           </div>
           <div className="flex gap-2">
-            <MeButton id={p.id} />
+            <ProfileActions id={p.id} claimed={p.claimed} />
             <ShareButton
               title={`${p.name} on Builders of TIU`}
               text={`${p.name}${p.gh?.rank ? ` is #${p.gh.rank} on GitHub` : ""} at TIU`}
@@ -289,8 +294,9 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                 <LeetCodeIcon size={16} /> No LeetCode linked
               </h2>
               <p className="mt-2 max-w-[48ch]">
-                If this is you, add your LeetCode profile link to your GitHub
-                profile README. It shows up here after the next daily update.
+                {CLAIMS
+                  ? "If this is you, claim your profile and link LeetCode from your settings. It shows up here within a day."
+                  : "If this is you, add your LeetCode profile link to your GitHub profile README. It shows up here after the next daily update."}
               </p>
             </section>
           )

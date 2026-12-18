@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useSessionId } from "./use-session";
 
 // "This is me" is stored only in this browser. Nothing leaves the device.
 const KEY = "standings:me";
@@ -22,8 +23,10 @@ export function setMe(id: string | null) {
   for (const l of listeners) l();
 }
 
+/** "You": the signed-in owner when there is one, else the profile picked with "This is me" on this device. */
 export function useMe() {
-  return useSyncExternalStore(
+  const signedIn = useSessionId();
+  const local = useSyncExternalStore(
     (cb) => {
       listeners.add(cb);
       const onStorage = (e: StorageEvent) => e.key === KEY && cb();
@@ -36,4 +39,5 @@ export function useMe() {
     read,
     () => null,
   );
+  return signedIn ?? local;
 }

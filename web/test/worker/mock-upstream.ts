@@ -1,0 +1,88 @@
+// Stand-in for github.com, api.github.com and leetcode.com in the claim e2e tests (e2e-claims/).
+// Tests set who signs in next with POST /__next, and LeetCode summaries with POST /__lc.
+const PORT = Number(process.env.MOCK_PORT ?? 4411);
+let next: { node_id: string; login: string; deny?: boolean } = {
+  node_id: "U_none",
+  login: "nobody",
+};
+const tokens = new Map<string, { node_id: string; login: string }>();
+const lc = new Map<string, string | "blocked">();
+let revoked = 0;
+let lastAuthorize: Record<string, string> = {};
+
+Bun.serve({
+  port: PORT,
+  hostname: "127.0.0.1",
+  async fetch(req) {
+    const url = new URL(req.url);
+    const p = url.pathname;
+    if (p === "/__next" && req.method === "POST") {
+      next = (await req.json()) as typeof next;
+      return Response.json({ ok: true });
+    }
+    if (p === "/__lc" && req.method === "POST") {
+      const b = (await req.json()) as { handle: string; about: string };
+      lc.set(b.handle.toLowerCase(), b.about);
+      return Response.json({ ok: true });
+    }
+    if (p === "/__stats") return Response.json({ revoked, lastAuthorize });
+    if (p === "/login/oauth/authorize") {
+      lastAuthorize = Object.fromEntries(url.searchParams);
+      const back = new URL(url.searchParams.get("redirect_uri")!);
+      back.searchParams.set("state", url.searchParams.get("state")!);
+      if (next.deny) back.searchParams.set("error", "access_denied");
+      else {
+        const code = crypto.randomUUID();
+        tokens.set(`code:${code}`, { ...next });
+        back.searchParams.set("code", code);
+      }
+      return Response.redirect(back.toString(), 302);
+    }
+    if (p === "/login/oauth/access_token" && req.method === "POST") {
+      const b = (await req.json()) as {
+        code: string;
+        code_verifier?: string;
+        client_secret?: string;
+      };
+      const who = tokens.get(`code:${b.code}`);
+      if (!who || !b.code_verifier || b.client_secret !== "test-secret")
+        return Response.json({ error: "bad_verification_code" });
+      tokens.delete(`code:${b.code}`);
+      const t = `tok_${crypto.randomUUID()}`;
+      tokens.set(t, who);
+      return Response.json({
+        access_token: t,
+        token_type: "bearer",
+        scope: "",
+      });
+    }
+    if (p === "/user") {
+      const who = tokens.get(
+        (req.headers.get("authorization") ?? "").replace("Bearer ", ""),
+      );
+      return who
+        ? Response.json({ ...who, id: 1 })
+        : new Response("unauthorized", { status: 401 });
+    }
+    if (p.startsWith("/applications/") && req.method === "DELETE") {
+      const b = (await req.json()) as { access_token: string };
+      if (tokens.delete(b.access_token)) revoked++;
+      return new Response(null, { status: 204 });
+    }
+    if (p === "/graphql" && req.method === "POST") {
+      const b = (await req.json()) as { variables: { u: string } };
+      const v = lc.get(b.variables.u.toLowerCase());
+      if (v === "blocked") return new Response("blocked", { status: 403 });
+      return Response.json({
+        data: {
+          matchedUser:
+            v === undefined
+              ? null
+              : { username: b.variables.u, profile: { aboutMe: v } },
+        },
+      });
+    }
+    return new Response("not found", { status: 404 });
+  },
+});
+console.log(`mock upstream on ${PORT}`);

@@ -25,7 +25,7 @@ test("private-heavy consistency gets the right advice", () => {
       "consistency",
       5.7,
       16,
-      "active in 50 of the last 52 weeks; 84% of contributions are private and count at 25%",
+      "built in public in 11 of the last 52 weeks; 38 more weeks with only private or uncounted work (25% each)",
     ),
   ]);
   expect(tip?.text).toContain("private");

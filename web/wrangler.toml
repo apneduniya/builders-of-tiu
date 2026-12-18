@@ -1,0 +1,11 @@
+# Cloudflare Pages project builders-of-tiu (tiu.boogles.dev). The static site is dist/;
+# functions/ adds the claim API under /api (docs/specs/claim-profile.md).
+name = "builders-of-tiu"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-10-30"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "builders-of-tiu"
+database_id = "2df9536a-d837-4447-b959-6b1a0e245cfe"
+migrations_dir = "migrations"

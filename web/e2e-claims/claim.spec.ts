@@ -1,0 +1,366 @@
+import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test";
+
+// The whole claim flow (docs/specs/claim-profile.md) against the real Pages Functions, a fresh local D1
+// and a mock GitHub/LeetCode (test/worker). Tests run in order and share the database.
+const MOCK = "http://127.0.0.1:4411";
+const index = JSON.parse(readFileSync("dist/claim-index.json", "utf8")) as {
+  byNode: Record<string, string>;
+  people: Record<string, { name: string; github: string }>;
+};
+const [[ownerNode, ownerId], [otherNode, otherId]] = Object.entries(
+  index.byNode,
+) as [string, string][];
+const owner = { node_id: ownerNode, login: index.people[ownerId]!.github };
+const other = { node_id: otherNode, login: index.people[otherId]!.github };
+
+async function nextSignIn(
+  request: APIRequestContext,
+  who: { node_id: string; login: string; deny?: boolean },
+) {
+  await request.post(`${MOCK}/__next`, { data: who });
+}
+async function claim(page: Page, id: string) {
+  await page.goto(`claim/${id}/`);
+  await page.getByLabel("I'm 18 or older").check();
+  await page.getByRole("button", { name: "Continue with GitHub" }).click();
+}
+/** Signed in as the owner on /me/, claiming first if an earlier test unclaimed. */
+async function signInOwner(page: Page, request: APIRequestContext) {
+  await nextSignIn(request, owner);
+  await page.goto("me/");
+  await expect(
+    page
+      .getByRole("heading", { name: /^(About you|Manage your profile)$/ })
+      .first(),
+  ).toBeVisible();
+  if (
+    await page.getByRole("button", { name: "Sign in with GitHub" }).isVisible()
+  ) {
+    await page.getByRole("button", { name: "Sign in with GitHub" }).click();
+    await expect(
+      page
+        .getByRole("heading", { name: /^(About you|Claim your profile)$/ })
+        .first(),
+    ).toBeVisible();
+    if (await page.getByLabel("I'm 18 or older").isVisible()) {
+      await page.getByLabel("I'm 18 or older").check();
+      await page.getByRole("button", { name: "Continue with GitHub" }).click();
+    }
+  }
+  await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
+}
+const serious = async (page: Page) =>
+  (await new AxeBuilder({ page }).analyze()).violations.filter(
+    (v) => v.impact === "serious" || v.impact === "critical",
+  );
+
+test.describe
+  .serial("claim a profile", () => {
+    test("the consent page explains what is shared and needs the 18+ box", async ({
+      page,
+    }) => {
+      await page.goto(`claim/${ownerId}/`);
+      await expect(
+        page.getByRole("heading", { name: "Claim your profile" }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Not your code, private repos or email."),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Continue with GitHub" }).click();
+      // the browser blocks the submit until the box is ticked: still on the page
+      await expect(page).toHaveURL(new RegExp(`/claim/${ownerId}/`));
+      expect(
+        await page
+          .getByLabel("I'm 18 or older")
+          .evaluate((el: HTMLInputElement) => el.validity.valueMissing),
+      ).toBe(true);
+      expect(await serious(page)).toEqual([]);
+    });
+
+    test("skipping the box server-side sends you back with a note", async ({
+      page,
+    }) => {
+      await page.goto(`api/auth/start?u=${ownerId}&mode=claim`);
+      await expect(
+        page.getByText("Tick the box to confirm you're 18 or older"),
+      ).toBeVisible();
+    });
+
+    test("cancelling on GitHub shares nothing", async ({ page, request }) => {
+      await nextSignIn(request, { ...owner, deny: true });
+      await claim(page, ownerId);
+      await expect(
+        page.getByRole("heading", { name: "Nothing was shared" }),
+      ).toBeVisible();
+      expect(
+        (await page.context().cookies()).find((c) => c.name === "s"),
+      ).toBeUndefined();
+    });
+
+    test("signing in as someone else doesn't claim, and points to your own profile", async ({
+      page,
+      request,
+    }) => {
+      await nextSignIn(request, other);
+      await claim(page, ownerId);
+      await expect(
+        page.getByRole("heading", { name: "This profile isn't yours" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "Claim your own profile" }),
+      ).toHaveAttribute("href", `/claim/${otherId}/`);
+      expect(
+        (await page.context().cookies()).find((c) => c.name === "s"),
+      ).toBeUndefined();
+      expect(await serious(page)).toEqual([]);
+    });
+
+    test("the owner claims: settings open, the grant is deleted, and the scope asked for nothing", async ({
+      page,
+      request,
+    }) => {
+      await nextSignIn(request, owner);
+      const before = (await (await request.get(`${MOCK}/__stats`)).json()) as {
+        revoked: number;
+      };
+      await claim(page, ownerId);
+      await expect(page).toHaveURL(/\/me\/\?welcome=1/);
+      await expect(page.getByText("This profile is yours now.")).toBeVisible();
+      const stats = (await (await request.get(`${MOCK}/__stats`)).json()) as {
+        revoked: number;
+        lastAuthorize: Record<string, string>;
+      };
+      expect(stats.revoked).toBe(before.revoked + 1);
+      expect(stats.lastAuthorize.scope).toBeUndefined();
+      expect(stats.lastAuthorize.code_challenge_method).toBe("S256");
+      const cookies = await page.context().cookies();
+      expect(cookies.find((c) => c.name === "s")?.httpOnly).toBe(true);
+      expect(cookies.find((c) => c.name === "bt_in")?.value).toBe(ownerId);
+      expect(await serious(page)).toEqual([]);
+    });
+
+    test("the profile shows Edit profile to its owner, and the header shows their avatar", async ({
+      page,
+      request,
+    }) => {
+      await signInOwner(page, request);
+      await page.goto(`u/${ownerId}/`);
+      await expect(
+        page.getByRole("link", { name: "Edit profile" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "Your profile settings" }),
+      ).toBeVisible();
+      await page.goto(`u/${otherId}/`);
+      await expect(
+        page.getByRole("link", { name: "Claim profile" }),
+      ).toBeVisible();
+    });
+  });
+
+test.describe
+  .serial("settings", () => {
+    test.beforeEach(async ({ page, request }) => {
+      await signInOwner(page, request);
+    });
+
+    test("about you saves and survives a reload", async ({ page }) => {
+      const about = page.locator("#about");
+      await about.getByLabel("Graduating in").selectOption("2028");
+      await expect(
+        about.getByText(/Shows as \d(st|nd|rd|th) year/),
+      ).toBeVisible();
+      await about.getByLabel("Department").selectOption("CSE");
+      await about.getByRole("button", { name: "Save" }).click();
+      await expect(about.getByText("Saved")).toBeVisible();
+      await page.reload();
+      await expect(
+        page.locator("#about").getByLabel("Graduating in"),
+      ).toHaveValue("2028");
+      await expect(page.locator("#about").getByLabel("Department")).toHaveValue(
+        "CSE",
+      );
+    });
+
+    test("LinkedIn must be a profile link", async ({ page }) => {
+      const links = page.locator("#links");
+      await links
+        .getByLabel("LinkedIn")
+        .fill("https://linkedin.com/company/acme");
+      await links.getByRole("button", { name: "Save" }).click();
+      await expect(links.getByText("Use your profile link")).toBeVisible();
+      await links.getByLabel("LinkedIn").fill("linkedin.com/in/test-person");
+      await links.getByRole("button", { name: "Save" }).click();
+      await expect(links.getByText("Saved")).toBeVisible();
+    });
+
+    test("LeetCode links only with the code in the summary", async ({
+      page,
+      request,
+    }) => {
+      await page.getByRole("button", { name: "Link LeetCode" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Your LeetCode username").fill("owner-lc");
+      await request.post(`${MOCK}/__lc`, {
+        data: { handle: "owner-lc", about: "I like graphs" },
+      });
+      await dialog.getByRole("button", { name: "Get code" }).click();
+      const code = (await dialog.locator("code").textContent())!;
+      expect(code).toMatch(/^tiu-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+      await dialog.getByRole("button", { name: "Check my summary" }).click();
+      await expect(dialog.getByText("We can't see the code")).toBeVisible();
+      await request.post(`${MOCK}/__lc`, {
+        data: { handle: "owner-lc", about: `I like graphs ${code}` },
+      });
+      await dialog.getByRole("button", { name: "Check my summary" }).click();
+      await expect(page.locator("#links").getByText("Verified")).toBeVisible();
+      await expect(
+        page.locator("#links").getByText("leetcode.com/u/owner-lc"),
+      ).toBeVisible();
+    });
+
+    test("when LeetCode is unreachable the check is queued", async ({
+      page,
+      request,
+    }) => {
+      await page
+        .locator("#links")
+        .getByRole("button", { name: "Remove" })
+        .click();
+      await page.getByRole("button", { name: "Link LeetCode" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Your LeetCode username").fill("blocked-lc");
+      await request.post(`${MOCK}/__lc`, {
+        data: { handle: "blocked-lc", about: "blocked" },
+      });
+      await dialog.getByRole("button", { name: "Get code" }).click();
+      await dialog.getByRole("button", { name: "Check my summary" }).click();
+      await expect(
+        dialog.getByText("we'll check it within the hour"),
+      ).toBeVisible();
+    });
+
+    test("hiding from the board shows the hidden note", async ({ page }) => {
+      const sw = page.getByRole("switch", { name: "Show me on the board" });
+      await expect(sw).toHaveAttribute("aria-checked", "true");
+      await sw.click();
+      await expect(sw).toHaveAttribute("aria-checked", "false");
+      await expect(page.getByText("Your profile is hidden.")).toBeVisible();
+      await sw.click();
+      await expect(sw).toHaveAttribute("aria-checked", "true");
+    });
+
+    test("writes need our own origin and a valid session", async ({
+      page,
+      request,
+    }) => {
+      const r1 = await request.patch("api/me", {
+        data: { dept: "IT" },
+        headers: { Origin: "https://evil.example" },
+      });
+      expect(r1.status()).toBe(403);
+      const r2 = await request.patch("api/me", {
+        data: { dept: "IT" },
+        headers: {
+          Origin: "http://127.0.0.1:4410",
+          Cookie: "s=tampered.value",
+        },
+      });
+      expect(r2.status()).toBe(401);
+      const s = (await page.context().cookies()).find(
+        (c) => c.name === "s",
+      )!.value;
+      const r3 = await request.patch("api/me", {
+        data: { dept: "Astrology" },
+        headers: { Origin: "http://127.0.0.1:4410", Cookie: `s=${s}` },
+      });
+      expect(r3.status()).toBe(400);
+      const r4 = await request.patch("api/me", {
+        data: { isAdmin: true },
+        headers: { Origin: "http://127.0.0.1:4410", Cookie: `s=${s}` },
+      });
+      expect(r4.status()).toBe(400);
+    });
+
+    test("settings on a phone @phone", async ({ page }) => {
+      await expect(
+        page.getByRole("navigation", { name: "Settings sections" }).last(),
+      ).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+    });
+
+    test("unclaim needs a hold, then deletes and signs out", async ({
+      page,
+    }) => {
+      await page.getByRole("button", { name: "Unclaim profile" }).click();
+      const hold = page.getByRole("button", { name: "Hold to unclaim" });
+      await hold.click(); // a tap does nothing
+      await expect(page.getByRole("dialog")).toBeVisible();
+      const box = (await hold.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.waitForURL((u) => u.pathname === "/", { timeout: 5_000 });
+      await page.mouse.up();
+      expect(
+        (await page.context().cookies()).find((c) => c.name === "s"),
+      ).toBeUndefined();
+      await page.goto("me/");
+      await expect(
+        page.getByRole("heading", { name: "Manage your profile" }),
+      ).toBeVisible();
+    });
+  });
+
+test.describe
+  .serial("not on the board", () => {
+    test("someone not listed can ask to be added", async ({
+      page,
+      request,
+    }) => {
+      await nextSignIn(request, {
+        node_id: "U_stranger",
+        login: "stranger-dev",
+      });
+      await page.goto("me/");
+      await page.getByRole("button", { name: "Sign in with GitHub" }).click();
+      await expect(
+        page.getByRole("heading", { name: "You're not on the board yet" }),
+      ).toBeVisible();
+      await expect(page.getByText("@stranger-dev")).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+      await page.getByLabel("Graduating in").selectOption("2029");
+      await page.getByLabel("Department").selectOption("IT");
+      await page.getByLabel("I study at Techno India University").check();
+      await page.getByLabel("I'm 18 or older").check();
+      await page.getByRole("button", { name: "Ask to be added" }).click();
+      await expect(
+        page.getByRole("heading", { name: "We'll check and add you" }),
+      ).toBeVisible();
+      await page.reload();
+      await expect(
+        page.getByRole("heading", { name: "We'll check and add you" }),
+      ).toBeVisible();
+    });
+
+    test("a listed person signing in without a claim goes to the consent page first", async ({
+      page,
+      request,
+    }) => {
+      await nextSignIn(request, other);
+      await page.goto("me/");
+      await page.getByRole("button", { name: "Sign in with GitHub" }).click();
+      await expect(page).toHaveURL(
+        new RegExp(`/claim/${otherId}/\\?from=signin`),
+      );
+      await expect(
+        page.getByText("This profile isn't claimed yet."),
+      ).toBeVisible();
+    });
+  });

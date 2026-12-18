@@ -1,0 +1,319 @@
+// Shared helpers for the claim API (Cloudflare Pages Functions under functions/api).
+// docs/specs/claim-profile.md §4. No tokens, emails, names or IP addresses are ever stored.
+
+export interface Env {
+  DB: D1Database;
+  ASSETS: Fetcher;
+  GITHUB_CLIENT_ID?: string;
+  GITHUB_CLIENT_SECRET?: string;
+  SESSION_KEY?: string;
+  /** test hooks: point the outbound calls at a local mock */
+  GITHUB_WEB?: string;
+  GITHUB_API?: string;
+  LEETCODE_API?: string;
+}
+
+export type Ctx = EventContext<Env, string, Record<string, unknown>>;
+
+export const COOKIE = {
+  session: "s",
+  hint: "bt_in",
+  oauth: "oa",
+  join: "j",
+} as const;
+const DAY = 86_400;
+
+export const configured = (env: Env) =>
+  !!(
+    env.GITHUB_CLIENT_ID &&
+    env.GITHUB_CLIENT_SECRET &&
+    env.SESSION_KEY &&
+    env.SESSION_KEY.length >= 32
+  );
+
+// ---------- encoding ----------
+const enc = new TextEncoder();
+export function b64url(bytes: ArrayBuffer | Uint8Array): string {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let s = "";
+  for (const x of b) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function fromB64url(s: string): Uint8Array {
+  const pad =
+    s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4);
+  return Uint8Array.from(atob(pad), (c) => c.charCodeAt(0));
+}
+export function randomToken(bytes = 32): string {
+  return b64url(crypto.getRandomValues(new Uint8Array(bytes)));
+}
+export async function sha256(s: string): Promise<string> {
+  return b64url(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+}
+
+// ---------- signed values (session, OAuth state, pending join) ----------
+async function hmacKey(secret: string) {
+  return crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"],
+  );
+}
+
+/** `payload.signature`, payload is base64url JSON with an `exp` (unix seconds) and a purpose tag. */
+export async function sign(
+  secret: string,
+  purpose: string,
+  data: Record<string, unknown>,
+  ttlSeconds: number,
+): Promise<string> {
+  const body = b64url(
+    enc.encode(
+      JSON.stringify({
+        ...data,
+        _p: purpose,
+        exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+      }),
+    ),
+  );
+  const sig = await crypto.subtle.sign(
+    "HMAC",
+    await hmacKey(secret),
+    enc.encode(body),
+  );
+  return `${body}.${b64url(sig)}`;
+}
+
+export async function verify<T>(
+  secret: string,
+  purpose: string,
+  token: string | undefined,
+): Promise<T | null> {
+  if (!token) return null;
+  const [body, sig] = token.split(".");
+  if (!body || !sig) return null;
+  try {
+    const ok = await crypto.subtle.verify(
+      "HMAC",
+      await hmacKey(secret),
+      fromB64url(sig),
+      enc.encode(body),
+    );
+    if (!ok) return null;
+    const data = JSON.parse(new TextDecoder().decode(fromB64url(body))) as {
+      _p?: string;
+      exp?: number;
+    };
+    if (data._p !== purpose || !data.exp || data.exp < Date.now() / 1000)
+      return null;
+    return data as T;
+  } catch {
+    return null;
+  }
+}
+
+// ---------- cookies ----------
+export function cookies(req: Request): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const part of (req.headers.get("cookie") ?? "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0)
+      out[part.slice(0, i).trim()] = decodeURIComponent(
+        part.slice(i + 1).trim(),
+      );
+  }
+  return out;
+}
+
+export function setCookie(
+  req: Request,
+  name: string,
+  value: string,
+  maxAge: number,
+  opts: { httpOnly?: boolean; path?: string } = {},
+): string {
+  const secure = new URL(req.url).protocol === "https:";
+  return [
+    `${name}=${encodeURIComponent(value)}`,
+    `Path=${opts.path ?? "/"}`,
+    `Max-Age=${maxAge}`,
+    "SameSite=Lax",
+    opts.httpOnly === false ? "" : "HttpOnly",
+    secure ? "Secure" : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
+}
+export const clearCookie = (
+  req: Request,
+  name: string,
+  opts: { httpOnly?: boolean; path?: string } = {},
+) => setCookie(req, name, "", 0, opts);
+
+// ---------- responses ----------
+const NO_STORE = {
+  "Cache-Control": "private, no-store",
+  "X-Content-Type-Options": "nosniff",
+};
+
+export function json(
+  data: unknown,
+  status = 200,
+  setCookies: string[] = [],
+): Response {
+  const h = new Headers({ ...NO_STORE, "Content-Type": "application/json" });
+  for (const c of setCookies) h.append("Set-Cookie", c);
+  return new Response(JSON.stringify(data), { status, headers: h });
+}
+
+export function redirect(
+  req: Request,
+  path: string,
+  setCookies: string[] = [],
+): Response {
+  const h = new Headers({
+    ...NO_STORE,
+    Location: new URL(path, req.url).toString(),
+  });
+  for (const c of setCookies) h.append("Set-Cookie", c);
+  return new Response(null, { status: 302, headers: h });
+}
+
+export const error = (code: string, status: number, message: string) =>
+  json({ error: code, message }, status);
+
+/** Writes must come from our own pages (CSRF): same-origin Origin header, JSON body. */
+export function sameOrigin(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  return !!origin && origin === new URL(req.url).origin;
+}
+
+export async function body<T>(req: Request, max = 4_000): Promise<T | null> {
+  if (!(req.headers.get("content-type") ?? "").includes("application/json"))
+    return null;
+  const text = await req.text();
+  if (text.length > max) return null;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}
+
+// ---------- rate limits (per hashed IP or account, per hour; rows expire) ----------
+export async function limited(
+  env: Env,
+  req: Request,
+  bucket: string,
+  max: number,
+  who?: string,
+): Promise<boolean> {
+  const hour = Math.floor(Date.now() / 3_600_000);
+  const day = Math.floor(hour / 24);
+  const subject =
+    who ??
+    (
+      await sha256(`${day}:${req.headers.get("cf-connecting-ip") ?? "local"}`)
+    ).slice(0, 22);
+  const key = `${bucket}:${subject}`;
+  const row = await env.DB.prepare(
+    "INSERT INTO rate (key, win, count) VALUES (?1, ?2, 1) ON CONFLICT(key, win) DO UPDATE SET count = count + 1 RETURNING count",
+  )
+    .bind(key, hour)
+    .first<{ count: number }>();
+  if (Math.random() < 0.05)
+    await env.DB.prepare("DELETE FROM rate WHERE win < ?1")
+      .bind(hour - 2)
+      .run();
+  return (row?.count ?? 0) > max;
+}
+
+// ---------- the people the site lists (built into the static site) ----------
+export type IndexPerson = {
+  name: string;
+  github: string | null;
+  website: string | null;
+  avatar: boolean;
+  rank: number | null;
+  claimed: boolean;
+  privateWeeks: number;
+};
+export type ClaimIndex = {
+  byNode: Record<string, string>;
+  people: Record<string, IndexPerson>;
+};
+
+export async function claimIndex(env: Env, req: Request): Promise<ClaimIndex> {
+  const res = await env.ASSETS.fetch(new URL("/claim-index.json", req.url));
+  if (!res.ok) throw new Error(`claim index: ${res.status}`);
+  return (await res.json()) as ClaimIndex;
+}
+
+// ---------- session ----------
+export type Session = { g: string; p: string; v: number };
+export type ClaimRow = {
+  github_id: string;
+  person_id: string;
+  login: string;
+  claimed_at: string;
+  consent_version: string;
+  adult_confirmed_at: string;
+  class_of: number | null;
+  dept: string | null;
+  linkedin: string | null;
+  leetcode: string | null;
+  leetcode_verified_at: string | null;
+  hidden: number;
+  v: number;
+  updated_at: string;
+};
+
+export const SESSION_DAYS = 30;
+
+export async function sessionCookies(
+  env: Env,
+  req: Request,
+  row: Pick<ClaimRow, "github_id" | "person_id" | "v">,
+): Promise<string[]> {
+  const token = await sign(
+    env.SESSION_KEY!,
+    "session",
+    { g: row.github_id, p: row.person_id, v: row.v },
+    SESSION_DAYS * DAY,
+  );
+  return [
+    setCookie(req, COOKIE.session, token, SESSION_DAYS * DAY),
+    // readable by the page: which profile is "you" (a public id, never a secret)
+    setCookie(req, COOKIE.hint, row.person_id, SESSION_DAYS * DAY, {
+      httpOnly: false,
+    }),
+  ];
+}
+
+export const signOutCookies = (req: Request) => [
+  clearCookie(req, COOKIE.session),
+  clearCookie(req, COOKIE.hint, { httpOnly: false }),
+];
+
+/** The signed-in owner's claim, or null (expired, tampered, unclaimed since, or signed out everywhere). */
+export async function currentClaim(
+  env: Env,
+  req: Request,
+): Promise<ClaimRow | null> {
+  if (!configured(env)) return null;
+  const s = await verify<Session>(
+    env.SESSION_KEY!,
+    "session",
+    cookies(req)[COOKIE.session],
+  );
+  if (!s) return null;
+  const row = await env.DB.prepare("SELECT * FROM claims WHERE github_id = ?1")
+    .bind(s.g)
+    .first<ClaimRow>();
+  return row && row.v === s.v ? row : null;
+}
+
+export const CONSENT_VERSION = "2026-12-18";
+export const UA = "BuildersOfTIU (+https://tiu.boogles.dev)";

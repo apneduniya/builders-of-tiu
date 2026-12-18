@@ -1,6 +1,7 @@
 // Step 2: fetch GitHub + LeetCode data for every candidate, find cross-platform links, cache privately.
 import type { Candidate } from "./discover";
 import { findLeetCodeUsernames, findLinkedIn } from "./link";
+import { readClaims } from "./build";
 import { paths, readJson, writeJson } from "./lib/paths";
 import {
   type Activity,
@@ -27,8 +28,19 @@ const FRESH_MS = 20 * 3_600_000;
 const fresh = (iso?: string) => !!iso && Date.now() - Date.parse(iso) < FRESH_MS;
 
 async function main() {
-  const cands = await readJson<Candidate[]>(paths.candidates, []);
+  const all = await readJson<Candidate[]>(paths.candidates, []);
   const prev = new Map((await readJson<PersonRaw[]>(paths.people, [])).map((p) => [p.key, p]));
+  // LeetCode accounts their owners verified on the site count as confirmed links (claims.ts)
+  const claimsFile = await readClaims();
+  const verifiedLc = new Map<string, string>();
+  for (const c of claimsFile?.claims ?? []) {
+    if (!c.leetcode || !c.leetcode_verified_at) continue;
+    const key = [...prev.values()].find((p) => p.github?.user.id === c.github_id)?.key ?? c.login.toLowerCase();
+    verifiedLc.set(key, c.leetcode.toLowerCase());
+  }
+  // ONLY=key1,key2 refreshes just those people (the hourly claims job); everyone else is carried over as cached
+  const only = process.env.ONLY ? new Set(process.env.ONLY.split(",").map((k) => k.trim().toLowerCase()).filter(Boolean)) : null;
+  const cands = only ? all.filter((c) => only.has(c.github ? c.github.toLowerCase() : `lc:${c.leetcode![0]!.toLowerCase()}`)) : all;
   const out: PersonRaw[] = [];
   let i = 0;
   let lcFailures = 0;
@@ -75,7 +87,9 @@ async function main() {
 
     // LeetCode usernames: from GitHub links first (stronger evidence), then seeds
     const wanted = new Map<string, LcEntry["foundIn"]>();
-    for (const u of p.github?.readmeLinks.leetcode ?? []) wanted.set(u.toLowerCase(), "readme");
+    const mine = verifiedLc.get(key);
+    if (mine) wanted.set(mine, "manual");
+    for (const u of p.github?.readmeLinks.leetcode ?? []) if (!wanted.has(u.toLowerCase())) wanted.set(u.toLowerCase(), "readme");
     for (const u of c.leetcode ?? []) if (!wanted.has(u.toLowerCase())) wanted.set(u.toLowerCase(), "seed");
     // No LeetCode found anywhere: try the same username as GitHub (accepted only if it links back, see link.ts)
     const ghLogin = p.github?.user.login.toLowerCase();
@@ -107,6 +121,12 @@ async function main() {
       console.log(`${i}/${cands.length}`);
       await writeJson(paths.people, out.concat([...prev.values()].filter((x) => !out.some((o) => o.key === x.key))));
     }
+  }
+  if (only) {
+    const done = new Set(out.map((o) => o.key));
+    await writeJson(paths.people, [...prev.values()].map((p) => (done.has(p.key) ? out.find((o) => o.key === p.key)! : p)).concat(out.filter((o) => !prev.has(o.key))));
+    console.log(`refreshed ${out.length} of ${all.length} people (ONLY)`);
+    return;
   }
   await writeJson(paths.people, out);
   console.log(`fetched ${out.length} people`);

@@ -1,5 +1,6 @@
 // Step 3: decide who is publishable, score them, and write the public snapshot from an allow-list of fields.
 import YAML from "yaml";
+import { applyClaims, ClaimsFile, joinLines } from "./claims";
 import type { PersonRaw } from "./fetch";
 import { atLeast, best, linkedInUrl, linkGitHubLeetCode, portfolioUrl, studentStatus, tiuFromOrgs, tiuFromText, type Claim, type Status } from "./link";
 import { paths, readJson, writeJson } from "./lib/paths";
@@ -9,15 +10,8 @@ import { LEVELS, type Level, type Person, Snapshot as SnapshotSchema, type Snaps
 import { bq, githubScore, leetcodeScore, levelKey, SCORING_VERSION } from "./score";
 import { githubStats, topRepos, why } from "./stats";
 
-export type Manual = {
-  confirm_tiu?: string[]; // keys (github login or lc:username) confirmed as TIU by Adarsh
-  reject_tiu?: string[];
-  leetcode?: Record<string, string>; // github login -> leetcode username, confirmed
-  year?: Record<string, string>;
-  dept?: Record<string, string>;
-  status?: Record<string, "student" | "graduate">; // overrides detection
-  class_of?: Record<string, number>;
-};
+export type { Manual } from "./manual";
+import type { Manual } from "./manual";
 
 async function readYaml<T>(file: string, fallback: T): Promise<T> {
   const f = Bun.file(file);
@@ -75,6 +69,7 @@ export function buildSnapshot(
   now = Date.now(),
   history: History = [],
   avatars: Set<string> = new Set(),
+  claimed: Map<string, { linkedin: string | null }> = new Map(),
 ): { snapshot: Snapshot; ranks: DayRanks; avatarSources: AvatarSource[] } {
   const blocked = new Set(suppress.map((s) => s.toLowerCase()));
   const today = new Date(now).toISOString().slice(0, 10);
@@ -103,6 +98,7 @@ export function buildSnapshot(
       u?.socialAccounts.nodes.find((s) => s.provider === "LINKEDIN")?.url ??
       (p.github?.readmeLinks.linkedin[0] ? linkedInUrl(p.github.readmeLinks.linkedin[0]) : null) ??
       (lcUser?.linkedinUrl && /linkedin\.com\/in\//.test(lcUser.linkedinUrl) ? lcUser.linkedinUrl : null);
+    const claim = u ? claimed.get(u.id) : undefined;
     const id = (u?.login ?? `lc-${lcUser!.username}`).toLowerCase().replace(/[^a-z0-9-]/g, "-");
     avatarSources.push({
       id,
@@ -114,8 +110,10 @@ export function buildSnapshot(
       id,
       name: (u?.name || lcUser?.profile.realName || u?.login || lcUser?.username || "").trim(),
       github: u?.login ?? null,
+      ghId: u?.id ?? null,
+      claimed: !!claim,
       leetcode: lcUser?.username ?? null,
-      linkedin: li ?? null,
+      linkedin: claim?.linkedin ?? li ?? null,
       website: portfolioUrl(u?.websiteUrl),
       avatar: avatars.has(id),
       year: manual.year?.[p.key] ?? null,
@@ -224,20 +222,23 @@ export function assertNoPII(snap: Snapshot) {
 
 async function main() {
   const people = await readJson<PersonRaw[]>(paths.people, []);
-  const manual = await readYaml<Manual>(paths.manual, {});
-  const suppress = await readYaml<string[]>(paths.suppress, []);
+  const claimsFile = await readClaims();
+  const loginOf = new Map(people.filter((p) => p.github).map((p) => [p.github!.user.id, p.key]));
+  const handSuppress = await readYaml<string[]>(paths.suppress, []);
+  const applied = applyClaims(claimsFile, await readYaml<Manual>(paths.manual, {}), handSuppress, loginOf);
+  const { manual, suppress, claimed } = applied;
   const hdir = historyDir(paths.root);
   const history = await readHistory(hdir);
   const now = Date.now();
   // first pass finds who is listed; avatars are synced for exactly those people, then the snapshot is rebuilt with the flags
-  const first = buildSnapshot(people, manual, suppress, now, history);
+  const first = buildSnapshot(people, manual, suppress, now, history, new Set(), claimed);
   const listed = new Set(first.snapshot.people.map((p) => p.id));
-  await scrub(hdir, history, new Set([...new Set(history.flatMap((d) => Object.keys(d.ranks)))].filter((id) => !listed.has(id) && suppress.some((s) => s.toLowerCase() === id || `lc-${s.toLowerCase().replace(/^lc:/, "")}` === id))));
+  await scrub(hdir, history, new Set([...new Set(history.flatMap((d) => Object.keys(d.ranks)))].filter((id) => !listed.has(id) && handSuppress.some((s) => s.toLowerCase() === id || `lc-${s.toLowerCase().replace(/^lc:/, "")}` === id))));
   const avatars = await syncAvatars(paths.avatars, first.avatarSources, now);
-  const { snapshot, ranks } = buildSnapshot(people, manual, suppress, now, history, avatars);
+  const { snapshot, ranks } = buildSnapshot(people, manual, suppress, now, history, avatars, claimed);
   await writeJson(paths.snapshot, snapshot);
   await writeDay(hdir, snapshot.generatedAt.slice(0, 10), ranks);
-  await writeReview(people, snapshot);
+  await writeReview(people, snapshot, joinLines(claimsFile));
   const st = (k: string) => snapshot.people.filter((p) => p.status === k).length;
   console.log(
     `snapshot v2: ${snapshot.people.length} listed of ${people.length} candidates (${snapshot.board.counts.rankedLeetcode} on LeetCode); students ${st("student")}, unknown ${st("unknown")}, graduates ${st("graduate")}; avatars ${avatars.size}; history days ${history.length}`,
@@ -245,7 +246,12 @@ async function main() {
 }
 
 // Review list for Adarsh: possible LeetCode matches that need a yes, and status guesses
-async function writeReview(people: PersonRaw[], snap: Snapshot) {
+export async function readClaims(): Promise<ClaimsFile | null> {
+  const f = Bun.file(paths.claims);
+  return (await f.exists()) ? ClaimsFile.parse(await f.json()) : null;
+}
+
+async function writeReview(people: PersonRaw[], snap: Snapshot, extra: string[] = []) {
   const lines = ["# Needs a look (generated)", "", "## Possible LeetCode matches (same username + same name): add to manual.yaml `leetcode:` if right", ""];
   for (const p of people) {
     const u = p.github?.user;
@@ -260,6 +266,7 @@ async function writeReview(people: PersonRaw[], snap: Snapshot) {
   for (const r of snap.people.filter((r) => r.status === "graduate")) lines.push(`- ${r.github ?? r.id}: ${r.name}`);
   lines.push("", "## Status unknown (ranked as students for now)", "");
   for (const r of snap.people.filter((r) => r.status === "unknown")) lines.push(`- ${r.github ?? r.id}: ${r.name}`);
+  lines.push(...extra);
   await Bun.write(paths.private + "/review.md", lines.join("\n") + "\n");
 }
 

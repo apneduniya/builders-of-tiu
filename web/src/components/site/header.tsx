@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountLink } from "@/features/claim/account-link";
 import { SearchCommand } from "@/features/search/search-command";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
@@ -20,6 +21,7 @@ export function SiteHeader() {
         <div className="ml-auto flex flex-1 items-center justify-end gap-1 sm:flex-none">
           <SearchCommand />
           <ThemeToggle />
+          <AccountLink />
         </div>
       </div>
     </header>

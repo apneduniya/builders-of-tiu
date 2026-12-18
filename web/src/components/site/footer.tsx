@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CLAIMS } from "@/lib/claims";
 import { snapshot } from "@/lib/data";
 
 export function SiteFooter() {
@@ -23,14 +24,24 @@ export function SiteFooter() {
           </Link>{" "}
           is open.
         </p>
-        <p>
-          Built by{" "}
-          <a
-            href="https://github.com/apneduniya"
-            className="font-medium text-foreground underline decoration-line-2 underline-offset-4 hover:decoration-foreground"
-          >
-            Adarsh Gupta
-          </a>
+        <p className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {CLAIMS && (
+            <Link
+              href="/me"
+              className="underline decoration-line-2 underline-offset-4 hover:text-foreground"
+            >
+              Manage your profile
+            </Link>
+          )}
+          <span>
+            Built by{" "}
+            <a
+              href="https://github.com/apneduniya"
+              className="font-medium text-foreground underline decoration-line-2 underline-offset-4 hover:decoration-foreground"
+            >
+              Adarsh Gupta
+            </a>
+          </span>
         </p>
       </div>
     </footer>

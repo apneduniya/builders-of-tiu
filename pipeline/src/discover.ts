@@ -1,6 +1,7 @@
 // Step 1: collect candidate GitHub logins (and LeetCode hints) from every source we have.
 // Public sources can make someone publishable; private seed lists only suggest candidates, unless an entry is confirmed (ADR 0002).
 import YAML from "yaml";
+import { readClaims } from "./build";
 import { paths, readJson, writeJson } from "./lib/paths";
 import { rest, searchUsers } from "./sources/github";
 
@@ -63,6 +64,11 @@ async function main() {
     }
     console.log(`seeds ${file.split("/").slice(-2).join("/")}: ${seeds.length} (${lcOnly} LeetCode-only, ${seeds.filter((s) => s.tiu).length} confirmed)`);
   }
+
+  // People who asked to be added on the claim page, and LeetCode accounts owners verified there
+  const claims = await readClaims();
+  for (const j of claims?.joins ?? []) if (j.status === "pending" || j.status === "approved") add(j.login, "join-request");
+  for (const c of claims?.claims ?? []) if (c.leetcode && c.leetcode_verified_at) add(c.login, "claim", c.leetcode);
 
   const prev = await readJson<Candidate[]>(paths.candidates, []);
   await writeJson(paths.candidates, [...out.values()]);

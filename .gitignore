@@ -10,6 +10,7 @@ data/history/
 .impeccable/mocks/
 web/out/
 web/.next/
+.next/
 web/node_modules/
 web/next-env.d.ts
 design/build-v1/

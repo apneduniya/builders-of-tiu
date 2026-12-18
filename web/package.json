@@ -8,11 +8,12 @@
     "start": "next start",
     "lint": "biome check",
     "format": "biome format --write",
-    "typecheck": "next typegen && tsc --noEmit",
-    "test": "bun test src",
+    "typecheck": "next typegen && tsc --noEmit && tsc -p tsconfig.worker.json",
+    "test": "bun test src server",
     "e2e": "playwright test",
     "check": "bun run typecheck && bun run lint && bun run test && bun run dist && bun run e2e",
-    "dist": "next build && node scripts/package.mjs"
+    "dist": "next build && node scripts/package.mjs",
+    "e2e:claims": "playwright test -c playwright.claims.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.3",
@@ -33,11 +34,13 @@
     "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1",
     "shadcn": "^4.24.1",
-    "tw-animate-css": "^1.5.0"
+    "tw-animate-css": "^1.5.0",
+    "zod": "3.25.76"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "2.4.2",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@playwright/test": "1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/bun": "^1.4.5",
@@ -47,7 +50,8 @@
     "geist": "^1.10.0",
     "sharp": "0.35.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "4.153.0"
   },
   "packageManager": "bun@1.4.4",
   "ignoreScripts": [
