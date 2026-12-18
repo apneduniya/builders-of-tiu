@@ -14,15 +14,17 @@ test("board renders ranked rows, podium and tabs with no errors", async ({
   const errors = errorsOf(page);
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Who's building at TIU",
+    /who's building\s+at tiu/,
   );
   await expect(
-    page.getByRole("navigation", { name: "Boards" }).getByRole("link"),
+    page.getByRole("navigation", { name: "boards" }).getByRole("link"),
   ).toHaveCount(3);
   await expect(
-    page.getByRole("list", { name: "Ranked students" }).locator("> li"),
+    page.getByRole("list", { name: "ranked students" }).locator("> li"),
   ).toHaveCount(50);
-  await expect(page.locator("#podium-title")).toBeVisible();
+  // the side panels (on phones they follow the list)
+  await expect(page.locator("#week-title")).toBeAttached();
+  await expect(page.locator("#levels-title")).toBeAttached();
   expect(errors).toEqual([]);
 });
 
@@ -33,20 +35,18 @@ test("styles are intact: responsive rows and no stray 'You' badges", async ({
   // guards against a broken stylesheet (e.g. Tailwind scanning build output), which tests on behaviour alone miss
   await page.goto("./");
   const first = page
-    .getByRole("list", { name: "Ranked students" })
+    .getByRole("list", { name: "ranked students" })
     .locator("> li")
     .first();
-  await expect(first.locator("[data-you]")).toBeHidden();
-  // the level badge is hidden on phones and shown from sm up: only true when the responsive CSS loaded
-  await expect(
-    first.getByText(/^(Top|Strong|Builder|Getting started|Newcomer)$/),
-  ).toBeVisible({
-    visible: !isMobile,
-  });
-  const border = await first.evaluate(
-    (el) => getComputedStyle(el).borderBottomWidth,
-  );
-  expect(Number.parseFloat(border)).toBeGreaterThan(0);
+  await expect(first.locator(".px-you")).toBeHidden();
+  // the level pill is hidden on phones (a small label under the name takes its place): only true when the
+  // responsive CSS loaded
+  await expect(first.locator(".px-lv")).toBeVisible({ visible: !isMobile });
+  await expect(first.locator(".px-lvm")).toBeVisible({ visible: isMobile });
+  const bg = await first
+    .locator(".px-row")
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(bg).toBe("rgb(245, 245, 243)");
 });
 
 test("the site makes no third-party requests (privacy: ADR 0005)", async ({
@@ -69,12 +69,12 @@ test("level filter narrows the board and lives in the URL", async ({
   page,
 }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: /^Filter/ }).click();
-  await page.getByRole("checkbox", { name: "Strong" }).check();
+  await page.getByRole("button", { name: /^filter by level/ }).click();
+  await page.getByRole("checkbox", { name: "strong" }).check();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/level=strong/);
   const rows = page
-    .getByRole("list", { name: "Ranked students" })
+    .getByRole("list", { name: "ranked students" })
     .locator("> li");
   // the filter popover closes on Escape; the list updates through CSS
   await expect(page.locator("#board-filter")).toBeHidden();
@@ -83,7 +83,7 @@ test("level filter narrows the board and lives in the URL", async ({
   await expect.poll(() => visible.count()).toBeLessThan(50);
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Remove filter Strong" }),
+    page.getByRole("button", { name: "remove filter strong" }),
   ).toBeVisible();
 });
 
@@ -93,7 +93,7 @@ test("find yourself: search opens with / and goes to a profile", async ({
 }) => {
   await page.goto("./");
   if (isMobile)
-    await page.getByRole("button", { name: /Find yourself/ }).click();
+    await page.getByRole("button", { name: /find yourself/ }).click();
   else await page.keyboard.press("/");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
@@ -112,15 +112,17 @@ test("'This is me' (or the signed-in owner) pins the person on the board", async
 }) => {
   await page.goto("./");
   const firstRow = page
-    .getByRole("list", { name: "Ranked students" })
+    .getByRole("list", { name: "ranked students" })
     .locator("> li")
     .nth(5)
     .getByRole("link")
     .first();
-  const name = (await firstRow.textContent())?.trim() ?? "";
+  const name = (await firstRow.locator("b").first().textContent())
+    ?.replace(/you$/, "")
+    .trim();
   await firstRow.click();
   await expect(page).toHaveURL(/\/u\/[a-z0-9-]+\/?$/);
-  const claim = page.getByRole("link", { name: "Claim profile" });
+  const claim = page.getByRole("link", { name: "claim profile", exact: true });
   const meButton = page.getByRole("button", { name: "This is me" });
   await expect(claim.or(meButton)).toBeVisible();
   if (await claim.isVisible()) {
@@ -142,8 +144,10 @@ test("'This is me' (or the signed-in owner) pins the person on the board", async
     ).toHaveAttribute("aria-pressed", "true");
   }
   await page.goto("./");
+  // the pinned "you" bar, and the row marked as yours
+  await expect(page.locator(".px-youbar")).toContainText("you · #6");
   await expect(
-    page.getByRole("link", { name: new RegExp(`You, ${name.split(" ")[0]}`) }),
+    page.locator(`[data-board-list] > li[data-name="${name}"] .px-you`),
   ).toBeVisible();
 });
 

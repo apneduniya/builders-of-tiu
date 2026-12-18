@@ -34,8 +34,18 @@ export function SearchCommand() {
         });
       }
     };
+    // the search box on the board's hero opens this same palette
+    const onOpen = () =>
+      void loadDialog().then((m) => {
+        setDialog(() => m.default);
+        setOpen(true);
+      });
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("tiu:search", onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("tiu:search", onOpen);
+    };
   }, []);
 
   return (
@@ -51,13 +61,11 @@ export function SearchCommand() {
         onPointerEnter={warm}
         onFocus={warm}
         aria-haspopup="dialog"
-        className="group flex h-9 w-full items-center gap-2.5 rounded-lg border border-input bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground sm:w-64"
+        aria-label="find a student"
+        className="px-chip find"
       >
         <SearchNormal size={16} aria-hidden />
-        <span className="flex-1 text-left">Find yourself</span>
-        <kbd className="hidden rounded border border-input px-1.5 font-mono text-[11px] sm:inline">
-          /
-        </kbd>
+        <span className="t">find</span>
       </button>
       {Dialog && <Dialog open={open} setOpen={setOpen} />}
     </>

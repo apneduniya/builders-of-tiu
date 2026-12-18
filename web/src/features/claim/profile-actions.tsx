@@ -2,7 +2,6 @@
 
 import { Pencil, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { MeButton } from "@/features/profile/me-button";
 import { useSessionId } from "@/hooks/use-session";
 import { CLAIMS } from "@/lib/claims";
@@ -19,20 +18,16 @@ export function ProfileActions({
   if (!CLAIMS) return <MeButton id={id} />;
   if (me === id)
     return (
-      <Button asChild variant="outline" size="sm">
-        <Link href="/me">
-          <Pencil aria-hidden />
-          Edit profile
-        </Link>
-      </Button>
+      <Link href="/me" className="px-btn dark">
+        <Pencil size={16} aria-hidden />
+        edit profile
+      </Link>
     );
   if (claimed) return null;
   return (
-    <Button asChild variant="outline" size="sm">
-      <Link href={`/claim/${id}`}>
-        <UserRoundCheck aria-hidden />
-        Claim profile
-      </Link>
-    </Button>
+    <Link href={`/claim/${id}`} className="px-btn dark">
+      <UserRoundCheck size={16} aria-hidden />
+      claim profile
+    </Link>
   );
 }

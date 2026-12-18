@@ -8,14 +8,14 @@ import {
   useQueryState,
 } from "nuqs";
 import { useEffect, useState } from "react";
-import { ArrowRight2, CloseCircle, Filter } from "reicon-react";
+import { CloseCircle } from "reicon-react";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
-import { Button } from "@/components/ui/button";
 import { useMe } from "@/hooks/use-me";
 import { asset } from "@/lib/base";
 import { FIRST } from "@/lib/board";
 import { gapText } from "@/lib/format";
-import { LEVEL_LABEL, LEVEL_ORDER } from "@/lib/levels";
+import { LEVEL_NAME, LEVEL_ORDER, LEVEL_SPRITE, topPct } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BoardRow } from "./board-row";
@@ -101,23 +101,18 @@ function Options({
   onToggle: (v: string) => void;
 }) {
   return (
-    <fieldset className="flex flex-col gap-0.5 py-1.5">
-      <legend className="px-2 pb-1 text-xs font-medium text-muted-foreground">
-        {title}
-      </legend>
+    <fieldset className="m-0 border-0 p-0 py-1">
+      <legend>{title}</legend>
       {options.map((v) => (
-        <label
-          key={v}
-          className="flex h-9 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm hover:bg-muted has-[:focus-visible]:bg-muted"
-        >
+        <label key={v}>
           <input
             type="checkbox"
             name={name}
             value={v}
             checked={chosen.includes(v)}
             onChange={() => onToggle(v)}
-            className="size-4 accent-foreground"
           />
+          {name === "level" && <PixelSprite name={LEVEL_SPRITE[v as Level]} />}
           {label(v)}
         </label>
       ))}
@@ -200,7 +195,7 @@ export function BoardToolbar({
   };
   const chips = [
     ...f.levels.map((v) => ({
-      label: LEVEL_LABEL[v as Level] ?? v,
+      label: LEVEL_NAME[v as Level] ?? v,
       off: () => toggle(f.levels, f.setLevels, v),
     })),
     ...f.years.map((v) => ({
@@ -220,27 +215,22 @@ export function BoardToolbar({
       {active > 0 && shown === 0 && (
         <style>{"#board-empty{display:flex}"}</style>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          className={cn("rounded-full", active && "border-foreground/40")}
+      <div className="tools">
+        <button
+          type="button"
+          className={cn("px-chip", active > 0 && "on")}
           popoverTarget="board-filter"
         >
-          <Filter size={14} aria-hidden />
-          Filter{active ? ` · ${active}` : ""}
-        </Button>
-        <div
-          id="board-filter"
-          popover="auto"
-          className="fixed m-0 w-60 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
-        >
+          <PixelSprite name="crown" />
+          filter by level{active ? ` · ${active}` : ""}
+        </button>
+        <div id="board-filter" popover="auto" className="px-pop">
           <Options
             title="Level"
             name="level"
             options={LEVEL_ORDER}
             chosen={f.levels}
-            label={(v) => LEVEL_LABEL[v as Level]}
+            label={(v) => LEVEL_NAME[v as Level]}
             onToggle={(v) => toggle(f.levels, f.setLevels, v)}
           />
           {yearOptions.length > 1 && (
@@ -269,20 +259,20 @@ export function BoardToolbar({
             key={c.label}
             type="button"
             onClick={c.off}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground px-3 text-xs font-medium text-background"
-            aria-label={`Remove filter ${c.label}`}
+            className="px-chip on"
+            aria-label={`remove filter ${c.label}`}
           >
             {c.label}
             <CloseCircle size={14} aria-hidden />
           </button>
         ))}
         {showRange && (
-          <fieldset className="ml-auto inline-flex rounded-lg border border-input p-0.5 text-xs">
-            <legend className="sr-only">Movement over</legend>
+          <fieldset className="px-tabs m-0 border-0">
+            <legend className="px-sr">movement over</legend>
             {RANGES.map((r) => (
               <label
                 key={r}
-                className="cursor-pointer rounded-md px-3 py-1.5 text-muted-foreground has-[:checked]:bg-foreground has-[:checked]:text-background has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+                className="cursor-pointer rounded-full px-3 py-1.5 text-[13px] has-[:checked]:bg-white has-[:checked]:shadow-[0_0_0_1px_var(--px-line)] has-[:focus-visible]:outline-2"
               >
                 <input
                   type="radio"
@@ -297,20 +287,14 @@ export function BoardToolbar({
             ))}
           </fieldset>
         )}
-        <p
-          className={cn(
-            "text-xs text-muted-foreground",
-            !showRange && "ml-auto",
-          )}
-          aria-live="polite"
-        >
+        <p className="px-status" aria-live="polite">
           {active
             ? shown == null
-              ? "Filtering…"
+              ? "filtering…"
               : `${shown} of ${total} shown`
             : board === "graduates"
-              ? "Listed by score, never ranked"
-              : "Ranked by score"}
+              ? "listed by score, never ranked"
+              : null}
         </p>
       </div>
     </>
@@ -320,16 +304,14 @@ export function BoardToolbar({
 /** What the HTML ships with: the same toolbar, idle until the URL is read. */
 export function BoardToolbarStatic({ board }: { board: BoardId }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" size="sm" className="rounded-full" disabled>
-        <Filter size={14} aria-hidden />
-        Filter
-      </Button>
-      <p className="ml-auto text-xs text-muted-foreground">
-        {board === "graduates"
-          ? "Listed by score, never ranked"
-          : "Ranked by score"}
-      </p>
+    <div className="tools">
+      <button type="button" className="px-chip" disabled>
+        <PixelSprite name="crown" />
+        filter by level
+      </button>
+      {board === "graduates" && (
+        <p className="px-status">listed by score, never ranked</p>
+      )}
     </div>
   );
 }
@@ -355,8 +337,8 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
     return (
       <ol
         data-board-list
-        aria-label="More ranked students"
-        className="border-t border-border"
+        aria-label="more ranked students"
+        className={board === "graduates" ? "px-lb grad" : "px-lb"}
       >
         {rest.map((r, i) => (
           <BoardRow key={r.id} row={r} board={board} index={FIRST + i} />
@@ -365,28 +347,25 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
     );
   if (want)
     return (
-      <p className="border-t border-border px-6 py-6 text-center text-sm text-muted-foreground">
+      <p className="px-more px-status">
         {failed
-          ? "Couldn't load the rest of the board. Check your connection and try again."
-          : "Loading the rest…"}
+          ? "couldn't load the rest of the board. check your connection and try again."
+          : "loading the rest…"}
       </p>
     );
   return (
-    <div className="flex items-center justify-between border-t border-border px-4 py-4 sm:px-6">
-      <span className="text-sm text-muted-foreground">
-        Showing{" "}
-        <span className="font-mono text-foreground tabular-nums">{FIRST}</span>{" "}
-        of{" "}
-        <span className="font-mono text-foreground tabular-nums">{total}</span>
+    <div className="px-more">
+      <span className="px-status">
+        showing {FIRST} of {total}
       </span>
-      <Button
-        variant="outline"
-        size="sm"
+      <button
+        type="button"
+        className="px-btn"
         onClick={() => setOpen(true)}
         onPointerEnter={() => void allRows(board).catch(() => undefined)}
       >
-        Show all {total}
-      </Button>
+        show all {total}
+      </button>
     </div>
   );
 }
@@ -394,26 +373,28 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
 export function ClearFilters() {
   const f = useFilters();
   return (
-    <Button
-      variant="outline"
-      size="sm"
+    <button
+      type="button"
+      className="px-btn"
       onClick={() => {
         f.setLevels(null);
         f.setYears(null);
         f.setDepts(null);
       }}
     >
-      Clear filters
-    </Button>
+      clear filters
+    </button>
   );
 }
 
 /** Your row, highlighted, and a pinned bar with the gap to the next place. "Me" is stored only in this browser. */
 export function MeBar({ board }: { board: BoardId }) {
   const me = useMe();
-  const [info, setInfo] = useState<{ row: Row; ahead: Row | null } | null>(
-    null,
-  );
+  const [info, setInfo] = useState<{
+    row: Row;
+    ahead: Row | null;
+    total: number;
+  } | null>(null);
   useEffect(() => {
     if (!me || board === "graduates") return setInfo(null);
     let live = true;
@@ -423,7 +404,11 @@ export function MeBar({ board }: { board: BoardId }) {
         const row = all.find((r) => r.id === me);
         setInfo(
           row?.rank
-            ? { row, ahead: all.find((r) => r.rank === row.rank! - 1) ?? null }
+            ? {
+                row,
+                ahead: all.find((r) => r.rank === row.rank! - 1) ?? null,
+                total: all.length,
+              }
             : null,
         );
       },
@@ -434,29 +419,27 @@ export function MeBar({ board }: { board: BoardId }) {
     };
   }, [me, board]);
   if (!info) return null;
-  const { row, ahead } = info;
+  const { row, ahead, total } = info;
   const id = CSS.escape(row.id);
   return (
     <>
-      <style>{`[data-board-list] > li[data-id="${id}"]{background:var(--brand-soft)}[data-board-list] > li[data-id="${id}"] [data-rank-num]{color:var(--brand);font-weight:600}[data-board-list] > li[data-id="${id}"] [data-you]{display:inline-block}[data-board-list] > li[data-id="${id}"] .text-faint{color:var(--muted-foreground)}`}</style>
-      <Link
-        prefetch={false}
-        href={`/u/${row.id}`}
-        className="fixed inset-x-3 bottom-3 z-30 flex items-center gap-3 rounded-2xl bg-foreground px-4 py-3 text-background shadow-[0_10px_30px_rgba(0,0,0,0.18)] sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-80"
-      >
-        <span className="font-mono text-lg tabular-nums">#{row.rank}</span>
-        <Avatar id={row.id} name={row.name} has={row.avatar} size={32} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">
-            You, {row.name.split(" ")[0]}
-          </span>
-          <span className="block truncate text-xs opacity-70">
-            {ahead
-              ? `${gapText(ahead.bq, row.bq, ahead.score, row.score)} behind #${ahead.rank}`
-              : "Top of the board"}
-          </span>
+      <style>{`[data-board-list] > li[data-id="${id}"] .px-row{background:#fff;box-shadow:0 0 0 2px var(--px-ink)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}`}</style>
+      <Link prefetch={false} href={`/u/${row.id}`} className="px-youbar">
+        <Avatar
+          id={row.id}
+          name={row.name}
+          has={row.avatar}
+          size={32}
+          className="px-av"
+        />
+        <b>you · #{row.rank}</b>
+        <span>
+          bq {row.bq.toFixed(1)} · top {topPct(row.rank!, total)}%
+          {ahead
+            ? ` · ${gapText(ahead.bq, row.bq, ahead.score, row.score)} behind #${ahead.rank}`
+            : ""}
         </span>
-        <ArrowRight2 size={16} aria-hidden className="opacity-70" />
+        <em>open</em>
       </Link>
     </>
   );

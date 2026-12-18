@@ -8,7 +8,7 @@ const HINT: Record<string, { ease: number; text: string }> = {
   },
   projects: {
     ease: 0.9,
-    text: "Build projects that pass the filter: 5+ commits of your own, worked on over more than one day. Each adds 4 points while you keep committing to it; after a year without your commits it counts half.",
+    text: "Build projects that count: 5+ commits of your own, across more than one day. Each adds 4 points while you keep committing to it; after a year without your commits it counts half.",
   },
   shipping: {
     ease: 0.9,

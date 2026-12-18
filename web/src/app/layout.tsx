@@ -1,12 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Pixelify_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { SiteFooter } from "@/components/site/footer";
+import { Grab } from "@/components/site/grab";
 import { SiteHeader } from "@/components/site/header";
 import { Providers } from "@/components/site/providers";
 import { IconSprite } from "@/components/site/sprite";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const general = localFont({
+  variable: "--font-general",
+  src: [
+    { path: "./fonts/GeneralSans-400.woff2", weight: "400" },
+    { path: "./fonts/GeneralSans-500.woff2", weight: "500" },
+    { path: "./fonts/GeneralSans-600.woff2", weight: "600" },
+  ],
+});
+const pixelify = Pixelify_Sans({
+  variable: "--font-pixelify",
+  subsets: ["latin"],
+  weight: ["500", "600"],
+});
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -25,10 +39,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
-  ],
+  themeColor: [{ color: "#ffffff" }],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -36,15 +47,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en-IN"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      className={`${general.variable} ${geistMono.variable} ${pixelify.variable} antialiased`}
     >
-      <body className="flex min-h-dvh flex-col">
+      <body className="px-page flex min-h-dvh flex-col">
         <IconSprite />
+        <Grab />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:shadow"
         >
-          Skip to the board
+          skip to content
         </a>
         <Providers>
           <SiteHeader />

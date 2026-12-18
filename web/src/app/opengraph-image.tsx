@@ -1,10 +1,9 @@
 import { ImageResponse } from "next/og";
 import {
   avatarPng,
-  BRAND,
   fallbackBg,
+  hillsPng,
   INK,
-  LINE,
   MUTED,
   ogFonts,
 } from "@/features/og/card";
@@ -18,85 +17,99 @@ export const dynamic = "force-static";
 export default async function Image() {
   const s = snapshot();
   const top = rows("github").slice(0, 3);
-  const pics = await Promise.all(top.map((r) => avatarPng(r.id, r.avatar)));
+  const [pics, bg] = await Promise.all([
+    Promise.all(top.map((r) => avatarPng(r.id, r.avatar))),
+    hillsPng(),
+  ]);
   return new ImageResponse(
     <div
       style={{
         width: "100%",
         height: "100%",
         display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        background: "#fafafa",
-        padding: 72,
-        fontFamily: "Geist",
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundImage: `url(${bg})`,
+        backgroundSize: "1200px 630px",
+        fontFamily: "General Sans",
+        color: INK,
       }}
     >
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        <div
-          style={{
-            display: "flex",
-            fontSize: 88,
-            fontWeight: 600,
-            letterSpacing: -4,
-            color: INK,
-            lineHeight: 1,
-          }}
-        >
-          Who&apos;s building at TIU
-        </div>
-        <div
-          style={{
-            display: "flex",
-            fontSize: 32,
-            color: MUTED,
-            marginTop: 24,
-            maxWidth: 900,
-          }}
-        >
-          {`Techno India University students, ranked: ${s.board.counts.rankedGithub} on GitHub, ${s.board.counts.rankedLeetcode} on LeetCode. Every score shows what it's made of.`}
-        </div>
-      </div>
       <div
         style={{
           display: "flex",
+          flexDirection: "column",
           alignItems: "center",
-          justifyContent: "space-between",
+          width: 900,
+          padding: "52px 56px",
+          borderRadius: 40,
+          background: "#ffffff",
         }}
       >
-        <div style={{ display: "flex", gap: 20 }}>
+        <div
+          style={{
+            display: "flex",
+            fontSize: 92,
+            fontWeight: 400,
+            letterSpacing: -5,
+            lineHeight: 1,
+          }}
+        >
+          who&apos;s building at tiu
+        </div>
+        <div
+          style={{
+            display: "flex",
+            fontSize: 28,
+            color: MUTED,
+            marginTop: 20,
+            textAlign: "center",
+          }}
+        >
+          {`${s.board.counts.rankedGithub} techno india university students ranked on github, ${s.board.counts.rankedLeetcode} on leetcode. every score shows what it's made of.`}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+            marginTop: 34,
+          }}
+        >
           {top.map((r, i) =>
             pics[i] ? (
               // biome-ignore lint/performance/noImgElement: Satori renders <img>
               <img
                 key={r.id}
                 src={pics[i]!}
-                width={112}
-                height={112}
+                width={72}
+                height={72}
                 alt=""
-                style={{
-                  borderRadius: 999,
-                  border: i === 0 ? `6px solid ${BRAND}` : `2px solid ${LINE}`,
-                }}
+                style={{ borderRadius: 18 }}
               />
             ) : (
               <div
                 key={r.id}
                 style={{
                   display: "flex",
-                  width: 112,
-                  height: 112,
-                  borderRadius: 999,
+                  width: 72,
+                  height: 72,
+                  borderRadius: 18,
                   backgroundImage: fallbackBg(r.id),
                 }}
               />
             ),
           )}
-        </div>
-        <div
-          style={{ display: "flex", fontSize: 36, fontWeight: 600, color: INK }}
-        >
-          Builders of TIU
+          <div
+            style={{
+              display: "flex",
+              fontSize: 30,
+              fontWeight: 600,
+              marginLeft: 12,
+            }}
+          >
+            builders of tiu
+          </div>
         </div>
       </div>
     </div>,

@@ -1,8 +1,11 @@
 import { Suspense } from "react";
+import { PixelScene } from "@/components/pixel/scene";
+import { PixelSprite } from "@/components/pixel/sprite";
+import { SearchBox } from "@/features/search/search-box";
 import { FIRST } from "@/lib/board";
+import { CLAIMS } from "@/lib/claims";
 import { people, rows, snapshot } from "@/lib/data";
 import type { BoardId } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import {
   BoardToolbar,
   BoardToolbarStatic,
@@ -10,21 +13,67 @@ import {
   MeBar,
   MoreRows,
 } from "./board";
-import { BoardRow, cols } from "./board-row";
+import { BoardHead, BoardRow } from "./board-row";
 import { BoardTabs } from "./board-tabs";
-import { Podium } from "./podium";
-import { ActiveThisWeek, LevelSplit } from "./side-panels";
-import { StatTiles, type Tile } from "./stat-tiles";
+import { ClaimCard, LevelsCard, WeekCard } from "./side-panels";
+
+// Layout: design/prototypes/strategy/STRATEGY.md (board). Phone order: intro + search, tabs, rows, this week, levels.
+const COPY: Record<
+  BoardId,
+  { h1: React.ReactNode; lede: string; more: string; claim: string | null }
+> = {
+  github: {
+    h1: (
+      <>
+        who&apos;s building{" "}
+        <span className="px-nw">
+          <PixelSprite name="bot" /> at tiu
+        </span>
+      </>
+    ),
+    lede: "techno india university students, ranked on what they ship on github.",
+    more: " every score shows what it's made of.",
+    claim: "to set your year and link leetcode.",
+  },
+  leetcode: {
+    h1: (
+      <>
+        tiu on{" "}
+        <span className="px-nw">
+          leetcode <PixelSprite name="star" />
+        </span>
+      </>
+    ),
+    lede: "students whose leetcode and github point to each other, ranked on problems, contests and rating.",
+    more: " its own board, never mixed with github.",
+    claim: "to set your year and department.",
+  },
+  graduates: {
+    h1: (
+      <>
+        tiu graduates{" "}
+        <span className="px-nw">
+          who build <PixelSprite name="leaf" />
+        </span>
+      </>
+    ),
+    lede: "people who have finished at techno india university, listed with their scores.",
+    more: " they never take a place from a student.",
+    claim: null,
+  },
+};
 
 export function BoardPage({ board }: { board: BoardId }) {
   const s = snapshot();
-  const updated = new Date(s.generatedAt).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
+  const updated = new Date(s.generatedAt)
+    .toLocaleString("en-IN", {
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "Asia/Kolkata",
+    })
+    .toLowerCase();
   const data = rows(board);
   const yearOptions = [
     ...new Set(data.map((r) => r.year).filter((y): y is string => !!y)),
@@ -37,167 +86,147 @@ export function BoardPage({ board }: { board: BoardId }) {
     leetcode: s.board.counts.rankedLeetcode,
     graduates: s.board.counts.graduates,
   };
-  const tiles: Tile[] =
-    board === "leetcode"
-      ? [
-          {
-            label: "On the LeetCode board",
-            value: s.board.counts.rankedLeetcode,
-            caption: "students with a linked LeetCode",
-          },
-          {
-            label: "Problems solved",
-            value: s.board.totals.solved,
-            caption: "by those students, all time",
-          },
-          {
-            label: "Rated in contests",
-            value: data.filter((r) => r.b != null).length,
-            caption: "have a contest rating",
-          },
-        ]
-      : [
-          {
-            label: "On the board",
-            value: s.board.counts.rankedGithub,
-            caption: `students, plus ${s.board.counts.graduates} graduates listed`,
-          },
-          {
-            label: "Active this week",
-            value: s.board.totals.activeThisWeek,
-            caption: "pushed code in the last 7 days",
-            trendLabel: "Weekly, last 12 weeks",
-            trend: s.board.weekly.activePeople,
-            color: "var(--gh-3)",
-          },
-          {
-            label: "Outside PRs",
-            value: s.board.totals.outsidePRs,
-            caption: "into other people's repos",
-          },
-        ];
+  const c = COPY[board];
+  const n = board === "graduates" ? data.length : counts[board];
+  // rank history starts with the first snapshot; movers appear a week later
+  const moversFrom = s.board.hasHistory
+    ? null
+    : new Date(Date.parse(s.generatedAt) + 7 * 864e5)
+        .toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          timeZone: "Asia/Kolkata",
+        })
+        .toLowerCase();
+  const levelCounts =
+    board === "leetcode" ? s.board.levels.leetcode : s.board.levels.github;
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-      <section className="pt-8 sm:pt-14">
-        <h1 className="max-w-[16ch] text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance">
-          {board === "graduates"
-            ? "TIU graduates who build"
-            : board === "leetcode"
-              ? "Who's solving at TIU"
-              : "Who's building at TIU"}
-        </h1>
-        <p className="mt-4 max-w-[58ch] text-base text-pretty text-muted-foreground sm:text-lg">
-          {board === "graduates"
-            ? "People who have finished at Techno India University. They're listed with their scores and never take a place from a student."
-            : board === "leetcode"
-              ? "Techno India University students with a linked LeetCode, ranked on what they solve and how they do in contests. Every score shows what it's made of."
-              : "Techno India University students whose GitHub says so, ranked on what they ship. Every score shows what it's made of."}
-          <span className="mt-2 block text-sm text-faint">
-            Updated {updated} IST, once a day.
-          </span>
-        </p>
-      </section>
-      {board !== "graduates" && (
-        <div className="mt-6">
-          <StatTiles tiles={tiles} />
-        </div>
-      )}
-      {board !== "graduates" && <Podium rows={data} board={board} />}
-      <section
-        aria-labelledby="board-title"
-        className="mt-6 overflow-hidden rounded-2xl border border-border bg-card"
-      >
-        <h2 id="board-title" className="sr-only">
-          {board === "graduates"
-            ? "Graduates, listed and not ranked"
-            : `${board === "leetcode" ? "LeetCode" : "GitHub"} board`}
-        </h2>
-        <div className="flex flex-col gap-4 p-4 sm:p-6 sm:pb-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <BoardTabs active={board} counts={counts} />
-          </div>
-          <Suspense fallback={<BoardToolbarStatic board={board} />}>
-            <BoardToolbar
-              board={board}
-              total={data.length}
-              hasHistory={s.board.hasHistory}
-              yearOptions={yearOptions}
-              deptOptions={deptOptions}
-            />
-          </Suspense>
-        </div>
-        <div
-          aria-hidden
-          className={cn(
-            cols(board),
-            "hidden h-9 border-y border-border bg-muted/60 px-4 text-[11px] font-medium text-muted-foreground sm:grid sm:px-6",
-          )}
-        >
-          {board !== "graduates" && <span>Rank</span>}
-          <span>Student</span>
-          <span>Level</span>
-          <span className="flex gap-4">
-            <span className="w-8">BQ</span>
-            <span className="hidden lg:inline">What carries it</span>
-          </span>
-          <span className="hidden text-right lg:block">
-            {board === "leetcode" ? "Solved" : "Projects"}
-          </span>
-          <span className="hidden text-right lg:block">
-            {board === "leetcode" ? "Rating" : "Outside PRs"}
-          </span>
-          <span className="hidden text-right lg:block">
-            {board === "leetcode" ? "Easy · Med · Hard" : "Last 5 weeks"}
-          </span>
-        </div>
-        <ol
-          id="board-list"
-          data-board-list
-          aria-label={board === "graduates" ? "Graduates" : "Ranked students"}
-          className="-mb-px border-t border-border sm:border-t-0"
-        >
-          {data.slice(0, FIRST).map((r, i) => (
-            <BoardRow key={r.id} row={r} board={board} index={i} />
-          ))}
-        </ol>
-        <div
-          id="board-empty"
-          className="flex-col items-center gap-3 border-t border-border px-6 py-16 text-center"
-        >
-          <p className="font-medium">Nobody matches these filters</p>
-          <Suspense>
-            <ClearFilters />
-          </Suspense>
-        </div>
-        <Suspense>
-          <MoreRows board={board} total={data.length} />
-        </Suspense>
-        <MeBar board={board} />
-      </section>
-      {board !== "graduates" && (
-        <div
-          className={cn(
-            "mt-4 grid gap-4",
-            board === "github" && "lg:grid-cols-[1fr_1.4fr]",
-          )}
-        >
-          {board === "github" && <ActiveThisWeek people={people()} />}
-          <LevelSplit
-            counts={
-              board === "leetcode"
-                ? s.board.levels.leetcode
-                : s.board.levels.github
-            }
-            total={
-              board === "leetcode"
-                ? s.board.counts.rankedLeetcode
-                : s.board.counts.rankedGithub
-            }
-            title={`Where the ${board === "leetcode" ? s.board.counts.rankedLeetcode : s.board.counts.rankedGithub} stand`}
+    <>
+      <section className="px-wrap">
+        <div className="px-top">
+          <PixelScene
+            scene={board === "github" ? "river" : "hills"}
+            seed={board === "github" ? 11 : board === "leetcode" ? 5 : 2}
           />
+          <div className="px-topcard">
+            <h1>{c.h1}</h1>
+            <p className="px-lede">
+              {board === "github"
+                ? `${n} `
+                : board === "leetcode"
+                  ? `${n} `
+                  : ""}
+              {c.lede}
+              <span className="long">{c.more}</span>
+            </p>
+            <span className="px-fresh">
+              <i />
+              updated {updated}
+            </span>
+            <SearchBox />
+            {CLAIMS && c.claim && (
+              <p className="px-claimlink" data-claim-card>
+                on the board? open your profile and press claim {c.claim}
+              </p>
+            )}
+          </div>
         </div>
-      )}
-    </div>
+      </section>
+      <section className="px-wrap" aria-labelledby="board-title">
+        <h2 id="board-title" className="px-sr">
+          {board === "graduates"
+            ? "graduates, listed and not ranked"
+            : `${board} board`}
+        </h2>
+        <div className="px-bgrid">
+          <div>
+            <div className="px-bhead">
+              <BoardTabs active={board} counts={counts} />
+              <Suspense fallback={<BoardToolbarStatic board={board} />}>
+                <BoardToolbar
+                  board={board}
+                  total={data.length}
+                  hasHistory={s.board.hasHistory}
+                  yearOptions={yearOptions}
+                  deptOptions={deptOptions}
+                />
+              </Suspense>
+            </div>
+            {board !== "graduates" && (
+              <p className="px-bqnote">
+                ranked by <a href="/method#bq-builder-quotient">bq</a>, the
+                builder quotient: a score out of 10 that shows what it&apos;s
+                made of.
+              </p>
+            )}
+            <BoardHead board={board} />
+            <ol
+              id="board-list"
+              data-board-list
+              aria-label={
+                board === "graduates" ? "graduates" : "ranked students"
+              }
+              className={board === "graduates" ? "px-lb grad" : "px-lb"}
+            >
+              {data.slice(0, FIRST).map((r, i) => (
+                <BoardRow key={r.id} row={r} board={board} index={i} />
+              ))}
+            </ol>
+            <div id="board-empty" className="px-empty">
+              <p>nobody matches these filters</p>
+              <Suspense>
+                <ClearFilters />
+              </Suspense>
+            </div>
+            <Suspense>
+              <MoreRows board={board} total={data.length} />
+            </Suspense>
+            <MeBar board={board} />
+          </div>
+          <aside className="px-rail" aria-label="about this board">
+            {board === "github" && <ClaimCard />}
+            {board === "github" && (
+              <WeekCard
+                people={people()}
+                weekly={s.board.weekly.contributions}
+                active={s.board.totals.activeThisWeek}
+                moversFrom={moversFrom}
+              />
+            )}
+            {board === "leetcode" && (
+              <section className="px-rcard">
+                <h2>
+                  {s.board.totals.solved.toLocaleString("en-IN")} problems
+                </h2>
+                <p>
+                  solved between the {counts.leetcode} students on this board.
+                </p>
+              </section>
+            )}
+            {board === "graduates" ? (
+              <section className="px-rcard">
+                <h2>listed, never ranked</h2>
+                <p>
+                  graduates keep their profiles and scores. ranks are for
+                  current students only.
+                </p>
+              </section>
+            ) : (
+              <LevelsCard counts={levelCounts} total={n} />
+            )}
+            {board === "leetcode" && (
+              <section className="px-rcard">
+                <h2>not here?</h2>
+                <p>
+                  put your github username on your leetcode profile, or claim
+                  your profile and link leetcode with a one-time code.
+                </p>
+              </section>
+            )}
+          </aside>
+        </div>
+      </section>
+    </>
   );
 }

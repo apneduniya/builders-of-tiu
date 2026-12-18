@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Github, Globe, Linkedin } from "reicon-react";
+import { SceneCard } from "@/components/pixel/scene-card";
 import { Avatar } from "@/components/site/avatar";
 import { LeetCodeIcon } from "@/components/site/brand-icons";
 import { Button } from "@/components/ui/button";
@@ -117,21 +118,19 @@ export function Settings() {
     );
   if (s.kind === "signed-out")
     return (
-      <div className="mx-auto w-full max-w-[472px] px-4 pt-14 pb-16">
-        <h1 className="text-[1.625rem] leading-[1.1] font-semibold tracking-[-0.035em] sm:text-[1.8125rem]">
-          Manage your profile
-        </h1>
-        <p className="mt-2.5 text-base text-muted-foreground">
-          Sign in with the GitHub account on your profile. If you haven't
-          claimed it yet, find yourself on the board and press Claim profile.
+      <SceneCard scene="river" seed={3}>
+        <h1>manage your profile</h1>
+        <p className="lead">
+          sign in with the github account on your profile. if you haven&apos;t
+          claimed it yet, find yourself on the board and press claim profile.
         </p>
-        <form action="/api/auth/start" method="get" className="mt-6">
+        <form action="/api/auth/start" method="get" style={{ marginTop: 26 }}>
           <input type="hidden" name="mode" value="signin" />
           <button type="submit" className={primaryButton}>
-            <Github size={16} aria-hidden /> Sign in with GitHub
+            <Github size={16} aria-hidden /> sign in with github
           </button>
         </form>
-      </div>
+      </SceneCard>
     );
   return (
     <Ready me={s.me} person={s.person} onChange={(me) => setS({ ...s, me })} />

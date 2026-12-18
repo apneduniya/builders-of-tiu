@@ -1,6 +1,6 @@
 import { BadgeCheck } from "lucide-react";
 
-/** Quiet ink label beside a claimed profile's name. Never blue: blue is for the active control, you and #1. */
+/** Quiet ink label beside a claimed profile's name. Ink only, so unclaimed people don't look lesser. */
 export function ClaimedLabel() {
   return (
     <span
@@ -8,7 +8,7 @@ export function ClaimedLabel() {
       title="The owner signed in with GitHub and claimed this profile"
     >
       <BadgeCheck size={14} aria-hidden />
-      Claimed
+      claimed
     </span>
   );
 }

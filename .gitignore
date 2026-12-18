@@ -19,3 +19,7 @@ web/dist/
 design/refs/
 design/prototypes/
 design/MOODBOARD.html
+# General Sans (ITF Free Font License): self-hosting is allowed, redistributing the files is not, so they are
+# downloaded from Fontshare at build time (web/scripts/fonts.mjs) and never committed.
+web/src/app/fonts/
+web/src/features/og/fonts/

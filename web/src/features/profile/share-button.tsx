@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import { Share } from "reicon-react";
-import { Button } from "@/components/ui/button";
 
 export function ShareButton({ title, text }: { title: string; text: string }) {
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   return (
-    <Button
-      variant="outline"
-      size="sm"
+    <button
+      type="button"
+      className="px-btn"
       onClick={async () => {
         const url = window.location.href;
         if (navigator.share) {
@@ -33,11 +32,11 @@ export function ShareButton({ title, text }: { title: string; text: string }) {
       <Share size={15} aria-hidden />
       <span aria-live="polite">
         {copied === "ok"
-          ? "Link copied"
+          ? "link copied"
           : copied === "failed"
-            ? "Couldn't copy"
-            : "Share"}
+            ? "couldn't copy"
+            : "share"}
       </span>
-    </Button>
+    </button>
   );
 }

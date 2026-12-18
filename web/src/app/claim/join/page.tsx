@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SceneCard } from "@/components/pixel/scene-card";
 import { JoinForm } from "@/features/claim/join-form";
 
 export const metadata: Metadata = {
@@ -8,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function JoinPage() {
   return (
-    <div className="mx-auto w-full max-w-[472px] px-4 pt-14 pb-16">
+    <SceneCard scene="river" seed={8}>
       <JoinForm />
-    </div>
+    </SceneCard>
   );
 }

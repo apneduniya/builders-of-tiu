@@ -11,12 +11,18 @@ import { CLAIMS } from "@/lib/claims";
 export function AccountLink() {
   const me = useSessionId();
   const [broken, setBroken] = useState(false);
-  if (!CLAIMS || !me) return null;
+  if (!CLAIMS) return null;
+  if (!me)
+    return (
+      <Link href="/me" className="px-chip">
+        manage profile
+      </Link>
+    );
   return (
     <Link
       href="/me"
       aria-label="Your profile settings"
-      className="ml-1 grid size-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="ml-1 grid size-10 place-items-center rounded-full"
     >
       {broken ? (
         <CircleUserRound

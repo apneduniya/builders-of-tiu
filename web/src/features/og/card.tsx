@@ -4,35 +4,44 @@ import { join } from "node:path";
 import sharp from "sharp";
 
 // Share images (next/og, built once at export time). Satori reads TTF/OTF only, and PNG/JPEG only.
-const font = (dir: string, file: string) =>
-  readFile(join(process.cwd(), "node_modules/geist/dist/fonts", dir, file));
+// General Sans OTF is downloaded at build time (scripts/fonts.mjs); the licence doesn't allow committing it.
+const font = (file: string) =>
+  readFile(join(process.cwd(), "src/features/og/fonts", file));
 
 export async function ogFonts() {
-  const [regular, semibold, mono] = await Promise.all([
-    font("geist-sans", "Geist-Regular.ttf"),
-    font("geist-sans", "Geist-SemiBold.ttf"),
-    font("geist-mono", "GeistMono-Regular.ttf"),
+  const [regular, medium, semibold] = await Promise.all([
+    font("GeneralSans-Regular.otf"),
+    font("GeneralSans-Medium.otf"),
+    font("GeneralSans-Semibold.otf"),
   ]);
   return [
     {
-      name: "Geist",
+      name: "General Sans",
       data: regular,
       weight: 400 as const,
       style: "normal" as const,
     },
     {
-      name: "Geist",
+      name: "General Sans",
+      data: medium,
+      weight: 500 as const,
+      style: "normal" as const,
+    },
+    {
+      name: "General Sans",
       data: semibold,
       weight: 600 as const,
       style: "normal" as const,
     },
-    {
-      name: "Geist Mono",
-      data: mono,
-      weight: 400 as const,
-      style: "normal" as const,
-    },
   ];
+}
+
+/** The pixel hills scene (pre-rendered from components/pixel/scene.tsx) as a data URL for the card's background. */
+export async function hillsPng() {
+  const png = await readFile(
+    join(process.cwd(), "src/features/og/assets/hills.png"),
+  );
+  return `data:image/png;base64,${png.toString("base64")}`;
 }
 
 /** The mirrored WebP avatar as a PNG data URL (Satori can't read WebP), or null for the gradient fallback. */
@@ -56,10 +65,10 @@ export function hueOf(id: string) {
   return h % 360;
 }
 
-export const INK = "#0a0a0a";
-export const MUTED = "#5c5c5c";
-export const LINE = "#ebebeb";
-export const BRAND = "#2f5bea";
+export const INK = "#131316";
+export const MUTED = "#55555f";
+export const LINE = "#e9e9e6";
+export const BRAND = "#131316";
 export const SHADES = [1, 0.75, 0.55, 0.4, 0.3, 0.22, 0.16].map(
   (a) => `rgba(10,10,10,${a})`,
 );

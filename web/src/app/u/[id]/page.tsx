@@ -1,22 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Github, Globe, Linkedin, Star } from "reicon-react";
+import { Github, Globe, Linkedin } from "reicon-react";
+import { LevelPill } from "@/components/pixel/level";
+import { PixelScene } from "@/components/pixel/scene";
+import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { LeetCodeIcon } from "@/components/site/brand-icons";
-import { DifficultyBar } from "@/features/board/activity";
-import { Movement } from "@/features/board/movement";
+import { BoardRow } from "@/features/board/board-row";
 import { ClaimedLabel } from "@/features/claim/claimed-label";
 import { ProfileActions } from "@/features/claim/profile-actions";
-import { ContributionCalendar } from "@/features/profile/contribution-calendar";
 import { RankChart } from "@/features/profile/rank-chart";
-import { ScorePanel } from "@/features/profile/score-panel";
-import { ScrollEnd } from "@/features/profile/scroll-end";
 import { ShareButton } from "@/features/profile/share-button";
+import { fastestWayUp } from "@/lib/advice";
 import { CLAIMS } from "@/lib/claims";
 import { people, person, rows, snapshot } from "@/lib/data";
-import { gapText, nf, siteLabel } from "@/lib/format";
-import type { BoardId, Person } from "@/lib/types";
+import { nf, siteLabel } from "@/lib/format";
+import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
+import type { BoardId, Part, Person } from "@/lib/types";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -43,72 +44,119 @@ export async function generateMetadata({
   };
 }
 
-function nextPlace(p: Person, board: Exclude<BoardId, "graduates">) {
+const PART_SPRITE: Record<string, SpriteName> = {
+  projects: "brick",
+  outside: "merge",
+  consistency: "flame",
+  impact: "star",
+  breadth: "code",
+  shipping: "rocket",
+  tenure: "leaf",
+  solved: "code",
+  rating: "star",
+  contests: "flame",
+  recency: "sprout",
+};
+const plain = (s: string) =>
+  s
+    .replace("pass the project filter", "count as projects")
+    .replace("passes the project filter", "counts as a project");
+
+/** The person one place up and how far: "1.4 points (0.1 bq) behind Anirban Sarkar". */
+function gapLine(p: Person, board: Exclude<BoardId, "graduates">) {
   const key = board === "github" ? "gh" : "lc";
-  const rank = p[key]?.rank;
-  if (!rank || rank === 1) return null;
-  const ahead = rows(board).find((r) => r.rank === rank - 1);
-  return ahead
-    ? {
-        name: ahead.name,
-        id: ahead.id,
-        rank: ahead.rank!,
-        gap: gapText(ahead.bq, p[key]!.bq, ahead.score, p[key]!.score),
-      }
-    : null;
+  const b = p[key];
+  if (!b?.rank) return null;
+  if (b.rank === 1) return { text: "#1 on the board", ahead: null };
+  const ahead = rows(board).find((r) => r.rank === b.rank! - 1);
+  if (!ahead) return null;
+  const pts = Math.round((ahead.score - b.score) * 10) / 10;
+  const bq = Math.round((ahead.bq - b.bq) * 10) / 10;
+  const text =
+    pts < 0.1
+      ? "level on points, just behind on the tie-break with"
+      : `${pts} points${bq >= 0.1 ? ` (${bq} bq)` : ""} behind`;
+  return { text, ahead };
 }
 
-function RankTile({
-  label,
-  icon,
-  rank,
-  of,
-  move,
-  next,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  rank: number | null;
-  of: number;
-  move: Person["gh"] extends infer B
-    ? B extends { move: infer M }
-      ? M
-      : never
-    : never;
-  next: ReturnType<typeof nextPlace>;
-}) {
+/** The strongest part, scored against its own cap (account age doesn't count: nobody can move it). */
+function bestAt(parts: Part[]) {
+  const ok = parts.filter((x) => x.key !== "tenure" && x.max > 0);
+  const b = ok.reduce<Part | null>(
+    (best, x) =>
+      !best ||
+      x.points / x.max > best.points / best.max ||
+      (x.points / x.max === best.points / best.max && x.max > best.max)
+        ? x
+        : best,
+    null,
+  );
+  return b && b.points > 0 ? b : null;
+}
+
+function Parts({ parts, color }: { parts: Part[]; color: string }) {
   return (
-    <div className="px-5 py-4 sm:px-6">
-      <p className="flex items-center gap-1.5 text-xs text-faint">
-        {icon}
-        {label}
-      </p>
-      <p className="mt-1.5 flex items-baseline gap-2">
-        <span
-          className={`font-mono text-3xl tracking-[-0.03em] tabular-nums ${rank === 1 ? "text-brand" : ""}`}
-        >
-          {rank ? `#${rank}` : "–"}
-        </span>
-        <span className="text-sm text-faint">of {of}</span>
-        <Movement move={move} range="d7" />
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {next ? (
-          <>
-            <span className="font-mono tabular-nums">{next.gap}</span> behind{" "}
-            <Link
-              href={`/u/${next.id}`}
-              className="underline decoration-line-2 underline-offset-4 hover:text-foreground"
-            >
-              {next.name}
-            </Link>
-          </>
-        ) : rank === 1 ? (
-          "Top of the board"
-        ) : (
-          "\u00a0"
-        )}
-      </p>
+    <ul className="px-prt">
+      {parts.map((x) => (
+        <li key={x.key}>
+          <PixelSprite name={PART_SPRITE[x.key] ?? "star"} />
+          <b>{x.label.toLowerCase()}</b>
+          <em>
+            {x.points.toFixed(1)}
+            <small>/{x.max}</small>
+          </em>
+          <span className="d">{plain(x.detail)}</span>
+          <span
+            className="bar"
+            style={
+              {
+                "--w": `${Math.min(100, (x.points / x.max) * 100)}%`,
+                "--c": color,
+              } as React.CSSProperties
+            }
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A year of daily contributions in week columns, oldest first. Phones show the latest 26 weeks. */
+function Calendar({ start, days }: { start: string; days: number[] }) {
+  const lead = new Date(`${start}T00:00:00Z`).getUTCDay();
+  const max = Math.max(1, ...days);
+  const cells: (number | null)[] = [...Array(lead).fill(null), ...days];
+  const t0 = Date.parse(`${start}T00:00:00Z`);
+  // keep whole weeks so the phone view (last 26 weeks = 182 cells) lines up
+  const pad = (7 - (cells.length % 7)) % 7;
+  const all = [...cells, ...Array(pad).fill(null)];
+  const drop = Math.max(0, all.length - 371);
+  return (
+    <div
+      className="px-cal"
+      role="img"
+      aria-label={`github contributions over the last year: ${nf.format(days.reduce((a, b) => a + b, 0))} in total`}
+    >
+      {all.slice(drop).map((v, i) => {
+        const day = i + drop - lead;
+        const date =
+          v == null
+            ? undefined
+            : new Date(t0 + day * 864e5).toISOString().slice(0, 10);
+        return (
+          <i
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed calendar grid
+            key={i}
+            title={date ? `${date}: ${v}` : undefined}
+            style={
+              {
+                "--a": v ? 0.25 + 0.75 * Math.min(1, (v / max) * 2) : 0,
+                visibility: v == null ? "hidden" : undefined,
+              } as React.CSSProperties
+            }
+          />
+        );
+      })}
     </div>
   );
 }
@@ -117,316 +165,498 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
   const p = person((await params).id);
   if (!p) notFound();
   const s = snapshot();
+  const graduate = p.status === "graduate";
   const meta = [
-    p.status === "graduate" ? "Graduate" : p.year ? `${p.year} year` : null,
+    graduate ? "graduate" : p.year ? `${p.year} year` : null,
     p.dept,
-    "Techno India University",
+    "techno india university",
   ]
     .filter(Boolean)
-    .join(" · ");
-  const graduate = p.status === "graduate";
-  // the rank chart appears once there are a few weeks of history; until then the projects take the full width
-  const showHistory = (p.gh?.history.length ?? 0) >= 3;
+    .join(" · ")
+    .toLowerCase();
+  const g = p.gh;
+  const l = p.lc;
+  const N = s.board.counts.rankedGithub;
+  const NL = s.board.counts.rankedLeetcode;
+  const main = g ?? l;
+  const mainBoard: Exclude<BoardId, "graduates"> = g ? "github" : "leetcode";
+  const mainN = g ? N : NL;
+  const gap = main && !graduate ? gapLine(p, mainBoard) : null;
+  const tip = main ? fastestWayUp(main.parts) : null;
+  const best = main ? bestAt(main.parts) : null;
+  const next = main ? nextLevel(main.bq) : null;
+  const lcGap = l && g && !graduate ? gapLine(p, "leetcode") : null;
+  const lcTip = l && g ? fastestWayUp(l.parts) : null;
+  const around =
+    main?.rank && !graduate
+      ? rows(mainBoard).filter(
+          (r) => r.rank! >= main.rank! - 2 && r.rank! <= main.rank! + 2,
+        )
+      : [];
+  const showHistory = (g?.history.length ?? 0) >= 3;
+  const moversFrom = new Date(Date.parse(s.generatedAt) + 7 * 864e5)
+    .toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      timeZone: "Asia/Kolkata",
+    })
+    .toLowerCase();
+  const links: [string, string, React.ReactNode, string][] = [
+    ...(p.github
+      ? [
+          [
+            `https://github.com/${p.github}`,
+            p.github,
+            <Github key="g" size={15} aria-hidden />,
+            "#d6f5df",
+          ] as [string, string, React.ReactNode, string],
+        ]
+      : []),
+    ...(p.leetcode
+      ? [
+          [
+            `https://leetcode.com/u/${p.leetcode}/`,
+            p.leetcode,
+            <LeetCodeIcon key="l" size={13} />,
+            "#fff3a0",
+          ] as [string, string, React.ReactNode, string],
+        ]
+      : []),
+    ...(p.linkedin
+      ? [
+          [
+            p.linkedin,
+            "linkedin",
+            <Linkedin key="i" size={15} aria-hidden />,
+            "#cfe3ff",
+          ] as [string, string, React.ReactNode, string],
+        ]
+      : []),
+    ...(p.website
+      ? [
+          [
+            p.website,
+            siteLabel(p.website),
+            <Globe key="w" size={15} aria-hidden />,
+            "#e7dcff",
+          ] as [string, string, React.ReactNode, string],
+        ]
+      : []),
+  ];
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 pt-6 sm:px-6">
-      <section className="overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="flex flex-col gap-6 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-8">
-          <div className="flex items-center gap-5">
-            <Avatar
-              id={p.id}
-              name={p.name}
-              has={p.avatar}
-              size={112}
-              priority
-            />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <h1 className="text-[clamp(1.75rem,4vw,2.5rem)] leading-[1.05] font-semibold tracking-[-0.04em] text-balance">
+    <>
+      <section className="px-wrap">
+        <div className="px-ptop">
+          <PixelScene scene="hills" seed={9} height={150} />
+          <div className="px-pc">
+            <div className="px-idrow">
+              <Avatar
+                id={p.id}
+                name={p.name}
+                has={p.avatar}
+                size={112}
+                priority
+                className="px-face"
+              />
+              <div className="min-w-0">
+                <h1>
                   {p.name}
+                  {CLAIMS && p.claimed && (
+                    <span className="claimed">
+                      <ClaimedLabel />
+                    </span>
+                  )}
                 </h1>
-                {CLAIMS && p.claimed && <ClaimedLabel />}
+                <p className="px-sub">{meta}</p>
+                <div className="px-lk">
+                  {links.map(([href, label, icon, tint]) => (
+                    <a
+                      key={href}
+                      href={href}
+                      className="px-m"
+                      style={{ "--t": tint } as React.CSSProperties}
+                      rel="noopener noreferrer nofollow"
+                      target="_blank"
+                    >
+                      {icon}
+                      {label}
+                    </a>
+                  ))}
+                </div>
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">{meta}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                {p.github && (
-                  <a
-                    href={`https://github.com/${p.github}`}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                    className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
-                  >
-                    <Github size={16} aria-hidden />
-                    {p.github}
-                  </a>
-                )}
-                {p.leetcode && (
-                  <a
-                    href={`https://leetcode.com/u/${p.leetcode}/`}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                    className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
-                  >
-                    <LeetCodeIcon size={14} />
-                    {p.leetcode}
-                  </a>
-                )}
-                {p.linkedin && (
-                  <a
-                    href={p.linkedin}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                    className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
-                  >
-                    <Linkedin size={16} aria-hidden />
-                    LinkedIn
-                  </a>
-                )}
-                {p.website && (
-                  <a
-                    href={p.website}
-                    rel="noopener noreferrer nofollow"
-                    target="_blank"
-                    className="flex min-w-0 items-center gap-1.5 text-muted-foreground hover:text-foreground"
-                  >
-                    <Globe size={16} aria-hidden />
-                    <span className="truncate">{siteLabel(p.website)}</span>
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <ProfileActions id={p.id} claimed={p.claimed} />
-            <ShareButton
-              title={`${p.name} on Builders of TIU`}
-              text={`${p.name}${p.gh?.rank ? ` is #${p.gh.rank} on GitHub` : ""} at TIU`}
-            />
-          </div>
-        </div>
-        {!graduate && (
-          <div
-            className={`grid border-t border-border ${p.gh && p.lc ? "sm:grid-cols-2 sm:divide-x sm:divide-border" : ""}`}
-          >
-            {p.gh && (
-              <RankTile
-                label="GitHub rank"
-                icon={<Github size={13} aria-hidden />}
-                rank={p.gh.rank}
-                of={s.board.counts.rankedGithub}
-                move={p.gh.move}
-                next={nextPlace(p, "github")}
-              />
-            )}
-            {p.lc && (
-              <RankTile
-                label="LeetCode rank"
-                icon={<LeetCodeIcon size={12} />}
-                rank={p.lc.rank}
-                of={s.board.counts.rankedLeetcode}
-                move={p.lc.move}
-                next={nextPlace(p, "leetcode")}
-              />
-            )}
-          </div>
-        )}
-        {graduate && (
-          <p className="border-t border-border px-5 py-4 text-sm text-muted-foreground sm:px-8">
-            Graduates are listed with their scores and are not ranked against
-            students.
-          </p>
-        )}
-      </section>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        {p.gh && (
-          <ScorePanel
-            method="github"
-            title="GitHub"
-            icon={<Github size={18} aria-hidden />}
-            score={p.gh.score}
-            bq={p.gh.bq}
-            level={p.gh.level}
-            parts={p.gh.parts}
-            flags={p.gh.flags}
-          />
-        )}
-        {p.lc ? (
-          <ScorePanel
-            method="leetcode"
-            title="LeetCode"
-            icon={<LeetCodeIcon size={16} />}
-            score={p.lc.score}
-            bq={p.lc.bq}
-            level={p.lc.level}
-            parts={p.lc.parts}
-            flags={p.lc.flags}
-          >
-            <div className="mt-5 border-t border-border pt-5">
-              <p className="mb-2 flex items-baseline justify-between text-xs text-muted-foreground">
-                <span>Easy · Medium · Hard</span>
-                <span>
-                  <span className="font-mono text-sm text-foreground tabular-nums">
-                    {nf.format(p.lc.solved.total)}
-                  </span>{" "}
-                  solved
-                  {p.lc.rating ? (
-                    <>
-                      {" · rating "}
-                      <span className="font-mono text-sm text-foreground tabular-nums">
-                        {nf.format(p.lc.rating)}
-                      </span>
-                    </>
-                  ) : null}
-                </span>
-              </p>
-              <DifficultyBar
-                easy={p.lc.solved.easy}
-                medium={p.lc.solved.medium}
-                hard={p.lc.solved.hard}
-              />
-            </div>
-          </ScorePanel>
-        ) : (
-          p.gh && (
-            <section className="rounded-2xl border border-dashed border-line-2 p-6 text-sm text-muted-foreground">
-              <h2 className="flex items-center gap-2 font-semibold text-foreground">
-                <LeetCodeIcon size={16} /> No LeetCode linked
-              </h2>
-              <p className="mt-2 max-w-[48ch]">
-                {CLAIMS
-                  ? "If this is you, claim your profile and link LeetCode from your settings. It shows up here within a day."
-                  : "If this is you, add your LeetCode profile link to your GitHub profile README. It shows up here after the next daily update."}
-              </p>
-            </section>
-          )
-        )}
-      </div>
-
-      {p.gh && (
-        <section
-          className="mt-4 rounded-2xl border border-border bg-card p-5 sm:p-6"
-          aria-labelledby="activity-title"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <h2
-              id="activity-title"
-              className="font-semibold tracking-[-0.02em]"
-            >
-              Activity
-            </h2>
-            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
-              <div className="flex gap-1.5">
-                <dd className="font-mono text-foreground tabular-nums">
-                  {nf.format(p.gh.stats.contributions)}
-                </dd>
-                <dt>contributions this year</dt>
-              </div>
-              <div className="flex gap-1.5">
-                <dd className="font-mono text-foreground tabular-nums">
-                  {p.gh.stats.activeWeeks}
-                </dd>
-                <dt>of 52 weeks active</dt>
-              </div>
-              <div className="flex gap-1.5">
-                <dt>Longest streak</dt>
-                <dd className="font-mono text-foreground tabular-nums">
-                  {p.gh.stats.longestStreak}{" "}
-                  {p.gh.stats.longestStreak === 1 ? "day" : "days"}
-                </dd>
-              </div>
-            </dl>
-          </div>
-          <div className="mt-5">
-            {/* phones: the full year at a readable size, scrolled to the latest weeks */}
-            <ScrollEnd className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:overflow-visible sm:px-0">
-              <div className="min-w-[860px] sm:min-w-0">
-                <ContributionCalendar
-                  start={p.gh.stats.calendarStart}
-                  days={p.gh.stats.calendar}
+              <div className="px-acts">
+                <ProfileActions id={p.id} claimed={p.claimed} />
+                <ShareButton
+                  title={`${p.name} on Builders of TIU`}
+                  text={`${p.name}${g?.rank ? ` is #${g.rank} of ${N} on GitHub` : ""} at TIU`}
                 />
               </div>
-            </ScrollEnd>
+            </div>
+            {main && (
+              <div className="px-score">
+                <div className="l1">
+                  <LevelPill level={main.level} big />
+                  <span className="px-meta">{mainBoard} board</span>
+                </div>
+                <div className="l2">
+                  <div>
+                    <div className="v">{main.bq.toFixed(1)}</div>
+                    <span className="capt">
+                      <Link href="/method#bq-builder-quotient">
+                        builder quotient (bq)
+                      </Link>{" "}
+                      · {main.score.toFixed(1)} of 100 points
+                    </span>
+                  </div>
+                  {graduate ? (
+                    <div className="rank">
+                      graduate <em>· listed, never ranked</em>
+                    </div>
+                  ) : (
+                    main.rank && (
+                      <div className="rank">
+                        #{main.rank} of {mainN}{" "}
+                        <em>· top {topPct(main.rank, mainN)}%</em>
+                      </div>
+                    )
+                  )}
+                </div>
+                {!graduate && !s.board.hasHistory && (
+                  <p className="px-note">
+                    {main.move.isNew ? "new on the board this week. " : ""}rank
+                    change and best rank show here from {moversFrom}.
+                  </p>
+                )}
+              </div>
+            )}
+            {main && (
+              <div className="px-facts">
+                <div className="px-f">
+                  <PixelSprite name="rocket" />
+                  <div>
+                    <small>next step</small>
+                    <b>
+                      {gap?.ahead ? (
+                        <>
+                          {gap.text}{" "}
+                          <Link href={`/u/${gap.ahead.id}`}>
+                            {gap.ahead.name}
+                          </Link>
+                        </>
+                      ) : (
+                        (gap?.text ?? "keep building")
+                      )}
+                    </b>
+                    {tip && (
+                      <p>
+                        fastest way up: <b>{tip.label.toLowerCase()}</b>, up to{" "}
+                        {tip.gain} more points.{" "}
+                        {tip.text.charAt(0).toLowerCase() + tip.text.slice(1)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="px-f">
+                  <PixelSprite
+                    name={best ? (PART_SPRITE[best.key] ?? "star") : "egg"}
+                  />
+                  <div>
+                    <small>best at</small>
+                    <b>
+                      {best ? best.label.toLowerCase() : "just getting started"}
+                    </b>
+                    <p>
+                      {best
+                        ? `${best.points} of ${best.max}${best.points >= best.max ? ", full marks" : ""}`
+                        : "every part starts at zero. projects move you fastest."}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
-          {p.gh.stats.languages.length > 0 && (
-            <p className="mt-3 text-xs text-faint">
-              Writes {p.gh.stats.languages.join(", ")}
-            </p>
-          )}
-        </section>
-      )}
-
-      <div
-        className={`mt-4 grid items-start gap-4 ${showHistory ? "lg:grid-cols-[1.6fr_1fr]" : ""}`}
-      >
-        {p.gh && p.gh.repos.length > 0 && (
-          <section
-            className="rounded-2xl border border-border bg-card p-5 sm:p-6"
-            aria-labelledby="repos-title"
-          >
-            <h2 id="repos-title" className="font-semibold tracking-[-0.02em]">
-              Projects
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {p.gh.stats.projects}{" "}
-              {p.gh.stats.projects === 1 ? "repo passes" : "repos pass"} the
-              project filter. Showing the top {p.gh.repos.length}, counted ones
-              first.
-            </p>
-            <ul className="-mx-5 mt-4 grid divide-y divide-border border-t border-border sm:-mx-6 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              {p.gh.repos.map((r) => (
-                <li
-                  key={r.name}
-                  className="relative flex flex-col gap-2 px-5 pt-4 transition-colors hover:bg-muted/50 sm:px-6"
-                >
-                  <div className="flex items-start justify-between gap-2">
+        </div>
+      </section>
+      <section className="px-wrap">
+        <div className="px-pgrid">
+          <div className="ptop">
+            {around.length > 0 && (
+              <section className="px-rcard" aria-labelledby="around-title">
+                <h2 id="around-title">around you</h2>
+                <p>the people just above and below.</p>
+                <ol className="px-lb compact" style={{ marginTop: 12 }}>
+                  {around.map((r, i) => (
+                    <BoardRow key={r.id} row={r} board={mainBoard} index={i} />
+                  ))}
+                </ol>
+                <style>{`.px-lb.compact li[data-id="${p.id}"] .px-row{background:#fff;box-shadow:0 0 0 2px var(--px-ink)}`}</style>
+              </section>
+            )}
+            {main && !graduate && (
+              <section className="px-rcard" aria-labelledby="level-title">
+                {next ? (
+                  <>
+                    <h2 id="level-title">
+                      next level: {LEVEL_NAME[next.level]}
+                    </h2>
+                    <p>
+                      {next.gap} bq to go. {LEVEL_NAME[next.level]} starts at bq{" "}
+                      {next.at}.
+                    </p>
+                    <div
+                      className="px-seg20"
+                      role="img"
+                      aria-label={`${Math.round(((main.bq - next.from) / (next.at - next.from)) * 100)}% of the way to ${LEVEL_NAME[next.level]}`}
+                    >
+                      {Array.from({ length: 20 }, (_, i) => (
+                        <i
+                          // biome-ignore lint/suspicious/noArrayIndexKey: fixed 20 steps
+                          key={i}
+                          className={
+                            i <
+                            Math.round(
+                              ((main.bq - next.from) / (next.at - next.from)) *
+                                20,
+                            )
+                              ? "on"
+                              : undefined
+                          }
+                        />
+                      ))}
+                    </div>
+                    <p className="px-meta">
+                      {LEVEL_NAME[main.level]} {next.from} →{" "}
+                      {LEVEL_NAME[next.level]} {next.at}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h2 id="level-title">
+                      top level <PixelSprite name="crown" />
+                    </h2>
+                    <p>
+                      the highest level. you stay here by building most weeks.
+                    </p>
+                    <div className="px-seg20" aria-hidden>
+                      {Array.from({ length: 20 }, (_, i) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: fixed 20 steps
+                        <i key={i} className="on" />
+                      ))}
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
+          </div>
+          <div className="pmain">
+            {g && (
+              <section className="px-sec" aria-labelledby="gh-title">
+                <div className="px-sechead">
+                  <h2 id="gh-title">
+                    <Github size={18} aria-hidden /> where the points come from
+                  </h2>
+                  <Link href="/method#github">how this is scored</Link>
+                </div>
+                <p>
+                  {g.score.toFixed(1)} of 100 points, read as bq{" "}
+                  {g.bq.toFixed(1)}. each part is capped.
+                </p>
+                <Parts parts={g.parts} color="var(--px-green)" />
+              </section>
+            )}
+            {l ? (
+              <section className="px-sec" aria-labelledby="lc-title">
+                <div className="px-sechead">
+                  <h2 id="lc-title">
+                    <LeetCodeIcon size={16} /> leetcode
+                    {l.rank ? ` · #${l.rank} of ${NL}` : ""}
+                  </h2>
+                  <Link href="/leetcode">leetcode board</Link>
+                </div>
+                <p>
+                  <LevelPill level={l.level} /> &nbsp;bq{" "}
+                  <b>{l.bq.toFixed(1)}</b> · {l.score.toFixed(1)} of 100 points
+                  {l.rank ? ` · top ${topPct(l.rank, NL)}%` : ""}
+                </p>
+                <div className="px-fig">
+                  <b style={{ font: "600 24px var(--px-sans)" }}>
+                    {nf.format(l.solved.total)}
+                  </b>{" "}
+                  <span className="px-meta">
+                    solved{l.rating ? ` · rating ${nf.format(l.rating)}` : ""}
+                  </span>
+                  <div className="px-lcbar" aria-hidden>
+                    <i
+                      style={{
+                        flexGrow: l.solved.easy,
+                        background: "var(--lc-easy)",
+                      }}
+                    />
+                    <i
+                      style={{
+                        flexGrow: l.solved.medium,
+                        background: "var(--lc-medium)",
+                      }}
+                    />
+                    <i
+                      style={{
+                        flexGrow: l.solved.hard,
+                        background: "var(--lc-hard)",
+                      }}
+                    />
+                  </div>
+                  <span className="px-meta">
+                    {l.solved.easy} easy · {l.solved.medium} medium ·{" "}
+                    {l.solved.hard} hard
+                  </span>
+                </div>
+                <Parts parts={l.parts} color="#ffb700" />
+                {lcGap && lcTip && (
+                  <div className="px-tip">
+                    <PixelSprite name="star" />
+                    <div>
+                      <b>
+                        {lcGap.ahead ? (
+                          <>
+                            {lcGap.text}{" "}
+                            <Link href={`/u/${lcGap.ahead.id}`}>
+                              {lcGap.ahead.name}
+                            </Link>
+                          </>
+                        ) : (
+                          lcGap.text
+                        )}
+                      </b>
+                      <br />
+                      fastest way up: <b>{lcTip.label.toLowerCase()}</b>, up to{" "}
+                      {lcTip.gain} more points.
+                    </div>
+                  </div>
+                )}
+              </section>
+            ) : (
+              g && (
+                <section className="px-sec" aria-labelledby="nolc-title">
+                  <h2 id="nolc-title">
+                    <LeetCodeIcon size={16} /> no leetcode linked
+                  </h2>
+                  <p>
+                    {CLAIMS
+                      ? "if this is you, claim your profile and link leetcode from your settings. it shows up here within a day."
+                      : "if this is you, add your leetcode profile link to your github profile readme. it shows up after the next daily update."}
+                  </p>
+                </section>
+              )
+            )}
+            {g && (
+              <section className="px-sec" aria-labelledby="activity-title">
+                <div className="px-sechead">
+                  <h2 id="activity-title">activity</h2>
+                  <span className="px-meta">
+                    {nf.format(g.stats.contributions)} contributions ·{" "}
+                    {g.stats.activeWeeks}/52 weeks · longest streak{" "}
+                    {g.stats.longestStreak}{" "}
+                    {g.stats.longestStreak === 1 ? "day" : "days"}
+                  </span>
+                </div>
+                <figure className="px-fig">
+                  <Calendar
+                    start={g.stats.calendarStart}
+                    days={g.stats.calendar}
+                  />
+                  <p className="px-meta px-cal-l" style={{ marginTop: 10 }}>
+                    <span className="full">last 52 weeks</span>
+                    <span className="half">last 26 weeks</span>
+                    {g.stats.languages.length > 0 &&
+                      ` · writes ${g.stats.languages.join(", ").toLowerCase()}`}
+                  </p>
+                </figure>
+              </section>
+            )}
+            {showHistory && (
+              <section className="px-sec" aria-labelledby="history-title">
+                <h2 id="history-title">rank over time</h2>
+                <div className="px-fig">
+                  <RankChart points={g!.history} />
+                </div>
+              </section>
+            )}
+            {g && g.repos.length > 0 && (
+              <section className="px-sec" aria-labelledby="repos-title">
+                <div className="px-sechead">
+                  <h2 id="repos-title">projects</h2>
+                  <span className="px-meta">
+                    {g.stats.projects} count as projects · top {g.repos.length},
+                    counted first
+                  </span>
+                </div>
+                <div className="px-repos">
+                  {g.repos.map((r) => (
                     <a
+                      key={r.name}
+                      className="px-repo"
                       href={`https://github.com/${p.github}/${r.name}`}
                       rel="noopener noreferrer"
                       target="_blank"
-                      className="truncate text-sm font-medium after:absolute after:inset-0 after:content-['']"
                     >
-                      {r.name}
+                      <span
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          gap: 8,
+                        }}
+                      >
+                        <b>{r.name}</b>
+                        <span
+                          className="px-meta"
+                          style={{ whiteSpace: "nowrap" }}
+                        >
+                          ★ {r.stars} ↗
+                        </span>
+                      </span>
+                      <p>{r.description ?? "no description"}</p>
+                      <span className="meta">
+                        {r.lang && <span>{r.lang.toLowerCase()}</span>}
+                        <span
+                          style={{
+                            color: r.counts ? "var(--px-ink)" : undefined,
+                          }}
+                        >
+                          {(r.counts
+                            ? r.homepage
+                              ? "counts · live link"
+                              : "counts toward the score"
+                            : plain(r.note)
+                          ).toLowerCase()}
+                        </span>
+                      </span>
                     </a>
-                    <span className="flex shrink-0 items-center gap-1 font-mono text-xs text-muted-foreground tabular-nums">
-                      <Star size={12} aria-label="stars" />
-                      {r.stars}
-                    </span>
-                  </div>
-                  <p className="line-clamp-2 text-xs text-muted-foreground">
-                    {r.description ?? "No description"}
-                  </p>
-                  <div className="mt-auto flex flex-col gap-0.5 pt-1 pb-1 text-[11px] text-muted-foreground">
-                    {r.lang && <span>{r.lang}</span>}
-                    <span
-                      className={r.counts ? "font-medium text-foreground" : ""}
-                    >
-                      {r.counts
-                        ? r.homepage
-                          ? "Counts · live link"
-                          : "Counts toward the score"
-                        : r.note.replace("Not counted: ", "Not counted: ")}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {showHistory && (
-          <section
-            className="rounded-2xl border border-border bg-card p-5 sm:p-6"
-            aria-labelledby="history-title"
-          >
-            <h2 id="history-title" className="font-semibold tracking-[-0.02em]">
-              Rank over time
-            </h2>
-            <div className="mt-4">
-              <RankChart points={p.gh!.history} />
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+          {CLAIMS && !p.claimed && (
+            <div className="pbot">
+              <section className="px-rcard" aria-labelledby="wrong-title">
+                <h2 id="wrong-title">something wrong?</h2>
+                <p>
+                  a missing link or the wrong year? if this is you, claim the
+                  profile and fix your details.
+                </p>
+                <Link
+                  className="px-btn"
+                  style={{ marginTop: 12 }}
+                  href={`/claim/${p.id}`}
+                >
+                  claim it to fix your details
+                </Link>
+              </section>
             </div>
-          </section>
-        )}
-      </div>
-    </div>
+          )}
+        </div>
+      </section>
+    </>
   );
 }

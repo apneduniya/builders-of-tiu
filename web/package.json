@@ -3,17 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/fonts.mjs && next dev",
+    "build": "node scripts/fonts.mjs && next build",
     "start": "next start",
     "lint": "biome check",
     "format": "biome format --write",
-    "typecheck": "next typegen && tsc --noEmit && tsc -p tsconfig.worker.json",
+    "typecheck": "node scripts/fonts.mjs && next typegen && tsc --noEmit && tsc -p tsconfig.worker.json",
     "test": "bun test src server",
     "e2e": "playwright test",
     "check": "bun run typecheck && bun run lint && bun run test && bun run dist && bun run e2e",
-    "dist": "next build && node scripts/package.mjs",
-    "e2e:claims": "playwright test -c playwright.claims.config.ts"
+    "dist": "node scripts/fonts.mjs && next build && node scripts/package.mjs",
+    "e2e:claims": "playwright test -c playwright.claims.config.ts",
+    "fonts": "node scripts/fonts.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.3",
@@ -28,6 +29,7 @@
     "radix-ui": "^1.9.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-grab": "0.2.0",
     "react-markdown": "^10.1.0",
     "recharts": "^3.11.3",
     "reicon-react": "1.2.7",

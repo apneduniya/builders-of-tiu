@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Tests run against the packaged site in dist/ (served as it will be deployed). Reuses the Chromium already on this machine.
 const chrome = process.env.CHROME || execSync("ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | tail -1", { shell: "/bin/bash" }).toString().trim();
-const PORT = 4318;
+const PORT = Number(process.env.E2E_PORT ?? 4318);
 
 export default defineConfig({
   testDir: "e2e",

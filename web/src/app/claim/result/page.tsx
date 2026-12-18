@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { SceneCard } from "@/components/pixel/scene-card";
 import { ClaimResult } from "@/features/claim/claim-result";
 
 export const metadata: Metadata = {
@@ -9,10 +10,10 @@ export const metadata: Metadata = {
 
 export default function ResultPage() {
   return (
-    <div className="mx-auto w-full max-w-[472px] px-4 pt-14 pb-16">
+    <SceneCard scene="river" seed={8}>
       <Suspense>
         <ClaimResult />
       </Suspense>
-    </div>
+    </SceneCard>
   );
 }

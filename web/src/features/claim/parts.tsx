@@ -49,15 +49,15 @@ export function Section({
       id={id}
       aria-labelledby={id ? `${id}-title` : undefined}
       className={cn(
-        "scroll-mt-24 overflow-hidden rounded-2xl border bg-card",
-        tone === "danger" ? "border-destructive/25" : "border-border",
+        "scroll-mt-24 overflow-hidden rounded-[28px]",
+        tone === "danger" ? "bg-[#fff0ee]" : "bg-[var(--px-wash)]",
       )}
     >
       <div className="flex items-start gap-6 p-5 sm:p-6">
         <div className="min-w-0 flex-1">
           <h2
             id={id ? `${id}-title` : undefined}
-            className="text-lg font-semibold tracking-[-0.02em]"
+            className="text-[22px] font-semibold tracking-[-0.03em] lowercase"
           >
             {title}
           </h2>
@@ -73,10 +73,7 @@ export function Section({
       {footer && (
         <div
           className={cn(
-            "flex flex-wrap items-center gap-3 border-t px-5 py-3 text-xs sm:px-6",
-            tone === "danger"
-              ? "border-destructive/20 bg-destructive/[0.04] text-muted-foreground"
-              : "border-border bg-muted/45 text-faint",
+            "flex flex-wrap items-center gap-3 px-5 pb-5 font-mono text-xs text-faint sm:px-6",
           )}
         >
           {footer}
@@ -106,8 +103,6 @@ export function Select(props: React.ComponentProps<"select">) {
 }
 export const inputClass =
   "h-9 w-full rounded-lg border border-line-2 bg-card px-3 text-sm text-foreground outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
-export const checkboxClass = "size-4 shrink-0 rounded accent-foreground";
-export const primaryButton =
-  "inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-foreground px-4 text-sm font-medium text-background outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60";
-export const secondaryButton =
-  "inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+export const checkboxClass = "size-5 shrink-0 accent-foreground";
+export const primaryButton = "px-btn dark wide";
+export const secondaryButton = "px-btn wide";
