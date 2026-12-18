@@ -9,8 +9,8 @@ import {
   checkboxClass,
   fieldLabel,
   primaryButton,
+  Select,
   secondaryButton,
-  selectClass,
 } from "./parts";
 
 type State =
@@ -77,7 +77,7 @@ export function JoinForm() {
   if (s.kind === "sent")
     return (
       <div>
-        <span className="mb-4 grid size-10 place-items-center rounded-xl bg-muted">
+        <span className="mb-4 grid size-10 place-items-center rounded-lg bg-muted">
           <Check size={18} aria-hidden />
         </span>
         <h1 className="text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">
@@ -137,7 +137,7 @@ export function JoinForm() {
         Tell us where you study and we'll check and add you. It usually takes a
         few days.
       </p>
-      <p className="mt-5 flex items-center gap-2.5 rounded-xl border border-border px-3 py-2.5 text-sm">
+      <p className="mt-5 flex items-center gap-2.5 rounded-lg border border-border px-3 py-2.5 text-sm">
         <Github size={16} aria-hidden />@{s.login}
         <span className="ml-auto text-xs text-faint">signed in</span>
       </p>
@@ -145,11 +145,10 @@ export function JoinForm() {
         <div className="grid grid-cols-2 gap-3">
           <label>
             <span className={fieldLabel}>Graduating in</span>
-            <select
+            <Select
               name="classOf"
               required
               defaultValue=""
-              className={selectClass}
               aria-invalid={err?.field === "classOf"}
             >
               <option value="" disabled>
@@ -160,15 +159,14 @@ export function JoinForm() {
                   {y}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             <span className={fieldLabel}>Department</span>
-            <select
+            <Select
               name="dept"
               required
               defaultValue=""
-              className={selectClass}
               aria-invalid={err?.field === "dept"}
             >
               <option value="" disabled>
@@ -179,7 +177,7 @@ export function JoinForm() {
                   {d}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         <label className="mt-4 flex min-h-11 items-center gap-2.5 text-sm sm:min-h-0">

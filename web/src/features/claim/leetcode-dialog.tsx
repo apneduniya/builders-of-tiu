@@ -138,7 +138,7 @@ export function LeetCodeDialog({
                   <Button
                     type="submit"
                     variant="outline"
-                    className="h-9 rounded-xl"
+                    className="h-9 rounded-lg"
                     disabled={busy !== null}
                   >
                     {busy === "code" && (
@@ -156,7 +156,7 @@ export function LeetCodeDialog({
               Paste this into{" "}
               <b className="font-medium">Edit profile → Summary</b> on LeetCode
               {ch && (
-                <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-dashed border-line-2 bg-background px-3 py-2.5">
+                <div className="mt-2 flex items-center gap-2.5 rounded-lg border border-dashed border-line-2 bg-background px-3 py-2.5">
                   <code className="font-mono text-lg tracking-[0.06em]">
                     {ch.code}
                   </code>
@@ -198,13 +198,13 @@ export function LeetCodeDialog({
         <div className="flex flex-col-reverse gap-2 border-t border-border bg-muted/45 px-6 py-3.5 sm:flex-row sm:justify-end">
           <Button
             variant="outline"
-            className="h-9 rounded-xl"
+            className="h-9 rounded-lg"
             onClick={() => setOpen(false)}
           >
             Cancel
           </Button>
           <Button
-            className="h-9 rounded-xl"
+            className="h-9 rounded-lg"
             onClick={check}
             disabled={!ch || busy !== null}
           >

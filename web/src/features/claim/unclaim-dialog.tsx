@@ -53,7 +53,7 @@ export function UnclaimDialog() {
             you out. Your public GitHub data stays on the board, as it does for
             every TIU student.
           </DialogDescription>
-          <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+          <p className="mt-4 rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">
             Want to be off the board instead? Turn off{" "}
             <b className="font-medium text-foreground">Show me on the board</b>.
             That keeps your claim.
@@ -66,14 +66,14 @@ export function UnclaimDialog() {
         </div>
         <div className="flex flex-col-reverse gap-2 border-t border-border bg-muted/45 px-6 py-3.5 sm:flex-row sm:justify-end">
           <DialogClose asChild>
-            <Button variant="outline" className="h-9 rounded-xl">
+            <Button variant="outline" className="h-9 rounded-lg">
               Keep my claim
             </Button>
           </DialogClose>
           <HoldButton
             onConfirm={unclaim}
             disabled={busy}
-            className="rounded-xl"
+            className="rounded-lg"
           >
             {busy ? "Unclaiming…" : "Hold to unclaim"}
           </HoldButton>

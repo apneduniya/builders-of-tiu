@@ -26,7 +26,7 @@ import {
   inputClass,
   primaryButton,
   Section,
-  selectClass,
+  Select,
 } from "./parts";
 import { UnclaimDialog } from "./unclaim-dialog";
 
@@ -289,7 +289,7 @@ function Banner({ hidden }: { hidden: boolean }) {
   const welcome = q.get("welcome") === "1";
   if (!welcome && !hidden) return null;
   return (
-    <output className="flex items-start gap-2.5 rounded-xl bg-muted px-4 py-3 text-sm">
+    <output className="flex items-start gap-2.5 rounded-lg bg-muted px-4 py-3 text-sm">
       {hidden ? (
         <>
           <CircleDashed
@@ -438,10 +438,9 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
       >
         <label>
           <span className={fieldLabel}>Graduating in</span>
-          <select
+          <Select
             value={classOf}
             onChange={(e) => setClassOf(e.target.value)}
-            className={selectClass}
             aria-describedby={`${id}-year`}
             aria-invalid={result?.field === "classOf"}
           >
@@ -451,7 +450,7 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
                 {v}
               </option>
             ))}
-          </select>
+          </Select>
           <span id={`${id}-year`} className="mt-1.5 block text-xs text-faint">
             {!y
               ? "Sets your year on the board."
@@ -462,10 +461,9 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
         </label>
         <label>
           <span className={fieldLabel}>Department</span>
-          <select
+          <Select
             value={dept}
             onChange={(e) => setDept(e.target.value)}
-            className={selectClass}
             aria-invalid={result?.field === "dept"}
           >
             <option value="">Not set</option>
@@ -474,7 +472,7 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
                 {d}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </form>
     </Section>
@@ -638,13 +636,13 @@ function PrivateSection({ person }: { person: IndexPerson | null }) {
       title="Private work"
       description="Weeks where you only worked in private repos count at 25%, the same for everyone. We can only see them if GitHub shows them."
     >
-      <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-xl border border-border px-4 py-3.5">
+      <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-lg border border-border px-4 py-3.5">
         {weeks > 0 ? (
           <CircleCheck size={18} className="shrink-0 text-up" aria-hidden />
         ) : (
           <CircleDashed size={18} className="shrink-0 text-faint" aria-hidden />
         )}
-        <div className="min-w-0 flex-1 text-sm">
+        <div className="min-w-0 basis-[calc(100%-32px)] text-sm sm:flex-1 sm:basis-auto">
           <p className="font-medium">
             {weeks > 0
               ? "Private contributions are on"
@@ -665,7 +663,7 @@ function PrivateSection({ person }: { person: IndexPerson | null }) {
           href="https://docs.github.com/en/account-and-profile/how-tos/contribution-settings/showing-your-private-contributions-and-achievements-on-your-profile"
           rel="noopener noreferrer"
           target="_blank"
-          className="text-xs text-muted-foreground underline decoration-line-2 underline-offset-4 hover:text-foreground"
+          className="ml-8 text-xs text-muted-foreground underline decoration-line-2 underline-offset-4 hover:text-foreground sm:ml-0"
         >
           How to turn this on or off
         </a>

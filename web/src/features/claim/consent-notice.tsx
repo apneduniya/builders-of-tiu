@@ -13,7 +13,7 @@ export function ConsentNotice() {
         : null;
   if (!msg) return null;
   return (
-    <output className="mt-5 block rounded-xl bg-muted px-4 py-3 text-sm">
+    <output className="mt-5 block rounded-lg bg-muted px-4 py-3 text-sm">
       {msg}
     </output>
   );

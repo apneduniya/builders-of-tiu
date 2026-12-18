@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** One line of an explanatory list: faint 15px icon, 13px text, optional quieter tail. */
@@ -87,12 +88,26 @@ export function Section({
 
 export const fieldLabel =
   "mb-1.5 block text-xs font-medium text-muted-foreground";
-export const selectClass =
-  "h-9 w-full appearance-none rounded-xl border border-line-2 bg-card bg-[length:14px] bg-[right_12px_center] bg-no-repeat pr-9 pl-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")]";
+const selectClass =
+  "h-9 w-full appearance-none rounded-lg border border-line-2 bg-card pr-9 pl-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
+
+/** Native select (fast, accessible, the phone's own picker) styled as the site's field, with a chevron. */
+export function Select(props: React.ComponentProps<"select">) {
+  return (
+    <span className="relative block">
+      <select {...props} className={cn(selectClass, props.className)} />
+      <ChevronDown
+        size={14}
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-faint"
+      />
+    </span>
+  );
+}
 export const inputClass =
-  "h-9 w-full rounded-xl border border-line-2 bg-card px-3 text-sm text-foreground outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
+  "h-9 w-full rounded-lg border border-line-2 bg-card px-3 text-sm text-foreground outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
 export const checkboxClass = "size-4 shrink-0 rounded accent-foreground";
 export const primaryButton =
-  "inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-sm font-medium text-background outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60";
+  "inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-foreground px-4 text-sm font-medium text-background outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60";
 export const secondaryButton =
-  "inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";

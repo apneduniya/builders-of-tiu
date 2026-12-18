@@ -26,7 +26,7 @@ export function ClaimResult() {
           profile. Nothing was saved.
         </p>
         {as && (
-          <p className="mt-5 flex items-center gap-2.5 rounded-xl border border-border px-3 py-2.5 text-sm">
+          <p className="mt-5 flex items-center gap-2.5 rounded-lg border border-border px-3 py-2.5 text-sm">
             <Github size={16} aria-hidden />@{as}
             <span className="ml-auto text-xs text-faint">you</span>
           </p>
@@ -111,7 +111,7 @@ function Shell({
 }) {
   return (
     <div>
-      <span className="mb-4 grid size-10 place-items-center rounded-xl bg-muted">
+      <span className="mb-4 grid size-10 place-items-center rounded-lg bg-muted">
         {icon}
       </span>
       <h1 className="text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">
