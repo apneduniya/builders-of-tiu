@@ -1,12 +1,8 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "ES2022"
-    ],
-    "types": [
-      "@cloudflare/workers-types"
-    ],
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types"],
     "module": "esnext",
     "moduleResolution": "bundler",
     "strict": true,
@@ -14,11 +10,6 @@
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": [
-    "functions/**/*.ts",
-    "server/**/*.ts"
-  ],
-  "exclude": [
-    "server/**/*.test.ts"
-  ]
+  "include": ["functions/**/*.ts", "server/**/*.ts"],
+  "exclude": ["server/**/*.test.ts"]
 }

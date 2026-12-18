@@ -143,11 +143,20 @@ describe("GitHub App token (Tier 2)", () => {
   test("the Worker's RS256 JWT verifies with the app's public key", async () => {
     const { generateKeyPairSync, createVerify } = await import("node:crypto");
     const { appJwt } = await import("./app");
-    const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+      modulusLength: 2048,
+    });
     const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
-    const jwt = await appJwt({ GITHUB_APP_ID: "777", GITHUB_APP_PRIVATE_KEY: pem } as never);
+    const jwt = await appJwt({
+      GITHUB_APP_ID: "777",
+      GITHUB_APP_PRIVATE_KEY: pem,
+    } as never);
     const [h, p, sig] = jwt.split(".");
     expect(JSON.parse(Buffer.from(p!, "base64url").toString()).iss).toBe("777");
-    expect(createVerify("RSA-SHA256").update(`${h}.${p}`).verify(publicKey, sig!, "base64url")).toBe(true);
+    expect(
+      createVerify("RSA-SHA256")
+        .update(`${h}.${p}`)
+        .verify(publicKey, sig!, "base64url"),
+    ).toBe(true);
   });
 });
