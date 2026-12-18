@@ -65,7 +65,15 @@ const RepoNode = z.object({
   primaryLanguage: z.object({ name: z.string() }).nullable(),
   languages: z.object({ edges: z.array(z.object({ size: z.number(), node: z.object({ name: z.string() }) })) }),
   defaultBranchRef: z
-    .object({ target: z.object({ history: z.object({ totalCount: z.number() }).optional() }).nullable() })
+    .object({
+      target: z
+        .object({
+          history: z
+            .object({ totalCount: z.number(), nodes: z.array(z.object({ committedDate: z.string() })).optional() })
+            .optional(),
+        })
+        .nullable(),
+    })
     .nullable(),
 });
 export type Repo = z.infer<typeof RepoNode>;
@@ -114,7 +122,7 @@ const userQuery = (repos: number) => `query($l:String!){ user(login:$l){
   repositories(ownerAffiliations:OWNER, first:${repos}, orderBy:{field:PUSHED_AT,direction:DESC}){ totalCount nodes{
     name isFork isArchived isTemplate stargazerCount forkCount createdAt pushedAt homepageUrl diskUsage description
     primaryLanguage{name} languages(first:6){edges{size node{name}}}
-    defaultBranchRef{target{... on Commit{history(author:{id:$id}){totalCount}}}} } }
+    defaultBranchRef{target{... on Commit{history(author:{id:$id}, first:1){totalCount nodes{committedDate}}}}} } }
   contributionsCollection{ restrictedContributionsCount contributionCalendar{ totalContributions weeks{contributionDays{contributionCount date}} } }
   organizations(first:20){nodes{login}}
 }}`;

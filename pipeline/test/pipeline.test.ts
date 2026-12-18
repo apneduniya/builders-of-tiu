@@ -8,7 +8,7 @@ import type { GitHubUser, Repo } from "../src/sources/github";
 
 const NOW = Date.parse("2026-12-17T00:00:00Z");
 
-const repo = (o: Partial<Repo> & { commits?: number }): Repo => ({
+const repo = (o: Partial<Repo> & { commits?: number; lastOwn?: string }): Repo => ({
   name: o.name ?? "app",
   isFork: o.isFork ?? false,
   isArchived: false,
@@ -22,7 +22,7 @@ const repo = (o: Partial<Repo> & { commits?: number }): Repo => ({
   description: null,
   primaryLanguage: { name: "TypeScript" },
   languages: { edges: [{ size: 20_000, node: { name: "TypeScript" } }] },
-  defaultBranchRef: { target: { history: { totalCount: o.commits ?? 20 } } },
+  defaultBranchRef: { target: { history: { totalCount: o.commits ?? 20, ...(o.lastOwn ? { nodes: [{ committedDate: o.lastOwn }] } : {}) } } },
 });
 
 const user = (repos: Repo[], o: Partial<GitHubUser> = {}): GitHubUser => ({
@@ -58,6 +58,23 @@ describe("project filter", () => {
     expect(isProject(repo({ name: "netflix-clone", commits: 12 })).ok).toBe(false);
     expect(isProject(repo({ name: "netflix-clone", commits: 25 })).ok).toBe(true);
   });
+});
+
+describe("project ageing (v0.4)", () => {
+  const pts = (repos: Repo[], key: string) => githubScore(user(repos), [], NOW).parts.find((p) => p.key === key)!.points;
+  test("own commits this year count fully; 1-2 years half; older a quarter", () => {
+    expect(pts([repo({ lastOwn: "2026-10-01T00:00:00Z" })], "projects")).toBe(4);
+    expect(pts([repo({ lastOwn: "2025-06-01T00:00:00Z" })], "projects")).toBe(2);
+    expect(pts([repo({ lastOwn: "2023-06-01T00:00:00Z" })], "projects")).toBe(1);
+  });
+  test("the person's own last commit wins over a later push by someone else", () =>
+    expect(pts([repo({ pushedAt: "2026-12-01T00:00:00Z", lastOwn: "2024-01-01T00:00:00Z" })], "projects")).toBe(1));
+  test("without own-commit data it falls back to the last push", () =>
+    expect(pts([repo({ pushedAt: "2024-01-01T00:00:00Z" })], "projects")).toBe(1));
+  test("live links age the same way", () =>
+    expect(pts([repo({ homepageUrl: "https://x.dev", lastOwn: "2025-06-01T00:00:00Z" })], "shipping")).toBe(1));
+  test("the cap still applies", () =>
+    expect(pts(Array.from({ length: 12 }, (_, i) => repo({ name: `p${i}`, lastOwn: "2026-11-01T00:00:00Z" })), "projects")).toBe(28));
 });
 
 describe("outside PRs", () => {

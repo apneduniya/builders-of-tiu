@@ -3,7 +3,7 @@ import { buildWeeks, weekIndex } from "./activity";
 import type { Activity, GitHubUser, PullRequest, Repo } from "./sources/github";
 import type { LeetCodeData } from "./sources/leetcode";
 
-export const SCORING_VERSION = "0.3";
+export const SCORING_VERSION = "0.4";
 
 /**
  * BQ (Builder Quotient): points out of 100 read on a 10-point curve, so the number means what students expect
@@ -79,6 +79,17 @@ export function isSelfMergedTeamPR(pr: PullRequest, author: string): boolean {
 export const TEAM_PR_WEIGHT = 0.25;
 export const TEAM_PR_CAP = 8;
 
+/** The person's own last commit on the repo's default branch, else the last push (ADR 0007). */
+export function lastOwnCommit(r: Repo): string {
+  return r.defaultBranchRef?.target?.history?.nodes?.[0]?.committedDate ?? r.pushedAt ?? r.createdAt;
+}
+
+/** Projects and live links age: full credit with own commits in the last 12 months, half within 24, a quarter after (ADR 0007). */
+export function recency(r: Repo, now = Date.now()): 1 | 0.5 | 0.25 {
+  const months = (now - Date.parse(lastOwnCommit(r))) / (30 * DAY);
+  return months <= 12 ? 1 : months <= 24 ? 0.5 : 0.25;
+}
+
 export function isMeaningfulPR(pr: PullRequest): boolean {
   if (TRIVIAL_REPOS.has(pr.repository.nameWithOwner.toLowerCase())) return false;
   if (pr.additions + pr.deletions < 5) return false;
@@ -91,7 +102,8 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(),
   const projects = u.repositories.nodes.filter((r) => isProject(r).ok);
 
   // Projects (cap 28)
-  const pProjects = cap(projects.length * 4, 28);
+  const pProjects = cap(projects.reduce((sum, r) => sum + 4 * recency(r, now), 0), 28);
+  const recent = projects.filter((r) => recency(r, now) === 1).length;
 
   // Outside contributions (cap 24): each meaningful merged PR into someone else's repo, weighted by that repo's stars
   const outside = prs.filter((p) => p.repository.owner.login.toLowerCase() !== u.login.toLowerCase() && isMeaningfulPR(p) && isAcceptedByOthers(p, u.login));
@@ -145,15 +157,16 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(),
   const pBreadth = cap(langs.size * 1.5, 6);
 
   // Shipping (cap 6): counted projects with a homepage link
-  const shipped = projects.filter((r) => r.homepageUrl && /^https?:\/\//.test(r.homepageUrl)).length;
-  const pShipping = cap(shipped * 2, 6);
+  const shippedRepos = projects.filter((r) => r.homepageUrl && /^https?:\/\//.test(r.homepageUrl));
+  const shipped = shippedRepos.length;
+  const pShipping = cap(shippedRepos.reduce((sum, r) => sum + 2 * recency(r, now), 0), 6);
 
   // Tenure (cap 4)
   const months = (now - Date.parse(u.createdAt)) / (30 * DAY);
   const pTenure = cap(Math.floor(months / 6), 4);
 
   const parts: Part[] = [
-    { key: "projects", label: "Projects", points: pProjects, max: 28, detail: `${count(projects.length, "repo")} ${projects.length === 1 ? "passes" : "pass"} the project filter` },
+    { key: "projects", label: "Projects", points: pProjects, max: 28, detail: `${count(projects.length, "repo")} ${projects.length === 1 ? "passes" : "pass"} the project filter${projects.length ? `; ${recent} with own commits in the last year (older ones count half, then a quarter)` : ""}` },
     { key: "outside", label: "Outside contributions", points: pOutside, max: 24, detail: `${count(outside.length, "merged PR")} into other people's repos${team.length ? `; ${count(team.length, "self-merged PR")} into team repos (25% each)` : ""}` },
     { key: "consistency", label: "Consistency", points: pConsistency, max: 16, detail: consistencyDetail },
     { key: "impact", label: "Impact", points: pImpact, max: 16, detail: `${count(stars, "star")}, ${count(forks, "fork")} on own repos` },

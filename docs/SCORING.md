@@ -22,12 +22,12 @@ Computed from the person's public GitHub. Each part is capped, so one strong sig
 
 | Part | What counts | Cap |
 |---|---|---|
-| Projects | Own, non-fork repos that pass the project filter (below), 4 points each | 28 |
+| Projects | Own, non-fork repos that pass the project filter (below), 4 points each if the person committed to it in the last 12 months, 2 if in the last 24, 1 if older | 28 |
 | Outside contributions | Merged PRs into repos the person doesn't own (up to their 300 most recent), merged by someone else, each worth 1 + log10(that repo's stars), ×2. PRs the author merged themselves into a team or org repo count at 25%, adding at most 8 points | 24 |
 | Consistency ("build weeks") | Of the last 52 weeks: a week with at least one counted public commit, or a PR, issue or review on someone else's public repo, counts fully; a week with only private or uncounted activity counts 25%. How much you commit in a week doesn't matter | 16 |
 | Impact | Stars and forks on their own repos, log scale; stars from throwaway accounts don't count (filter 10) | 16 |
 | Breadth | Distinct languages with real code across their projects | 6 |
-| Shipping | Counted projects with a homepage or deploy link (2 each) | 6 |
+| Shipping | Counted projects with a homepage or deploy link, 2 each, aged the same way as projects | 6 |
 | Tenure | Account age, 1 point per 6 months | 4 |
 
 ### Filters (what doesn't count)
@@ -75,6 +75,7 @@ Excluded commits are shown on the person's profile as a plain count ("14 small o
 Newcomer: below BQ 4 · Getting started: BQ 4–6 · Builder: BQ 6–8 · Strong: BQ 8–9 · Top: BQ 9 and above
 
 ## Changelog
+- v0.4 (18 Dec 2026): projects and live links age (ADR 0007). A project counts fully while the person keeps committing to it; after 12 months without their own commits it counts half, after 24 a quarter. The date is the person's own last commit on the default branch, so a teammate's or a bot's push doesn't refresh it. Before, a portfolio from years ago scored the same as one built this year.
 - v0.3 (18 Dec 2026): anti-farming (ADR 0006). Consistency becomes build weeks: a week counts when it has real public work, so daily automated commits, bot commits, profile-README updates, one- and two-line edits and backdated history no longer fill weeks, and private-only weeks count 25% regardless of volume (before, the whole part was discounted by the share of private contributions, which penalised people who build in public every week and also work privately). Outside PRs must be merged by someone else into an established repo; self-merged PRs into team repos count at 25%, up to 8 points. Stars from throwaway accounts don't count.
 - v0.2 (18 Dec 2026): scores shown as BQ (Builder Quotient) on a 10-point scale; the points and parts underneath are unchanged. Student status is read only from the person's own words (account age no longer counts).
 - v0.1.1 (18 Dec 2026): combined rank removed; graduates listed, not ranked; movement windows defined.

@@ -1,6 +1,6 @@
 // Derived, display-only numbers for the site. Pure functions over fetched data; no scoring here.
 import type { GitHubUser, PullRequest } from "./sources/github";
-import { count, isAcceptedByOthers, isMeaningfulPR, isProject } from "./score";
+import { count, isAcceptedByOthers, isMeaningfulPR, isProject, recency } from "./score";
 
 const DAY = 86_400_000;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -65,7 +65,7 @@ export function githubStats(u: GitHubUser, prs: PullRequest[], now: number) {
 }
 
 /** The repos worth showing on a profile: counted projects first, by stars then recent work. */
-export function topRepos(u: GitHubUser, n = 3) {
+export function topRepos(u: GitHubUser, n = 3, now = Date.now()) {
   return u.repositories.nodes
     .filter((r) => !r.isFork && !r.isArchived)
     .map((r) => ({ r, counts: isProject(r).ok, why: isProject(r).why }))
@@ -80,7 +80,7 @@ export function topRepos(u: GitHubUser, n = 3) {
     .map(({ r, counts, why }) => ({
       name: r.name,
       counts,
-      note: counts ? "Counts toward the score" : `Not counted: ${why}`,
+      note: !counts ? `Not counted: ${why}` : recency(r, now) === 1 ? "Counts toward the score" : recency(r, now) === 0.5 ? "Counts half: last own commit over a year ago" : "Counts a quarter: last own commit over two years ago",
       description: r.description,
       stars: r.stargazerCount,
       lang: r.primaryLanguage?.name ?? null,

@@ -127,7 +127,7 @@ export function buildSnapshot(
             score: gh.total, bq: bq(gh.total), level: levelKey(gh.total), rank: null, parts: gh.parts, flags: gh.flags,
             move: emptyMove, history: [], why: why(gh.parts), whyRow: why(gh.parts, ["outside", "projects"]),
             stats: githubStats(u, p.github!.prs, now),
-            repos: topRepos(u),
+            repos: topRepos(u, 3, now),
           }
         : null,
       lc: lcs && lcData

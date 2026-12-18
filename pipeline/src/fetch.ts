@@ -39,7 +39,15 @@ async function main() {
     const p: PersonRaw = prev.get(key) ?? { key, sources: [], leetcode: [] };
     p.sources = c.sources;
 
-    if (c.github && (!fresh(p.github?.fetchedAt) || !p.github?.activity)) {
+    // v0.4 needs each repo's own last-commit date; cached users from before it get just the user query again
+    const noOwnDates = !!p.github && p.github.user.repositories.nodes.some((r) => r.defaultBranchRef?.target?.history && !r.defaultBranchRef.target.history.nodes);
+    if (c.github && fresh(p.github?.fetchedAt) && p.github?.activity && noOwnDates) {
+      try {
+        p.github!.user = await fetchUser(c.github);
+      } catch (e) {
+        console.error(`github ${c.github}: ${(e as Error).message}`);
+      }
+    } else if (c.github && (!fresh(p.github?.fetchedAt) || !p.github?.activity)) {
       try {
         const user = await fetchUser(c.github);
         const { prs, total } = await fetchMergedOutsidePRs(user.login);
