@@ -89,7 +89,7 @@ export function buildSnapshot(
     const ids = [p.key, u?.login, lcUser?.username].filter(Boolean).map((s) => s!.toLowerCase());
     if (ids.some((id) => blocked.has(id) || blocked.has(`lc:${id}`))) continue;
 
-    const gh = u ? githubScore(u, p.github!.prs, now) : null;
+    const gh = u ? githubScore(u, p.github!.prs, now, p.github!.activity) : null;
     const lcs = lcData ? leetcodeScore(lcData, now) : null;
     if (!gh && !lcs) continue;
     const st: Status = manual.status?.[p.key]

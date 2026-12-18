@@ -16,7 +16,7 @@ const HINT: Record<string, { ease: number; text: string }> = {
   },
   consistency: {
     ease: 0.8,
-    text: "Show up more weeks. Consistency counts the weeks you were active in the last year.",
+    text: "Build in public more weeks. Each week with a real public commit, PR or review counts in full.",
   },
   breadth: {
     ease: 0.6,
@@ -55,11 +55,11 @@ export function fastestWayUp(
     if (!h || h.ease === 0) continue;
     const room = p.max - p.points;
     const privateHeavy =
-      p.key === "consistency" && p.detail.includes("private");
+      p.key === "consistency" && /only private/.test(p.detail);
     if (room < 0.5) continue;
     const w = room * h.ease;
     const text = privateHeavy
-      ? "Most of your work is in private repos, which count at 25%. Make more of it public."
+      ? "Many of your active weeks are private-only, which count at 25%. Push some real work to a public repo those weeks."
       : h.text;
     if (!best || w > best.w)
       best = { label: p.label, gain: Math.round(room * 10) / 10, text, w };

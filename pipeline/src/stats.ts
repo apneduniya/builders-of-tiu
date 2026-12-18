@@ -1,6 +1,6 @@
 // Derived, display-only numbers for the site. Pure functions over fetched data; no scoring here.
 import type { GitHubUser, PullRequest } from "./sources/github";
-import { count, isMeaningfulPR, isProject } from "./score";
+import { count, isAcceptedByOthers, isMeaningfulPR, isProject } from "./score";
 
 const DAY = 86_400_000;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -50,7 +50,7 @@ export function githubStats(u: GitHubUser, prs: PullRequest[], now: number) {
   for (const r of projects) for (const e of r.languages.edges) langs.set(e.node.name, (langs.get(e.node.name) ?? 0) + e.size);
   return {
     projects: projects.length,
-    outsidePRs: prs.filter((p) => p.repository.owner.login.toLowerCase() !== u.login.toLowerCase() && isMeaningfulPR(p)).length,
+    outsidePRs: prs.filter((p) => p.repository.owner.login.toLowerCase() !== u.login.toLowerCase() && isMeaningfulPR(p) && isAcceptedByOthers(p, u.login)).length,
     stars: own.reduce((s, r) => s + r.stargazerCount, 0),
     contributions: u.contributionsCollection.contributionCalendar.totalContributions,
     activeWeeks: weekly.filter((w) => w > 0).length,
@@ -95,7 +95,7 @@ const num = (d: string) => Number((d.match(/\d[\d,]*/)?.[0] ?? "0").replace(/,/g
 const PHRASE: Record<string, (d: string) => string> = {
   outside: (d) => `${count(num(d), "PR")} merged into other repos`,
   projects: (d) => `${count(num(d), "project")} that count`,
-  consistency: (d) => `Active ${num(d)} of 52 weeks`,
+  consistency: (d) => (d.startsWith("built") ? `Built in public ${num(d)} of 52 weeks` : `Active ${num(d)} of 52 weeks`),
   impact: (d) => `${count(num(d), "star")} on own repos`,
   breadth: (d) => `Real code in ${count(num(d), "language")}`,
   shipping: (d) => `${count(num(d), "project")} shipped with a live link`,

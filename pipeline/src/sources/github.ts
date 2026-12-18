@@ -1,5 +1,6 @@
 // GitHub API client: GraphQL with retries; token from `gh auth token` so no secret lives in the repo.
 import { z } from "zod";
+import { type CommitMeta, classifyRepo, extraDays, type RepoActivity, type Stargazer, validStarRate } from "../activity";
 
 const UA = "tiu-leaderboard (https://boogles.dev)";
 let token: string | null = null;
@@ -73,7 +74,13 @@ const PR = z.object({
   additions: z.number(),
   deletions: z.number(),
   title: z.string(),
-  repository: z.object({ nameWithOwner: z.string(), stargazerCount: z.number(), owner: z.object({ login: z.string() }) }),
+  createdAt: z.string().optional(),
+  mergedBy: z.object({ login: z.string() }).nullable().optional(),
+  repository: z.object({
+    nameWithOwner: z.string(),
+    stargazerCount: z.number(),
+    owner: z.object({ login: z.string(), createdAt: z.string().optional() }),
+  }),
 });
 export type PullRequest = z.infer<typeof PR>;
 
@@ -130,13 +137,24 @@ export async function fetchUser(login: string): Promise<GitHubUser> {
 }
 
 export async function fetchMergedOutsidePRs(login: string): Promise<{ total: number; prs: PullRequest[] }> {
-  const q = `query($q:String!){ search(query:$q, type:ISSUE, first:100){ issueCount nodes{ ... on PullRequest{
-    additions deletions title repository{ nameWithOwner stargazerCount owner{login} } } } } }`;
-  const d = await gql<{ search: { issueCount: number; nodes: unknown[] } }>(q, {
-    q: `author:${login} is:pr is:merged -user:${login}`,
-  });
-  const prs = d.search.nodes.map((n) => PR.safeParse(n)).flatMap((r) => (r.success ? [r.data] : []));
-  return { total: d.search.issueCount, prs };
+  // up to 300 most recent, so a run of self-merged team PRs doesn't hide older PRs that others accepted
+  const q = `query($q:String!,$after:String){ search(query:$q, type:ISSUE, first:50, after:$after){ issueCount pageInfo{hasNextPage endCursor} nodes{ ... on PullRequest{
+    additions deletions title createdAt mergedBy{login}
+    repository{ nameWithOwner stargazerCount owner{ login ... on User{createdAt} ... on Organization{createdAt} } } } } } }`;
+  const prs: PullRequest[] = [];
+  let total = 0;
+  let after: string | null = null;
+  for (let page = 0; page < 6; page++) {
+    const d: { search: { issueCount: number; pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: unknown[] } } = await gql(q, {
+      q: `author:${login} is:pr is:merged -user:${login}`,
+      after,
+    });
+    total = d.search.issueCount;
+    prs.push(...d.search.nodes.map((n) => PR.safeParse(n)).flatMap((r) => (r.success ? [r.data] : [])));
+    if (!d.search.pageInfo.hasNextPage) break;
+    after = d.search.pageInfo.endCursor;
+  }
+  return { total, prs };
 }
 
 export async function fetchProfileReadme(login: string): Promise<string> {
@@ -158,4 +176,87 @@ export async function searchUsers(q: string): Promise<string[]> {
     await sleep(2_500);
   }
   return logins;
+}
+
+// ---- v0.3 activity (ADR 0006): public commit metadata, contributions on others' repos, stargazer sample ----
+
+export type Activity = {
+  repos: (RepoActivity & { repo: string })[];
+  /** days with a PR, issue or review on someone else's public repo */
+  otherDays: string[];
+  /** share of sampled stars that count, per own repo name */
+  starRate: Record<string, number>;
+  fetchedAt: string;
+};
+
+type ContribRepo = { repository: { name: string; owner: { login: string }; isPrivate: boolean; isFork: boolean; createdAt: string }; contributions: { nodes: { occurredAt: string }[] } };
+type Other = { occurredAt: string; r: { repository: { isPrivate: boolean; owner: { login: string } } } | null };
+
+const ACTIVITY_Q = `query($l:String!){ user(login:$l){ contributionsCollection{
+  commitContributionsByRepository(maxRepositories:25){ repository{ name owner{login} isPrivate isFork createdAt } contributions(first:100){ nodes{occurredAt} } }
+  pullRequestContributions(first:100){ nodes{ occurredAt r:pullRequest{ repository{isPrivate owner{login}} } } }
+  issueContributions(first:100){ nodes{ occurredAt r:issue{ repository{isPrivate owner{login}} } } }
+  pullRequestReviewContributions(first:100){ nodes{ occurredAt r:pullRequestReview{ repository{isPrivate owner{login}} } } }
+} } }`;
+
+const chunks = <T>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+
+export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise<Activity> {
+  const login = user.login.toLowerCase();
+  const since = new Date(now - 366 * 86_400_000).toISOString();
+  const d = await gql<{ user: { contributionsCollection: {
+    commitContributionsByRepository: ContribRepo[];
+    pullRequestContributions: { nodes: Other[] }; issueContributions: { nodes: Other[] }; pullRequestReviewContributions: { nodes: Other[] };
+  } } | null }>(ACTIVITY_Q, { l: user.login });
+  if (!d.user) throw new NotFound(user.login);
+  const cc = d.user.contributionsCollection;
+
+  const otherDays = [...cc.pullRequestContributions.nodes, ...cc.issueContributions.nodes, ...cc.pullRequestReviewContributions.nodes]
+    .filter((n) => n.r && !n.r.repository.isPrivate && n.r.repository.owner.login.toLowerCase() !== login)
+    .map((n) => n.occurredAt.slice(0, 10));
+
+  // public, non-fork repos only (GitHub doesn't count commits in forks); the 15 busiest
+  const repos = cc.commitContributionsByRepository
+    .filter((r) => !r.repository.isPrivate && !r.repository.isFork)
+    .sort((a, b) => b.contributions.nodes.length - a.contributions.nodes.length)
+    .slice(0, 15);
+  const out: Activity["repos"] = [];
+  for (const group of chunks(repos, 5)) {
+    const vars: Record<string, string> = { id: user.id, since };
+    const parts = group.map((r, i) => {
+      vars[`o${i}`] = r.repository.owner.login;
+      vars[`n${i}`] = r.repository.name;
+      return `r${i}: repository(owner:$o${i}, name:$n${i}){ defaultBranchRef{ target{ ... on Commit{ history(first:100, author:{id:$id}, since:$since){ nodes{ authoredDate committedDate additions deletions message committer{ user{login} } } } } } } }`;
+    });
+    const q = `query($id:ID!,$since:GitTimestamp!,${group.map((_, i) => `$o${i}:String!,$n${i}:String!`).join(",")}){ ${parts.join("\n")} }`;
+    const h = await gql<Record<string, { defaultBranchRef: { target: { history?: { nodes: CommitMeta[] } } | null } | null } | null>>(q, vars);
+    group.forEach((r, i) => {
+      const nodes = h[`r${i}`]?.defaultBranchRef?.target?.history?.nodes ?? [];
+      const isProfile = r.repository.owner.login.toLowerCase() === login && r.repository.name.toLowerCase() === login;
+      const a = classifyRepo(nodes, { isProfile, repoCreatedAt: r.repository.createdAt });
+      const oldest = nodes.length >= 100 ? nodes[nodes.length - 1]!.committedDate.slice(0, 10) : null;
+      const contribDays = r.contributions.nodes.map((n) => n.occurredAt.slice(0, 10));
+      const days = [...new Set([...a.days, ...extraDays(contribDays, a, oldest, isProfile)])].sort();
+      out.push({ ...a, days, repo: `${r.repository.owner.login}/${r.repository.name}` });
+    });
+  }
+
+  // stargazer sample for the 5 most-starred own repos
+  const starred = user.repositories.nodes.filter((r) => !r.isFork && r.stargazerCount > 0).sort((a, b) => b.stargazerCount - a.stargazerCount).slice(0, 5);
+  const starRate: Record<string, number> = {};
+  if (starred.length) {
+    const vars: Record<string, string> = { o: user.login };
+    const parts = starred.map((r, i) => {
+      vars[`n${i}`] = r.name;
+      return `s${i}: repository(owner:$o, name:$n${i}){ stargazers(first:100, orderBy:{field:STARRED_AT, direction:DESC}){ edges{ starredAt node{ createdAt repositories{totalCount} } } } }`;
+    });
+    const q = `query($o:String!,${starred.map((_, i) => `$n${i}:String!`).join(",")}){ ${parts.join("\n")} }`;
+    const s = await gql<Record<string, { stargazers: { edges: { starredAt: string; node: { createdAt: string; repositories: { totalCount: number } } }[] } } | null>>(q, vars);
+    starred.forEach((r, i) => {
+      const edges = s[`s${i}`]?.stargazers.edges ?? [];
+      const sample: Stargazer[] = edges.map((e) => ({ starredAt: e.starredAt, createdAt: e.node.createdAt, repos: e.node.repositories.totalCount }));
+      starRate[r.name] = validStarRate(sample);
+    });
+  }
+  return { repos: out, otherDays: [...new Set(otherDays)].sort(), starRate, fetchedAt: new Date(now).toISOString() };
 }

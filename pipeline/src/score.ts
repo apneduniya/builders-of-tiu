@@ -1,8 +1,9 @@
 // Scoring, as published in docs/SCORING.md. Pure functions so every rule is unit-tested.
-import type { GitHubUser, PullRequest, Repo } from "./sources/github";
+import { buildWeeks, weekIndex } from "./activity";
+import type { Activity, GitHubUser, PullRequest, Repo } from "./sources/github";
 import type { LeetCodeData } from "./sources/leetcode";
 
-export const SCORING_VERSION = "0.2";
+export const SCORING_VERSION = "0.3";
 
 /**
  * BQ (Builder Quotient): points out of 100 read on a 10-point curve, so the number means what students expect
@@ -56,6 +57,14 @@ export function isProject(r: Repo): { ok: boolean; why: string } {
 
 const TRIVIAL_REPOS = new Set(["is-a-dev/register", "firstcontributions/first-contributions", "eddiehubcommunity/hacktoberfest", "js-org/js.org"]);
 
+/** Merged by someone else, into a repo whose owner account was at least 90 days old when the PR was opened (ADR 0006). */
+export function isAcceptedByOthers(pr: PullRequest, author: string): boolean {
+  if (pr.mergedBy && pr.mergedBy.login.toLowerCase() === author.toLowerCase()) return false;
+  const owner = pr.repository.owner.createdAt;
+  if (owner && pr.createdAt && Date.parse(pr.createdAt) - Date.parse(owner) < 90 * DAY) return false;
+  return true;
+}
+
 export function isMeaningfulPR(pr: PullRequest): boolean {
   if (TRIVIAL_REPOS.has(pr.repository.nameWithOwner.toLowerCase())) return false;
   if (pr.additions + pr.deletions < 5) return false;
@@ -63,7 +72,7 @@ export function isMeaningfulPR(pr: PullRequest): boolean {
   return true;
 }
 
-export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now()): Score {
+export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(), activity?: Activity): Score {
   const flags: string[] = [];
   const projects = u.repositories.nodes.filter((r) => isProject(r).ok);
 
@@ -71,25 +80,44 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now())
   const pProjects = cap(projects.length * 4, 28);
 
   // Outside contributions (cap 24): each meaningful merged PR into someone else's repo, weighted by that repo's stars
-  const outside = prs.filter((p) => p.repository.owner.login.toLowerCase() !== u.login.toLowerCase() && isMeaningfulPR(p));
+  const outside = prs.filter((p) => p.repository.owner.login.toLowerCase() !== u.login.toLowerCase() && isMeaningfulPR(p) && isAcceptedByOthers(p, u.login));
   const prWeight = outside.reduce((s, p) => s + 1 + log(p.repository.stargazerCount), 0);
   const pOutside = cap(prWeight * 2, 24);
 
-  // Consistency (cap 16): active weeks in the last 52, with private contributions at 25%
+  // Consistency (cap 16): weeks with public building count fully, weeks with only private or uncountable activity 25% (ADR 0006)
   const cal = u.contributionsCollection.contributionCalendar;
   const total = cal.totalContributions;
   const priv = u.contributionsCollection.restrictedContributionsCount;
-  const publicShare = total > 0 ? (total - priv + 0.25 * priv) / total : 1;
+  const weeks52 = cal.weeks.slice(-52);
+  const windowStart = weeks52[0]?.contributionDays[0]?.date ?? new Date(now - 364 * DAY).toISOString().slice(0, 10);
   const days = cal.weeks.flatMap((w) => w.contributionDays);
   const counts = days.map((d) => d.contributionCount).filter((c) => c > 0).sort((a, b) => a - b);
   const median = counts.length ? counts[Math.floor(counts.length / 2)]! : 0;
   if (median > 0 && counts.some((c) => c > 50 * median)) flags.push("contribution spike capped");
-  const activeWeeks = cal.weeks.filter((w) => w.contributionDays.some((d) => d.contributionCount > 0)).length;
-  const pConsistency = cap((activeWeeks / 52) * 16 * publicShare, 16);
+  const activeIdx = new Set(
+    weeks52.flatMap((w) => (w.contributionDays.some((d) => d.contributionCount > 0) ? [weekIndex(w.contributionDays[0]!.date, windowStart)] : [])).filter((i): i is number => i !== null),
+  );
+  let pConsistency: number;
+  let consistencyDetail: string;
+  let notCounted = 0;
+  if (activity) {
+    const publicDays = [...activity.repos.flatMap((r) => r.days), ...activity.otherDays];
+    const bw = buildWeeks(publicDays, activeIdx, windowStart);
+    pConsistency = bw.points;
+    notCounted = activity.repos.reduce((s, r) => s + Object.values(r.excluded).reduce((a, n) => a + (n ?? 0), 0), 0);
+    consistencyDetail = `built in public in ${bw.publicWeeks} of the last 52 weeks${bw.privateOnlyWeeks ? `; ${count(bw.privateOnlyWeeks, "more week")} with only private or uncounted work (25% each)` : ""}${notCounted ? `; ${count(notCounted, "automated or trivial commit")} not counted` : ""}`;
+    if (notCounted >= 30) flags.push(`${notCounted} automated or trivial commits not counted`);
+  } else {
+    // no activity data (fetch failed): v0.2 rule as a fallback
+    const publicShare = total > 0 ? (total - priv + 0.25 * priv) / total : 1;
+    pConsistency = cap((activeIdx.size / 52) * 16 * publicShare, 16);
+    consistencyDetail = `active in ${activeIdx.size} of the last 52 weeks`;
+  }
 
   // Impact (cap 16): stars + forks on own non-fork repos
   const own = u.repositories.nodes.filter((r) => !r.isFork);
-  const stars = own.reduce((s, r) => s + r.stargazerCount, 0);
+  // stars from throwaway accounts (under 90 days old when starring, no repos) don't count (ADR 0006)
+  const stars = Math.round(own.reduce((s, r) => s + r.stargazerCount * (activity?.starRate[r.name] ?? 1), 0));
   const forks = own.reduce((s, r) => s + r.forkCount, 0);
   const pImpact = cap(log(stars + forks) * 6, 16);
 
@@ -108,7 +136,7 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now())
   const parts: Part[] = [
     { key: "projects", label: "Projects", points: pProjects, max: 28, detail: `${count(projects.length, "repo")} ${projects.length === 1 ? "passes" : "pass"} the project filter` },
     { key: "outside", label: "Outside contributions", points: pOutside, max: 24, detail: `${count(outside.length, "merged PR")} into other people's repos` },
-    { key: "consistency", label: "Consistency", points: pConsistency, max: 16, detail: `active in ${activeWeeks} of the last 52 weeks${total > 0 && priv / total > 0.05 ? `; ${Math.round((priv / total) * 100)}% of contributions are private and count at 25%` : ""}` },
+    { key: "consistency", label: "Consistency", points: pConsistency, max: 16, detail: consistencyDetail },
     { key: "impact", label: "Impact", points: pImpact, max: 16, detail: `${count(stars, "star")}, ${count(forks, "fork")} on own repos` },
     { key: "breadth", label: "Breadth", points: pBreadth, max: 6, detail: `${count(langs.size, "language")} with real code` },
     { key: "shipping", label: "Shipping", points: pShipping, max: 6, detail: `${count(shipped, "project")} with a live link` },

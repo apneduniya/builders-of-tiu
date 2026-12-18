@@ -23,26 +23,33 @@ Computed from the person's public GitHub. Each part is capped, so one strong sig
 | Part | What counts | Cap |
 |---|---|---|
 | Projects | Own, non-fork repos that pass the project filter (below), 4 points each | 28 |
-| Outside contributions | Merged PRs into repos the person doesn't own (up to their 100 most recent), each worth 1 + log10(that repo's stars), ×2 | 24 |
-| Consistency | Weeks in the last 52 with at least one public contribution | 16 |
-| Impact | Stars and forks on their own repos, log scale | 16 |
+| Outside contributions | Merged PRs into repos the person doesn't own (up to their 300 most recent), merged by someone else, each worth 1 + log10(that repo's stars), ×2 | 24 |
+| Consistency ("build weeks") | Of the last 52 weeks: a week with at least one counted public commit, or a PR, issue or review on someone else's public repo, counts fully; a week with only private or uncounted activity counts 25%. How much you commit in a week doesn't matter | 16 |
+| Impact | Stars and forks on their own repos, log scale; stars from throwaway accounts don't count (filter 10) | 16 |
 | Breadth | Distinct languages with real code across their projects | 6 |
 | Shipping | Counted projects with a homepage or deploy link (2 each) | 6 |
 | Tenure | Account age, 1 point per 6 months | 4 |
 
 ### Filters (what doesn't count)
-Filters marked *(v0.2)* are published now but not yet applied; they'll be switched on in the next version and logged below.
-
 1. **Forks** count only if the person added 10+ commits of their own.
 2. **Project filter:** a repo counts only if it has ≥ 5 commits by the owner, its first and last push are on different days, and it holds ≥ 30 KB.
-3. **Commit dumps:** a repo whose whole history landed on one day doesn't count as a project (covered by filter 2). *(v0.2: per-hour commit timing.)*
+3. **Commit dumps:** a repo whose whole history landed on one day doesn't count as a project (covered by filter 2).
 4. **Template and tutorial clones:** repos named after common course templates (e.g. "todo-app", "portfolio", "apna-college", "namaste-react") need 20+ commits to count as a project.
-5. **Self-merged PRs** into their own repos don't count as outside contributions.
+5. **Accepted by someone else:** an outside PR counts only if someone other than the author merged it, into a repo whose owner account was at least 90 days old when the PR was opened.
 6. **Trivial outside PRs** (typo-only, README-only, or "add my name" repos such as is-a-dev/register or first-contributions) don't count.
-7. **Contribution spikes:** a day over 50× the person's median is flagged for review. *(v0.2: capped at the median.)*
-8. **Bot and automated commits** (GitHub Actions, dependabot, scripted daily-commit repos) are removed. *(v0.2)*
-9. **Private contributions** count at 25% in Consistency and nowhere else.
-10. **Stars from accounts under 30 days old**, or star bursts on one day, are ignored. *(v0.2)*
+7. **Contribution spikes:** a day over 50× the person's median is flagged for review.
+8. **Commits that don't make a build week.** Only commit metadata is read (dates, line counts, the message's first line, who committed it), never code. A public commit doesn't count when:
+   - a bot committed it (GitHub Actions and other `[bot]` accounts, such as scheduled jobs);
+   - it's in the profile README repo (`username/username`), which automations update daily;
+   - it changes 2 lines or fewer;
+   - its message is repeated by a scheduled job (the same first line in 20+ commits and over half the repo's sampled commits). GitHub's own "Add files via upload" and "Update file" messages are exempt;
+   - it was committed before the repo was created on GitHub (imported or backdated history; that work still counts through Projects).
+
+   A commit's week is its committer date, which changes when work is actually pushed, not the author date, which anyone can set. The 100 most recent commits per repo are checked (15 busiest public repos). Older days in a repo count when at least half its checked commits pass.
+9. **Private contributions** (shown only if the person turns on "Include private contributions" on GitHub) can't be checked, so a week with only private activity counts at 25%, in Consistency and nowhere else.
+10. **Stars from throwaway accounts:** in a sample of each repo's 100 most recent stars (top 5 repos), a star doesn't count if the account was under 90 days old when it starred and has no repos of its own. The share that passes is applied to the repo's star count.
+
+Excluded commits are shown on the person's profile as a plain count ("14 automated or trivial commits not counted"). Nobody is labelled; the rules are the same for everyone.
 
 ## LeetCode score (0–100 points)
 
@@ -68,6 +75,7 @@ Filters marked *(v0.2)* are published now but not yet applied; they'll be switch
 Newcomer: below BQ 4 · Getting started: BQ 4–6 · Builder: BQ 6–8 · Strong: BQ 8–9 · Top: BQ 9 and above
 
 ## Changelog
+- v0.3 (18 Dec 2026): anti-farming (ADR 0006). Consistency becomes build weeks: a week counts when it has real public work, so daily automated commits, bot commits, profile-README updates, one- and two-line edits and backdated history no longer fill weeks, and private-only weeks count 25% regardless of volume (before, the whole part was discounted by the share of private contributions, which penalised people who build in public every week and also work privately). Outside PRs must be merged by someone else into an established repo. Stars from throwaway accounts don't count.
 - v0.2 (18 Dec 2026): scores shown as BQ (Builder Quotient) on a 10-point scale; the points and parts underneath are unchanged. Student status is read only from the person's own words (account age no longer counts).
 - v0.1.1 (18 Dec 2026): combined rank removed; graduates listed, not ranked; movement windows defined.
-- v0.1 (17 Dec 2026): first draft. The weights are starting values; they'll be checked against the HackDay TIU sample before launch.
+- v0.1 (17 Dec 2026): first draft. The weights are starting values, checked against a hand-reviewed sample before launch.

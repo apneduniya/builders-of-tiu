@@ -3,6 +3,8 @@ import type { Candidate } from "./discover";
 import { findLeetCodeUsernames, findLinkedIn } from "./link";
 import { paths, readJson, writeJson } from "./lib/paths";
 import {
+  type Activity,
+  fetchActivity,
   fetchMergedOutsidePRs,
   fetchProfileReadme,
   fetchUser,
@@ -16,7 +18,7 @@ export type LcEntry = { username: string; foundIn: "readme" | "bio" | "website" 
 export type PersonRaw = {
   key: string;
   sources: string[];
-  github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string };
+  github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; activity?: Activity; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string };
   githubMissing?: string;
   leetcode: LcEntry[];
 };
@@ -37,16 +39,21 @@ async function main() {
     const p: PersonRaw = prev.get(key) ?? { key, sources: [], leetcode: [] };
     p.sources = c.sources;
 
-    if (c.github && !fresh(p.github?.fetchedAt)) {
+    if (c.github && (!fresh(p.github?.fetchedAt) || !p.github?.activity)) {
       try {
         const user = await fetchUser(c.github);
         const { prs, total } = await fetchMergedOutsidePRs(user.login);
         const readme = await fetchProfileReadme(user.login);
+        const activity = await fetchActivity(user).catch((e) => {
+          console.error(`activity ${user.login}: ${(e as Error).message}`);
+          return undefined;
+        });
         const text = [user.bio, user.websiteUrl, readme, ...user.socialAccounts.nodes.map((s) => s.url)].join("\n");
         p.github = {
           user,
           prs,
           prTotal: total,
+          activity,
           readme: readme.slice(0, 4_000),
           readmeLinks: { leetcode: findLeetCodeUsernames(text), linkedin: findLinkedIn(text) },
           fetchedAt: new Date().toISOString(),
