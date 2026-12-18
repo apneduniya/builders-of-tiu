@@ -8,6 +8,8 @@ let next: { node_id: string; login: string; deny?: boolean } = {
 const tokens = new Map<string, { node_id: string; login: string }>();
 const lc = new Map<string, string | "blocked">();
 let revoked = 0;
+const installs = new Map<number, { node_id: string; type: string }>();
+let uninstalled = 0;
 let lastAuthorize: Record<string, string> = {};
 
 Bun.serve({
@@ -25,7 +27,24 @@ Bun.serve({
       lc.set(b.handle.toLowerCase(), b.about);
       return Response.json({ ok: true });
     }
-    if (p === "/__stats") return Response.json({ revoked, lastAuthorize });
+    if (p === "/__app" && req.method === "POST") {
+      const b = (await req.json()) as { id: number; node_id: string; type?: string };
+      installs.set(b.id, { node_id: b.node_id, type: b.type ?? "User" });
+      return Response.json({ ok: true });
+    }
+    if (p === "/__stats") return Response.json({ revoked, lastAuthorize, uninstalled });
+    const inst = p.match(/^\/app\/installations\/(\d+)$/);
+    if (inst) {
+      // the app JWT must be a three-part RS256 token
+      if (!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(req.headers.get("authorization") ?? "")) return new Response("bad jwt", { status: 401 });
+      const a = installs.get(Number(inst[1]));
+      if (req.method === "DELETE") {
+        if (a) uninstalled++;
+        installs.delete(Number(inst[1]));
+        return new Response(null, { status: 204 });
+      }
+      return a ? Response.json({ id: Number(inst[1]), account: a }) : new Response("not found", { status: 404 });
+    }
     if (p === "/login/oauth/authorize") {
       lastAuthorize = Object.fromEntries(url.searchParams);
       const back = new URL(url.searchParams.get("redirect_uri")!);

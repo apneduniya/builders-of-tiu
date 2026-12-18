@@ -26,7 +26,7 @@ Computed from the person's public GitHub. Each part is capped, so one strong sig
 |---|---|---|
 | Projects | Own, non-fork repos that pass the project filter (below), 4 points each if the person committed to it in the last 12 months, 2 if in the last 24, 1 if older | 28 |
 | Outside contributions | Merged PRs into repos the person doesn't own (up to their 300 most recent), merged by someone else, each worth 1 + log10(that repo's stars), ×2. PRs the author merged themselves into a team or org repo count at 25%, adding at most 8 points | 24 |
-| Consistency ("build weeks") | Of the last 52 weeks: a week with at least one counted public commit, or a PR, issue or review on someone else's public repo, counts fully; a week with only private or uncounted activity counts 25%. How much you commit in a week doesn't matter | 16 |
+| Consistency ("build weeks") | Of the last 52 weeks: a week with at least one counted public commit, or a PR, issue or review on someone else's public repo, counts fully; a week with only private or uncounted activity counts 25%, or 75% when its private commits are verified (filter 9). How much you commit in a week doesn't matter | 16 |
 | Impact | Stars and forks on their own repos, log scale; stars from throwaway accounts don't count (filter 10) | 16 |
 | Breadth | Distinct languages with real code across their projects | 6 |
 | Shipping | Counted projects with a homepage or deploy link, 2 each, aged the same way as projects | 6 |
@@ -48,7 +48,7 @@ Computed from the person's public GitHub. Each part is capped, so one strong sig
    - it was committed before the repo was created on GitHub (imported or backdated history; that work still counts through Projects).
 
    A commit's week is its committer date, which changes when work is actually pushed, not the author date, which anyone can set. The 100 most recent commits per repo are checked (15 busiest public repos). Older days in a repo count when at least half its checked commits pass.
-9. **Private contributions** (shown only if the person turns on "Include private contributions" on GitHub) can't be checked, so a week with only private activity counts at 25%, in Consistency and nowhere else.
+9. **Private contributions** (shown only if the person turns on "Include private contributions" on GitHub) can't be checked, so a week with only private activity counts at 25%, in Consistency and nowhere else. A student who claimed their profile can let us verify private work: they install the Builders of TIU GitHub App (Metadata: read only, it can't read code) on their own private repos. A week with at least one commit there, averaging more than two changed lines per commit, then counts at 75%. Only weekly totals are kept; organisation repos are never counted this way (ADR 0008).
 10. **Stars from throwaway accounts:** in a sample of each repo's 100 most recent stars (top 5 repos), a star doesn't count if the account was under 90 days old when it starred and has no repos of its own. The share that passes is applied to the repo's star count.
 
 Excluded commits are shown on the person's profile as a plain count ("14 small or automated commits not counted"). Nobody is labelled; the rules are the same for everyone.

@@ -62,6 +62,7 @@ New boundary: **visitors → claim API** (Pages Functions on the same origin, on
 | Join-request spam / brute force | Per-IP (hashed, salted daily, rows deleted after 2 h) and per-account hourly limits; one pending request per account; every request is checked by hand | build |
 | Under-18s | Self-declared 18+ checkbox, time-stamped with the consent version (DPDP Act); under-18s use opt-out by hand instead | accepted |
 | Data kept after unclaim | Unclaim deletes the claim, any LeetCode code and any join request in one batch | build |
+| Verified private work reading code or employer repos | GitHub App with Metadata: read only; installation kept only when it is on the student's own user account; only their own non-fork private repos are read; only week dates are stored; removing, hiding or unclaiming uninstalls or drops it (ADR 0008) | build |
 | Claim data reaching the public repo | `claims.json` is exported to `data/private/` (0600, git-ignored); only the public fields it changes reach the snapshot, under the same allow-list and PII guard | build |
 
 ## 4. Review

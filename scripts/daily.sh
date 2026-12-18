@@ -18,6 +18,7 @@ echo "=== $(date -Is) start"
 cd "$ROOT/pipeline"
 # claimed profiles first, so discover and fetch see verified LeetCode accounts and join requests
 bun src/claims-sync.ts || fail "read claims"
+bun src/private-work.ts || echo "private work: skipped after an error"
 bun src/discover.ts || fail "discover"
 bun src/fetch.ts || fail "fetch"
 bun src/build.ts || fail "build snapshot"

@@ -86,11 +86,18 @@ export function weekIndex(date: string, windowStart: string): number | null {
  * Consistency (cap 16): a week with public building counts fully; a week with only private (or uncountable)
  * activity counts 25%. Volume doesn't matter.
  */
-export function buildWeeks(publicDays: string[], activeWeekIdx: Set<number>, windowStart: string) {
+export function buildWeeks(publicDays: string[], activeWeekIdx: Set<number>, windowStart: string, verifiedPrivateDays: string[] = []) {
   const pub = new Set(publicDays.map((d) => weekIndex(d, windowStart)).filter((i): i is number => i !== null));
-  const all = new Set([...activeWeekIdx, ...pub]);
-  const privateOnly = all.size - pub.size;
-  return { publicWeeks: pub.size, privateOnlyWeeks: privateOnly, points: Math.min(16, ((pub.size + 0.25 * privateOnly) / 52) * 16) };
+  // weeks of private commits the owner let us verify (claimed profiles, Tier 2: ADR 0008) count 75%
+  const verified = new Set(verifiedPrivateDays.map((d) => weekIndex(d, windowStart)).filter((i): i is number => i !== null && !pub.has(i)));
+  const all = new Set([...activeWeekIdx, ...pub, ...verified]);
+  const privateOnly = all.size - pub.size - verified.size;
+  return {
+    publicWeeks: pub.size,
+    verifiedPrivateWeeks: verified.size,
+    privateOnlyWeeks: privateOnly,
+    points: Math.min(16, ((pub.size + 0.75 * verified.size + 0.25 * privateOnly) / 52) * 16),
+  };
 }
 
 export type Stargazer = { starredAt: string; createdAt: string; repos: number };

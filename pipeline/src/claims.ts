@@ -18,6 +18,7 @@ export const ClaimRow = z.object({
   leetcode_verified_at: z.string().nullable(),
   hidden: z.number().int(),
   claimed_at: z.string(),
+  app_installation_id: z.number().int().nullable().optional(), // Tier 2: GitHub App for private work (ADR 0008)
 });
 export type ClaimRow = z.infer<typeof ClaimRow>;
 

@@ -1,6 +1,6 @@
 # Spec: Claim your profile
 
-- Status: built 18 Dec 2026 (phases 1 and 2), switched off until the GitHub OAuth app exists. Phase 3 below.
+- Status: built 18 Dec 2026 (phases 1–3), switched off until the GitHub OAuth app (and, for phase 3, the GitHub App) exist. Phase 3 is ADR 0008.
 - Builds: ADR 0006 §3 Tier 1, plus verified LeetCode links. Tier 2 (verified private work) stays out of scope.
 - Designs: Doop canvas `5fjtHjpabR`, page "F · Claim your profile" (https://doop.design/c/5fjtHjpabR?page=SG--9HOrbF). Frames 1–7, plus a dark-theme check (2b). The designs use the live site's tokens (`--color-l-*` on the canvas = `DESIGN.md`).
 
@@ -140,7 +140,7 @@ VPS hourly job ── wrangler d1 export (claims) ──► pipeline build ─�
 |---|---|---|
 | 1 | OAuth claim, `/api/me`, 1A–1C, 2, 3A/3B/3D, settings "About you", "Show me on the board", unclaim, session "you" | e2e passes with GitHub mocked (route intercept) for every result state; axe clean; tested on a real phone |
 | 2 | LeetCode verification (5A), LinkedIn edit, join requests (3C) | A verified LeetCode appears on the profile after the hourly job |
-| 3 | Only if students ask: Tier 2 GitHub App (Metadata read) for private weeks at 75% | Separate ADR |
+| 3 | Tier 2 GitHub App (Metadata read) for private weeks at 75% (built on Adarsh's request, 18 Dec 2026) | ADR 0008; e2e covers install on own account, refusal of another account, removal |
 
 **Each phase:**
 - Unit tests: matching, validation, cookie signing, `state` and PKCE.

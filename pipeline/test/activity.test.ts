@@ -58,7 +58,16 @@ describe("build weeks", () => {
     expect(weekIndex("2026-01-10", start)).toBe(0);
     expect(weekIndex("2026-01-11", start)).toBe(1);
     const bw = buildWeeks(["2026-01-05", "2026-01-06", "2026-01-12"], new Set([0, 1, 2, 3]), start);
-    expect(bw).toEqual({ publicWeeks: 2, privateOnlyWeeks: 2, points: ((2 + 0.5) / 52) * 16 });
+    expect(bw).toEqual({ publicWeeks: 2, verifiedPrivateWeeks: 0, privateOnlyWeeks: 2, points: ((2 + 0.5) / 52) * 16 });
+  });
+  test("verified private weeks count 75%, and a week that is also public isn't counted twice", () => {
+    const start = "2026-01-04";
+    const bw = buildWeeks(["2026-01-05"], new Set([0, 1, 2, 3]), start, ["2026-01-04", "2026-01-11", "2026-01-18"]);
+    // week 0 public; weeks 1 and 2 verified private; week 3 private only
+    expect(bw).toEqual({ publicWeeks: 1, verifiedPrivateWeeks: 2, privateOnlyWeeks: 1, points: ((1 + 1.5 + 0.25) / 52) * 16 });
+  });
+  test("verified weeks outside the window are ignored", () => {
+    expect(buildWeeks([], new Set(), "2026-01-04", ["2025-06-01", "2027-06-01"]).verifiedPrivateWeeks).toBe(0);
   });
   test("every week public is the full 16", () => {
     const days = Array.from({ length: 52 }, (_, i) => new Date(Date.parse("2026-01-05") + i * 7 * 86_400_000).toISOString().slice(0, 10));

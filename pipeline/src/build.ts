@@ -1,6 +1,7 @@
 // Step 3: decide who is publishable, score them, and write the public snapshot from an allow-list of fields.
 import YAML from "yaml";
 import { applyClaims, ClaimsFile, joinLines } from "./claims";
+import { type PrivateWork, privateWorkPath } from "./private-work";
 import type { PersonRaw } from "./fetch";
 import { atLeast, best, linkedInUrl, linkGitHubLeetCode, portfolioUrl, studentStatus, tiuFromOrgs, tiuFromText, type Claim, type Status } from "./link";
 import { paths, readJson, writeJson } from "./lib/paths";
@@ -227,6 +228,12 @@ async function main() {
   const handSuppress = await readYaml<string[]>(paths.suppress, []);
   const applied = applyClaims(claimsFile, await readYaml<Manual>(paths.manual, {}), handSuppress, loginOf);
   const { manual, suppress, claimed } = applied;
+  // Tier 2: weeks of private commits verified through the GitHub App count 75% (ADR 0008)
+  const privateWork = await readJson<PrivateWork>(privateWorkPath, {});
+  for (const p of people) {
+    const pw = p.github && claimed.has(p.github.user.id) ? privateWork[p.github.user.id] : undefined;
+    if (pw && p.github?.activity) p.github.activity = { ...p.github.activity, verifiedPrivateWeeks: pw.weeks };
+  }
   const hdir = historyDir(paths.root);
   const history = await readHistory(hdir);
   const now = Date.now();

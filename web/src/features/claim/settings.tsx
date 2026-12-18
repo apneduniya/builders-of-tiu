@@ -6,6 +6,7 @@ import {
   CircleCheck,
   CircleDashed,
   LoaderCircle,
+  ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -16,7 +17,12 @@ import { LeetCodeIcon } from "@/components/site/brand-icons";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { sessionChanged } from "@/hooks/use-session";
-import { classOptions, DEPARTMENTS, yearFromClass } from "@/lib/claims";
+import {
+  APP_INSTALL_URL,
+  classOptions,
+  DEPARTMENTS,
+  yearFromClass,
+} from "@/lib/claims";
 import { siteLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { api, type Me } from "./client";
@@ -38,6 +44,7 @@ type IndexPerson = {
   rank: number | null;
   claimed: boolean;
   privateWeeks: number;
+  verifiedWeeks: number;
 };
 
 type Load =
@@ -261,7 +268,7 @@ function Ready({
 
         <AboutSection me={me} onChange={onChange} />
         <LinksSection me={me} person={person} onChange={onChange} />
-        <PrivateSection person={person} />
+        <PrivateSection me={me} person={person} onChange={onChange} />
         <VisibilitySection me={me} onChange={onChange} />
         <Section
           id="unclaim"
@@ -436,9 +443,12 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
           });
         }}
       >
-        <label>
-          <span className={fieldLabel}>Graduating in</span>
+        <div>
+          <label htmlFor={`${id}-class`} className={fieldLabel}>
+            Graduating in
+          </label>
           <Select
+            id={`${id}-class`}
             value={classOf}
             onChange={(e) => setClassOf(e.target.value)}
             aria-describedby={`${id}-year`}
@@ -458,10 +468,13 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
                 ? "Shows you as a graduate: listed, not ranked."
                 : `Shows as ${y.year} year, and moves up each July on its own.`}
           </span>
-        </label>
-        <label>
-          <span className={fieldLabel}>Department</span>
+        </div>
+        <div>
+          <label htmlFor={`${id}-dept`} className={fieldLabel}>
+            Department
+          </label>
           <Select
+            id={`${id}-dept`}
             value={dept}
             onChange={(e) => setDept(e.target.value)}
             aria-invalid={result?.field === "dept"}
@@ -473,7 +486,7 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
               </option>
             ))}
           </Select>
-        </label>
+        </div>
       </form>
     </Section>
   );
@@ -628,8 +641,17 @@ function LinksSection({
   );
 }
 
-function PrivateSection({ person }: { person: IndexPerson | null }) {
+function PrivateSection({
+  me,
+  person,
+  onChange,
+}: {
+  me: Me;
+  person: IndexPerson | null;
+  onChange: (m: Me) => void;
+}) {
   const weeks = person?.privateWeeks ?? 0;
+  const verified = person?.verifiedWeeks ?? 0;
   return (
     <Section
       id="private"
@@ -668,7 +690,125 @@ function PrivateSection({ person }: { person: IndexPerson | null }) {
           How to turn this on or off
         </a>
       </div>
+      {APP_INSTALL_URL && (
+        <VerifyPrivate me={me} verified={verified} onChange={onChange} />
+      )}
     </Section>
+  );
+}
+
+const APP_NOTICE: Record<string, { tone: "ok" | "error"; text: string }> = {
+  ok: {
+    tone: "ok",
+    text: "Connected. Your verified weeks show up within the hour.",
+  },
+  mismatch: {
+    tone: "error",
+    text: "That install isn't on your own GitHub account, so we didn't use it. Install it on your personal account.",
+  },
+  signin: { tone: "error", text: "Sign in again, then connect the app." },
+  error: {
+    tone: "error",
+    text: "We couldn't check the install with GitHub. Try again in a minute.",
+  },
+  closed: {
+    tone: "error",
+    text: "Verifying private work isn't switched on yet.",
+  },
+};
+
+/** Tier 2 (ADR 0008): the student installs the GitHub App on private repos they pick; verified weeks count 75%. */
+function VerifyPrivate({
+  me,
+  verified,
+  onChange,
+}: {
+  me: Me;
+  verified: number;
+  onChange: (m: Me) => void;
+}) {
+  const q = useSearchParams();
+  const notice = APP_NOTICE[q.get("app") ?? ""];
+  const [busy, setBusy] = useState(false);
+  const remove = async () => {
+    setBusy(true);
+    const r = await api("/api/me/app", { method: "DELETE" }).catch(() => null);
+    setBusy(false);
+    if (r?.ok) onChange({ ...me, privateVerifiedAt: null });
+  };
+  return (
+    <div className="mt-3 rounded-lg border border-border px-4 py-3.5">
+      <div className="flex flex-wrap items-start gap-x-3.5 gap-y-3">
+        {me.privateVerifiedAt ? (
+          <ShieldCheck
+            size={18}
+            className="mt-0.5 shrink-0 text-up"
+            aria-hidden
+          />
+        ) : (
+          <ShieldCheck
+            size={18}
+            className="mt-0.5 shrink-0 text-faint"
+            aria-hidden
+          />
+        )}
+        <div className="min-w-0 basis-[calc(100%-32px)] text-sm sm:flex-1 sm:basis-auto">
+          <p className="font-medium">
+            {me.privateVerifiedAt
+              ? "Private work verified"
+              : "Verify private work (optional)"}
+          </p>
+          <p className="mt-0.5 text-muted-foreground">
+            {me.privateVerifiedAt ? (
+              verified > 0 ? (
+                <>
+                  <span className="font-mono tabular-nums">{verified}</span>{" "}
+                  private {verified === 1 ? "week" : "weeks"} verified, counted
+                  at 75%.
+                </>
+              ) : (
+                "Your verified weeks show up within the hour."
+              )
+            ) : (
+              "Install the Builders of TIU app on the private repos you choose. Weeks it can confirm count at 75% instead of 25%."
+            )}
+          </p>
+          <p className="mt-1.5 text-xs text-faint">
+            The app can only see those repos' names and weekly commit counts,
+            never your code. We keep just the weekly totals.
+          </p>
+        </div>
+        <div className="ml-8 flex shrink-0 gap-2 sm:ml-0">
+          <Button asChild variant="outline" size="sm">
+            <a href={APP_INSTALL_URL!} rel="noopener noreferrer">
+              <Github aria-hidden size={14} />
+              {me.privateVerifiedAt ? "Change repos" : "Choose repos"}
+            </a>
+          </Button>
+          {me.privateVerifiedAt && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={remove}
+              disabled={busy}
+            >
+              Remove
+            </Button>
+          )}
+        </div>
+      </div>
+      {notice && (
+        <p
+          role={notice.tone === "error" ? "alert" : "status"}
+          className={cn(
+            "mt-3 text-sm",
+            notice.tone === "error" ? "text-destructive" : "text-up",
+          )}
+        >
+          {notice.text}
+        </p>
+      )}
+    </div>
   );
 }
 

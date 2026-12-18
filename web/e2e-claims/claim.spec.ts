@@ -247,7 +247,23 @@ test.describe
       ).toBeVisible();
     });
 
-    test("hiding from the board shows the hidden note", async ({ page }) => {
+    test("verified private work: install on your own account, not someone else's, then remove", async ({ page, request }) => {
+    await request.post(`${MOCK}/__app`, { data: { id: 43, node_id: other.node_id } });
+    await page.goto("api/app/setup?installation_id=43&setup_action=install");
+    await expect(page.getByText("That install isn't on your own GitHub account")).toBeVisible();
+    await expect(page.getByText("Verify private work (optional)")).toBeVisible();
+    await request.post(`${MOCK}/__app`, { data: { id: 42, node_id: owner.node_id } });
+    await page.goto("api/app/setup?installation_id=42&setup_action=install");
+    await expect(page.getByText("Private work verified")).toBeVisible();
+    await expect(page.getByText("Connected. Your verified weeks show up within the hour.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Change repos" })).toHaveAttribute("href", /github\.com\/apps\/.+\/installations\/new/);
+    const before = (await (await request.get(`${MOCK}/__stats`)).json()) as { uninstalled: number };
+    await page.locator("#private").getByRole("button", { name: "Remove" }).click();
+    await expect(page.getByText("Verify private work (optional)")).toBeVisible();
+    await expect.poll(async () => ((await (await request.get(`${MOCK}/__stats`)).json()) as { uninstalled: number }).uninstalled).toBe(before.uninstalled + 1);
+  });
+
+  test("hiding from the board shows the hidden note", async ({ page }) => {
       const sw = page.getByRole("switch", { name: "Show me on the board" });
       await expect(sw).toHaveAttribute("aria-checked", "true");
       await sw.click();

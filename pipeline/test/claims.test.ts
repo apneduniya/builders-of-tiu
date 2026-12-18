@@ -123,3 +123,32 @@ describe("snapshot with claims", () => {
     expect(buildSnapshot([raw], a.manual, a.suppress, DEC, [], new Set(), a.claimed).snapshot.people).toHaveLength(0);
   });
 });
+
+describe("verified private work (Tier 2)", () => {
+  const { realWeeks, appJwt } = require("../src/private-work") as typeof import("../src/private-work");
+  const NOW2 = Date.parse("2026-12-18T00:00:00Z");
+  const wk = (date: string, a: number, d: number, c: number) => ({ w: Date.parse(date) / 1000, a, d, c });
+  test("only the owner's weeks with real commits in the last year count", () => {
+    const weeks = realWeeks(
+      [
+        { author: { node_id: "U_other" }, weeks: [wk("2026-11-01", 100, 0, 3)] },
+        { author: { node_id: "U_me" }, weeks: [wk("2026-11-01", 100, 10, 3), wk("2026-11-08", 2, 2, 2), wk("2026-11-15", 0, 0, 0), wk("2025-06-01", 100, 0, 1), wk("2026-11-22", 0, 0, 4)] },
+      ],
+      "U_me",
+      NOW2,
+    );
+    // tiny week (4 lines over 2 commits) out, empty week out, too old out; no line counts (huge repo) counts on commits
+    expect(weeks).toEqual(["2026-11-01", "2026-11-22"]);
+  });
+  test("the app JWT is RS256 and verifies with the app's key", () => {
+    const { generateKeyPairSync, createVerify } = require("node:crypto") as typeof import("node:crypto");
+    const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const jwt = appJwt("12345", privateKey.export({ type: "pkcs1", format: "pem" }).toString(), NOW2);
+    const [h, p, sig] = jwt.split(".");
+    expect(JSON.parse(Buffer.from(h!, "base64url").toString())).toEqual({ alg: "RS256", typ: "JWT" });
+    const payload = JSON.parse(Buffer.from(p!, "base64url").toString());
+    expect(payload.iss).toBe("12345");
+    expect(payload.exp - payload.iat).toBeLessThanOrEqual(600);
+    expect(createVerify("RSA-SHA256").update(`${h}.${p}`).verify(publicKey, sig!, "base64url")).toBe(true);
+  });
+});

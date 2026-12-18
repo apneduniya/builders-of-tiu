@@ -195,6 +195,8 @@ export type Activity = {
   /** share of sampled stars that count, per own repo name */
   starRate: Record<string, number>;
   fetchedAt: string;
+  /** week starts (YYYY-MM-DD) with real private commits, verified through the GitHub App (Tier 2, ADR 0008); set by build.ts */
+  verifiedPrivateWeeks?: string[];
 };
 
 type ContribRepo = { repository: { name: string; owner: { login: string }; isPrivate: boolean; isFork: boolean; createdAt: string }; contributions: { nodes: { occurredAt: string }[] } };

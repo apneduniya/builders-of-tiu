@@ -20,6 +20,7 @@ export const view = (
   leetcode: c.leetcode_verified_at ? c.leetcode : null,
   leetcodeVerifiedAt: c.leetcode_verified_at,
   hidden: !!c.hidden,
+  privateVerifiedAt: c.app_installation_id ? c.app_installed_at : null,
   challenge:
     challenge && challenge.expires_at > Date.now() / 1000
       ? {

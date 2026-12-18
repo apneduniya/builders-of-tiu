@@ -131,10 +131,10 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(),
   let notCounted = 0;
   if (activity) {
     const publicDays = [...activity.repos.flatMap((r) => r.days), ...activity.otherDays];
-    const bw = buildWeeks(publicDays, activeIdx, windowStart);
+    const bw = buildWeeks(publicDays, activeIdx, windowStart, activity.verifiedPrivateWeeks);
     pConsistency = bw.points;
     notCounted = activity.repos.reduce((s, r) => s + Object.values(r.excluded).reduce((a, n) => a + (n ?? 0), 0), 0);
-    consistencyDetail = `built in public in ${bw.publicWeeks} of the last 52 weeks${bw.privateOnlyWeeks ? `; ${count(bw.privateOnlyWeeks, "more week")} with only private or uncounted work (25% each)` : ""}${notCounted ? `; ${count(notCounted, "small or automated commit")} not counted` : ""}`;
+    consistencyDetail = `built in public in ${bw.publicWeeks} of the last 52 weeks${bw.verifiedPrivateWeeks ? `; ${count(bw.verifiedPrivateWeeks, "verified private week")} (75% each)` : ""}${bw.privateOnlyWeeks ? `; ${count(bw.privateOnlyWeeks, "more week")} with only private or uncounted work (25% each)` : ""}${notCounted ? `; ${count(notCounted, "small or automated commit")} not counted` : ""}`;
     // Flag only automation signals; one- and two-line edits are normal and never flagged
     const automated = activity.repos.reduce((s, r) => s + (r.excluded.bot ?? 0) + (r.excluded.profile ?? 0) + (r.excluded.repeated ?? 0) + (r.excluded.early ?? 0), 0);
     if (automated >= 30) flags.push(`${automated} automated commits not counted`);

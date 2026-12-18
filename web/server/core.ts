@@ -7,6 +7,9 @@ export interface Env {
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
   SESSION_KEY?: string;
+  /** Tier 2 (ADR 0008): the GitHub App for verified private work */
+  GITHUB_APP_ID?: string;
+  GITHUB_APP_PRIVATE_KEY?: string;
   /** test hooks: point the outbound calls at a local mock */
   GITHUB_WEB?: string;
   GITHUB_API?: string;
@@ -266,6 +269,8 @@ export type ClaimRow = {
   leetcode: string | null;
   leetcode_verified_at: string | null;
   hidden: number;
+  app_installation_id: number | null;
+  app_installed_at: string | null;
   v: number;
   updated_at: string;
 };

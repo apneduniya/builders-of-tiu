@@ -143,9 +143,12 @@ export function JoinForm() {
       </p>
       <form onSubmit={submit} className="mt-4" noValidate={false}>
         <div className="grid grid-cols-2 gap-3">
-          <label>
-            <span className={fieldLabel}>Graduating in</span>
+          <div>
+            <label htmlFor="join-classOf" className={fieldLabel}>
+              Graduating in
+            </label>
             <Select
+              id="join-classOf"
               name="classOf"
               required
               defaultValue=""
@@ -160,10 +163,13 @@ export function JoinForm() {
                 </option>
               ))}
             </Select>
-          </label>
-          <label>
-            <span className={fieldLabel}>Department</span>
+          </div>
+          <div>
+            <label htmlFor="join-dept" className={fieldLabel}>
+              Department
+            </label>
             <Select
+              id="join-dept"
               name="dept"
               required
               defaultValue=""
@@ -178,7 +184,7 @@ export function JoinForm() {
                 </option>
               ))}
             </Select>
-          </label>
+          </div>
         </div>
         <label className="mt-4 flex min-h-11 items-center gap-2.5 text-sm sm:min-h-0">
           <input

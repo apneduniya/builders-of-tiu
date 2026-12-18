@@ -28,6 +28,8 @@ wrangler d1 migrations apply builders-of-tiu --remote                 # database
 wrangler pages secret put GITHUB_CLIENT_ID --project-name builders-of-tiu      # from the GitHub OAuth app (no scopes)
 wrangler pages secret put GITHUB_CLIENT_SECRET --project-name builders-of-tiu
 wrangler pages secret put SESSION_KEY --project-name builders-of-tiu           # 32+ random characters
+# phase 3 (verified private work, ADR 0008): GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY (PKCS#8 PEM) as Pages secrets,
+# the same id plus ~/.secrets/tiu-github-app.pem on the VPS, and NEXT_PUBLIC_GITHUB_APP_SLUG in data/private/site.env
 bun run e2e:claims      # after `NEXT_PUBLIC_CLAIMS=1 bun run dist`: the whole flow against a mock GitHub and LeetCode
 ```
 `scripts/claims.sh` (hourly) exports the claims to `data/private/claims.json`, finishes LeetCode checks the site couldn't reach LeetCode for, and republishes only when something changed. The build treats claims like hand overrides, so they never change a score.

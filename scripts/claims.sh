@@ -20,6 +20,7 @@ out=$(bun src/claims-sync.ts) || fail "read claims"
 echo "$out"
 if ! grep -qx changed <<<"$out"; then echo "=== $(date -Is) nothing changed"; exit 0; fi
 only=$(grep '^only=' <<<"$out" | cut -d= -f2)
+bun src/private-work.ts || echo "private work: skipped after an error"
 if [ -n "$only" ]; then ONLY="$only" bun src/fetch.ts || fail "fetch verified LeetCode"; fi
 bun src/build.ts || fail "build snapshot"
 

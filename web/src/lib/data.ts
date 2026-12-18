@@ -99,6 +99,7 @@ export function claimIndex() {
       rank: number | null;
       claimed: boolean;
       privateWeeks: number;
+      verifiedWeeks: number;
     }
   > = {};
   for (const p of people()) {
@@ -114,6 +115,9 @@ export function claimIndex() {
       claimed: p.claimed,
       privateWeeks: Number(
         detail.match(/(\d+) more weeks? with only private/)?.[1] ?? 0,
+      ),
+      verifiedWeeks: Number(
+        detail.match(/(\d+) verified private weeks?/)?.[1] ?? 0,
       ),
     };
   }
