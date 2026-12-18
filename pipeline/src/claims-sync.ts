@@ -17,7 +17,7 @@ const CODE = /^tiu-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
 async function sql<T>(command: string): Promise<T[]> {
   const p = Bun.spawn(["bunx", "wrangler", "d1", "execute", DB, "--remote", "--json", "--command", command], { cwd: WEB, stdout: "pipe", stderr: "pipe" });
   const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
-  if (code !== 0) throw new Error(`d1: ${err.trim().split("\n").slice(-3).join(" ")}`);
+  if (code !== 0) throw new Error(`d1: ${(err.trim() || out.trim()).split("\n").slice(-4).join(" ")}`);
   const parsed = JSON.parse(out) as { results: T[]; success: boolean }[];
   if (!parsed[0]?.success) throw new Error("d1: query failed");
   return parsed[0].results;

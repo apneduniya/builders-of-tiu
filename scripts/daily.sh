@@ -26,6 +26,7 @@ bun src/build.ts || fail "build snapshot"
 cd "$ROOT/web"
 SITE_URL=https://tiu.boogles.dev bun run dist || fail "site build"
 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
+bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
 
 # quick live check: the page answers and the stylesheet carries the board rules
