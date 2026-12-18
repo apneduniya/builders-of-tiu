@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildWeeks, type CommitMeta, classifyRepo, extraDays, validStarRate, weekIndex } from "../src/activity";
-import { isAcceptedByOthers } from "../src/score";
+import { isAcceptedByOthers, isSelfMergedTeamPR } from "../src/score";
 import type { PullRequest } from "../src/sources/github";
 
 const c = (o: Partial<CommitMeta> & { day?: string } = {}): CommitMeta => ({
@@ -77,6 +77,14 @@ describe("accepted by others", () => {
     expect(isAcceptedByOthers(pr({ repository: { nameWithOwner: "alt/x", stargazerCount: 0, owner: { login: "alt", createdAt: "2026-05-20T00:00:00Z" } } }), "alice")).toBe(false));
   test("older cached PRs without the new fields still count", () =>
     expect(isAcceptedByOthers(pr({ mergedBy: undefined, createdAt: undefined }), "alice")).toBe(true));
+  test("self-merged into an established team repo counts at reduced weight", () => {
+    expect(isSelfMergedTeamPR(pr({ mergedBy: { login: "alice" } }), "alice")).toBe(true);
+    expect(isSelfMergedTeamPR(pr({}), "alice")).toBe(false);
+  });
+  test("self-merged into a brand-new org doesn't count at all", () =>
+    expect(
+      isSelfMergedTeamPR(pr({ mergedBy: { login: "alice" }, repository: { nameWithOwner: "alt/x", stargazerCount: 0, owner: { login: "alt", createdAt: "2026-05-20T00:00:00Z" } } }), "alice"),
+    ).toBe(false));
 });
 
 describe("stars", () => {

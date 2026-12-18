@@ -34,7 +34,7 @@ Nobody publishes backdating or cron detection, so those checks below are our own
   - its first line repeats in more than 60% of that repo's commits in the year.
 
   These are cheap GraphQL fields: `committer.user.login`, `authoredDate`, `committedDate`, `additions` and `deletions`.
-- **Outside PRs** count only when `mergedBy` isn't the author, and the target repo's owner account is at least 90 days old with activity of its own. This closes PRs merged into an alt account's repo.
+- **Outside PRs** count only when `mergedBy` isn't the author, and the target repo's owner account is at least 90 days old with activity of its own. This closes PRs merged into an alt account's repo. Self-merged PRs into an established team or org repo count at 25%, adding at most 8 of the 24 points (decided 18 Dec 2026: real team work, but unreviewed).
 - **Impact** counts stars and forks only from accounts at least 90 days old that own a repo or have contributions (StarScout-lite). Lockstep starring is flagged for review, not removed automatically.
 
 ### 2. Flags are explained, never shamed

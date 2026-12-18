@@ -76,6 +76,16 @@ describe("outside PRs", () => {
     const friend = githubScore(u, [{ ...pr("bob/x", 50), repository: { nameWithOwner: "bob/x", stargazerCount: 0, owner: { login: "bob" } } }], NOW).parts.find((p) => p.key === "outside")!.points;
     expect(famous).toBeGreaterThan(friend);
   });
+  test("self-merged team PRs count at 25% and add at most 8 points", () => {
+    const u = user([]);
+    const login = u.login;
+    const team = (n: number) => Array.from({ length: n }, () => ({ ...pr("team/app", 50), mergedBy: { login } }));
+    const out = (prs: ReturnType<typeof pr>[]) => githubScore(u, prs, NOW).parts.find((p) => p.key === "outside")!.points;
+    const one = out(team(1));
+    expect(one).toBeCloseTo(out([pr("team/app", 50)]) * 0.25, 1);
+    expect(out(team(200))).toBe(8);
+    expect(out([...team(200), ...Array.from({ length: 20 }, () => pr("sympy/sympy", 50))])).toBe(24);
+  });
 });
 
 describe("github score", () => {

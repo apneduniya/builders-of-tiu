@@ -57,13 +57,27 @@ export function isProject(r: Repo): { ok: boolean; why: string } {
 
 const TRIVIAL_REPOS = new Set(["is-a-dev/register", "firstcontributions/first-contributions", "eddiehubcommunity/hacktoberfest", "js-org/js.org"]);
 
+/** The repo's owner account was at least 90 days old when the PR was opened (ADR 0006). */
+function ownerEstablished(pr: PullRequest): boolean {
+  const owner = pr.repository.owner.createdAt;
+  return !(owner && pr.createdAt && Date.parse(pr.createdAt) - Date.parse(owner) < 90 * DAY);
+}
+
+const selfMerged = (pr: PullRequest, author: string) => !!pr.mergedBy && pr.mergedBy.login.toLowerCase() === author.toLowerCase();
+
 /** Merged by someone else, into a repo whose owner account was at least 90 days old when the PR was opened (ADR 0006). */
 export function isAcceptedByOthers(pr: PullRequest, author: string): boolean {
-  if (pr.mergedBy && pr.mergedBy.login.toLowerCase() === author.toLowerCase()) return false;
-  const owner = pr.repository.owner.createdAt;
-  if (owner && pr.createdAt && Date.parse(pr.createdAt) - Date.parse(owner) < 90 * DAY) return false;
-  return true;
+  return !selfMerged(pr, author) && ownerEstablished(pr);
 }
+
+/** Self-merged into an established repo the author doesn't own, e.g. a team or org repo: counts at reduced weight (ADR 0006). */
+export function isSelfMergedTeamPR(pr: PullRequest, author: string): boolean {
+  return selfMerged(pr, author) && ownerEstablished(pr);
+}
+
+/** Weight of a self-merged team PR, and the most points they can add to Outside contributions. */
+export const TEAM_PR_WEIGHT = 0.25;
+export const TEAM_PR_CAP = 8;
 
 export function isMeaningfulPR(pr: PullRequest): boolean {
   if (TRIVIAL_REPOS.has(pr.repository.nameWithOwner.toLowerCase())) return false;
@@ -82,7 +96,10 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(),
   // Outside contributions (cap 24): each meaningful merged PR into someone else's repo, weighted by that repo's stars
   const outside = prs.filter((p) => p.repository.owner.login.toLowerCase() !== u.login.toLowerCase() && isMeaningfulPR(p) && isAcceptedByOthers(p, u.login));
   const prWeight = outside.reduce((s, p) => s + 1 + log(p.repository.stargazerCount), 0);
-  const pOutside = cap(prWeight * 2, 24);
+  // Self-merged PRs into team or org repos count at 25%, adding at most 8 points
+  const team = prs.filter((p) => p.repository.owner.login.toLowerCase() !== u.login.toLowerCase() && isMeaningfulPR(p) && isSelfMergedTeamPR(p, u.login));
+  const teamWeight = team.reduce((s, p) => s + 1 + log(p.repository.stargazerCount), 0);
+  const pOutside = cap(prWeight * 2 + Math.min(teamWeight * 2 * TEAM_PR_WEIGHT, TEAM_PR_CAP), 24);
 
   // Consistency (cap 16): weeks with public building count fully, weeks with only private or uncountable activity 25% (ADR 0006)
   const cal = u.contributionsCollection.contributionCalendar;
@@ -105,8 +122,10 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(),
     const bw = buildWeeks(publicDays, activeIdx, windowStart);
     pConsistency = bw.points;
     notCounted = activity.repos.reduce((s, r) => s + Object.values(r.excluded).reduce((a, n) => a + (n ?? 0), 0), 0);
-    consistencyDetail = `built in public in ${bw.publicWeeks} of the last 52 weeks${bw.privateOnlyWeeks ? `; ${count(bw.privateOnlyWeeks, "more week")} with only private or uncounted work (25% each)` : ""}${notCounted ? `; ${count(notCounted, "automated or trivial commit")} not counted` : ""}`;
-    if (notCounted >= 30) flags.push(`${notCounted} automated or trivial commits not counted`);
+    consistencyDetail = `built in public in ${bw.publicWeeks} of the last 52 weeks${bw.privateOnlyWeeks ? `; ${count(bw.privateOnlyWeeks, "more week")} with only private or uncounted work (25% each)` : ""}${notCounted ? `; ${count(notCounted, "small or automated commit")} not counted` : ""}`;
+    // Flag only automation signals; one- and two-line edits are normal and never flagged
+    const automated = activity.repos.reduce((s, r) => s + (r.excluded.bot ?? 0) + (r.excluded.profile ?? 0) + (r.excluded.repeated ?? 0) + (r.excluded.early ?? 0), 0);
+    if (automated >= 30) flags.push(`${automated} automated commits not counted`);
   } else {
     // no activity data (fetch failed): v0.2 rule as a fallback
     const publicShare = total > 0 ? (total - priv + 0.25 * priv) / total : 1;
@@ -135,7 +154,7 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(),
 
   const parts: Part[] = [
     { key: "projects", label: "Projects", points: pProjects, max: 28, detail: `${count(projects.length, "repo")} ${projects.length === 1 ? "passes" : "pass"} the project filter` },
-    { key: "outside", label: "Outside contributions", points: pOutside, max: 24, detail: `${count(outside.length, "merged PR")} into other people's repos` },
+    { key: "outside", label: "Outside contributions", points: pOutside, max: 24, detail: `${count(outside.length, "merged PR")} into other people's repos${team.length ? `; ${count(team.length, "self-merged PR")} into team repos (25% each)` : ""}` },
     { key: "consistency", label: "Consistency", points: pConsistency, max: 16, detail: consistencyDetail },
     { key: "impact", label: "Impact", points: pImpact, max: 16, detail: `${count(stars, "star")}, ${count(forks, "fork")} on own repos` },
     { key: "breadth", label: "Breadth", points: pBreadth, max: 6, detail: `${count(langs.size, "language")} with real code` },
