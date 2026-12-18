@@ -74,7 +74,6 @@ describe("settings validation", () => {
           classOf: 2028,
           dept: "CSE",
           linkedin: "linkedin.com/in/alice",
-          hidden: true,
         },
         2026,
       ),
@@ -84,7 +83,6 @@ describe("settings validation", () => {
         classOf: 2028,
         dept: "CSE",
         linkedin: "https://www.linkedin.com/in/alice",
-        hidden: true,
       },
     });
     expect(
@@ -101,7 +99,7 @@ describe("settings validation", () => {
       { classOf: "2028" },
       { dept: "Astrology" },
       { linkedin: "https://x.com/a" },
-      { hidden: "yes" },
+      { hidden: true }, // the board-visibility switch was removed (Adarsh, 18 Dec 2026)
       { admin: true },
       [],
       null,

@@ -355,7 +355,7 @@ After Vercel's sign-in and account settings and GitHub's own consent screen (Doo
 - **Claimed label:** ink on a 6% ink tint, 24px tall, a badge-check icon and the word, beside the profile name. Never blue (it is not "you" or #1), and never on board rows, so unclaimed students don't look lesser.
 - **Consent page:** one 440px column on the page ground: who is being claimed, a two-part card (what claiming unlocks / what GitHub shares, the second on a quiet band), the 18+ checkbox, one ink 40px button. The browser validates the checkbox; the button is never greyed.
 - **Settings:** a 240px side list on desktop (pills on phones) and 760px section cards. Each card ends in a quiet footer bar holding its note and the Save button; the danger card is last, with a red-tinted border and footer.
-- **Fields:** 36px, 12px radius, strong-rule border; selects are native with a faint chevron. Switches are ink when on.
+- **Fields:** 36px, 12px radius, strong-rule border; selects are native with a faint chevron.
 - **Destructive actions:** red text and border only, and unclaim is hold-to-confirm (1.2 s fill) so a stray tap can't do it.
 
 ## Do's and Don'ts

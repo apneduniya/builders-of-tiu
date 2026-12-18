@@ -7,7 +7,7 @@ This page is published on the site.
 - Only public data. Private contributions show as a number on GitHub but can't be checked, so they count at a reduced weight.
 - Every score on a profile is broken into the parts it counted, with the public profile it came from linked at the top.
 
-Claiming your profile never changes your score. It lets you set your graduating year and department, link a LeetCode account you prove is yours, add LinkedIn, or hide your profile; everyone's points come from the same public rules.
+Claiming your profile never changes your score. It lets you set your graduating year and department, link a LeetCode account you prove is yours, or add LinkedIn; everyone's points come from the same public rules.
 
 ## BQ (Builder Quotient)
 Every score is first counted in **points out of 100**: the parts below, each capped. The number you see is your **BQ**, those points read on a 10-point scale, the way a 10-point grade reads: about 6 is real, steady work, 8 and above is great, and 9 and above is rare.

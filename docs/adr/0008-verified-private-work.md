@@ -11,7 +11,7 @@ Private-only weeks count 25% because nobody can check them: GitHub shows only an
 - The site keeps the installation id only after checking with GitHub that the installation is on the student's **own user account** (node id match). Installs on organisations or other accounts are refused, so employer and team code stays out.
 - The VPS job (`pipeline/src/private-work.ts`) reads, per week of the last 52, whether the student made at least one commit averaging **more than two changed lines per commit** in their own, non-fork private repos. That is the same "not trivial" bar as public commits. Repos over 10,000 commits report no line counts; their weeks count on commits alone.
 - A verified private week counts **75%** in Consistency (public 100%, unverified private 25%). Nothing else changes.
-- **Stored:** the week start dates and how many repos were read, in `data/private/private-work.json` (0600). No repo names, no line counts, no tokens. Removing the app, unclaiming or hiding drops it at the next run, and removing or unclaiming also uninstalls the app.
+- **Stored:** the week start dates and how many repos were read, in `data/private/private-work.json` (0600). No repo names, no line counts, no tokens. Removing the app or unclaiming drops it at the next run, and removing or unclaiming also uninstalls the app.
 
 ## Consequences
 - **Good:** private builders get credit that matches what they let us check, with the same rules for everyone.

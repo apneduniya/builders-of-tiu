@@ -251,6 +251,11 @@ test.describe
       page,
       request,
     }) => {
+      // build and run with the same NEXT_PUBLIC_GITHUB_APP_SLUG to test it
+      test.skip(
+        !process.env.NEXT_PUBLIC_GITHUB_APP_SLUG,
+        "phase 3 is hidden unless built with NEXT_PUBLIC_GITHUB_APP_SLUG",
+      );
       await request.post(`${MOCK}/__app`, {
         data: { id: 43, node_id: other.node_id },
       });
@@ -296,14 +301,9 @@ test.describe
         .toBe(before.uninstalled + 1);
     });
 
-    test("hiding from the board shows the hidden note", async ({ page }) => {
-      const sw = page.getByRole("switch", { name: "Show me on the board" });
-      await expect(sw).toHaveAttribute("aria-checked", "true");
-      await sw.click();
-      await expect(sw).toHaveAttribute("aria-checked", "false");
-      await expect(page.getByText("Your profile is hidden.")).toBeVisible();
-      await sw.click();
-      await expect(sw).toHaveAttribute("aria-checked", "true");
+    test("there is no switch to hide from the board", async ({ page }) => {
+      await expect(page.getByRole("switch")).toHaveCount(0);
+      await expect(page.getByText("Show me on the board")).toHaveCount(0);
     });
 
     test("writes need our own origin and a valid session", async ({

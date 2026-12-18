@@ -15,7 +15,6 @@ import { Github, Globe, Linkedin } from "reicon-react";
 import { Avatar } from "@/components/site/avatar";
 import { LeetCodeIcon } from "@/components/site/brand-icons";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { sessionChanged } from "@/hooks/use-session";
 import {
   APP_INSTALL_URL,
@@ -57,7 +56,6 @@ const SECTIONS = [
   ["about", "About you"],
   ["links", "Links"],
   ["private", "Private work"],
-  ["visibility", "Visibility"],
   ["unclaim", "Unclaim"],
 ] as const;
 
@@ -264,12 +262,11 @@ function Ready({
         <h1 className="hidden text-[1.8125rem] leading-[1.1] font-semibold tracking-[-0.035em] lg:block">
           Your profile
         </h1>
-        <Banner hidden={me.hidden} />
+        <Banner />
 
         <AboutSection me={me} onChange={onChange} />
         <LinksSection me={me} person={person} onChange={onChange} />
         <PrivateSection me={me} person={person} onChange={onChange} />
-        <VisibilitySection me={me} onChange={onChange} />
         <Section
           id="unclaim"
           tone="danger"
@@ -291,43 +288,23 @@ function Ready({
   );
 }
 
-function Banner({ hidden }: { hidden: boolean }) {
+function Banner() {
   const q = useSearchParams();
-  const welcome = q.get("welcome") === "1";
-  if (!welcome && !hidden) return null;
+  if (q.get("welcome") !== "1") return null;
   return (
     <output className="flex items-start gap-2.5 rounded-lg bg-muted px-4 py-3 text-sm">
-      {hidden ? (
-        <>
-          <CircleDashed
-            size={16}
-            className="mt-0.5 shrink-0 text-muted-foreground"
-            aria-hidden
-          />
-          <span>
-            <b className="font-semibold">Your profile is hidden.</b>{" "}
-            <span className="text-muted-foreground">
-              It's off the board within an hour. Turn on Show me on the board to
-              bring it back.
-            </span>
-          </span>
-        </>
-      ) : (
-        <>
-          <Check
-            size={16}
-            strokeWidth={2.4}
-            className="mt-0.5 shrink-0 text-up"
-            aria-hidden
-          />
-          <span>
-            <b className="font-semibold">This profile is yours now.</b>{" "}
-            <span className="text-muted-foreground">
-              Changes you make here show on the site within an hour.
-            </span>
-          </span>
-        </>
-      )}
+      <Check
+        size={16}
+        strokeWidth={2.4}
+        className="mt-0.5 shrink-0 text-up"
+        aria-hidden
+      />
+      <span>
+        <b className="font-semibold">This profile is yours now.</b>{" "}
+        <span className="text-muted-foreground">
+          Changes you make here show on the site within an hour.
+        </span>
+      </span>
     </output>
   );
 }
@@ -809,42 +786,5 @@ function VerifyPrivate({
         </p>
       )}
     </div>
-  );
-}
-
-function VisibilitySection({
-  me,
-  onChange,
-}: {
-  me: Me;
-  onChange: (m: Me) => void;
-}) {
-  const { busy, result, save } = useSave(onChange);
-  const id = useId();
-  return (
-    <Section
-      id="visibility"
-      title="Show me on the board"
-      description={
-        <span id={`${id}-d`}>
-          Turn off to take your profile and rank off the site. Your claim stays,
-          so you can turn it back on.
-          {result && !result.ok && (
-            <span className="mt-1 block text-destructive">
-              {result.message}
-            </span>
-          )}
-        </span>
-      }
-      aside={
-        <Switch
-          checked={!me.hidden}
-          disabled={busy}
-          onCheckedChange={(on) => save({ hidden: !on })}
-          aria-label="Show me on the board"
-          aria-describedby={`${id}-d`}
-        />
-      }
-    />
   );
 }

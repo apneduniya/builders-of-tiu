@@ -1,4 +1,4 @@
-import { Check, EyeOff, GraduationCap, Link2, X } from "lucide-react";
+import { Check, GraduationCap, Link2, X } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -88,7 +88,6 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
                 <Point icon={Link2}>
                   Link your LeetCode, LinkedIn and website
                 </Point>
-                <Point icon={EyeOff}>Hide your profile whenever you want</Point>
               </ul>
             </div>
             <div className="border-t border-border bg-muted/45 p-5 sm:px-6">

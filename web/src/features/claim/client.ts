@@ -9,7 +9,6 @@ export type Me = {
   linkedin: string | null;
   leetcode: string | null;
   leetcodeVerifiedAt: string | null;
-  hidden: boolean;
   /** when the GitHub App for verified private work was installed, or null */
   privateVerifiedAt: string | null;
   challenge: {

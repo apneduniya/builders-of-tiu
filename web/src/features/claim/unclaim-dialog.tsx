@@ -14,7 +14,7 @@ import { sessionChanged } from "@/hooks/use-session";
 import { api } from "./client";
 import { HoldButton } from "./hold-button";
 
-// Spec dialog 5B: hold to confirm, and point to the visibility switch for people who only want off the board.
+// Spec dialog 5B: hold to confirm, so a stray tap can't unclaim.
 export function UnclaimDialog() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,11 +53,6 @@ export function UnclaimDialog() {
             you out. Your public GitHub data stays on the board, as it does for
             every TIU student.
           </DialogDescription>
-          <p className="mt-4 rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">
-            Want to be off the board instead? Turn off{" "}
-            <b className="font-medium text-foreground">Show me on the board</b>.
-            That keeps your claim.
-          </p>
           {err && (
             <p role="alert" className="mt-3 text-sm text-destructive">
               {err}

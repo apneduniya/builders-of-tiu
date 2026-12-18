@@ -19,7 +19,6 @@ export const view = (
   linkedin: c.linkedin,
   leetcode: c.leetcode_verified_at ? c.leetcode : null,
   leetcodeVerifiedAt: c.leetcode_verified_at,
-  hidden: !!c.hidden,
   privateVerifiedAt: c.app_installation_id ? c.app_installed_at : null,
   challenge:
     challenge && challenge.expires_at > Date.now() / 1000
@@ -36,7 +35,6 @@ export type Patch = {
   classOf?: number | null;
   dept?: string | null;
   linkedin?: string | null;
-  hidden?: boolean;
 };
 
 export function validatePatch(
@@ -48,7 +46,7 @@ export function validatePatch(
   const o = p as Record<string, unknown>;
   const out: Patch = {};
   for (const k of Object.keys(o))
-    if (!["classOf", "dept", "linkedin", "hidden"].includes(k))
+    if (!["classOf", "dept", "linkedin"].includes(k))
       return { ok: false, field: k, message: "Unknown setting." };
   if ("classOf" in o) {
     const v = o.classOf;
@@ -92,11 +90,6 @@ export function validatePatch(
         };
       out.linkedin = clean;
     }
-  }
-  if ("hidden" in o) {
-    if (typeof o.hidden !== "boolean")
-      return { ok: false, field: "hidden", message: "Turn it on or off." };
-    out.hidden = o.hidden;
   }
   return { ok: true, value: out };
 }

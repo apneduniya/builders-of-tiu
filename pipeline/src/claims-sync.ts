@@ -64,7 +64,7 @@ async function main() {
   await chmod(paths.claims, 0o600);
   // people whose verified LeetCode we haven't fetched yet: the job refreshes just them
   const fresh = file.claims.filter((c) => c.leetcode_verified_at && !prev?.claims.some((p) => p.github_id === c.github_id && p.leetcode === c.leetcode && p.leetcode_verified_at));
-  console.log(`claims: ${file.claims.length} (${file.claims.filter((c) => c.hidden).length} hidden), join requests: ${file.joins.filter((j) => j.status === "pending").length} pending`);
+  console.log(`claims: ${file.claims.length}, join requests: ${file.joins.filter((j) => j.status === "pending").length} pending`);
   console.log(`only=${fresh.map((c) => c.login.toLowerCase()).join(",")}`);
   console.log(changed ? "changed" : "same");
 }

@@ -58,7 +58,7 @@ async function stats(owner: string, repo: string, token: string): Promise<Contri
 export async function collect(claims: ClaimsFile, appId: string, pem: string): Promise<PrivateWork> {
   const out: PrivateWork = {};
   for (const c of claims.claims) {
-    if (!c.app_installation_id || c.hidden) continue;
+    if (!c.app_installation_id) continue;
     try {
       const jwt = appJwt(appId, pem);
       const { data: tok } = await gh<{ token: string }>(`/app/installations/${c.app_installation_id}/access_tokens`, jwt, { method: "POST" });
@@ -94,7 +94,7 @@ async function main() {
   const prev = await readJson<PrivateWork>(privateWorkPath, {});
   const next = await collect(claims, appId, await Bun.file(keyFile).text());
   // keep the last good numbers for anyone GitHub failed on this time, unless they removed the app
-  const keep = new Set(claims.claims.filter((c) => c.app_installation_id && !c.hidden).map((c) => c.github_id));
+  const keep = new Set(claims.claims.filter((c) => c.app_installation_id).map((c) => c.github_id));
   const merged: PrivateWork = {};
   for (const id of keep) if (next[id] ?? prev[id]) merged[id] = next[id] ?? prev[id]!;
   await Bun.write(privateWorkPath, JSON.stringify(merged, null, 1));

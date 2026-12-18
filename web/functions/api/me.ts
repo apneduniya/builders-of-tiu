@@ -62,7 +62,6 @@ export const onRequestPatch = async (ctx: Ctx) => {
     classOf: "class_of",
     dept: "dept",
     linkedin: "linkedin",
-    hidden: "hidden",
   } as const;
   for (const [k, v] of Object.entries(p)) {
     sets.push(`${col[k as keyof Patch]} = ?${vals.length + 1}`);

@@ -70,11 +70,6 @@ describe("applyClaims", () => {
     expect(a.manual.dept).toBeUndefined();
     expect(a.manual.leetcode).toBeUndefined();
   });
-  test("hidden claims join the suppress list and are not marked claimed", () => {
-    const a = applyClaims(file([claim({ hidden: 1 })]), {}, ["someone"], loginOf, DEC);
-    expect(a.suppress).toEqual(["someone", "alice"]);
-    expect(a.claimed.size).toBe(0);
-  });
   test("matching uses the node id, so a renamed login still applies", () => {
     const a = applyClaims(file([claim({ login: "old-name", dept: "IT" })]), {}, [], new Map([["U_alice", "new-name"]]), DEC);
     expect(a.manual.dept).toEqual({ "new-name": "IT" });
@@ -117,10 +112,6 @@ describe("snapshot with claims", () => {
     expect(after.dept).toBe("CSE");
     expect(after.classOf).toBe(2028);
     expect(after.gh!.score).toBe(before.gh!.score);
-  });
-  test("a hidden claim takes the person off the board", () => {
-    const a = applyClaims(file([claim({ hidden: 1 })]), {}, [], new Map([["U_alice", "alice"]]), DEC);
-    expect(buildSnapshot([raw], a.manual, a.suppress, DEC, [], new Set(), a.claimed).snapshot.people).toHaveLength(0);
   });
 });
 

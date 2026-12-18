@@ -52,10 +52,6 @@ export function applyClaims(file: ClaimsFile | null, manual: Manual, suppress: s
   const out: Applied = { manual: m, suppress: [...suppress], claimed: new Map(), leetcode: new Map() };
   for (const c of file?.claims ?? []) {
     const key = (loginOf.get(c.github_id) ?? c.login).toLowerCase();
-    if (c.hidden) {
-      out.suppress.push(key);
-      continue;
-    }
     out.claimed.set(c.github_id, { linkedin: cleanLinkedIn(c.linkedin) });
     if (c.class_of) {
       const y = yearFromClass(c.class_of, now);
