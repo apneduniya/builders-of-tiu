@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/site/avatar";
 import { SpriteIcon } from "@/components/site/sprite";
-import { bq1, nf } from "@/lib/format";
+import { bq1, displayName, nf } from "@/lib/format";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_SPRITE } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
 import { Movement } from "./movement";
@@ -12,8 +12,8 @@ const DAY = [
   "4 days ago",
   "3 days ago",
   "2 days ago",
-  "yesterday",
-  "today",
+  "Yesterday",
+  "Today",
 ];
 
 /** Seven squares, one per day, filled when the person pushed code that day (GitHub's greens). */
@@ -21,14 +21,14 @@ function Week({ daily }: { daily: number[] }) {
   const week = daily.slice(-7);
   const days = week.filter((c) => c > 0).length;
   return (
-    <span className="px-wk7" title={`${days} of the last 7 days`}>
+    <span className="px-wk7">
       <span className="px-sr">active {days} of the last 7 days</span>
       {week.map((c, i) => (
         <i
           // biome-ignore lint/suspicious/noArrayIndexKey: 7 fixed days
           key={i}
           data-c={c === 0 ? 0 : c < 3 ? 1 : c < 6 ? 2 : 3}
-          title={`${DAY[i]}: ${c}`}
+          title={`${DAY[i]}: ${c} ${c === 1 ? "contribution" : "contributions"}`}
         />
       ))}
     </span>
@@ -57,10 +57,13 @@ export function BoardRow({
   row,
   board,
   index,
+  setSize,
 }: {
   row: Row;
   board: BoardId;
   index: number;
+  /** students in the whole board: level dividers share the list, so rows say their own place in it */
+  setSize?: number;
 }) {
   const lc = board === "leetcode" || (board === "graduates" && !row.github);
   const handle = (lc ? row.leetcode : row.github) ?? row.github ?? row.leetcode;
@@ -77,6 +80,8 @@ export function BoardRow({
       data-name={row.name}
       data-avatar={row.avatar ? "1" : "0"}
       data-more={index >= 50 ? "" : undefined}
+      aria-posinset={setSize ? index + 1 : undefined}
+      aria-setsize={setSize}
     >
       <div className="px-row">
         {ranked && (
@@ -104,7 +109,7 @@ export function BoardRow({
         />
         <Link prefetch={false} href={`/u/${row.id}`} className="px-nm">
           <b>
-            {row.name}
+            {displayName(row.name)}
             <span className="px-you">You</span>
           </b>
           <span>
@@ -158,7 +163,7 @@ export function BandRow({
       data-more={index >= 50 ? "" : undefined}
     >
       <SpriteIcon name={LEVEL_SPRITE[level]} size={18} />
-      <b>{LEVEL_NAME[level]}</b>
+      <h3>{LEVEL_NAME[level]}</h3>
       <span>{LEVEL_BAND[level]}</span>
       <em>
         {count} {count === 1 ? "person" : "people"}
@@ -174,6 +179,7 @@ export function rowsWithBands(
   start: number,
   counts: Partial<Record<Level, number>>,
   prev: Level | null = null,
+  setSize?: number,
 ) {
   const out: React.ReactNode[] = [];
   let last = prev;
@@ -189,7 +195,15 @@ export function rowsWithBands(
       );
       last = r.level;
     }
-    out.push(<BoardRow key={r.id} row={r} board={board} index={start + i} />);
+    out.push(
+      <BoardRow
+        key={r.id}
+        row={r}
+        board={board}
+        index={start + i}
+        setSize={setSize}
+      />,
+    );
   });
   return out;
 }
@@ -201,9 +215,17 @@ export function BoardHead({ board }: { board: BoardId }) {
   return (
     <div className={grad ? "px-head grad" : "px-head"} aria-hidden>
       {!grad && <span className="r">#</span>}
-      <span className="st">Student</span>
-      <span>Why they rank here</span>
-      <span>{lc ? "Difficulty" : "Last 7 days"}</span>
+      <span className="st">{grad ? "Graduate" : "Student"}</span>
+      <span>{grad ? "What stands out" : "Stands out for"}</span>
+      {lc ? (
+        <span className="px-key">
+          <i style={{ background: "#1cbbba" }} />E
+          <i style={{ background: "#ffb700" }} />M
+          <i style={{ background: "#f63737" }} />H
+        </span>
+      ) : (
+        <span>Last 7 days</span>
+      )}
       <span className="r">{lc ? "Solved" : "Projects"}</span>
       <span className="r">{lc ? "Rating" : "PRs"}</span>
       <span className="r">

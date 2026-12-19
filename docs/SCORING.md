@@ -9,7 +9,7 @@ This page is published on the site.
 
 Claiming your profile never changes your score. It lets you set your graduating year and department, link a LeetCode account you prove is yours, or add LinkedIn; everyone's points come from the same public rules.
 
-## BQ (Builder Quotient)
+## BQ (builder quotient)
 Every score is first counted in **points out of 100**: the parts below, each capped. The number you see is your **BQ**, those points read on a 10-point scale, the way a 10-point grade reads: about 6 is real, steady work, 8 and above is great, and 9 and above is rare.
 
 | Points | 10 | 25 | 50 | 75 | 100 |
@@ -48,7 +48,7 @@ Computed from the person's public GitHub. Each part is capped, so one strong sig
    - it was committed before the repo was created on GitHub (imported or backdated history; that work still counts through Projects).
 
    A commit's week is its committer date, which changes when work is actually pushed, not the author date, which anyone can set. The 100 most recent commits per repo are checked (15 busiest public repos). Older days in a repo count when at least half its checked commits pass.
-9. **Private contributions** (shown only if the person turns on "Include private contributions" on GitHub) can't be checked, so a week with only private activity counts at 25%, in Consistency and nowhere else. A student who claimed their profile can let us verify private work: they install the Builders of TIU GitHub App (Metadata: read only, it can't read code) on their own private repos. A week with at least one commit there, averaging more than two changed lines per commit, then counts at 75%. Only weekly totals are kept; organisation repos are never counted this way (ADR 0008).
+9. **Private contributions** (shown only if the person turns on "Include private contributions" on GitHub) can't be checked, so a week with only private activity counts at 25%, in Consistency and nowhere else. A student who claimed their profile can let us verify private work: they install the Builders of TIU GitHub App (Metadata: read only, it can't read code) on their own private repos. A week with at least one commit there, averaging more than two changed lines per commit, then counts at 75%. Only weekly totals are kept; organisation repos are never counted this way.
 10. **Stars from throwaway accounts:** in a sample of each repo's 100 most recent stars (top 5 repos), a star doesn't count if the account was under 90 days old when it starred and has no repos of its own. The share that passes is applied to the repo's star count.
 
 Excluded commits are shown on the person's profile as a plain count ("14 small or automated commits not counted"). Nobody is labelled; the rules are the same for everyone.
@@ -64,7 +64,7 @@ Excluded commits are shown on the person's profile as a plain count ("14 small o
 
 ### Filters
 - A contest rating with fewer than 3 contests counts at half weight.
-- Accounts whose solved count jumps by 200+ in a week are flagged for review, not auto-scored. *(v0.2: needs a week of history.)*
+- Accounts whose solved count jumps by 200+ in a week are flagged for review, not auto-scored. *(This starts once a week of history exists.)*
 
 ## Boards and ranks
 - GitHub and LeetCode are separate boards with separate ranks. There is no combined or overall rank (decided 17 Dec 2026).
@@ -77,8 +77,8 @@ Excluded commits are shown on the person's profile as a plain count ("14 small o
 Newcomer: below BQ 4 · Getting started: BQ 4–6 · Builder: BQ 6–8 · Strong: BQ 8–9 · Top: BQ 9 and above
 
 ## Changelog
-- v0.4 (18 Dec 2026): projects and live links age (ADR 0007). A project counts fully while the person keeps committing to it; after 12 months without their own commits it counts half, after 24 a quarter. The date is the person's own last commit on the default branch, so a teammate's or a bot's push doesn't refresh it. Before, a portfolio from years ago scored the same as one built this year.
-- v0.3 (18 Dec 2026): anti-farming (ADR 0006). Consistency becomes build weeks: a week counts when it has real public work, so daily automated commits, bot commits, profile-README updates, one- and two-line edits and backdated history no longer fill weeks, and private-only weeks count 25% regardless of volume (before, the whole part was discounted by the share of private contributions, which penalised people who build in public every week and also work privately). Outside PRs must be merged by someone else into an established repo; self-merged PRs into team repos count at 25%, up to 8 points. Stars from throwaway accounts don't count.
-- v0.2 (18 Dec 2026): scores shown as BQ (Builder Quotient) on a 10-point scale; the points and parts underneath are unchanged. Student status is read only from the person's own words (account age no longer counts).
+- v0.4 (18 Dec 2026): projects and live links age. A project counts fully while the person keeps committing to it; after 12 months without their own commits it counts half, after 24 a quarter. The date is the person's own last commit on the default branch, so a teammate's or a bot's push doesn't refresh it. Before, a portfolio from years ago scored the same as one built this year.
+- v0.3 (18 Dec 2026): harder to game. Consistency becomes build weeks: a week counts when it has real public work, so daily automated commits, bot commits, profile-README updates, one- and two-line edits and backdated history no longer fill weeks, and private-only weeks count 25% regardless of volume (before, the whole part was discounted by the share of private contributions, which penalised people who build in public every week and also work privately). Outside PRs must be merged by someone else into an established repo; self-merged PRs into team repos count at 25%, up to 8 points. Stars from throwaway accounts don't count.
+- v0.2 (18 Dec 2026): scores shown as BQ (builder quotient) on a 10-point scale; the points and parts underneath are unchanged. Student status is read only from the person's own words (account age no longer counts).
 - v0.1.1 (18 Dec 2026): combined rank removed; graduates listed, not ranked; movement windows defined.
 - v0.1 (17 Dec 2026): first draft. The weights are starting values, checked against a hand-reviewed sample before launch.

@@ -203,7 +203,7 @@ export function BoardToolbar({
       off: () => toggle(f.levels, f.setLevels, v),
     })),
     ...f.years.map((v) => ({
-      label: `Year ${v}`,
+      label: `${v} year`,
       off: () => toggle(f.years, f.setYears, v),
     })),
     ...f.depts.map((v) => ({
@@ -243,7 +243,7 @@ export function BoardToolbar({
               name="year"
               options={yearOptions}
               chosen={f.years}
-              label={(v) => `Year ${v}`}
+              label={(v) => `${v} year`}
               onToggle={(v) => toggle(f.years, f.setYears, v)}
             />
           )}
@@ -351,6 +351,7 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
           FIRST,
           countLevels(all ?? []),
           all?.[FIRST - 1]?.level ?? null,
+          total,
         )}
       </ol>
     );

@@ -41,7 +41,14 @@ function toRow(p: Person, board: "gh" | "lc"): Row | null {
     bq: b.bq,
     level: b.level,
     move: b.move,
-    why: b.whyRow,
+    // snapshots before 20 Dec 2026 say "N projects shipped with a live link" beside a larger Projects count
+    why: b.whyRow.replace(
+      /^(\d+) projects? shipped with a live link$/,
+      (_, n) =>
+        board === "gh" && p.gh!.stats.projects > Number(n)
+          ? `${n} of ${p.gh!.stats.projects} projects are live`
+          : `${n} live with a link`,
+    ),
     parts: b.parts.map(({ key, label, points, max }) => ({
       key,
       label,

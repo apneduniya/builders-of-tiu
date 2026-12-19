@@ -96,9 +96,7 @@ export function WeekCard({
       </figure>
       {top.length > 0 && (
         <figure className="px-fig">
-          <p className="px-cap" style={{ margin: "0 0 4px" }}>
-            Showed up most days
-          </p>
+          <h3 className="px-sub3">Showed up most days</h3>
           {top.map(({ p, days, week }) => (
             <Link key={p.id} href={`/u/${p.id}`} className="px-su">
               <Avatar

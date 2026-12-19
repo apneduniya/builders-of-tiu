@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { PixelScene } from "@/components/pixel/scene";
 import { Avatar } from "@/components/site/avatar";
-import { bq1 } from "@/lib/format";
+import { bq1, displayName } from "@/lib/format";
 import type { Row } from "@/lib/types";
 
-/** The top three on stone steps by the river: the one drawn scene on the site. Order on the stage: 2, 1, 3. */
+/** The top three on stone steps by the river: the one drawn scene on the site. The markup is in rank order
+ * (screen readers and Tab go 1, 2, 3); CSS stands them 2, 1, 3. */
 export function HeroPodium({ top, label }: { top: Row[]; label: string }) {
-  const stage = [top[1], top[0], top[2]].filter(Boolean);
+  const stage = top.slice(0, 3);
   return (
     <section className="px-podium" aria-label={label}>
       <PixelScene scene="ghat" seed={11} width={300} height={170} />
@@ -23,7 +24,7 @@ export function HeroPodium({ top, label }: { top: Row[]; label: string }) {
                 className="px-pav"
                 priority
               />
-              <span className="nm">{r.name}</span>
+              <span className="nm">{displayName(r.name)}</span>
               <span className="bq">
                 <span className="px-sr">BQ </span>
                 {bq1(r.bq)}

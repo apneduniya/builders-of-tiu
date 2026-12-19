@@ -19,3 +19,11 @@ export const gapText = (
 /** "https://www.alice.dev/work" -> "alice.dev/work", for showing a portfolio link as text. */
 export const siteLabel = (url: string) =>
   url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+
+/** A name typed in capitals reads as shouting: show it in title case. Names with any lowercase stay as typed. */
+export const displayName = (name: string) =>
+  /[a-z]/.test(name)
+    ? name
+    : name
+        .toLowerCase()
+        .replace(/(^|[\s'-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());

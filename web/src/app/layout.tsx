@@ -54,9 +54,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Grab />
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:shadow"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:outline-2"
         >
-          skip to content
+          Skip to content
         </a>
         <Providers>
           <SiteHeader />

@@ -10,9 +10,7 @@ const BaselineChart = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <div className="h-[22rem] animate-pulse rounded-xl bg-muted" />
-    ),
+    loading: () => <div className="h-[22rem]" aria-hidden />,
   },
 );
 

@@ -137,7 +137,10 @@ export function BoardPage({ board }: { board: BoardId }) {
                 <a href="/method#bq-builder-quotient">
                   BQ, the builder quotient
                 </a>
-                : a score out of 10, built from the parts on each profile.
+                <span className="long">
+                  : a score out of 10, built from the parts on each profile.
+                </span>
+                <span className="short">, out of 10.</span>
               </p>
             )}
             <BoardHead board={board} />
@@ -149,7 +152,14 @@ export function BoardPage({ board }: { board: BoardId }) {
               }
               className={board === "graduates" ? "px-lb grad" : "px-lb"}
             >
-              {rowsWithBands(data.slice(0, FIRST), board, 0, bandCounts)}
+              {rowsWithBands(
+                data.slice(0, FIRST),
+                board,
+                0,
+                bandCounts,
+                null,
+                data.length,
+              )}
             </ol>
             <div id="board-empty" className="px-empty">
               <p>nobody matches these filters</p>

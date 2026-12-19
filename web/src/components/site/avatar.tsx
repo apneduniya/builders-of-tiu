@@ -10,7 +10,6 @@ function hash(id: string) {
 
 export function Avatar({
   id,
-  name,
   has,
   size = 40,
   className,
@@ -18,6 +17,7 @@ export function Avatar({
   fluid,
 }: {
   id: string;
+  /** kept for callers; images are decorative because the name is always printed beside them */
   name: string;
   has: boolean;
   size?: number;
@@ -64,8 +64,7 @@ export function Avatar({
     }
   return (
     <svg
-      role="img"
-      aria-label={name}
+      aria-hidden="true"
       viewBox="0 0 7 7"
       shapeRendering="crispEdges"
       className={cn("block shrink-0 rounded-full", className)}

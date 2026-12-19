@@ -3,6 +3,7 @@
 import { CircleUserRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { useSessionId } from "@/hooks/use-session";
 import { asset } from "@/lib/base";
 import { CLAIMS } from "@/lib/claims";
@@ -14,8 +15,11 @@ export function AccountLink() {
   if (!CLAIMS) return null;
   if (!me)
     return (
-      <Link href="/me" className="px-chip">
-        Manage profile
+      <Link href="/me" className="px-chip acct" aria-label="Manage profile">
+        <span className="lg">Manage profile</span>
+        <span className="sm">
+          <PixelSprite name="user" size={18} />
+        </span>
       </Link>
     );
   return (

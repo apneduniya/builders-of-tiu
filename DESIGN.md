@@ -199,14 +199,17 @@ components:
 
 This section wins over the older notes below where they disagree. The code is `web/src/app/pixel.css` and `web/src/components/pixel/`.
 
-- **Layout first, style second.** The page answers the visitor's questions in order: who's top (podium), where am I (search), why (the "why" line, the profile's parts). The board starts inside the first screen at 1440×900.
+- **Layout first, style second.** The page answers the visitor's questions in order: who's top (podium), where am I (search), what stands out (the one-line "stands out for", the profile's parts). That line names a strength; it never claims to be the cause of the rank. The board starts inside the first screen at 1440×900.
 - **One drawn scene.** The river with the Howrah-style bridge and ghat steps sits only behind the home page's top-three podium (and in share images). Don't put scenes behind cards elsewhere: repeated, the picture stops meaning anything.
 - **White page, cool hairlines.** `--px-line` `#e7e7eb` between rows; an ink rule (1px `--px-ink`) starts each section, each level group and each rail block. Grey (`--px-wash`) is only for hover, inputs and small count chips. Never fill whole rows or cards with grey.
 - **One accent.** Blue `--px-blue` marks "you" (row tint plus a 3px left bar), focus and nothing else. Activity uses GitHub's greens; LeetCode difficulty uses LeetCode's colours.
 - **Pixel icons, one grid.** All icons are 12 cells on a 24-unit viewBox, one colour (`currentColor`), rendered at 12, 18, 24 or 36px. Pixelarticons (MIT) for UI glyphs; GitHub, LeetCode, egg, sprout and the logo are drawn on the same grid in `icons-data.ts`. Before adding an icon, look in Pixelarticons first; draw only what it lacks, and match its stroke (one cell) or, for brand marks, its solid style.
-- **Levels are dividers, not pills.** On the board a level shows once, as a divider row where the level changes (like league zones). The pill is for the profile only.
+- **Levels are dividers, not pills.** On the board a level shows once, as a divider row where the level changes (like league zones). On the profile the level is a flat badge (wash fill, no border), so it never looks like a button.
+- **Boxes mean you can act.** A section starts with its ink rule and heading; its content sits under the rule with no second frame. Only clickable things (project cards) and the two profile callouts get a bordered box.
+- **Hover only where there is hover.** Hover fills sit inside `@media (hover: hover)` so a tap on a phone doesn't leave a fake selected state.
+- **Numbers people compare must agree.** A line next to a count says how it relates ("7 of 21 projects are live"), and "Best at" only shows a part at least half full.
 - **Avatars without a photo** get a 5×5 mirrored pixel identicon (GitHub's convention), not a gradient.
-- **Copy is sentence case.** Proper nouns keep their case (TIU, GitHub, LeetCode, BQ). Mono is for numbers, dates and handles only.
+- **Copy is sentence case.** Proper nouns keep their case (TIU, GitHub, LeetCode, BQ). Mono is for standalone numbers and handles only; captions, labels and sentences with numbers in them are sans.
 - **Type:** General Sans 550 for headings (hero 60px, profile name 48px, sections 20px), 15px body; Geist Mono for every number; Pixelify Sans only on the podium label and rank blocks and the "You" tag.
 
 ## Overview
