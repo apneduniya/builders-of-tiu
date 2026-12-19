@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Github } from "reicon-react";
 import { SceneCard } from "@/components/pixel/scene-card";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
@@ -33,22 +32,22 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
     <SceneCard>
       {p.claimed ? (
         <>
-          <h1>this profile is already claimed</h1>
+          <h1>This profile is already claimed</h1>
           <p className="lead">
-            if it&apos;s yours, sign in with the same github account to manage
+            If it&apos;s yours, sign in with the same GitHub account to manage
             it.
           </p>
           <form action="/api/auth/start" method="get" style={{ marginTop: 24 }}>
             <input type="hidden" name="mode" value="signin" />
             <button type="submit" className={primaryButton}>
-              <Github size={16} aria-hidden />
-              sign in with github
+              <PixelSprite name="github" size={18} />
+              Sign in with GitHub
             </button>
           </form>
         </>
       ) : (
         <>
-          <h1>claim your profile</h1>
+          <h1>Claim your profile</h1>
           <div className="px-who">
             <Avatar
               id={p.id}
@@ -61,40 +60,40 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
               <b>{p.name}</b>
               <small>
                 @{handle}
-                {p.gh?.rank ? ` · #${p.gh.rank} on the github board` : ""}
+                {p.gh?.rank ? ` · #${p.gh.rank} on the GitHub board` : ""}
               </small>
             </div>
           </div>
           <p className="lead">
-            sign in with github to prove @{handle} is you. your score and rank
+            Sign in with GitHub to prove @{handle} is you. Your score and rank
             stay exactly as they are.
           </p>
           <Suspense>
             <ConsentNotice />
           </Suspense>
           <p style={{ margin: "18px 0 0", fontWeight: 550 }}>
-            once it&apos;s yours, you can
+            Once it&apos;s yours, you can
           </p>
           <ul className="px-ok">
             <li>
-              <PixelSprite name="sprout" />
-              set your year and department
+              <PixelSprite name="calendar" size={18} />
+              Set your year and department
             </li>
             <li>
-              <PixelSprite name="star" />
-              link your leetcode, linkedin and website
+              <PixelSprite name="link" size={18} />
+              Link your LeetCode, LinkedIn and website
             </li>
           </ul>
           <div className="px-shares">
-            <p className="t">what github shares with us</p>
+            <p className="t">What GitHub shares with us</p>
             <div>
-              <b>your public username and account id</b>
-              <small>to match this profile. public data only.</small>
+              <b>Your public username and account ID</b>
+              <small>To match this profile. Public data only.</small>
             </div>
             <div>
-              <b>nothing else</b>
+              <b>Nothing else</b>
               <small>
-                not your code, private repos or email. the sign-in is thrown
+                Not your code, private repos or email. The sign-in is thrown
                 away right after.
               </small>
             </div>
@@ -104,15 +103,15 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
             <input type="hidden" name="mode" value="claim" />
             <label className="px-check">
               <input type="checkbox" name="adult" value="1" required />
-              i&apos;m 18 or older
+              I&apos;m 18 or older
             </label>
             <button type="submit" className={primaryButton}>
-              <Github size={16} aria-hidden />
-              continue with github
+              <PixelSprite name="github" size={18} />
+              Continue with GitHub
             </button>
           </form>
           <p className="px-fine">
-            github asks you to confirm next. you can unclaim and delete
+            GitHub asks you to confirm next. You can unclaim and delete
             everything later.
           </p>
         </>

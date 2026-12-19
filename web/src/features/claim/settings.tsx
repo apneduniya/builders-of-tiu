@@ -13,8 +13,8 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Github, Globe, Linkedin } from "reicon-react";
 import { SceneCard } from "@/components/pixel/scene-card";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
-import { LeetCodeIcon } from "@/components/site/brand-icons";
 import { Button } from "@/components/ui/button";
 import { sessionChanged } from "@/hooks/use-session";
 import {
@@ -119,15 +119,15 @@ export function Settings() {
   if (s.kind === "signed-out")
     return (
       <SceneCard scene="river" seed={3}>
-        <h1>manage your profile</h1>
+        <h1>Manage your profile</h1>
         <p className="lead">
-          sign in with the github account on your profile. if you haven&apos;t
-          claimed it yet, find yourself on the board and press claim profile.
+          Sign in with the GitHub account on your profile. If you haven&apos;t
+          claimed it yet, find yourself on the board and press Claim profile.
         </p>
         <form action="/api/auth/start" method="get" style={{ marginTop: 26 }}>
           <input type="hidden" name="mode" value="signin" />
           <button type="submit" className={primaryButton}>
-            <Github size={16} aria-hidden /> sign in with github
+            <PixelSprite name="github" size={18} /> Sign in with GitHub
           </button>
         </form>
       </SceneCard>
@@ -535,7 +535,7 @@ function LinksSection({
     >
       <div className="mt-3">
         <LinkRow
-          icon={<LeetCodeIcon size={15} />}
+          icon={<PixelSprite name="leetcode" size={18} />}
           action={
             me.leetcode ? (
               <>

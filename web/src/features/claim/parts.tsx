@@ -49,15 +49,15 @@ export function Section({
       id={id}
       aria-labelledby={id ? `${id}-title` : undefined}
       className={cn(
-        "scroll-mt-24 overflow-hidden rounded-[28px]",
-        tone === "danger" ? "bg-[#fff0ee]" : "bg-[var(--px-wash)]",
+        "scroll-mt-24 overflow-hidden rounded-2xl border",
+        tone === "danger" ? "border-destructive/30" : "border-[var(--px-line)]",
       )}
     >
       <div className="flex items-start gap-6 p-5 sm:p-6">
         <div className="min-w-0 flex-1">
           <h2
             id={id ? `${id}-title` : undefined}
-            className="text-[22px] font-semibold tracking-[-0.03em] lowercase"
+            className="text-[22px] font-semibold tracking-[-0.03em]"
           >
             {title}
           </h2>

@@ -30,14 +30,8 @@ export const LEVEL_ORDER: Level[] = [
   "newcomer",
 ];
 
-/** Pixel system: lowercase names, the sprite and tint for each level, and a one-ink ramp for charts. */
-export const LEVEL_NAME: Record<Level, string> = {
-  top: "top",
-  strong: "strong",
-  builder: "builder",
-  starting: "getting started",
-  newcomer: "newcomer",
-};
+/** Pixel system: names, the sprite and tint for each level, and a one-ink ramp for charts. */
+export const LEVEL_NAME: Record<Level, string> = LEVEL_LABEL;
 export const LEVEL_SPRITE = {
   top: "crown",
   strong: "flame",
@@ -60,11 +54,11 @@ export const LEVEL_RAMP: Record<Level, string> = {
   top: "#131316",
 };
 export const LEVEL_BAND: Record<Level, string> = {
-  top: "bq 9 and up",
-  strong: "bq 8 to 9",
-  builder: "bq 6 to 8",
-  starting: "bq 4 to 6",
-  newcomer: "bq under 4",
+  top: "BQ 9 and up",
+  strong: "BQ 8 to 9",
+  builder: "BQ 6 to 8",
+  starting: "BQ 4 to 6",
+  newcomer: "BQ under 4",
 };
 const FLOOR: [Level, number][] = [
   ["newcomer", 0],

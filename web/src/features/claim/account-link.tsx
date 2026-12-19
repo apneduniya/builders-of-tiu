@@ -15,7 +15,7 @@ export function AccountLink() {
   if (!me)
     return (
       <Link href="/me" className="px-chip">
-        manage profile
+        Manage profile
       </Link>
     );
   return (

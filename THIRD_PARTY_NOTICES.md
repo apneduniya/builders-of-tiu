@@ -6,8 +6,7 @@ The MIT licence in `LICENSE` covers this project's own code. These parts came fr
 |---|---|---|
 | `web/src/components/ui/` (button, dialog, command, input and others) | [shadcn/ui](https://ui.shadcn.com) | MIT |
 | `web/src/components/detent/` | [Detent UI](https://detent.dev), free tier | MIT |
-| `web/src/lib/pixel/chart.ts`, and the stat tile in `web/src/features/board/stat-tiles.tsx`, which is adapted from it | [Pixel UI](https://pixelui.dev) | MIT + Commons Clause. You may use and change it, but you may not sell it. |
-| LeetCode mark in `web/src/components/site/brand-icons.tsx` | [Simple Icons](https://simpleicons.org) | CC0 |
+| Pixel icons in `web/src/components/pixel/icons-data.ts` (all except github, leetcode, egg, sprout and logo, which are drawn for this site on the same grid) | [Pixelarticons](https://github.com/halfmage/pixelarticons) by Gerrit Halfmann | MIT |
 | Icons (`reicon-react` package) | Reicon | see the package |
 
 GitHub, LeetCode and LinkedIn names and logos belong to their owners.

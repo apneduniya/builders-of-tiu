@@ -73,54 +73,54 @@ const slug = (s: unknown) =>
     .replace(/^-|-$/g, "");
 
 const CAPS: [string, number, SpriteName][] = [
-  ["projects", 28, "brick"],
-  ["outside prs", 24, "merge"],
-  ["consistency", 16, "flame"],
-  ["impact", 16, "star"],
-  ["breadth", 6, "code"],
-  ["shipping", 6, "rocket"],
-  ["tenure", 4, "leaf"],
+  ["Projects", 28, "folder"],
+  ["Outside PRs", 24, "pr"],
+  ["Consistency", 16, "calendar"],
+  ["Impact", 16, "star"],
+  ["Breadth", 6, "code"],
+  ["Shipping", 6, "external"],
+  ["Tenure", 4, "clock"],
 ];
 
 export default function Method() {
   const s = snapshot();
   const { body, changelog } = scoring();
   const toc = [
-    ["principles", "principles"],
-    ["bq-builder-quotient", "bq"],
-    ["github", "github score"],
-    ["leetcode", "leetcode score"],
-    ["boards-and-ranks", "boards and ranks"],
-    ["levels", "levels"],
-    ["data", "where the data comes from"],
-    ["changelog", "changelog"],
+    ["principles", "Principles"],
+    ["bq-builder-quotient", "BQ"],
+    ["github", "GitHub score"],
+    ["leetcode", "LeetCode score"],
+    ["boards-and-ranks", "Boards and ranks"],
+    ["levels", "Levels"],
+    ["data", "Where the data comes from"],
+    ["changelog", "Changelog"],
   ];
   return (
     <div className="px-wrap">
       <div className="px-mdoc">
         <article className="px-mdt min-w-0">
-          <h1>how ranking works</h1>
+          <h1>How ranking works</h1>
           <p>
             Every rule below is applied the same way to everyone, from public
             data only. When a rule changes, the version goes up and the change
             is logged at the end.
           </p>
           <p className="ver">
-            scoring v{s.scoringVersion} ·{" "}
+            Scoring v{s.scoringVersion} ·{" "}
             <a href="#changelog">changelog at the end</a>
           </p>
           <div className="px-bq30">
             <section className="px-sec">
-              <h2>bq in 30 seconds</h2>
+              <h2>BQ in 30 seconds</h2>
               <p>
-                your github score is out of 100 points, read on a 10-point
-                scale. seven parts, each capped, so no single thing carries you.
+                Your GitHub score is out of 100 points, read on a 10-point
+                scale. Seven parts, each capped, so no single thing carries you.
               </p>
               <figure className="px-fig">
                 {CAPS.map(([k, m, sp]) => (
                   <div key={k} className="px-capbar">
                     <span>
-                      <PixelSprite name={sp} />
+                      <PixelSprite name={sp} size={18} />
                       {k}
                     </span>
                     <i style={{ width: `${(m / 28) * 100}%` }} />
@@ -130,15 +130,15 @@ export default function Method() {
               </figure>
             </section>
             <section className="px-sec">
-              <h2>five levels</h2>
+              <h2>Five levels</h2>
               <p>
-                leetcode is a separate board with its own score. the two are
+                LeetCode is a separate board with its own score. The two are
                 never blended.
               </p>
               <figure className="px-fig">
                 {LEVEL_ORDER.map((l) => (
                   <div key={l} className="px-lvrow">
-                    <PixelSprite name={LEVEL_SPRITE[l]} />
+                    <PixelSprite name={LEVEL_SPRITE[l]} size={18} />
                     <div>
                       <b>{LEVEL_NAME[l]}</b>
                       <small>{LEVEL_BAND[l]}</small>
@@ -150,7 +150,7 @@ export default function Method() {
             </section>
           </div>
           <Md>{body}</Md>
-          <h2 id="data">where the data comes from</h2>
+          <h2 id="data">Where the data comes from</h2>
           <ul>
             <li>
               Public GitHub profiles and repositories, through GitHub&apos;s
@@ -174,15 +174,17 @@ export default function Method() {
             </li>
           </ul>
           <Md>{changelog}</Md>
-          <h2 id="credits">credits</h2>
+          <h2 id="credits">Credits</h2>
           <p>
             Built by <a href="https://github.com/apneduniya">Adarsh Gupta</a>.
-            Type is General Sans, Pixelify Sans and Geist Mono; the pixel scenes
-            and sprites are drawn in code; icons from Reicon and Simple Icons.
+            Type is General Sans, Pixelify Sans and Geist Mono. Pixel icons are
+            from Pixelarticons by Gerrit Halfmann (MIT), with the GitHub and
+            LeetCode marks drawn on the same grid; the river scene is drawn in
+            code.
           </p>
         </article>
-        <nav aria-label="on this page" className="px-toc">
-          <p>on this page</p>
+        <nav aria-label="On this page" className="px-toc">
+          <p>On this page</p>
           {toc.map(([id, label]) => (
             <a key={id} href={`#${id}`}>
               {label}

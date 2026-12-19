@@ -2,9 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Github } from "reicon-react";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
-import { LeetCodeIcon } from "@/components/site/brand-icons";
 import {
   Command,
   CommandDialog,
@@ -100,13 +99,22 @@ export default function SearchDialog({
                     <>
                       {p.gh != null && (
                         <span className="flex items-center gap-1">
-                          <Github size={13} aria-label="GitHub rank" />#{p.gh}
+                          <PixelSprite
+                            name="github"
+                            size={12}
+                            label="GitHub rank"
+                          />
+                          #{p.gh}
                         </span>
                       )}
                       {p.lc != null && (
                         <span className="flex items-center gap-1">
-                          <LeetCodeIcon size={12} aria-label="LeetCode rank" />#
-                          {p.lc}
+                          <PixelSprite
+                            name="leetcode"
+                            size={12}
+                            label="LeetCode rank"
+                          />
+                          #{p.lc}
                         </span>
                       )}
                     </>

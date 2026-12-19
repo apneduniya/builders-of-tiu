@@ -9,11 +9,11 @@ export function SiteHeader() {
   return (
     <header className="relative z-40 bg-white">
       <div className="px-bar">
-        <Link href="/" className="px-brand" aria-label="builders of tiu, home">
-          <PixelSprite name="bot" />
-          builders of tiu
+        <Link href="/" className="px-brand" aria-label="Builders of TIU, home">
+          <PixelSprite name="logo" size={24} />
+          Builders of TIU
         </Link>
-        <nav aria-label="main" className="px-nav">
+        <nav aria-label="Main" className="px-nav">
           <NavLinks />
           <SearchCommand />
           {CLAIMS && <AccountLink />}

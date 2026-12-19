@@ -8,12 +8,12 @@ const TABS: {
   label: string;
   sprite: SpriteName;
 }[] = [
-  { id: "github", href: "/", label: "github", sprite: "code" },
-  { id: "leetcode", href: "/leetcode", label: "leetcode", sprite: "star" },
-  { id: "graduates", href: "/graduates", label: "graduates", sprite: "leaf" },
+  { id: "github", href: "/", label: "GitHub", sprite: "github" },
+  { id: "leetcode", href: "/leetcode", label: "LeetCode", sprite: "leetcode" },
+  { id: "graduates", href: "/graduates", label: "Graduates", sprite: "users" },
 ];
 
-/** Each board is its own page, so the tabs are plain links; the white pill marks the page you are on. */
+/** Each board is its own page, so the tabs are plain links; an underline marks the page you are on. */
 export function BoardTabs({
   active,
   counts,
@@ -22,7 +22,7 @@ export function BoardTabs({
   counts: Record<BoardId, number>;
 }) {
   return (
-    <nav aria-label="boards" className="px-tabs">
+    <nav aria-label="Boards" className="px-tabs">
       {TABS.map((t) => (
         <Link
           key={t.id}
@@ -30,7 +30,7 @@ export function BoardTabs({
           className={t.id === active ? "on" : undefined}
           aria-current={t.id === active ? "page" : undefined}
         >
-          <PixelSprite name={t.sprite} />
+          <PixelSprite name={t.sprite} size={18} />
           {t.label}
           <small>{counts[t.id]}</small>
         </Link>

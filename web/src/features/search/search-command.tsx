@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SearchNormal } from "reicon-react";
+import { PixelSprite } from "@/components/pixel/sprite";
 
 // The palette (cmdk + dialog) and the index load only when someone reaches for search; the button costs almost nothing.
 const loadDialog = () => import("./search-dialog");
@@ -61,11 +61,11 @@ export function SearchCommand() {
         onPointerEnter={warm}
         onFocus={warm}
         aria-haspopup="dialog"
-        aria-label="find a student"
+        aria-label="Find a student"
         className="px-chip find"
       >
-        <SearchNormal size={16} aria-hidden />
-        <span className="t">find</span>
+        <PixelSprite name="search" size={18} />
+        <span className="t">Find</span>
       </button>
       {Dialog && <Dialog open={open} setOpen={setOpen} />}
     </>

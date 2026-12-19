@@ -8,7 +8,7 @@ export function ClaimedLabel() {
       title="The owner signed in with GitHub and claimed this profile"
     >
       <BadgeCheck size={14} aria-hidden />
-      claimed
+      Claimed
     </span>
   );
 }

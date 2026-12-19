@@ -1,11 +1,11 @@
 import { asset } from "@/lib/base";
 import { cn } from "@/lib/utils";
 
-// Mirrored photo (ADR 0005), or a gradient seeded from the id so the same person always gets the same one.
-function hue(id: string) {
+// Mirrored photo (ADR 0005), or a pixel identicon seeded from the id so the same person always gets the same one.
+function hash(id: string) {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return h % 360;
+  return h;
 }
 
 export function Avatar({
@@ -48,19 +48,30 @@ export function Avatar({
       />
     );
   }
-  const h = hue(id);
+  // No photo: a 5x5 mirrored pixel identicon, the way GitHub draws accounts without a picture.
+  let x = Math.imul(hash(id) + 1, 2654435761);
+  const bits: boolean[] = [];
+  for (let i = 0; i < 15; i++) {
+    x = Math.imul(x ^ (x >>> 13), 1274126177);
+    bits.push(((x >>> 16) & 1) === 1);
+  }
+  const h = hash(id) % 360;
+  const cells: string[] = [];
+  for (let r = 0; r < 5; r++)
+    for (let c = 0; c < 5; c++) {
+      const k = r * 3 + (c < 3 ? c : 4 - c);
+      if (bits[k]) cells.push(`M${c + 1} ${r + 1}h1v1h-1z`);
+    }
   return (
-    <span
+    <svg
       role="img"
       aria-label={name}
-      className={cn(
-        "block shrink-0 rounded-full ring-1 ring-black/5 dark:ring-white/10",
-        className,
-      )}
-      style={{
-        ...box,
-        background: `radial-gradient(circle at 28% 26%, hsl(${(h + 40) % 360} 90% 78%), transparent 55%), radial-gradient(circle at 75% 80%, hsl(${(h + 200) % 360} 80% 62%), transparent 60%), hsl(${h} 70% 58%)`,
-      }}
-    />
+      viewBox="0 0 7 7"
+      shapeRendering="crispEdges"
+      className={cn("block shrink-0 rounded-full", className)}
+      style={{ ...box, background: "#f0f0f3" }}
+    >
+      <path d={cells.join("")} fill={`hsl(${h} 48% 52%)`} />
+    </svg>
   );
 }

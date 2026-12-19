@@ -32,10 +32,10 @@ export function ShareButton({ title, text }: { title: string; text: string }) {
       <Share size={15} aria-hidden />
       <span aria-live="polite">
         {copied === "ok"
-          ? "link copied"
+          ? "Link copied"
           : copied === "failed"
-            ? "couldn't copy"
-            : "share"}
+            ? "Couldn't copy"
+            : "Share"}
       </span>
     </button>
   );

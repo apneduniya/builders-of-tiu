@@ -20,14 +20,14 @@ export function ProfileActions({
     return (
       <Link href="/me" className="px-btn dark">
         <Pencil size={16} aria-hidden />
-        edit profile
+        Edit profile
       </Link>
     );
   if (claimed) return null;
   return (
     <Link href={`/claim/${id}`} className="px-btn dark">
       <UserRoundCheck size={16} aria-hidden />
-      claim profile
+      Claim profile
     </Link>
   );
 }

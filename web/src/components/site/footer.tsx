@@ -5,46 +5,44 @@ import { snapshot } from "@/lib/data";
 
 export function SiteFooter() {
   const s = snapshot();
-  const updated = new Date(s.generatedAt)
-    .toLocaleString("en-IN", {
-      day: "numeric",
-      month: "short",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: "Asia/Kolkata",
-    })
-    .toLowerCase();
+  const updated = new Date(s.generatedAt).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  });
   return (
     <footer className="px-foot">
-      <nav aria-label="footer" className="px-foot-in">
+      <nav aria-label="Footer" className="px-foot-in">
         <div>
           <Link href="/" className="px-brand">
-            <PixelSprite name="bot" />
-            builders of tiu
+            <PixelSprite name="logo" size={24} />
+            Builders of TIU
           </Link>
           <p>
-            tiu students ranked on what they ship. built by{" "}
-            <a href="https://github.com/apneduniya">adarsh gupta</a>.
+            TIU students ranked on what they ship. Built by{" "}
+            <a href="https://github.com/apneduniya">Adarsh Gupta</a>.
           </p>
         </div>
         <div>
-          <h2>boards</h2>
-          <Link href="/">github</Link>
-          <Link href="/leetcode">leetcode</Link>
-          <Link href="/graduates">graduates</Link>
+          <h2>Boards</h2>
+          <Link href="/">GitHub</Link>
+          <Link href="/leetcode">LeetCode</Link>
+          <Link href="/graduates">Graduates</Link>
         </div>
         <div>
-          <h2>about</h2>
-          <Link href="/method">how ranking works</Link>
-          {CLAIMS && <Link href="/me">manage your profile</Link>}
+          <h2>About</h2>
+          <Link href="/method">How ranking works</Link>
+          {CLAIMS && <Link href="/me">Manage your profile</Link>}
           <a href="https://github.com/apneduniya/builders-of-tiu">
-            source code
+            Source code
           </a>
         </div>
       </nav>
       <p className="px-foot-fine">
-        public github and leetcode data, updated {updated} ist.{" "}
-        <Link href="/method#changelog">scoring v{s.scoringVersion}</Link> is
+        Public GitHub and LeetCode data, updated {updated} IST.{" "}
+        <Link href="/method#changelog">Scoring v{s.scoringVersion}</Link> is
         open.
       </p>
     </footer>

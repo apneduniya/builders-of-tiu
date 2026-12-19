@@ -6,7 +6,6 @@ import {
   LEVEL_BAND,
   LEVEL_NAME,
   LEVEL_ORDER,
-  LEVEL_RAMP,
   LEVEL_SPRITE,
 } from "@/lib/levels";
 import type { Level, Person } from "@/lib/types";
@@ -19,42 +18,31 @@ export function LevelsCard({
   counts: Partial<Record<Level, number>>;
   total: number;
 }) {
-  const low = [...LEVEL_ORDER].reverse();
   return (
     <section className="px-rcard stick" aria-labelledby="levels-title">
-      <h2 id="levels-title">where the {total} stand</h2>
-      <p>five levels. everyone starts at newcomer.</p>
-      <div className="px-lvbar" aria-hidden>
-        {low.map((l) =>
-          (counts[l] ?? 0) > 0 ? (
-            <i
-              key={l}
-              style={{ flexGrow: counts[l], background: LEVEL_RAMP[l] }}
-            />
-          ) : null,
-        )}
-      </div>
+      <h2 id="levels-title">Where the {total} stand</h2>
+      <p>Five levels. Everyone starts at Newcomer.</p>
       <div>
         {LEVEL_ORDER.map((l) => (
           <div key={l} className="px-lvrow">
-            <PixelSprite name={LEVEL_SPRITE[l]} />
+            <PixelSprite name={LEVEL_SPRITE[l]} size={18} />
             <div>
-              <b>
-                <span
-                  className="px-sw"
-                  style={{ background: LEVEL_RAMP[l] }}
-                  aria-hidden
-                />
-                {LEVEL_NAME[l]}
-              </b>
+              <b>{LEVEL_NAME[l]}</b>
               <small>{LEVEL_BAND[l]}</small>
             </div>
             <em>{counts[l] ?? 0}</em>
+            <i
+              className="px-share"
+              style={{
+                width: `${((counts[l] ?? 0) / Math.max(1, total)) * 100}%`,
+              }}
+              aria-hidden
+            />
           </div>
         ))}
       </div>
-      <p style={{ marginTop: 10 }}>
-        <Link href="/method#levels">how levels work</Link>
+      <p className="px-more-l">
+        <Link href="/method#levels">How levels work</Link>
       </p>
     </section>
   );
@@ -85,7 +73,7 @@ export function WeekCard({
   const max = Math.max(1, ...weekly);
   return (
     <section className="px-rcard" aria-labelledby="week-title">
-      <h2 id="week-title">this week</h2>
+      <h2 id="week-title">This week</h2>
       <p>{active} people pushed code in the last 7 days.</p>
       <figure className="px-fig">
         <div
@@ -103,13 +91,13 @@ export function WeekCard({
           ))}
         </div>
         <p className="px-cap">
-          last {weekly.length} weeks, this week highlighted
+          Contributions, last {weekly.length} weeks. This week in green.
         </p>
       </figure>
       {top.length > 0 && (
         <figure className="px-fig">
           <p className="px-cap" style={{ margin: "0 0 4px" }}>
-            showed up most days this week
+            Showed up most days
           </p>
           {top.map(({ p, days, week }) => (
             <Link key={p.id} href={`/u/${p.id}`} className="px-su">
@@ -136,7 +124,7 @@ export function WeekCard({
       )}
       {moversFrom && (
         <p className="px-cap" style={{ marginTop: 12 }}>
-          biggest movers show here from {moversFrom}.
+          Biggest movers show here from {moversFrom}.
         </p>
       )}
     </section>
@@ -148,13 +136,10 @@ export function ClaimCard() {
   if (!CLAIMS) return null;
   return (
     <section className="px-rcard" data-claim-card aria-labelledby="claim-title">
-      <h2 id="claim-title">is this you?</h2>
+      <h2 id="claim-title">Is this you?</h2>
       <p>
-        claim your profile to set your year and department and link leetcode.
-        your score doesn&apos;t change.
-      </p>
-      <p className="px-cap" style={{ marginTop: 10 }}>
-        find yourself on the board, open your profile and press claim.
+        Claim your profile to set your year and department and link LeetCode.
+        Your score doesn&apos;t change.
       </p>
     </section>
   );

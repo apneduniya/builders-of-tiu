@@ -43,7 +43,10 @@ function cloud(
     px(ctx, x + bx + 1, y + by - 1, bw - 2, 1, c);
   });
 }
-function river(cv: HTMLCanvasElement, opt: { seed?: number } = {}) {
+function river(
+  cv: HTMLCanvasElement,
+  opt: { seed?: number; bridge?: boolean } = {},
+) {
   const W = cv.width,
     H = cv.height,
     ctx = cv.getContext("2d") as Ctx,
@@ -91,7 +94,7 @@ function river(cv: HTMLCanvasElement, opt: { seed?: number } = {}) {
       w = 2 + R() * 6;
     px(ctx, x, y, w, 1, R() < 0.5 ? "#7fd3f7" : "#b9e8fb");
   }
-  if (!(cv.clientWidth && cv.clientWidth < 500)) {
+  if (opt.bridge ?? !(cv.clientWidth && cv.clientWidth < 500)) {
     // cantilever bridge (Howrah-like) on the right
     const bx0 = W * 0.58,
       bx1 = W * 1.02,
@@ -226,7 +229,23 @@ function hills(cv: HTMLCanvasElement, opt: { seed?: number } = {}) {
   }
 }
 
-const DRAW = { river, hills };
+/** The river with stone ghat steps along the bottom: the stage for the home page's top-three podium. */
+function ghat(cv: HTMLCanvasElement, opt: { seed?: number } = {}) {
+  river(cv, { ...opt, bridge: true });
+  const W = cv.width,
+    H = cv.height,
+    ctx = cv.getContext("2d") as Ctx;
+  const top = Math.round(H * 0.8);
+  const steps = ["#efe6d4", "#e4d8c0", "#d8c9ad", "#cdbc9c"];
+  const sh = (H - top) / steps.length;
+  for (const [i, c] of steps.entries()) {
+    px(ctx, 0, top + i * sh, W, sh + 1, c);
+    px(ctx, 0, top + i * sh, W, 1, "#bfae8e");
+  }
+  px(ctx, 0, top - 1, W, 1, "#a99878");
+}
+
+const DRAW = { river, hills, ghat };
 
 export function PixelScene({
   scene,

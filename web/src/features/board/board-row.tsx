@@ -1,10 +1,55 @@
 import Link from "next/link";
-import { LevelMini, LevelPill } from "@/components/pixel/level";
 import { Avatar } from "@/components/site/avatar";
 import { SpriteIcon } from "@/components/site/sprite";
 import { bq1, nf } from "@/lib/format";
-import type { BoardId, Row } from "@/lib/types";
+import { LEVEL_BAND, LEVEL_NAME, LEVEL_SPRITE } from "@/lib/levels";
+import type { BoardId, Level, Row } from "@/lib/types";
 import { Movement } from "./movement";
+
+const DAY = [
+  "6 days ago",
+  "5 days ago",
+  "4 days ago",
+  "3 days ago",
+  "2 days ago",
+  "yesterday",
+  "today",
+];
+
+/** Seven squares, one per day, filled when the person pushed code that day (GitHub's greens). */
+function Week({ daily }: { daily: number[] }) {
+  const week = daily.slice(-7);
+  const days = week.filter((c) => c > 0).length;
+  return (
+    <span className="px-wk7" title={`${days} of the last 7 days`}>
+      <span className="px-sr">active {days} of the last 7 days</span>
+      {week.map((c, i) => (
+        <i
+          // biome-ignore lint/suspicious/noArrayIndexKey: 7 fixed days
+          key={i}
+          data-c={c === 0 ? 0 : c < 3 ? 1 : c < 6 ? 2 : 3}
+          title={`${DAY[i]}: ${c}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** Easy, medium and hard solved, as one bar in LeetCode's colours. */
+function Diff({ split }: { split: number[] }) {
+  const [e = 0, m = 0, h = 0] = split;
+  const t = Math.max(1, e + m + h);
+  return (
+    <span className="px-diff" title={`${e} easy, ${m} medium, ${h} hard`}>
+      <span className="px-sr">
+        {e} easy, {m} medium, {h} hard
+      </span>
+      <i style={{ flexGrow: e / t, background: "#1cbbba" }} />
+      <i style={{ flexGrow: m / t, background: "#ffb700" }} />
+      <i style={{ flexGrow: h / t, background: "#f63737" }} />
+    </span>
+  );
+}
 
 // Server-rendered. Filtering, the movement range and the "you" highlight are CSS over these data attributes
 // (features/board/board.tsx), so the browser hydrates no per-row JavaScript. Columns: pixel.css .px-row.
@@ -40,17 +85,14 @@ export function BoardRow({
               <span className="px-sr">rank </span>
               {row.rank ?? "–"}
             </span>
-            {row.move.isNew ? (
-              <small>new</small>
-            ) : (
+            {!row.move.isNew &&
               (["d7", "d30", "d365"] as const).map((r) =>
                 row.move[r] == null ? null : (
                   <span key={r} data-mv={r}>
                     <Movement move={row.move} range={r} />
                   </span>
                 ),
-              )
-            )}
+              )}
           </span>
         )}
         <Avatar
@@ -63,49 +105,93 @@ export function BoardRow({
         <Link prefetch={false} href={`/u/${row.id}`} className="px-nm">
           <b>
             {row.name}
-            <span className="px-you">you</span>
+            <span className="px-you">You</span>
           </b>
           <span>
-            <LevelMini level={row.level} />
+            <span className="px-lvm">
+              <SpriteIcon name={LEVEL_SPRITE[row.level]} />
+              {LEVEL_NAME[row.level]}
+            </span>
             <span className="hd">@{handle}</span>
-            {row.github && <SpriteIcon name="github" size={12} />}
-            {row.leetcode && <SpriteIcon name="leetcode" size={11} />}
-            {row.linkedin && <SpriteIcon name="linkedin" size={12} />}
-            {row.website && <SpriteIcon name="globe" size={12} />}
+            {row.github && <SpriteIcon name="github" />}
+            {row.leetcode && <SpriteIcon name="leetcode" />}
+            {row.linkedin && <SpriteIcon name="linkedin" />}
+            {row.website && <SpriteIcon name="globe" />}
           </span>
         </Link>
-        <LevelPill level={row.level} />
+        <span className="px-why">{row.why}</span>
+        {lc ? <Diff split={row.activity} /> : <Week daily={row.activity} />}
+        <span className="px-n">
+          <span className="px-sr">{lc ? "solved " : "projects "}</span>
+          {nf.format(row.a)}
+        </span>
+        <span className="px-n">
+          <span className="px-sr">
+            {lc ? "rating " : "outside pull requests "}
+          </span>
+          {row.b == null ? "–" : nf.format(row.b)}
+        </span>
         <span className="px-bqv">
-          <span className="px-sr">bq </span>
+          <span className="px-sr">BQ </span>
           {bq1(row.bq)}
         </span>
-        <span className="px-why">{row.why.toLowerCase()}</span>
-        {lc ? (
-          <>
-            <span className="px-n">
-              <span className="px-sr">solved </span>
-              {nf.format(row.a)}
-            </span>
-            <span className="px-n">
-              <span className="px-sr">rating </span>
-              {row.b == null ? "–" : nf.format(row.b)}
-            </span>
-          </>
-        ) : (
-          <>
-            <span className="px-n">
-              <span className="px-sr">projects </span>
-              {nf.format(row.a)}
-            </span>
-            <span className="px-n">
-              <span className="px-sr">outside prs </span>
-              {row.b == null ? "–" : nf.format(row.b)}
-            </span>
-          </>
-        )}
       </div>
     </li>
   );
+}
+
+/** A divider row where the level changes, like the zones in a league table. Filters hide it with its level. */
+export function BandRow({
+  level,
+  count,
+  index,
+}: {
+  level: Level;
+  count: number;
+  index: number;
+}) {
+  return (
+    <li
+      className="px-band"
+      data-level={level}
+      data-band=""
+      data-more={index >= 50 ? "" : undefined}
+    >
+      <SpriteIcon name={LEVEL_SPRITE[level]} size={18} />
+      <b>{LEVEL_NAME[level]}</b>
+      <span>{LEVEL_BAND[level]}</span>
+      <em>
+        {count} {count === 1 ? "person" : "people"}
+      </em>
+    </li>
+  );
+}
+
+/** Rows with a level divider wherever the level changes. `prev` is the level just before the first row. */
+export function rowsWithBands(
+  list: Row[],
+  board: BoardId,
+  start: number,
+  counts: Partial<Record<Level, number>>,
+  prev: Level | null = null,
+) {
+  const out: React.ReactNode[] = [];
+  let last = prev;
+  list.forEach((r, i) => {
+    if (r.level !== last) {
+      out.push(
+        <BandRow
+          key={`band-${r.level}`}
+          level={r.level}
+          count={counts[r.level] ?? 0}
+          index={start + i}
+        />,
+      );
+      last = r.level;
+    }
+    out.push(<BoardRow key={r.id} row={r} board={board} index={start + i} />);
+  });
+  return out;
 }
 
 /** Column headings for the board; hidden from screen readers (each row's numbers carry their own labels). */
@@ -115,17 +201,16 @@ export function BoardHead({ board }: { board: BoardId }) {
   return (
     <div className={grad ? "px-head grad" : "px-head"} aria-hidden>
       {!grad && <span className="r">#</span>}
-      <span />
-      <span>student</span>
-      <span>level</span>
+      <span className="st">Student</span>
+      <span>Why they rank here</span>
+      <span>{lc ? "Difficulty" : "Last 7 days"}</span>
+      <span className="r">{lc ? "Solved" : "Projects"}</span>
+      <span className="r">{lc ? "Rating" : "PRs"}</span>
       <span className="r">
         <Link href="/method#bq-builder-quotient" tabIndex={-1}>
-          bq
+          BQ
         </Link>
       </span>
-      <span>what carries it</span>
-      <span className="r">{lc ? "solved" : "projects"}</span>
-      <span className="r">{lc ? "rating" : "outside prs"}</span>
     </div>
   );
 }

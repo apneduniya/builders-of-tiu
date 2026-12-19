@@ -8,7 +8,6 @@ import {
   useQueryState,
 } from "nuqs";
 import { useEffect, useState } from "react";
-import { CloseCircle } from "reicon-react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { useMe } from "@/hooks/use-me";
@@ -18,7 +17,7 @@ import { gapText } from "@/lib/format";
 import { LEVEL_NAME, LEVEL_ORDER, LEVEL_SPRITE, topPct } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { BoardRow } from "./board-row";
+import { rowsWithBands } from "./board-row";
 import type { Range } from "./movement";
 
 // The first 50 rows are server-rendered HTML. Filters, range and "you" act on them through CSS and data
@@ -82,6 +81,11 @@ const matches = (
   (!levels.length || levels.includes(r.level)) &&
   (!years.length || years.includes(r.year ?? "")) &&
   (!depts.length || depts.includes(r.dept ?? ""));
+const countLevels = (list: Row[]) => {
+  const c: Partial<Record<Level, number>> = {};
+  for (const r of list) c[r.level] = (c[r.level] ?? 0) + 1;
+  return c;
+};
 const sel = (attr: string, values: string[]) =>
   values.map((v) => `[data-${attr}="${CSS.escape(v)}"]`).join(",");
 
@@ -199,7 +203,7 @@ export function BoardToolbar({
       off: () => toggle(f.levels, f.setLevels, v),
     })),
     ...f.years.map((v) => ({
-      label: `${v} year`,
+      label: `Year ${v}`,
       off: () => toggle(f.years, f.setYears, v),
     })),
     ...f.depts.map((v) => ({
@@ -221,8 +225,8 @@ export function BoardToolbar({
           className={cn("px-chip", active > 0 && "on")}
           popoverTarget="board-filter"
         >
-          <PixelSprite name="crown" />
-          filter by level{active ? ` · ${active}` : ""}
+          <PixelSprite name="filter" />
+          Filter{active ? ` · ${active}` : ""}
         </button>
         <div id="board-filter" popover="auto" className="px-pop">
           <Options
@@ -239,7 +243,7 @@ export function BoardToolbar({
               name="year"
               options={yearOptions}
               chosen={f.years}
-              label={(v) => `${v} year`}
+              label={(v) => `Year ${v}`}
               onToggle={(v) => toggle(f.years, f.setYears, v)}
             />
           )}
@@ -260,10 +264,10 @@ export function BoardToolbar({
             type="button"
             onClick={c.off}
             className="px-chip on"
-            aria-label={`remove filter ${c.label}`}
+            aria-label={`Remove filter ${c.label}`}
           >
             {c.label}
-            <CloseCircle size={14} aria-hidden />
+            <PixelSprite name="close" />
           </button>
         ))}
         {showRange && (
@@ -290,10 +294,10 @@ export function BoardToolbar({
         <p className="px-status" aria-live="polite">
           {active
             ? shown == null
-              ? "filtering…"
+              ? "Filtering…"
               : `${shown} of ${total} shown`
             : board === "graduates"
-              ? "listed by score, never ranked"
+              ? "Listed by score, never ranked"
               : null}
         </p>
       </div>
@@ -306,11 +310,11 @@ export function BoardToolbarStatic({ board }: { board: BoardId }) {
   return (
     <div className="tools">
       <button type="button" className="px-chip" disabled>
-        <PixelSprite name="crown" />
-        filter by level
+        <PixelSprite name="filter" />
+        Filter
       </button>
       {board === "graduates" && (
-        <p className="px-status">listed by score, never ranked</p>
+        <p className="px-status">Listed by score, never ranked</p>
       )}
     </div>
   );
@@ -321,16 +325,17 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
   const f = useFilters();
   const filtered = f.levels.length + f.years.length + f.depts.length > 0;
   const [open, setOpen] = useState(false);
-  const [rest, setRest] = useState<Row[] | null>(null);
+  const [all, setAll] = useState<Row[] | null>(null);
+  const rest = all ? all.slice(FIRST) : null;
   const [failed, setFailed] = useState(false);
   const want = open || filtered;
   useEffect(() => {
-    if (!want || rest || total <= FIRST) return;
+    if (!want || all || total <= FIRST) return;
     allRows(board).then(
-      (all) => setRest(all.slice(FIRST)),
+      (rows) => setAll(rows),
       () => setFailed(true),
     );
-  }, [want, rest, board, total]);
+  }, [want, all, board, total]);
 
   if (total <= FIRST) return null;
   if (want && rest)
@@ -340,23 +345,27 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
         aria-label="more ranked students"
         className={board === "graduates" ? "px-lb grad" : "px-lb"}
       >
-        {rest.map((r, i) => (
-          <BoardRow key={r.id} row={r} board={board} index={FIRST + i} />
-        ))}
+        {rowsWithBands(
+          rest,
+          board,
+          FIRST,
+          countLevels(all ?? []),
+          all?.[FIRST - 1]?.level ?? null,
+        )}
       </ol>
     );
   if (want)
     return (
       <p className="px-more px-status">
         {failed
-          ? "couldn't load the rest of the board. check your connection and try again."
-          : "loading the rest…"}
+          ? "Couldn't load the rest of the board. Check your connection and try again."
+          : "Loading the rest…"}
       </p>
     );
   return (
     <div className="px-more">
       <span className="px-status">
-        showing {FIRST} of {total}
+        Showing {FIRST} of {total}
       </span>
       <button
         type="button"
@@ -364,7 +373,7 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
         onClick={() => setOpen(true)}
         onPointerEnter={() => void allRows(board).catch(() => undefined)}
       >
-        show all {total}
+        Show all {total}
       </button>
     </div>
   );
@@ -382,7 +391,7 @@ export function ClearFilters() {
         f.setDepts(null);
       }}
     >
-      clear filters
+      Clear filters
     </button>
   );
 }
@@ -423,7 +432,7 @@ export function MeBar({ board }: { board: BoardId }) {
   const id = CSS.escape(row.id);
   return (
     <>
-      <style>{`[data-board-list] > li[data-id="${id}"] .px-row{background:#fff;box-shadow:0 0 0 2px var(--px-ink)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}`}</style>
+      <style>{`[data-board-list] > li[data-id="${id}"] .px-row{background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}`}</style>
       <Link prefetch={false} href={`/u/${row.id}`} className="px-youbar">
         <Avatar
           id={row.id}
@@ -432,14 +441,14 @@ export function MeBar({ board }: { board: BoardId }) {
           size={32}
           className="px-av"
         />
-        <b>you · #{row.rank}</b>
+        <b>You · #{row.rank}</b>
         <span>
-          bq {row.bq.toFixed(1)} · top {topPct(row.rank!, total)}%
+          BQ {row.bq.toFixed(1)} · top {topPct(row.rank!, total)}%
           {ahead
             ? ` · ${gapText(ahead.bq, row.bq, ahead.score, row.score)} behind #${ahead.rank}`
             : ""}
         </span>
-        <em>open</em>
+        <em>Open</em>
       </Link>
     </>
   );

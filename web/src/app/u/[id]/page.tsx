@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Github, Globe, Linkedin } from "reicon-react";
 import { LevelPill } from "@/components/pixel/level";
-import { PixelScene } from "@/components/pixel/scene";
 import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
-import { LeetCodeIcon } from "@/components/site/brand-icons";
 import { BoardRow } from "@/features/board/board-row";
 import { ClaimedLabel } from "@/features/claim/claimed-label";
 import { ProfileActions } from "@/features/claim/profile-actions";
@@ -45,17 +42,17 @@ export async function generateMetadata({
 }
 
 const PART_SPRITE: Record<string, SpriteName> = {
-  projects: "brick",
-  outside: "merge",
-  consistency: "flame",
+  projects: "folder",
+  outside: "pr",
+  consistency: "calendar",
   impact: "star",
   breadth: "code",
-  shipping: "rocket",
-  tenure: "leaf",
-  solved: "code",
-  rating: "star",
-  contests: "flame",
-  recency: "sprout",
+  shipping: "external",
+  tenure: "clock",
+  solved: "check",
+  rating: "chart",
+  contests: "trophy",
+  recency: "zap",
 };
 const plain = (s: string) =>
   s
@@ -74,8 +71,8 @@ function gapLine(p: Person, board: Exclude<BoardId, "graduates">) {
   const bq = Math.round((ahead.bq - b.bq) * 10) / 10;
   const text =
     pts < 0.1
-      ? "level on points, just behind on the tie-break with"
-      : `${pts} points${bq >= 0.1 ? ` (${bq} bq)` : ""} behind`;
+      ? "Level on points, just behind on the tie-break with"
+      : `${pts} points${bq >= 0.1 ? ` (${bq} BQ)` : ""} behind`;
   return { text, ahead };
 }
 
@@ -99,8 +96,8 @@ function Parts({ parts, color }: { parts: Part[]; color: string }) {
     <ul className="px-prt">
       {parts.map((x) => (
         <li key={x.key}>
-          <PixelSprite name={PART_SPRITE[x.key] ?? "star"} />
-          <b>{x.label.toLowerCase()}</b>
+          <PixelSprite name={PART_SPRITE[x.key] ?? "star"} size={18} />
+          <b>{x.label}</b>
           <em>
             {x.points.toFixed(1)}
             <small>/{x.max}</small>
@@ -167,13 +164,12 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
   const s = snapshot();
   const graduate = p.status === "graduate";
   const meta = [
-    graduate ? "graduate" : p.year ? `${p.year} year` : null,
+    graduate ? "Graduate" : p.year ? `Year ${p.year}` : null,
     p.dept,
-    "techno india university",
+    "Techno India University",
   ]
     .filter(Boolean)
-    .join(" · ")
-    .toLowerCase();
+    .join(" · ");
   const g = p.gh;
   const l = p.lc;
   const N = s.board.counts.rankedGithub;
@@ -194,20 +190,20 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
         )
       : [];
   const showHistory = (g?.history.length ?? 0) >= 3;
-  const moversFrom = new Date(Date.parse(s.generatedAt) + 7 * 864e5)
-    .toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      timeZone: "Asia/Kolkata",
-    })
-    .toLowerCase();
+  const moversFrom = new Date(
+    Date.parse(s.generatedAt) + 7 * 864e5,
+  ).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Kolkata",
+  });
   const links: [string, string, React.ReactNode, string][] = [
     ...(p.github
       ? [
           [
             `https://github.com/${p.github}`,
             p.github,
-            <Github key="g" size={15} aria-hidden />,
+            <PixelSprite key="g" name="github" size={18} />,
             "#d6f5df",
           ] as [string, string, React.ReactNode, string],
         ]
@@ -217,7 +213,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           [
             `https://leetcode.com/u/${p.leetcode}/`,
             p.leetcode,
-            <LeetCodeIcon key="l" size={13} />,
+            <PixelSprite key="l" name="leetcode" size={18} />,
             "#fff3a0",
           ] as [string, string, React.ReactNode, string],
         ]
@@ -226,8 +222,8 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
       ? [
           [
             p.linkedin,
-            "linkedin",
-            <Linkedin key="i" size={15} aria-hidden />,
+            "LinkedIn",
+            <PixelSprite key="i" name="linkedin" size={18} />,
             "#cfe3ff",
           ] as [string, string, React.ReactNode, string],
         ]
@@ -237,7 +233,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           [
             p.website,
             siteLabel(p.website),
-            <Globe key="w" size={15} aria-hidden />,
+            <PixelSprite key="w" name="globe" size={18} />,
             "#e7dcff",
           ] as [string, string, React.ReactNode, string],
         ]
@@ -246,151 +242,156 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
 
   return (
     <>
-      <section className="px-wrap">
-        <div className="px-ptop">
-          <PixelScene scene="hills" seed={9} height={150} />
-          <div className="px-pc">
-            <div className="px-idrow">
-              <Avatar
-                id={p.id}
-                name={p.name}
-                has={p.avatar}
-                size={112}
-                priority
-                className="px-face"
-              />
-              <div className="min-w-0">
-                <h1>
-                  {p.name}
-                  {CLAIMS && p.claimed && (
-                    <span className="claimed">
-                      <ClaimedLabel />
-                    </span>
-                  )}
-                </h1>
-                <p className="px-sub">{meta}</p>
-                <div className="px-lk">
-                  {links.map(([href, label, icon, tint]) => (
-                    <a
-                      key={href}
-                      href={href}
-                      className="px-m"
-                      style={{ "--t": tint } as React.CSSProperties}
-                      rel="noopener noreferrer nofollow"
-                      target="_blank"
-                    >
-                      {icon}
-                      {label}
-                    </a>
-                  ))}
-                </div>
-              </div>
-              <div className="px-acts">
-                <ProfileActions id={p.id} claimed={p.claimed} />
-                <ShareButton
-                  title={`${p.name} on Builders of TIU`}
-                  text={`${p.name}${g?.rank ? ` is #${g.rank} of ${N} on GitHub` : ""} at TIU`}
-                />
-              </div>
+      <section className="px-wrap px-phead">
+        <div className="px-idrow">
+          <Avatar
+            id={p.id}
+            name={p.name}
+            has={p.avatar}
+            size={112}
+            priority
+            fluid
+            className="px-face"
+          />
+          <div className="min-w-0">
+            <h1>
+              {p.name}
+              {CLAIMS && p.claimed && (
+                <span className="claimed">
+                  <ClaimedLabel />
+                </span>
+              )}
+            </h1>
+            <p className="px-sub">{meta}</p>
+            <div className="px-lk">
+              {links.map(([href, label, icon]) => (
+                <a
+                  key={href}
+                  href={href}
+                  className="px-m"
+                  rel="noopener noreferrer nofollow"
+                  target="_blank"
+                >
+                  {icon}
+                  {label}
+                </a>
+              ))}
             </div>
-            {main && (
-              <div className="px-score">
-                <div className="l1">
-                  <LevelPill level={main.level} big />
-                  <span className="px-meta">{mainBoard} board</span>
-                </div>
-                <div className="l2">
-                  <div>
-                    <div className="v">{main.bq.toFixed(1)}</div>
-                    <span className="capt">
-                      <Link href="/method#bq-builder-quotient">
-                        builder quotient (bq)
-                      </Link>{" "}
-                      · {main.score.toFixed(1)} of 100 points
-                    </span>
-                  </div>
-                  {graduate ? (
-                    <div className="rank">
-                      graduate <em>· listed, never ranked</em>
-                    </div>
+          </div>
+          <div className="px-acts">
+            <ProfileActions id={p.id} claimed={p.claimed} />
+            <ShareButton
+              title={`${p.name} on Builders of TIU`}
+              text={`${p.name}${g?.rank ? ` is #${g.rank} of ${N} on GitHub` : ""} at TIU`}
+            />
+          </div>
+        </div>
+        {main && (
+          <div className="px-stats">
+            <div>
+              <small>Level</small>
+              <LevelPill level={main.level} big />
+              <span className="px-meta">
+                {mainBoard === "github" ? "GitHub" : "LeetCode"} board
+              </span>
+            </div>
+            <div>
+              <small>
+                <Link href="/method#bq-builder-quotient">
+                  Builder quotient (BQ)
+                </Link>
+              </small>
+              <span className="v">
+                {main.bq.toFixed(1)}
+                <em>/10</em>
+              </span>
+              <span className="px-meta">
+                {main.score.toFixed(1)} of 100 points
+              </span>
+            </div>
+            <div>
+              <small>Rank</small>
+              {graduate ? (
+                <>
+                  <span className="v sm">Graduate</span>
+                  <span className="px-meta">Listed, never ranked</span>
+                </>
+              ) : main.rank ? (
+                <>
+                  <span className="v">
+                    #{main.rank}
+                    <em> of {mainN}</em>
+                  </span>
+                  <span className="px-meta">
+                    Top {topPct(main.rank, mainN)}%
+                    {!s.board.hasHistory && (
+                      <span className="long">
+                        {` · rank change from ${moversFrom}`}
+                      </span>
+                    )}
+                  </span>
+                </>
+              ) : (
+                <span className="v sm">Not ranked</span>
+              )}
+            </div>
+          </div>
+        )}
+        {main && (
+          <div className="px-facts">
+            <div className="px-f">
+              <PixelSprite name="arrowUp" size={24} />
+              <div>
+                <small>Next step</small>
+                <b>
+                  {gap?.ahead ? (
+                    <>
+                      {gap.text}{" "}
+                      <Link href={`/u/${gap.ahead.id}`}>{gap.ahead.name}</Link>
+                    </>
                   ) : (
-                    main.rank && (
-                      <div className="rank">
-                        #{main.rank} of {mainN}{" "}
-                        <em>· top {topPct(main.rank, mainN)}%</em>
-                      </div>
-                    )
+                    (gap?.text ?? "Keep building")
                   )}
-                </div>
-                {!graduate && !s.board.hasHistory && (
-                  <p className="px-note">
-                    {main.move.isNew ? "new on the board this week. " : ""}rank
-                    change and best rank show here from {moversFrom}.
+                </b>
+                {tip && (
+                  <p>
+                    Fastest way up: <b>{tip.label}</b>, up to {tip.gain} more
+                    points. {tip.text}
                   </p>
                 )}
               </div>
-            )}
-            {main && (
-              <div className="px-facts">
-                <div className="px-f">
-                  <PixelSprite name="rocket" />
-                  <div>
-                    <small>next step</small>
-                    <b>
-                      {gap?.ahead ? (
-                        <>
-                          {gap.text}{" "}
-                          <Link href={`/u/${gap.ahead.id}`}>
-                            {gap.ahead.name}
-                          </Link>
-                        </>
-                      ) : (
-                        (gap?.text ?? "keep building")
-                      )}
-                    </b>
-                    {tip && (
-                      <p>
-                        fastest way up: <b>{tip.label.toLowerCase()}</b>, up to{" "}
-                        {tip.gain} more points.{" "}
-                        {tip.text.charAt(0).toLowerCase() + tip.text.slice(1)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="px-f">
-                  <PixelSprite
-                    name={best ? (PART_SPRITE[best.key] ?? "star") : "egg"}
-                  />
-                  <div>
-                    <small>best at</small>
-                    <b>
-                      {best ? best.label.toLowerCase() : "just getting started"}
-                    </b>
-                    <p>
-                      {best
-                        ? `${best.points} of ${best.max}${best.points >= best.max ? ", full marks" : ""}`
-                        : "every part starts at zero. projects move you fastest."}
-                    </p>
-                  </div>
-                </div>
+            </div>
+            <div className="px-f">
+              <PixelSprite
+                name={best ? (PART_SPRITE[best.key] ?? "star") : "egg"}
+                size={24}
+              />
+              <div>
+                <small>Best at</small>
+                <b>{best ? best.label : "Just getting started"}</b>
+                <p>
+                  {best
+                    ? `${best.points} of ${best.max}${best.points >= best.max ? ", full marks" : ""}`
+                    : "Every part starts at zero. Projects move you fastest."}
+                </p>
               </div>
-            )}
+            </div>
           </div>
-        </div>
+        )}
       </section>
       <section className="px-wrap">
         <div className="px-pgrid">
           <div className="ptop">
             {around.length > 0 && (
               <section className="px-rcard" aria-labelledby="around-title">
-                <h2 id="around-title">around you</h2>
-                <p>the people just above and below.</p>
+                <h2 id="around-title">Around you</h2>
+                <p>The people just above and below.</p>
                 <ol className="px-lb compact" style={{ marginTop: 12 }}>
                   {around.map((r, i) => (
                     <BoardRow key={r.id} row={r} board={mainBoard} index={i} />
                   ))}
                 </ol>
-                <style>{`.px-lb.compact li[data-id="${p.id}"] .px-row{background:#fff;box-shadow:0 0 0 2px var(--px-ink)}`}</style>
+                <style>{`.px-lb.compact li[data-id="${p.id}"] .px-row{background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}`}</style>
               </section>
             )}
             {main && !graduate && (
@@ -398,10 +399,10 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                 {next ? (
                   <>
                     <h2 id="level-title">
-                      next level: {LEVEL_NAME[next.level]}
+                      Next level: {LEVEL_NAME[next.level]}
                     </h2>
                     <p>
-                      {next.gap} bq to go. {LEVEL_NAME[next.level]} starts at bq{" "}
+                      {next.gap} BQ to go. {LEVEL_NAME[next.level]} starts at BQ{" "}
                       {next.at}.
                     </p>
                     <div
@@ -433,10 +434,10 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                 ) : (
                   <>
                     <h2 id="level-title">
-                      top level <PixelSprite name="crown" />
+                      Top level <PixelSprite name="crown" size={18} />
                     </h2>
                     <p>
-                      the highest level. you stay here by building most weeks.
+                      The highest level. You stay here by building most weeks.
                     </p>
                     <div className="px-seg20" aria-hidden>
                       {Array.from({ length: 20 }, (_, i) => (
@@ -454,28 +455,29 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
               <section className="px-sec" aria-labelledby="gh-title">
                 <div className="px-sechead">
                   <h2 id="gh-title">
-                    <Github size={18} aria-hidden /> where the points come from
+                    <PixelSprite name="github" size={24} /> Where the points
+                    come from
                   </h2>
-                  <Link href="/method#github">how this is scored</Link>
+                  <Link href="/method#github">How this is scored</Link>
                 </div>
                 <p>
-                  {g.score.toFixed(1)} of 100 points, read as bq{" "}
-                  {g.bq.toFixed(1)}. each part is capped.
+                  {g.score.toFixed(1)} of 100 points, read as BQ{" "}
+                  {g.bq.toFixed(1)}. Each part is capped.
                 </p>
-                <Parts parts={g.parts} color="var(--px-green)" />
+                <Parts parts={g.parts} color="var(--px-ink)" />
               </section>
             )}
             {l ? (
               <section className="px-sec" aria-labelledby="lc-title">
                 <div className="px-sechead">
                   <h2 id="lc-title">
-                    <LeetCodeIcon size={16} /> leetcode
+                    <PixelSprite name="leetcode" size={24} /> LeetCode
                     {l.rank ? ` · #${l.rank} of ${NL}` : ""}
                   </h2>
-                  <Link href="/leetcode">leetcode board</Link>
+                  <Link href="/leetcode">LeetCode board</Link>
                 </div>
                 <p>
-                  <LevelPill level={l.level} /> &nbsp;bq{" "}
+                  <LevelPill level={l.level} /> &nbsp;BQ{" "}
                   <b>{l.bq.toFixed(1)}</b> · {l.score.toFixed(1)} of 100 points
                   {l.rank ? ` · top ${topPct(l.rank, NL)}%` : ""}
                 </p>
@@ -511,10 +513,10 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     {l.solved.hard} hard
                   </span>
                 </div>
-                <Parts parts={l.parts} color="#ffb700" />
+                <Parts parts={l.parts} color="var(--px-ink)" />
                 {lcGap && lcTip && (
                   <div className="px-tip">
-                    <PixelSprite name="star" />
+                    <PixelSprite name="arrowUp" size={24} />
                     <div>
                       <b>
                         {lcGap.ahead ? (
@@ -529,8 +531,8 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                         )}
                       </b>
                       <br />
-                      fastest way up: <b>{lcTip.label.toLowerCase()}</b>, up to{" "}
-                      {lcTip.gain} more points.
+                      Fastest way up: <b>{lcTip.label}</b>, up to {lcTip.gain}{" "}
+                      more points.
                     </div>
                   </div>
                 )}
@@ -539,12 +541,12 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
               g && (
                 <section className="px-sec" aria-labelledby="nolc-title">
                   <h2 id="nolc-title">
-                    <LeetCodeIcon size={16} /> no leetcode linked
+                    <PixelSprite name="leetcode" size={24} /> No LeetCode linked
                   </h2>
                   <p>
                     {CLAIMS
-                      ? "if this is you, claim your profile and link leetcode from your settings. it shows up here within a day."
-                      : "if this is you, add your leetcode profile link to your github profile readme. it shows up after the next daily update."}
+                      ? "If this is you, claim your profile and link LeetCode from your settings. It shows up here within a day."
+                      : "If this is you, add your LeetCode profile link to your GitHub profile README. It shows up after the next daily update."}
                   </p>
                 </section>
               )
@@ -552,7 +554,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             {g && (
               <section className="px-sec" aria-labelledby="activity-title">
                 <div className="px-sechead">
-                  <h2 id="activity-title">activity</h2>
+                  <h2 id="activity-title">Activity</h2>
                   <span className="px-meta">
                     {nf.format(g.stats.contributions)} contributions ·{" "}
                     {g.stats.activeWeeks}/52 weeks · longest streak{" "}
@@ -566,17 +568,17 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     days={g.stats.calendar}
                   />
                   <p className="px-meta px-cal-l" style={{ marginTop: 10 }}>
-                    <span className="full">last 52 weeks</span>
-                    <span className="half">last 26 weeks</span>
+                    <span className="full">Last 52 weeks</span>
+                    <span className="half">Last 26 weeks</span>
                     {g.stats.languages.length > 0 &&
-                      ` · writes ${g.stats.languages.join(", ").toLowerCase()}`}
+                      ` · writes ${g.stats.languages.join(", ")}`}
                   </p>
                 </figure>
               </section>
             )}
             {showHistory && (
               <section className="px-sec" aria-labelledby="history-title">
-                <h2 id="history-title">rank over time</h2>
+                <h2 id="history-title">Rank over time</h2>
                 <div className="px-fig">
                   <RankChart points={g!.history} />
                 </div>
@@ -585,7 +587,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             {g && g.repos.length > 0 && (
               <section className="px-sec" aria-labelledby="repos-title">
                 <div className="px-sechead">
-                  <h2 id="repos-title">projects</h2>
+                  <h2 id="repos-title">Projects</h2>
                   <span className="px-meta">
                     {g.stats.projects} count as projects · top {g.repos.length},
                     counted first
@@ -612,23 +614,22 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                           className="px-meta"
                           style={{ whiteSpace: "nowrap" }}
                         >
-                          ★ {r.stars} ↗
+                          ★ {r.stars}
                         </span>
                       </span>
-                      <p>{r.description ?? "no description"}</p>
+                      <p>{r.description ?? "No description"}</p>
                       <span className="meta">
-                        {r.lang && <span>{r.lang.toLowerCase()}</span>}
+                        {r.lang && <span>{r.lang}</span>}
                         <span
                           style={{
                             color: r.counts ? "var(--px-ink)" : undefined,
                           }}
                         >
-                          {(r.counts
+                          {r.counts
                             ? r.homepage
-                              ? "counts · live link"
-                              : "counts toward the score"
-                            : plain(r.note)
-                          ).toLowerCase()}
+                              ? "Counts · live link"
+                              : "Counts toward the score"
+                            : plain(r.note)}
                         </span>
                       </span>
                     </a>
@@ -640,9 +641,9 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           {CLAIMS && !p.claimed && (
             <div className="pbot">
               <section className="px-rcard" aria-labelledby="wrong-title">
-                <h2 id="wrong-title">something wrong?</h2>
+                <h2 id="wrong-title">Something wrong?</h2>
                 <p>
-                  a missing link or the wrong year? if this is you, claim the
+                  A missing link or the wrong year? If this is you, claim the
                   profile and fix your details.
                 </p>
                 <Link
@@ -650,7 +651,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                   style={{ marginTop: 12 }}
                   href={`/claim/${p.id}`}
                 >
-                  claim it to fix your details
+                  Claim it to fix your details
                 </Link>
               </section>
             </div>
