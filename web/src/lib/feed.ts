@@ -2,6 +2,7 @@ import "server-only";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Feed, FeedEvent, FeedKind } from "@pipeline/feed";
+import { zeroCounts } from "@/features/activity/kinds";
 import { people } from "./data";
 
 export type { FeedKind };
@@ -58,14 +59,15 @@ export function feedHighlights(n: number): FeedItem[] {
 }
 
 export function feedCounts() {
-  const c: Record<FeedKind, number> = {
-    pr: 0,
-    shipped: 0,
-    started: 0,
-    claimed: 0,
-  };
+  const c = zeroCounts();
   for (const e of feedItems()) c[e.kind] += e.count;
   return c;
 }
 
 export const feedDays = () => feed().days;
+
+/** One person's events, newest first: the "Recently" strip on their profile. */
+export const personFeed = (id: string, n: number) =>
+  feedItems()
+    .filter((e) => e.person === id)
+    .slice(0, n);

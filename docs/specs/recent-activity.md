@@ -79,7 +79,11 @@ Left out on purpose: rank climbs (see Decisions), single LeetCode solves (too fr
   `id` is a hash of `person+kind+subject`, so re-running the same day never duplicates an event.
 - **Where events come from:**
   - **Dated events** (PRs, new repos) come straight from `people.json` dates.
-  - **Diff events** (level up, milestones, stars) compare today's build with yesterday's. This needs a small private `data/history/state/YYYY-MM-DD.json`. It's like the rank files but holds `{level, solved, rating, stars per repo}`. The rank-only history format stays as it is.
+  - **Diff events** (level up, milestones, stars) come from `pipeline/src/feed-state.ts`. Each run saves a small private `data/history/state/YYYY-MM-DD.json` holding each listed person's level per board, LeetCode solved, hard and rating, and stars per public repo (with the stargazer sample's share applied, at 5 or more). The feed compares consecutive days and is recomputed from these files on every run, like everything else. The rules:
+    - **Firsts only.** A mark counts the first time a person reaches it, so dipping and coming back says nothing. Someone newly listed has no event, and a repo that wasn't tracked the day before has none either.
+    - **Level-ups are skipped on any day the scoring version changed, or when more than 10% of people (at least 5) level up at once.** That's a rule change, not work.
+    - **Marks:** solved 50, 100, 250, 500, 1000; a first hard problem; contest rating 1500, 1800, 2000, 2200; stars 10, 25, 50, 100, 250, 500.
+    - **Events start after two daily runs** with state files. Nothing can be backfilled, because older days only kept ranks.
   - **The feed is rebuilt from the raw data on every run, not appended to** (changed while building, 22 Dec 2026). That way a repo that is later made private or deleted, or a person who hides their profile, drops out of the feed the next morning with nothing to scrub. Event ids are a hash of person, kind and subject, so they stay stable from one run to the next.
 - **Fetch change:** add `mergedAt`, `url` and `repository.isPrivate` to the PR search query, and `isPrivate` to repos. The fetch runs on Adarsh's own GitHub token, which can see his private repos. The feed only shows repos marked `isPrivate: false`, so data fetched before this change produces no repo or PR events until the next daily fetch. Without them the feed would date PRs by when they were opened, not when they were merged.
 - **Guards:** add `activity.json` to the existing PII check. Titles come from public PR and repo text, so cut them to 80 characters and strip emails and phone numbers. Drop any event whose repo is private (none should show up, but check anyway).
@@ -91,16 +95,16 @@ Left out on purpose: rank climbs (see Decisions), single LeetCode solves (too fr
 - No auto-scrolling list like Superteam's. It fights reduced-motion settings and screen readers. Use a static list, and at most a one-time stagger on first paint (`choreograph`), which is turned off under `prefers-reduced-motion`.
 - Empty day: "Quiet day. Last activity was Tuesday." Never leave the card blank.
 
-## Settings (claimed profiles)
+## Opting out
 
-Add one toggle: **"Show my activity in the feed"**, on by default. It goes with the existing hide/unclaim controls. Unclaimed people are opted out only through `suppress.yaml`. In phase 2 we could also add a per-event "hide this".
+**No switch** (decided while building phase 2, 22 Dec 2026). Adarsh removed the "Show me on the board" switch on 18 Dec 2026: "opt-out stays with Adarsh, by hand". A feed-only switch would bring back what was removed, so it wasn't built. People who'd rather not be listed are told to message Adarsh. The suppress list takes them off the board, and so off the feed, the next morning, because the feed only shows listed people.
 
 ## Phasing
 
 | Phase | Scope | Effort |
 |---|---|---|
 | **1** (built 22 Dec 2026, branch `activity-feed`) | `mergedAt` fetch, `activity.json` with events 1–3 and 6, rail card, `/activity` page, PII guard, tests | ~1 day |
-| **2** | state snapshots, events 4, 5 and 7, profile strip, settings toggle | ~1 day |
+| **2** (built 22 Dec 2026, branch `activity-p2`) | state snapshots, events 4, 5 and 7, profile strip (no settings switch: see Opting out) | ~1 day |
 | **Later** | weekly digest page and OG card, per-event share cards, RSS, weekly WhatsApp post drafted by the butler for Adarsh to approve | ~1 day |
 
 ## Success measures

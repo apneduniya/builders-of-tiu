@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { LevelEmblem } from "@/components/pixel/emblem";
 import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { type RowIcon, SpriteIcon } from "@/components/site/sprite";
 import { asset } from "@/lib/base";
 import type { FeedItem } from "@/lib/feed";
+import { LEVEL_NAME } from "@/lib/levels";
+import type { Level } from "@/lib/types";
 import "./activity.css";
 
 /** "21 Dec" for a YYYY-MM-DD day. The feed is built once a day, so dates, never "2h ago". */
@@ -65,7 +68,15 @@ const prNumber = (url: string | null) => url?.match(/\/pull\/(\d+)/)?.[1];
 
 /** The links under a row: the live site and the code for projects, the PR (or the repo) for merged PRs. */
 function Links({ e, first }: { e: FeedItem; first?: boolean }) {
-  if (e.kind === "claimed") return null;
+  if (e.kind === "claimed" || e.kind === "level") return null;
+  if (e.kind === "leetcode")
+    return e.url ? (
+      <div className="px-fd-links">
+        <WorkLink href={e.url} mark={{ brand: "leetcode" }}>
+          LeetCode profile
+        </WorkLink>
+      </div>
+    ) : null;
   const links: React.ReactNode[] = [];
   if (e.kind === "pr") {
     const n = e.count === 1 ? prNumber(e.url) : undefined;
@@ -127,8 +138,24 @@ function sentence(e: FeedItem) {
       ? `${e.count > 1 ? `got ${e.count} PRs` : "got a PR"} merged into ${e.repo}`
       : e.kind === "claimed"
         ? "claimed their profile"
-        : `${e.kind} ${repoName(e.repo)}`;
+        : e.kind === "level"
+          ? `reached ${LEVEL_NAME[e.level as Level] ?? e.level} on ${e.board === "leetcode" ? "LeetCode" : "GitHub"}`
+          : e.kind === "leetcode"
+            ? milestone(e)
+            : e.kind === "stars"
+              ? `reached ${e.value} stars on ${repoName(e.repo)}`
+              : `${e.kind} ${repoName(e.repo)}`;
   return [`${e.name} ${what}`, e.text].filter(Boolean).join(". ");
+}
+
+/** "Passed 250 problems on LeetCode" and friends, as plain text. */
+function milestone(e: FeedItem) {
+  const n = (e.value ?? 0).toLocaleString("en-IN");
+  return e.metric === "hard"
+    ? "solved a first hard problem on LeetCode"
+    : e.metric === "rating"
+      ? `reached a ${n} contest rating on LeetCode`
+      : `passed ${n} problems on LeetCode`;
 }
 
 /** What they did, on its own line under the name (Layers-style title and subtitle), so it gets the full width. */
@@ -151,6 +178,40 @@ function Action({ e }: { e: FeedItem }) {
           <b className="px-fd-obj">{repoName(e.repo)}</b>
         </>
       );
+    case "level":
+      return (
+        <>
+          {"Reached "}
+          <b className="px-fd-obj px-fd-lv">
+            <LevelEmblem level={e.level as Level} />
+            {LEVEL_NAME[e.level as Level] ?? e.level}
+          </b>
+          {` on ${e.board === "leetcode" ? "LeetCode" : "GitHub"}`}
+        </>
+      );
+    case "leetcode": {
+      const n = (
+        <b className="px-fd-obj">{(e.value ?? 0).toLocaleString("en-IN")}</b>
+      );
+      if (e.metric === "hard")
+        return (
+          <>
+            Solved a first <b className="px-fd-obj">hard</b> problem on LeetCode
+          </>
+        );
+      if (e.metric === "rating")
+        return <>Reached a {n} contest rating on LeetCode</>;
+      return <>Passed {n} problems on LeetCode</>;
+    }
+    case "stars":
+      return (
+        <>
+          {"Reached "}
+          <b className="px-fd-obj">{e.value}</b>
+          {" stars on "}
+          <b className="px-fd-obj">{repoName(e.repo)}</b>
+        </>
+      );
     case "claimed":
       return <>Claimed their profile</>;
   }
@@ -160,9 +221,35 @@ function Action({ e }: { e: FeedItem }) {
  * One event: photo beside the name (with the date on the same line in the side card) and what they did, then on
  * /activity the project description, then the links to the work.
  */
-export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
+export function FeedRow({
+  e,
+  date = true,
+  self = false,
+}: {
+  e: FeedItem;
+  date?: boolean;
+  self?: boolean;
+}) {
   // a PR's title is its link label, so it isn't repeated as a description
   const text = e.kind === "pr" ? null : e.text;
+  // on the person's own profile: no photo or name, just what they did with the date, then the links
+  if (self)
+    return (
+      <li className="px-fd-row self" data-kind={e.kind}>
+        <div className="px-fd-body">
+          <div className="px-fd-top">
+            <span className="px-fd-line">
+              <Action e={e} />
+            </span>
+            <time className="px-fd-date" dateTime={e.date}>
+              {shortDay(e.date)}
+            </time>
+          </div>
+          {text && <div className="px-fd-text">{text}</div>}
+          <Links e={e} />
+        </div>
+      </li>
+    );
   return (
     <li
       className="px-fd-row"

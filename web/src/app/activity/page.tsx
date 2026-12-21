@@ -3,9 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { FeedChips, FeedFilter } from "@/features/activity/feed-filter";
 import { FeedRow } from "@/features/activity/feed-row";
-import { CLAIMS } from "@/lib/claims";
+import { FEED_KINDS, zeroCounts } from "@/features/activity/kinds";
 import { snapshot } from "@/lib/data";
-import { type FeedItem, type FeedKind, feedDays, feedItems } from "@/lib/feed";
+import { type FeedItem, feedDays, feedItems } from "@/lib/feed";
 
 export const metadata: Metadata = {
   title: "Activity",
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 /** Applies ?kind= to the list before React loads, so a shared filtered link never shows every row first. */
-const FILTER_EARLY = `(function(){var k=new URLSearchParams(location.search).get("kind");if(["pr","shipped","started","claimed"].indexOf(k)<0)return;document.getElementById("feed-list").dataset.filter=k;document.querySelectorAll(".px-fd-chips [data-k]").forEach(function(b){var on=b.getAttribute("data-k")===k;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))})})()`;
+const FILTER_EARLY = `(function(){var k=new URLSearchParams(location.search).get("kind");if(${JSON.stringify(FEED_KINDS)}.indexOf(k)<0)return;document.getElementById("feed-list").dataset.filter=k;document.querySelectorAll(".px-fd-chips [data-k]").forEach(function(b){var on=b.getAttribute("data-k")===k;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))})})()`;
 
 /** "Mon 21 Dec" */
 function dayLabel(date: string) {
@@ -30,12 +30,7 @@ export default function Activity() {
   const items = feedItems();
   const days = new Map<string, FeedItem[]>();
   for (const e of items) days.set(e.date, [...(days.get(e.date) ?? []), e]);
-  const zero = (): Record<FeedKind, number> => ({
-    pr: 0,
-    shipped: 0,
-    started: 0,
-    claimed: 0,
-  });
+  const zero = zeroCounts;
   const counts = zero(); // PRs counted one by one, so the chip agrees with "got 3 PRs merged"
   const rows = zero();
   for (const e of items) {
@@ -62,10 +57,9 @@ export default function Activity() {
           </p>
           <h1>What TIU is building</h1>
           <p className="px-lede">
-            Pull requests merged into other people&apos;s repos, new projects,
-            projects shipped with a live link and newly claimed profiles, from{" "}
-            {people} {people === 1 ? "student" : "students"} in the last {n}{" "}
-            days.
+            Merged pull requests, new projects, live launches, level ups and
+            milestones from {people} {people === 1 ? "student" : "students"} in
+            the last {n} days.
           </p>
         </div>
       </section>
@@ -129,6 +123,10 @@ export default function Activity() {
                   New projects: 5+ commits over more than one day, not a
                   tutorial clone
                 </li>
+                <li>
+                  Level ups and milestones: the first time someone reaches a
+                  level, a LeetCode count or rating, or a star count
+                </li>
               </ul>
               <p className="px-more-l">
                 <Link href="/method">How ranking works</Link>
@@ -140,12 +138,12 @@ export default function Activity() {
                 The feed reads the same public data as the board, once a day, so
                 new work appears the morning after.
               </p>
-              {CLAIMS && (
-                <p>
-                  Rather not be listed? Claim your profile and hide it, and you
-                  leave the board and this feed.
-                </p>
-              )}
+              {/* opt-outs are by hand (the board switch was removed on 18 Dec 2026) */}
+              <p>
+                Rather not be listed? Message{" "}
+                <a href="https://github.com/apneduniya">Adarsh Gupta</a> to be
+                taken off the board and this feed.
+              </p>
             </section>
           </aside>
         </div>

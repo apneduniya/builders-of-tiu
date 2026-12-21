@@ -31,6 +31,14 @@
   height: 36px;
   border-radius: 10px;
 }
+/* on the person's own profile: no photo column */
+.px-fd-row.self {
+  grid-template-columns: minmax(0, 1fr);
+}
+.px-fd-row.self .px-fd-line {
+  min-width: 0;
+  font-size: 14px;
+}
 /* name, and the date on the same baseline at the right (side card) */
 .px-fd-top {
   display: flex;
@@ -64,6 +72,13 @@
 .px-fd-obj {
   color: var(--px-ink);
   font-weight: 550;
+}
+/* the level's emblem sits inside the word, on its baseline */
+.px-fd-lv {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: bottom;
 }
 @media (hover: hover) {
   a.px-fd-who:hover {
@@ -221,14 +236,21 @@
   margin-top: 6px;
 }
 
-/* the chosen kind (feed-filter.tsx) hides the other rows, and days left empty */
+/* the chosen kind (feed-filter.tsx) hides the other rows, and days left empty; one rule per kind in kinds.ts */
 .px-fd-days[data-filter="pr"] .px-fd-row:not([data-kind="pr"]),
 .px-fd-days[data-filter="shipped"] .px-fd-row:not([data-kind="shipped"]),
 .px-fd-days[data-filter="started"] .px-fd-row:not([data-kind="started"]),
+.px-fd-days[data-filter="level"] .px-fd-row:not([data-kind="level"]),
+.px-fd-days[data-filter="leetcode"] .px-fd-row:not([data-kind="leetcode"]),
+.px-fd-days[data-filter="stars"] .px-fd-row:not([data-kind="stars"]),
 .px-fd-days[data-filter="claimed"] .px-fd-row:not([data-kind="claimed"]),
 .px-fd-days[data-filter="pr"] .px-fd-day:not(:has([data-kind="pr"])),
 .px-fd-days[data-filter="shipped"] .px-fd-day:not(:has([data-kind="shipped"])),
 .px-fd-days[data-filter="started"] .px-fd-day:not(:has([data-kind="started"])),
+.px-fd-days[data-filter="level"] .px-fd-day:not(:has([data-kind="level"])),
+.px-fd-days[data-filter="leetcode"]
+  .px-fd-day:not(:has([data-kind="leetcode"])),
+.px-fd-days[data-filter="stars"] .px-fd-day:not(:has([data-kind="stars"])),
 .px-fd-days[data-filter="claimed"] .px-fd-day:not(:has([data-kind="claimed"])) {
   display: none;
 }
@@ -243,6 +265,11 @@
 .px-fd-days[data-filter="started"]
   [data-kind="started"]
   ~ [data-kind="started"],
+.px-fd-days[data-filter="level"] [data-kind="level"] ~ [data-kind="level"],
+.px-fd-days[data-filter="leetcode"]
+  [data-kind="leetcode"]
+  ~ [data-kind="leetcode"],
+.px-fd-days[data-filter="stars"] [data-kind="stars"] ~ [data-kind="stars"],
 .px-fd-days[data-filter="claimed"]
   [data-kind="claimed"]
   ~ [data-kind="claimed"] {
