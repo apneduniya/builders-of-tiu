@@ -39,11 +39,12 @@ export const EMBLEM_ANIM = {
             "var(--emo-gold, #7A4A00)",
             "M1 3h2v1h-2zM7 3h2v1h-2zM13 3h2v1h-2zM0 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM12 4h1v1h-1zM15 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM4 6h2v1h-2zM10 6h2v1h-2zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM15 10h1v1h-1zM0 11h16v1h-16zM0 12h1v1h-1zM15 12h1v1h-1zM0 13h16v1h-16z",
           ],
-          ["#FFF3A0", "M1 4h2v1h-2zM7 4h1v1h-1zM1 5h1v1h-1zM1 12h1v1h-1z"],
+          ["#FFFFFF", "M1 4h1v1h-1z"],
           [
             "#FFD84D",
-            "M8 4h1v1h-1zM13 4h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM1 7h2v1h-2zM5 7h2v1h-2zM1 8h1v1h-1zM1 9h1v1h-1zM1 10h1v1h-1zM2 12h2v1h-2z",
+            "M2 4h1v1h-1zM8 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM1 7h2v1h-2zM5 7h2v1h-2zM1 8h1v1h-1zM1 9h1v1h-1zM1 10h1v1h-1zM2 12h2v1h-2z",
           ],
+          ["#FFF3A0", "M7 4h1v1h-1zM1 12h1v1h-1z"],
           [
             "#FFB700",
             "M14 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM7 6h3v1h-3zM12 6h2v1h-2zM3 7h2v1h-2zM7 7h7v1h-7zM2 8h5v1h-5zM9 8h5v1h-5zM2 9h5v1h-5zM9 9h4v1h-4zM2 10h11v1h-11zM4 12h10v1h-10z",
@@ -66,15 +67,48 @@ export const EMBLEM_ANIM = {
           ],
           [
             "#FFF3A0",
-            "M1 4h1v1h-1zM7 4h1v1h-1zM2 6h2v1h-2zM1 7h2v1h-2zM1 8h1v1h-1zM1 12h1v1h-1z",
+            "M1 4h1v1h-1zM7 4h1v1h-1zM2 5h1v1h-1zM1 6h1v1h-1zM1 12h1v1h-1z",
           ],
           [
             "#FFD84D",
-            "M2 4h1v1h-1zM8 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM5 7h2v1h-2zM1 9h1v1h-1zM1 10h1v1h-1zM2 12h2v1h-2z",
+            "M2 4h1v1h-1zM8 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM6 6h1v1h-1zM2 7h1v1h-1zM5 7h2v1h-2zM1 8h1v1h-1zM1 9h1v1h-1zM1 10h1v1h-1zM2 12h2v1h-2z",
           ],
           [
             "#FFB700",
-            "M14 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM7 6h3v1h-3zM12 6h2v1h-2zM3 7h2v1h-2zM7 7h7v1h-7zM2 8h5v1h-5zM9 8h5v1h-5zM2 9h5v1h-5zM9 9h4v1h-4zM2 10h11v1h-11zM4 12h10v1h-10z",
+            "M14 4h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM3 6h1v1h-1zM7 6h3v1h-3zM12 6h2v1h-2zM3 7h2v1h-2zM7 7h7v1h-7zM2 8h5v1h-5zM9 8h5v1h-5zM2 9h5v1h-5zM9 9h4v1h-4zM2 10h11v1h-11zM4 12h10v1h-10z",
+          ],
+          [
+            "#C98A00",
+            "M14 5h1v1h-1zM14 6h1v1h-1zM14 7h1v1h-1zM14 8h1v1h-1zM13 9h2v1h-2zM13 10h2v1h-2zM14 12h1v1h-1z",
+          ],
+          ["#FFFFFF", "M2 6h1v1h-1zM1 7h1v1h-1z"],
+          ["#F63737", "M7 8h2v1h-2zM7 9h1v1h-1z"],
+          ["#A3201F", "M8 9h1v1h-1z"],
+        ],
+      ],
+      [
+        0,
+        0,
+        [
+          [
+            "var(--emo-gold, #7A4A00)",
+            "M1 3h2v1h-2zM7 3h2v1h-2zM13 3h2v1h-2zM0 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM12 4h1v1h-1zM15 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM4 6h2v1h-2zM10 6h2v1h-2zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM15 10h1v1h-1zM0 11h16v1h-16zM0 12h1v1h-1zM15 12h1v1h-1zM0 13h16v1h-16z",
+          ],
+          [
+            "#FFF3A0",
+            "M1 4h1v1h-1zM3 7h1v1h-1zM2 8h1v1h-1zM1 9h1v1h-1zM1 12h1v1h-1z",
+          ],
+          [
+            "#FFD84D",
+            "M2 4h1v1h-1zM8 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM1 7h2v1h-2zM5 7h2v1h-2zM1 8h1v1h-1zM2 12h2v1h-2z",
+          ],
+          [
+            "#FFFFFF",
+            "M7 4h1v1h-1zM4 7h1v1h-1zM3 8h1v1h-1zM2 9h1v1h-1zM1 10h1v1h-1z",
+          ],
+          [
+            "#FFB700",
+            "M14 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM7 6h3v1h-3zM12 6h2v1h-2zM7 7h7v1h-7zM4 8h3v1h-3zM9 8h5v1h-5zM3 9h4v1h-4zM9 9h4v1h-4zM2 10h11v1h-11zM4 12h10v1h-10z",
           ],
           [
             "#C98A00",
@@ -94,19 +128,23 @@ export const EMBLEM_ANIM = {
           ],
           [
             "#FFF3A0",
-            "M1 4h1v1h-1zM7 4h2v1h-2zM7 5h1v1h-1zM6 6h1v1h-1zM4 7h2v1h-2zM3 8h2v1h-2zM2 9h2v1h-2zM1 10h2v1h-2zM1 12h1v1h-1z",
+            "M1 4h1v1h-1zM7 4h1v1h-1zM8 5h1v1h-1zM7 6h1v1h-1zM6 7h1v1h-1zM5 8h1v1h-1zM4 9h1v1h-1zM3 10h1v1h-1zM1 12h1v1h-1z",
           ],
           [
             "#FFD84D",
-            "M2 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h2v1h-2zM6 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1zM2 12h2v1h-2z",
+            "M2 4h1v1h-1zM8 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM1 7h2v1h-2zM5 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1zM1 10h1v1h-1zM3 12h1v1h-1z",
           ],
           [
             "#FFB700",
-            "M14 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM7 6h3v1h-3zM12 6h2v1h-2zM3 7h1v1h-1zM7 7h7v1h-7zM2 8h1v1h-1zM5 8h2v1h-2zM9 8h5v1h-5zM4 9h3v1h-3zM9 9h4v1h-4zM3 10h10v1h-10zM4 12h10v1h-10z",
+            "M14 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM9 6h1v1h-1zM12 6h2v1h-2zM3 7h2v1h-2zM8 7h6v1h-6zM2 8h3v1h-3zM9 8h5v1h-5zM2 9h2v1h-2zM6 9h1v1h-1zM9 9h4v1h-4zM2 10h1v1h-1zM5 10h8v1h-8zM4 12h10v1h-10z",
           ],
           [
             "#C98A00",
             "M14 5h1v1h-1zM14 6h1v1h-1zM14 7h1v1h-1zM14 8h1v1h-1zM13 9h2v1h-2zM13 10h2v1h-2zM14 12h1v1h-1z",
+          ],
+          [
+            "#FFFFFF",
+            "M8 6h1v1h-1zM7 7h1v1h-1zM6 8h1v1h-1zM5 9h1v1h-1zM4 10h1v1h-1zM2 12h1v1h-1z",
           ],
           ["#F63737", "M7 8h2v1h-2zM7 9h1v1h-1z"],
           ["#A3201F", "M8 9h1v1h-1z"],
@@ -122,43 +160,19 @@ export const EMBLEM_ANIM = {
           ],
           [
             "#FFF3A0",
-            "M1 4h1v1h-1zM7 4h1v1h-1zM8 6h2v1h-2zM7 7h2v1h-2zM6 8h1v1h-1zM5 9h2v1h-2zM4 10h2v1h-2zM1 12h3v1h-3z",
-          ],
-          [
-            "#FFD84D",
-            "M2 4h1v1h-1zM8 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM1 7h2v1h-2zM5 7h2v1h-2zM1 8h1v1h-1zM1 9h1v1h-1zM1 10h1v1h-1z",
-          ],
-          [
-            "#FFB700",
-            "M14 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM7 6h1v1h-1zM12 6h2v1h-2zM3 7h2v1h-2zM9 7h5v1h-5zM2 8h4v1h-4zM9 8h5v1h-5zM2 9h3v1h-3zM9 9h4v1h-4zM2 10h2v1h-2zM6 10h7v1h-7zM4 12h10v1h-10z",
-          ],
-          [
-            "#C98A00",
-            "M14 5h1v1h-1zM14 6h1v1h-1zM14 7h1v1h-1zM14 8h1v1h-1zM13 9h2v1h-2zM13 10h2v1h-2zM14 12h1v1h-1z",
-          ],
-          ["#F63737", "M7 8h2v1h-2zM7 9h1v1h-1z"],
-          ["#A3201F", "M8 9h1v1h-1z"],
-        ],
-      ],
-      [
-        0,
-        0,
-        [
-          [
-            "var(--emo-gold, #7A4A00)",
-            "M1 3h2v1h-2zM7 3h2v1h-2zM13 3h2v1h-2zM0 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM12 4h1v1h-1zM15 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM4 6h2v1h-2zM10 6h2v1h-2zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM15 10h1v1h-1zM0 11h16v1h-16zM0 12h1v1h-1zM15 12h1v1h-1zM0 13h16v1h-16z",
-          ],
-          [
-            "#FFF3A0",
-            "M1 4h1v1h-1zM7 4h1v1h-1zM13 4h2v1h-2zM13 5h1v1h-1zM12 6h1v1h-1zM10 7h2v1h-2zM9 8h2v1h-2zM9 9h1v1h-1zM7 10h2v1h-2zM1 12h1v1h-1zM5 12h2v1h-2z",
+            "M1 4h1v1h-1zM7 4h1v1h-1zM9 7h1v1h-1zM6 10h1v1h-1zM1 12h1v1h-1zM4 12h1v1h-1z",
           ],
           [
             "#FFD84D",
             "M2 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM1 7h2v1h-2zM5 7h2v1h-2zM1 8h1v1h-1zM1 9h1v1h-1zM1 10h1v1h-1zM2 12h2v1h-2z",
           ],
           [
+            "#FFFFFF",
+            "M13 4h1v1h-1zM10 7h1v1h-1zM9 8h1v1h-1zM7 10h1v1h-1zM5 12h1v1h-1z",
+          ],
+          [
             "#FFB700",
-            "M2 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM7 6h3v1h-3zM13 6h1v1h-1zM3 7h2v1h-2zM7 7h3v1h-3zM12 7h2v1h-2zM2 8h5v1h-5zM11 8h3v1h-3zM2 9h5v1h-5zM10 9h3v1h-3zM2 10h5v1h-5zM9 10h4v1h-4zM4 12h1v1h-1zM7 12h7v1h-7z",
+            "M14 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM7 6h3v1h-3zM12 6h2v1h-2zM3 7h2v1h-2zM7 7h2v1h-2zM11 7h3v1h-3zM2 8h5v1h-5zM10 8h4v1h-4zM2 9h5v1h-5zM9 9h4v1h-4zM2 10h4v1h-4zM8 10h5v1h-5zM6 12h8v1h-8z",
           ],
           [
             "#C98A00",
@@ -178,7 +192,7 @@ export const EMBLEM_ANIM = {
           ],
           [
             "#FFF3A0",
-            "M1 4h1v1h-1zM7 4h1v1h-1zM14 6h1v1h-1zM13 7h2v1h-2zM12 8h2v1h-2zM11 9h2v1h-2zM10 10h2v1h-2zM1 12h1v1h-1zM8 12h2v1h-2z",
+            "M1 4h1v1h-1zM7 4h1v1h-1zM14 5h1v1h-1zM13 6h1v1h-1zM12 7h1v1h-1zM11 8h1v1h-1zM10 9h1v1h-1zM9 10h1v1h-1zM1 12h1v1h-1zM7 12h1v1h-1z",
           ],
           [
             "#FFD84D",
@@ -186,11 +200,15 @@ export const EMBLEM_ANIM = {
           ],
           [
             "#FFB700",
-            "M14 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM7 6h3v1h-3zM12 6h2v1h-2zM3 7h2v1h-2zM7 7h6v1h-6zM2 8h5v1h-5zM9 8h3v1h-3zM2 9h5v1h-5zM9 9h2v1h-2zM2 10h8v1h-8zM12 10h1v1h-1zM4 12h4v1h-4zM10 12h4v1h-4z",
+            "M14 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM7 6h3v1h-3zM12 6h1v1h-1zM3 7h2v1h-2zM7 7h5v1h-5zM2 8h5v1h-5zM9 8h2v1h-2zM13 8h1v1h-1zM2 9h5v1h-5zM9 9h1v1h-1zM12 9h1v1h-1zM2 10h7v1h-7zM11 10h2v1h-2zM4 12h3v1h-3zM9 12h5v1h-5z",
+          ],
+          [
+            "#FFFFFF",
+            "M14 6h1v1h-1zM13 7h1v1h-1zM12 8h1v1h-1zM11 9h1v1h-1zM10 10h1v1h-1zM8 12h1v1h-1z",
           ],
           [
             "#C98A00",
-            "M14 5h1v1h-1zM14 8h1v1h-1zM13 9h2v1h-2zM13 10h2v1h-2zM14 12h1v1h-1z",
+            "M14 7h1v1h-1zM14 8h1v1h-1zM13 9h2v1h-2zM13 10h2v1h-2zM14 12h1v1h-1z",
           ],
           ["#F63737", "M7 8h2v1h-2zM7 9h1v1h-1z"],
           ["#A3201F", "M8 9h1v1h-1z"],
@@ -206,7 +224,7 @@ export const EMBLEM_ANIM = {
           ],
           [
             "#FFF3A0",
-            "M1 4h1v1h-1zM7 4h1v1h-1zM14 9h1v1h-1zM13 10h2v1h-2zM1 12h1v1h-1zM11 12h2v1h-2z",
+            "M1 4h1v1h-1zM7 4h1v1h-1zM14 8h1v1h-1zM13 9h1v1h-1zM12 10h1v1h-1zM1 12h1v1h-1zM10 12h1v1h-1z",
           ],
           [
             "#FFD84D",
@@ -214,14 +232,15 @@ export const EMBLEM_ANIM = {
           ],
           [
             "#FFB700",
-            "M14 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM7 6h3v1h-3zM12 6h2v1h-2zM3 7h2v1h-2zM7 7h7v1h-7zM2 8h5v1h-5zM9 8h5v1h-5zM2 9h5v1h-5zM9 9h4v1h-4zM2 10h11v1h-11zM4 12h7v1h-7zM13 12h1v1h-1z",
+            "M14 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM7 6h3v1h-3zM12 6h2v1h-2zM3 7h2v1h-2zM7 7h7v1h-7zM2 8h5v1h-5zM9 8h5v1h-5zM2 9h5v1h-5zM9 9h4v1h-4zM2 10h10v1h-10zM4 12h6v1h-6zM12 12h2v1h-2z",
           ],
           [
             "#C98A00",
-            "M14 5h1v1h-1zM14 6h1v1h-1zM14 7h1v1h-1zM14 8h1v1h-1zM13 9h1v1h-1zM14 12h1v1h-1z",
+            "M14 5h1v1h-1zM14 6h1v1h-1zM14 7h1v1h-1zM14 10h1v1h-1zM14 12h1v1h-1z",
           ],
           ["#F63737", "M7 8h2v1h-2zM7 9h1v1h-1z"],
           ["#A3201F", "M8 9h1v1h-1z"],
+          ["#FFFFFF", "M14 9h1v1h-1zM13 10h1v1h-1zM11 12h1v1h-1z"],
         ],
       ],
       [
@@ -232,14 +251,14 @@ export const EMBLEM_ANIM = {
             "var(--emo-gold, #7A4A00)",
             "M1 3h2v1h-2zM7 3h2v1h-2zM13 3h2v1h-2zM0 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM12 4h1v1h-1zM15 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM4 6h2v1h-2zM10 6h2v1h-2zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM15 10h1v1h-1zM0 11h16v1h-16zM0 12h1v1h-1zM15 12h1v1h-1zM0 13h16v1h-16z",
           ],
-          ["#FFF3A0", "M1 4h1v1h-1zM7 4h1v1h-1zM1 12h1v1h-1zM14 12h1v1h-1z"],
+          ["#FFF3A0", "M1 4h1v1h-1zM7 4h1v1h-1zM1 12h1v1h-1zM13 12h1v1h-1z"],
           [
             "#FFD84D",
             "M2 4h1v1h-1zM8 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM1 7h2v1h-2zM5 7h2v1h-2zM1 8h1v1h-1zM1 9h1v1h-1zM1 10h1v1h-1zM2 12h2v1h-2z",
           ],
           [
             "#FFB700",
-            "M14 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM7 6h3v1h-3zM12 6h2v1h-2zM3 7h2v1h-2zM7 7h7v1h-7zM2 8h5v1h-5zM9 8h5v1h-5zM2 9h5v1h-5zM9 9h4v1h-4zM2 10h11v1h-11zM4 12h10v1h-10z",
+            "M14 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM7 6h3v1h-3zM12 6h2v1h-2zM3 7h2v1h-2zM7 7h7v1h-7zM2 8h5v1h-5zM9 8h5v1h-5zM2 9h5v1h-5zM9 9h4v1h-4zM2 10h11v1h-11zM4 12h9v1h-9z",
           ],
           [
             "#C98A00",
@@ -247,6 +266,7 @@ export const EMBLEM_ANIM = {
           ],
           ["#F63737", "M7 8h2v1h-2zM7 9h1v1h-1z"],
           ["#A3201F", "M8 9h1v1h-1z"],
+          ["#FFFFFF", "M14 12h1v1h-1z"],
         ],
       ],
       [

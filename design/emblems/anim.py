@@ -119,10 +119,13 @@ def globe():
 
 def crown(sm=True):
     pal, rows = emit_ts.SM["top"] if sm else (gen.EMBLEMS["top"]["pal"], gen.EMBLEMS["top"]["map"])
-    # a glint sweeps across the gold, top left to bottom right, two diagonals wide
+    # a glint sweeps across the gold, top left to bottom right: a white diagonal with a pale gold
+    # one trailing it (the gold's own highlight alone was too faint to read)
+    pal = {**pal, "w": "#FFFFFF"}
     frames = []
     for k in range(2, 30, 3):
-        frames.append(recolour(rows, lambda x, y, c, k=k: c in "LMD" and k <= x + y <= k + 1, "H"))
+        f = recolour(rows, lambda x, y, c, k=k: c in "HLMD" and x + y == k, "w")
+        frames.append(recolour(f, lambda x, y, c, k=k: c in "LMD" and x + y == k - 1, "H"))
     return pal, rows, frames, 40, 16
 
 
@@ -244,13 +247,16 @@ EMBLEM_KEYS = ("top", "strong", "builder", "starting", "newcomer")
 
 
 def write_ts():
-    """Two files, so a page only ships the frames it uses: anim-marks.ts (12-cell brand marks and
-    the logo) and anim-emblems.ts (the 16px level emblems, for the level filter). Each icon is the
+    """Three files, so a page only ships the frames it uses: anim-marks.ts (12-cell brand marks and
+    the logo), anim-emblems.ts (the 16px level emblems, for the level filter) and
+    anim-emblems-lg.ts (the full emblem drawings, for the big level pill on the profile). Each icon is the
     ms per frame and its frames as [dx, dy, layers]; fills match the static data (CSS variables for
     outlines and brand inks), so dark mode carries over."""
-    for fname, const, keys, what in (
-        ("anim-marks.ts", "MARK_ANIM", MARK_KEYS, "brand marks and the logo (12-cell grid)"),
-        ("anim-emblems.ts", "EMBLEM_ANIM", EMBLEM_KEYS, "16px level emblems (16-cell grid)"),
+    for fname, const, keys, what, kw in (
+        ("anim-marks.ts", "MARK_ANIM", MARK_KEYS, "brand marks and the logo (12-cell grid)", {}),
+        ("anim-emblems.ts", "EMBLEM_ANIM", EMBLEM_KEYS, "16px level emblems (16-cell grid)", {}),
+        ("anim-emblems-lg.ts", "EMBLEM_ANIM_LG", EMBLEM_KEYS,
+         "full level emblems, 32px and up (16-cell grid)", {"sm": False}),
     ):
         lines = [
             f"// Hover animations for the {what}: sprite frames that play once,",
@@ -260,7 +266,7 @@ def write_ts():
             f"export const {const} = {{",
         ]
         for k in keys:
-            pal, _rows, frames, ms, n = ANIMS[k]()
+            pal, _rows, frames, ms, n = ANIMS[k](**kw)
             to_layers = brand.layers if n == 12 else emit_ts.paths
             lines.append(f"  {k}: {{ ms: {ms}, frames: [")
             for f in frames:
