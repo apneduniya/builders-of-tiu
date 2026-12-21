@@ -66,7 +66,7 @@ export function BoardRow({
   /** students in the whole board: level dividers share the list, so rows say their own place in it */
   setSize?: number;
 }) {
-  const lc = board === "leetcode" || (board === "graduates" && !row.github);
+  const lc = board === "leetcode";
   const marks = (
     [
       row.github && "github",
@@ -75,7 +75,6 @@ export function BoardRow({
       row.website && "globe",
     ] as const
   ).filter(Boolean) as RowIcon[];
-  const ranked = board !== "graduates";
   return (
     <li
       data-id={row.id}
@@ -92,22 +91,20 @@ export function BoardRow({
       aria-setsize={setSize}
     >
       <div className="px-row">
-        {ranked && (
-          <span className={row.rank && row.rank <= 3 ? "px-rk med" : "px-rk"}>
-            <span data-rank-num>
-              <span className="px-sr">rank </span>
-              {row.rank ?? "–"}
-            </span>
-            {!row.move.isNew &&
-              (["d7", "d30", "d365"] as const).map((r) =>
-                row.move[r] == null ? null : (
-                  <span key={r} data-mv={r}>
-                    <Movement move={row.move} range={r} />
-                  </span>
-                ),
-              )}
+        <span className={row.rank && row.rank <= 3 ? "px-rk med" : "px-rk"}>
+          <span data-rank-num>
+            <span className="px-sr">rank </span>
+            {row.rank ?? "–"}
           </span>
-        )}
+          {!row.move.isNew &&
+            (["d7", "d30", "d365"] as const).map((r) =>
+              row.move[r] == null ? null : (
+                <span key={r} data-mv={r}>
+                  <Movement move={row.move} range={r} />
+                </span>
+              ),
+            )}
+        </span>
         <Avatar
           id={row.id}
           name={row.name}
@@ -225,11 +222,10 @@ export function rowsWithBands(
 /** Column headings for the board; hidden from screen readers (each row's numbers carry their own labels). */
 export function BoardHead({ board }: { board: BoardId }) {
   const lc = board === "leetcode";
-  const grad = board === "graduates";
   return (
-    <div className={grad ? "px-head grad" : "px-head"} aria-hidden>
-      {!grad && <span className="r">#</span>}
-      <span className="st">{grad ? "Graduate" : "Student"}</span>
+    <div className="px-head" aria-hidden>
+      <span className="r">#</span>
+      <span className="st">Student</span>
       {lc ? (
         <span className="px-key">
           <i style={{ background: "#1cbbba" }} />E
