@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { LevelPill } from "@/components/pixel/level";
-import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
+import { PartIcon } from "@/components/pixel/part-icon";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { BoardRow } from "@/features/board/board-row";
 import { ClaimedLabel } from "@/features/claim/claimed-label";
@@ -43,19 +44,6 @@ export async function generateMetadata({
   };
 }
 
-const PART_SPRITE: Record<string, SpriteName> = {
-  projects: "folder",
-  outside: "pr",
-  consistency: "calendar",
-  impact: "star",
-  breadth: "code",
-  shipping: "external",
-  tenure: "clock",
-  solved: "check",
-  rating: "chart",
-  contests: "trophy",
-  recency: "zap",
-};
 const plain = (s: string) =>
   s
     .replace("pass the project filter", "count as projects")
@@ -120,7 +108,7 @@ function Parts({ parts }: { parts: Part[] }) {
     <ul className="px-prt">
       {parts.map((x) => (
         <li key={x.key}>
-          <PixelSprite name={PART_SPRITE[x.key] ?? "star"} size={18} />
+          <PartIcon part={x.key} size={18} />
           <b>{x.label}</b>
           <em>
             {x.points.toFixed(1)}
@@ -393,7 +381,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             </div>
             {best && (
               <div className="px-f">
-                <PixelSprite name={PART_SPRITE[best.key] ?? "star"} size={24} />
+                <PartIcon part={best.key} size={24} />
                 <div>
                   <small>Best at</small>
                   <b>{best.label}</b>

@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { LevelEmblem } from "@/components/pixel/emblem";
-import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
+import { PartIcon } from "@/components/pixel/part-icon";
+import type { PartKey } from "@/components/pixel/parts-data";
 import { snapshot } from "@/lib/data";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 
@@ -68,14 +69,14 @@ const slug = (s: unknown) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-const CAPS: [string, number, SpriteName][] = [
-  ["Projects", 28, "folder"],
-  ["Outside PRs", 24, "pr"],
-  ["Consistency", 16, "calendar"],
-  ["Impact", 16, "star"],
-  ["Breadth", 6, "code"],
-  ["Shipping", 6, "external"],
-  ["Tenure", 4, "clock"],
+const CAPS: [string, number, PartKey][] = [
+  ["Projects", 28, "projects"],
+  ["Outside PRs", 24, "outside"],
+  ["Consistency", 16, "consistency"],
+  ["Impact", 16, "impact"],
+  ["Breadth", 6, "breadth"],
+  ["Shipping", 6, "shipping"],
+  ["Tenure", 4, "tenure"],
 ];
 
 export default function Method() {
@@ -116,7 +117,7 @@ export default function Method() {
                 {CAPS.map(([k, m, sp]) => (
                   <div key={k} className="px-capbar">
                     <span>
-                      <PixelSprite name={sp} size={18} />
+                      <PartIcon part={sp} size={18} />
                       {k}
                     </span>
                     <i style={{ width: `${(m / 28) * 100}%` }} />
