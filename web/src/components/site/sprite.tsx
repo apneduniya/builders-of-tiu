@@ -1,12 +1,10 @@
 import { BRAND } from "@/components/pixel/brand-data";
 import { EMBLEMS } from "@/components/pixel/emblems-data";
-import { ICONS } from "@/components/pixel/icons-data";
 
 // Icons repeated on every row are defined once here and referenced with <use>, so a 50-row board doesn't
-// carry 150 copies of the same paths. The colour level emblems live here too (see LevelEmblem).
-const ROW_ICONS = ["linkedin", "globe"] as const;
-const ROW_BRANDS = ["github", "leetcode"] as const;
-export type RowIcon = (typeof ROW_ICONS)[number] | (typeof ROW_BRANDS)[number];
+// carry 150 copies of the same paths. All are colour marks; the level emblems live here too (see LevelEmblem).
+const ROW_BRANDS = ["github", "leetcode", "linkedin", "globe"] as const;
+export type RowIcon = (typeof ROW_BRANDS)[number];
 
 export function IconSprite() {
   return (
@@ -18,11 +16,6 @@ export function IconSprite() {
       focusable="false"
     >
       <defs>
-        {ROW_ICONS.map((n) => (
-          <symbol key={n} id={`i-${n}`} viewBox="0 0 24 24">
-            <path d={ICONS[n]} />
-          </symbol>
-        ))}
         {ROW_BRANDS.map((n) => (
           <symbol key={n} id={`i-${n}`} viewBox="0 0 12 12">
             {BRAND[n].map(([fill, d]) => (

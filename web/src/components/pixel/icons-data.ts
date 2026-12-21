@@ -1,7 +1,7 @@
 // Pixel icons on a 12-cell grid (24-unit viewBox, 2-unit cells), one colour (currentColor).
 // Most are from Pixelarticons by Gerrit Halfmann (MIT, https://github.com/halfmage/pixelarticons; see THIRD_PARTY_NOTICES.md).
-// Drawn for this site on the same grid: logo. GitHub and LeetCode marks are in colour in brand-data.ts,
-// level emblems in emblems-data.ts.
+// In colour elsewhere: the logo and the GitHub, LeetCode, LinkedIn and website marks (brand-data.ts),
+// level emblems (emblems-data.ts) and score-part icons (parts-data.ts).
 export const ICONS = {
   alert:
     "M4 2h16v2H4zm0 18h16v2H4zM20 4h2v16h-2zM2 4h2v16H2zm9 2h2v8h-2zm0 10h2v2h-2z",
@@ -36,18 +36,13 @@ export const ICONS = {
     "M11 20H13V22H9V12H11V20ZM15 20H13V12H15V20ZM9 12H7V10H9V12ZM17 12H15V10H17V12ZM7 10H5V8H7V10ZM19 10H17V8H19V10ZM21 8H19V4H5V8H3V2H21V8Z",
   flag: "M4 2h2v20H4zM4 4h16v2H4zm12 2h2v2h-2zm-2 2h2v2h-2zm2 2h2v2h-2zM4 12h16v2H4z",
   folder: "M4 4h6v2H4zm0 14h16v2H4zM20 8h2v10h-2zM2 6h2v12H2zm8 0h10v2H10z",
-  globe:
-    "M6 2h12v2H6zm0 18h12v2H6zM4 4h2v2H4zm5 0h2v2H9zm0 14h2v2H9zm4 0h2v2h-2zM7 6h2v12H7zm8 0h2v12h-2zm-2-2h2v2h-2zm7 0h-2v2h2zM2 6h2v12H2zm20 0h-2v12h2zM4 18h2v2H4zm16 0h-2v2h2zM3 11h18v2H3z",
   home: "M4 20h16v2H4zm16-10h2v10h-2zM2 10h2v10H2zm2-2h2v2H4zm2-2h2v2H6zm2-2h2v2H8zm2-2h4v2h-4zm4 2h2v2h-2zm2 2h2v2h-2zm2 2h2v2h-2zM8 14h2v6H8zm2-2h4v2h-4zm4 2h2v6h-2z",
   info: "M4 2h16v2H4zm0 18h16v2H4zM2 4h2v16H2zm18 0h2v16h-2zm-9 5h2V7h-2zm0 8h2v-6h-2z",
   leaf: "M1 18h2v4H1zm2-2h2v2H3zm2-2h6v2H5zm6-2h2v2h-2zm-6 6h4v2H5zm4 2h4v2H9zm4-2h4v2h-4zm4-2h2v2h-2zm2-8h2v8h-2zm0-4h2v4h-2zm-2-2h2v2h-2zm-4 2h4v2h-4zM7 6h6v2H7zM5 8h2v2H5zm-2 2h2v4H3z",
   link: "M4 6h7v2H4zm0 10h7v2H4zM2 8h2v8H2zm18-2h-7v2h7zm0 10h-7v2h7zm2-8h-2v8h2zM7 11h10v2H7z",
-  linkedin:
-    "M20 22H4v-2H2V4h2V2h16v2h2v16h-2v2ZM7 17h2v-6H7v6Zm4 0h2v-4h2v-2h-4v6Zm4 0h2v-4h-2v4ZM7 9h2V7H7v2Z",
   lock: "M5 8h14v2H5zm0 12h14v2H5zM3 10h2v10H3zm16 0h2v10h-2zM7 4h2v4H7zm2-2h6v2H9zm6 2h2v4h-2z",
   login:
     "M2 11h14v2H2zm10-2h2v2h-2zM10 7h2v10h-2zm2 6h2v2h-2zM6 2h12v2H6zm0 18h12v2H6zM4 4h2v5H4zm0 11h2v5H4zM18 4h2v16h-2z",
-  logo: "M16 0h6v2h-6zM16 2h6v2h-6zM8 4h6v2h-6zM16 4h6v2h-6zM8 6h6v2h-6zM16 6h6v2h-6zM0 8h6v2h-6zM8 8h6v2h-6zM16 8h6v2h-6zM0 10h6v2h-6zM8 10h6v2h-6zM16 10h6v2h-6zM0 12h6v2h-6zM8 12h6v2h-6zM16 12h6v2h-6zM0 14h6v2h-6zM8 14h6v2h-6zM16 14h6v2h-6zM0 18h24v2h-24zM0 20h24v2h-24z", // ours
   logout:
     "M8 11h12v2H8zm8-2h2v2h-2zM14 7h2v10h-2zm2 6h2v2h-2zM6 2h12v2H6zm0 18h12v2H6zM4 4h2v16H4zm14 0h2v3h-2zm0 13h2v3h-2z",
   mail: "M6 8h2v2H6zm2 2h2v2H8zm10-2h-2v2h2zm-2 2h-2v2h2zm-6 2h4v2h-4zM2 6h2v12H2zm18 0h2v12h-2zM4 4h16v2H4zm0 14h16v2H4z",

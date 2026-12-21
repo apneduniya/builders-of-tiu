@@ -22,7 +22,7 @@ export function PixelSprite({
   /** Give a label only when the icon carries meaning on its own. */
   label?: string;
 }) {
-  const key = (ALIAS as Record<string, IconName>)[name] ?? name;
+  const key = (ALIAS as Record<string, string>)[name] ?? name;
   const brand = key in BRAND ? BRAND[key as BrandName] : null;
   return (
     <svg
