@@ -8,13 +8,14 @@ import {
   useQueryState,
 } from "nuqs";
 import { useEffect, useState } from "react";
+import { LevelEmblem } from "@/components/pixel/emblem";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { useMe } from "@/hooks/use-me";
 import { asset } from "@/lib/base";
 import { FIRST } from "@/lib/board";
 import { gapText } from "@/lib/format";
-import { LEVEL_NAME, LEVEL_ORDER, LEVEL_SPRITE, topPct } from "@/lib/levels";
+import { LEVEL_NAME, LEVEL_ORDER, topPct } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { rowsWithBands } from "./board-row";
@@ -116,7 +117,7 @@ function Options({
             checked={chosen.includes(v)}
             onChange={() => onToggle(v)}
           />
-          {name === "level" && <PixelSprite name={LEVEL_SPRITE[v as Level]} />}
+          {name === "level" && <LevelEmblem level={v as Level} />}
           {label(v)}
         </label>
       ))}

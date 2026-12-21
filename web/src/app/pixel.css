@@ -196,6 +196,19 @@ fieldset.px-tabs {
   outline-offset: 2px;
 }
 
+/* level emblems (colour, 16-cell grid; see components/pixel/emblem.tsx) */
+.px-em {
+  flex: none;
+}
+/* the darkest outline tones vanish on a near-black page, so lift each one a step */
+.dark {
+  --emo-gold: #b07a1a;
+  --emo-fire: #b8302a;
+  --emo-clay: #9c4a33;
+  --emo-leaf: #2e8a4e;
+  --emo-shell: #a89e8a;
+}
+
 /* level pill (profile) */
 .px-lv {
   display: inline-flex;

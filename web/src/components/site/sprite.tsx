@@ -1,18 +1,9 @@
+import { EMBLEMS } from "@/components/pixel/emblems-data";
 import { ICONS } from "@/components/pixel/icons-data";
 
 // Icons repeated on every row are defined once here and referenced with <use>, so a 50-row board doesn't
-// carry 150 copies of the same paths.
-const ROW_ICONS = [
-  "github",
-  "leetcode",
-  "linkedin",
-  "globe",
-  "crown",
-  "flame",
-  "brick",
-  "sprout",
-  "egg",
-] as const;
+// carry 150 copies of the same paths. The colour level emblems live here too (see LevelEmblem).
+const ROW_ICONS = ["github", "leetcode", "linkedin", "globe"] as const;
 export type RowIcon = (typeof ROW_ICONS)[number];
 
 export function IconSprite() {
@@ -30,6 +21,19 @@ export function IconSprite() {
             <path d={ICONS[n]} />
           </symbol>
         ))}
+        {Object.entries(EMBLEMS).flatMap(([level, drawings]) =>
+          (["sm", "lg"] as const).map((v) => (
+            <symbol
+              key={`${level}-${v}`}
+              id={`e-${level}-${v}`}
+              viewBox="0 0 16 16"
+            >
+              {drawings[v].map(([fill, d]) => (
+                <path key={fill} fill={fill} d={d} />
+              ))}
+            </symbol>
+          )),
+        )}
       </defs>
     </svg>
   );

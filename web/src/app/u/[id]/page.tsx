@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LevelEmblem } from "@/components/pixel/emblem";
 import { LevelPill } from "@/components/pixel/level";
 import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
@@ -468,7 +469,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     ) : (
                       <>
                         <h2 id="level-title">
-                          Top level <PixelSprite name="crown" size={18} />
+                          Top level <LevelEmblem level="top" />
                         </h2>
                         <p>
                           The highest level. You stay here by building most

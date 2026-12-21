@@ -1,13 +1,8 @@
 import Link from "next/link";
-import { PixelSprite } from "@/components/pixel/sprite";
+import { LevelEmblem } from "@/components/pixel/emblem";
 import { Avatar } from "@/components/site/avatar";
 import { CLAIMS } from "@/lib/claims";
-import {
-  LEVEL_BAND,
-  LEVEL_NAME,
-  LEVEL_ORDER,
-  LEVEL_SPRITE,
-} from "@/lib/levels";
+import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import type { Level, Person } from "@/lib/types";
 
 /** Five levels as a ladder: what each means and how many people are on it. */
@@ -25,7 +20,7 @@ export function LevelsCard({
       <div>
         {LEVEL_ORDER.map((l) => (
           <div key={l} className="px-lvrow">
-            <PixelSprite name={LEVEL_SPRITE[l]} size={18} />
+            <LevelEmblem level={l} />
             <div>
               <b>{LEVEL_NAME[l]}</b>
               <small>{LEVEL_BAND[l]}</small>

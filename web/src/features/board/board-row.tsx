@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { LevelEmblem } from "@/components/pixel/emblem";
 import { Avatar } from "@/components/site/avatar";
 import { SpriteIcon } from "@/components/site/sprite";
 import { bq1, displayName, nf } from "@/lib/format";
-import { LEVEL_BAND, LEVEL_NAME, LEVEL_SPRITE } from "@/lib/levels";
+import { LEVEL_BAND, LEVEL_NAME } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
 import { Movement } from "./movement";
 
@@ -114,7 +115,7 @@ export function BoardRow({
           </b>
           <span>
             <span className="px-lvm">
-              <SpriteIcon name={LEVEL_SPRITE[row.level]} />
+              <LevelEmblem level={row.level} />
               {LEVEL_NAME[row.level]}
             </span>
             <span className="hd">@{handle}</span>
@@ -162,7 +163,7 @@ export function BandRow({
       data-band=""
       data-more={index >= 50 ? "" : undefined}
     >
-      <SpriteIcon name={LEVEL_SPRITE[level]} size={18} />
+      <LevelEmblem level={level} />
       <h3>{LEVEL_NAME[level]}</h3>
       <span>{LEVEL_BAND[level]}</span>
       <em>

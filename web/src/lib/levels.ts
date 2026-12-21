@@ -32,13 +32,6 @@ export const LEVEL_ORDER: Level[] = [
 
 /** Pixel system: names, the sprite and tint for each level, and a one-ink ramp for charts. */
 export const LEVEL_NAME: Record<Level, string> = LEVEL_LABEL;
-export const LEVEL_SPRITE = {
-  top: "crown",
-  strong: "flame",
-  builder: "brick",
-  starting: "sprout",
-  newcomer: "egg",
-} as const satisfies Record<Level, string>;
 export const LEVEL_TINT: Record<Level, string> = {
   top: "#fff3a0",
   strong: "#ffd7bd",
