@@ -882,6 +882,12 @@ fieldset.px-tabs {
   color: var(--px-text);
   font-size: 14.5px;
 }
+.px-sec > p.px-lvline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
 .px-rcard > p.px-more-l {
   margin-top: 12px;
   font-size: 14px;

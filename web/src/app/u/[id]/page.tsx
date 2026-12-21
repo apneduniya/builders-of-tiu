@@ -531,10 +531,13 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                   </h2>
                   <Link href="/leetcode">LeetCode board</Link>
                 </div>
-                <p>
-                  <LevelPill level={l.level} /> &nbsp;BQ{" "}
-                  <b>{l.bq.toFixed(1)}</b> · {l.score.toFixed(1)} of 100 points
-                  {l.rank ? ` · top ${topPct(l.rank, NL)}%` : ""}
+                <p className="px-lvline">
+                  <LevelPill level={l.level} />
+                  <span>
+                    BQ <b>{l.bq.toFixed(1)}</b> · {l.score.toFixed(1)} of 100
+                    points
+                    {l.rank ? ` · top ${topPct(l.rank, NL)}%` : ""}
+                  </span>
                 </p>
                 <div className="px-fig">
                   <b style={{ font: "600 24px var(--px-sans)" }}>
