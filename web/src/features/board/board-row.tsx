@@ -146,7 +146,8 @@ export function BoardRow({
   );
 }
 
-/** A divider row where the level changes, like the zones in a league table. Filters hide it with its level. */
+/** A divider row where the level changes, like the zones in a league table. Filters hide it with its level.
+ *  Its emblem plays the level's motion on hover: a heading, few per board, so it may celebrate. */
 export function BandRow({
   level,
   count,
@@ -158,12 +159,12 @@ export function BandRow({
 }) {
   return (
     <li
-      className="px-band"
+      className="px-band px-anim-host"
       data-level={level}
       data-band=""
       data-more={index >= 50 ? "" : undefined}
     >
-      <LevelEmblem level={level} />
+      <LevelEmblem level={level} animate />
       <h3>{LEVEL_NAME[level]}</h3>
       <span>{LEVEL_BAND[level]}</span>
       <em>
