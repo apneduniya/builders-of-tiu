@@ -183,6 +183,17 @@
   width: 18px;
   height: 18px;
 }
+/* brand marks are in colour; idle tabs show them in grey so only the current board carries colour */
+.px-tabs a:not(.on) .px-spr {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+@media (hover: hover) {
+  .px-tabs a:not(.on):hover .px-spr {
+    filter: none;
+    opacity: 1;
+  }
+}
 /* the movement range switch (only once rank history exists) */
 fieldset.px-tabs {
   gap: 2px;
@@ -202,6 +213,8 @@ fieldset.px-tabs {
 }
 /* the darkest outline tones vanish on a near-black page, so lift each one a step */
 .dark {
+  --brand-gh: #f0f6fc;
+  --brand-lc: #f2f2f2;
   --emo-gold: #b07a1a;
   --emo-fire: #b8302a;
   --emo-clay: #9c4a33;
