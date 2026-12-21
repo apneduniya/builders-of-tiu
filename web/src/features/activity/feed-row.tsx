@@ -273,8 +273,12 @@ export function FeedRow({
       <div className="px-fd-body">
         {/* divs, not p: the site underlines links in paragraphs (prose); these rows style their own links */}
         <div className="px-fd-top">
+          {/* the level's emblem rides after the name, like a verified tick; it plays on hover of the name */}
           <Link href={`/u/${e.person}`} className="px-fd-who">
-            {e.name}
+            <span className="px-fd-nm">{e.name}</span>
+            {e.personLevel && (
+              <LevelEmblem level={e.personLevel} label animate />
+            )}
           </Link>
           {date && (
             <time className="px-fd-date" dateTime={e.date}>

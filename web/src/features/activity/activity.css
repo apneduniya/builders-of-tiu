@@ -48,7 +48,14 @@
   font-size: 14px;
   line-height: 20px;
 }
+/* the name truncates; the emblem after it never does, so it stays beside the last visible letter */
 .px-fd-top .px-fd-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.px-fd-nm {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -81,7 +88,7 @@
   vertical-align: bottom;
 }
 @media (hover: hover) {
-  a.px-fd-who:hover {
+  a.px-fd-who:hover .px-fd-nm {
     text-decoration: underline;
     text-decoration-color: var(--px-line-2);
     text-underline-offset: 3px;

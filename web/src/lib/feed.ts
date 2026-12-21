@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Feed, FeedEvent, FeedKind } from "@pipeline/feed";
 import { zeroCounts } from "@/features/activity/kinds";
 import { people } from "./data";
+import type { Level } from "./types";
 
 export type { FeedKind };
 
@@ -11,6 +12,8 @@ export type { FeedKind };
 export type FeedItem = FeedEvent & {
   name: string;
   avatar: boolean;
+  /** the level on their main board (GitHub, else LeetCode), shown beside the name */
+  personLevel: Level | null;
   /** the board rank, to break ties between people on the same day */
   rank: number | null;
 };
@@ -39,7 +42,15 @@ export function feedItems(): FeedItem[] {
   return feed().events.flatMap((e) => {
     const p = byId.get(e.person);
     return p
-      ? [{ ...e, name: p.name, avatar: p.avatar, rank: p.gh?.rank ?? null }]
+      ? [
+          {
+            ...e,
+            name: p.name,
+            avatar: p.avatar,
+            personLevel: (p.gh ?? p.lc)?.level ?? null,
+            rank: p.gh?.rank ?? null,
+          },
+        ]
       : [];
   });
 }
