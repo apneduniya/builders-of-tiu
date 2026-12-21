@@ -1,0 +1,183 @@
+/* Activity feed (docs/specs/recent-activity.md): the "Lately at TIU" side card and /activity.
+   Rows after Layers' compact list and GitHub's contribution activity: photo, one sentence, a quiet second line,
+   the date on the right. Hairlines between rows, an ink rule over each day, no boxes, no motion. */
+
+.px-fd {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.px-rcard > .px-fd {
+  margin-top: 10px;
+}
+.px-fd-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 2px 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--px-line);
+}
+.px-fd-row:first-child {
+  border-top: 0;
+}
+.px-fd-av {
+  display: block;
+  align-self: center;
+}
+.px-fd-av .px-av {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.px-fd-body {
+  min-width: 0;
+}
+.px-fd-line {
+  margin: 0;
+  color: var(--px-ink-2);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.px-fd-who,
+.px-fd-obj {
+  color: var(--px-ink);
+  font-weight: 550;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  a.px-fd-who:hover,
+  a.px-fd-obj:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--px-line-2);
+    text-underline-offset: 3px;
+  }
+}
+.px-fd-text {
+  margin: 2px 0 0;
+  color: var(--px-ink-3);
+  font-size: 13px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.px-fd.compact .px-fd-text {
+  -webkit-line-clamp: 1;
+}
+.px-fd-live {
+  color: var(--px-ink-2);
+  font-weight: 500;
+}
+.px-fd-date {
+  padding-top: 1px;
+  color: var(--px-ink-3);
+  font: 500 12.5px / 1.6 var(--px-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* /activity */
+.px-fd-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 56px;
+  align-items: start;
+  padding-top: 24px;
+  padding-bottom: 64px;
+}
+.px-fd-chips {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+.px-fd-n {
+  font: 400 12.5px var(--px-mono);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+.px-fd-day {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 0 24px;
+  border-top: 1px solid var(--px-ink);
+}
+.px-fd-day + .px-fd-day {
+  margin-top: 20px;
+}
+.px-fd-day h3 {
+  position: sticky;
+  top: 56px;
+  margin: 0;
+  padding-top: 11px;
+  font: 600 14px var(--px-sans);
+  font-variant-numeric: tabular-nums;
+}
+.px-fd-empty {
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--px-ink);
+  color: var(--px-ink-2);
+  font-size: 14.5px;
+}
+.px-fd-rules {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: disc inside;
+  color: var(--px-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.px-fd-rules li + li {
+  margin-top: 6px;
+}
+
+/* the chosen kind (feed-filter.tsx) hides the other rows, and days left empty */
+.px-fd-days[data-filter="pr"] .px-fd-row:not([data-kind="pr"]),
+.px-fd-days[data-filter="shipped"] .px-fd-row:not([data-kind="shipped"]),
+.px-fd-days[data-filter="started"] .px-fd-row:not([data-kind="started"]),
+.px-fd-days[data-filter="claimed"] .px-fd-row:not([data-kind="claimed"]),
+.px-fd-days[data-filter="pr"] .px-fd-day:not(:has([data-kind="pr"])),
+.px-fd-days[data-filter="shipped"] .px-fd-day:not(:has([data-kind="shipped"])),
+.px-fd-days[data-filter="started"] .px-fd-day:not(:has([data-kind="started"])),
+.px-fd-days[data-filter="claimed"] .px-fd-day:not(:has([data-kind="claimed"])) {
+  display: none;
+}
+/* the first row left visible in a day loses its top hairline, like an unfiltered day */
+.px-fd-days[data-filter] .px-fd-row {
+  border-top: 0;
+}
+.px-fd-days[data-filter="pr"] [data-kind="pr"] ~ [data-kind="pr"],
+.px-fd-days[data-filter="shipped"]
+  [data-kind="shipped"]
+  ~ [data-kind="shipped"],
+.px-fd-days[data-filter="started"]
+  [data-kind="started"]
+  ~ [data-kind="started"],
+.px-fd-days[data-filter="claimed"]
+  [data-kind="claimed"]
+  ~ [data-kind="claimed"] {
+  border-top: 1px solid var(--px-line);
+}
+
+@media (max-width: 1023px) {
+  .px-fd-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .px-fd-day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .px-fd-day h3 {
+    position: static;
+    padding: 11px 0 2px;
+  }
+}

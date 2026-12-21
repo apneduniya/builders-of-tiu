@@ -172,7 +172,40 @@ test("methodology renders the published scoring rules", async ({ page }) => {
   ).toHaveCount(1);
 });
 
-for (const path of ["./", "leetcode/", "graduates/", "method/"]) {
+test("activity feed: grouped by day, the side card links to it, chips filter by kind", async ({
+  page,
+}) => {
+  const errors = errorsOf(page);
+  await page.goto("./");
+  const card = page.locator("section[aria-labelledby=feed-title]");
+  const empty = (await card.count()) === 0; // a snapshot without a feed shows no card
+  await page.goto("activity/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "What TIU shipped",
+  );
+  if (empty) return;
+  const rows = page.locator("#feed-list .px-fd-row");
+  expect(await rows.count()).toBeGreaterThan(0);
+  // every row names a person and links to their profile
+  await expect(rows.first().locator("a.px-fd-who")).toHaveAttribute(
+    "href",
+    /\/u\//,
+  );
+  // pick the first kind chip: only that kind stays visible, and the URL says so
+  const chip = page.locator(".px-fd-chips button").nth(1);
+  await chip.click();
+  await expect(page).toHaveURL(/kind=/);
+  const kind = new URL(page.url()).searchParams.get("kind")!;
+  const visible = page.locator("#feed-list .px-fd-row:visible");
+  expect(await visible.count()).toBeGreaterThan(0);
+  for (const k of await visible.evaluateAll((els) =>
+    els.map((e) => e.getAttribute("data-kind")),
+  ))
+    expect(k).toBe(kind);
+  expect(errors).toEqual([]);
+});
+
+for (const path of ["./", "leetcode/", "graduates/", "method/", "activity/"]) {
   test(`no serious accessibility violations on ${path}`, async ({ page }) => {
     await page.goto(path);
     const res = await new AxeBuilder({ page })

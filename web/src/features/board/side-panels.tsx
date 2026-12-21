@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { LevelEmblem } from "@/components/pixel/emblem";
-import { Avatar } from "@/components/site/avatar";
 import { CLAIMS } from "@/lib/claims";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
-import type { Level, Person } from "@/lib/types";
+import type { Level } from "@/lib/types";
 
 /** Five levels as a ladder: what each means and how many people are on it. */
 export function LevelsCard({
@@ -43,28 +42,16 @@ export function LevelsCard({
   );
 }
 
-/** Who showed up this week (days with a contribution in the last 7) and the board's last 12 weeks. */
+/** How many pushed code this week, and the board's last 12 weeks. Who did what is in the feed card above it. */
 export function WeekCard({
-  people,
   weekly,
   active,
   moversFrom,
 }: {
-  people: Person[];
   weekly: number[];
   active: number;
   moversFrom: string | null;
 }) {
-  const top = people
-    .filter((p) => p.status !== "graduate" && p.gh)
-    .map((p) => ({
-      p,
-      days: p.gh!.stats.daily.slice(-7).filter((c) => c > 0).length,
-      week: p.gh!.stats.daily.slice(-7),
-    }))
-    .filter((x) => x.days > 0)
-    .sort((a, b) => b.days - a.days || a.p.gh!.rank! - b.p.gh!.rank!)
-    .slice(0, 5);
   const max = Math.max(1, ...weekly);
   return (
     <section className="px-rcard" aria-labelledby="week-title">
@@ -89,32 +76,6 @@ export function WeekCard({
           Contributions, last {weekly.length} weeks. This week in green.
         </p>
       </figure>
-      {top.length > 0 && (
-        <figure className="px-fig">
-          <h3 className="px-sub3">Showed up most days</h3>
-          {top.map(({ p, days, week }) => (
-            <Link key={p.id} href={`/u/${p.id}`} className="px-su">
-              <Avatar
-                id={p.id}
-                name={p.name}
-                has={p.avatar}
-                size={28}
-                className="px-av"
-              />
-              <div>
-                <b>{p.name}</b>
-                <span className="px-d7" aria-hidden>
-                  {week.map((v, i) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: 7 fixed days
-                    <i key={i} className={v ? "on" : undefined} />
-                  ))}
-                </span>
-              </div>
-              <span className="px-meta">{days}/7</span>
-            </Link>
-          ))}
-        </figure>
-      )}
       {moversFrom && (
         <p className="px-cap" style={{ marginTop: 12 }}>
           Biggest movers show here from {moversFrom}.
