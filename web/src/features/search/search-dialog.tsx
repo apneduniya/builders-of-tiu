@@ -3,7 +3,7 @@
 import { Command, useCommandState } from "cmdk";
 import { useRouter } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { useMe } from "@/hooks/use-me";
@@ -32,6 +32,13 @@ function pushRecent(id: string) {
     const next = [id, ...readRecent().filter((x) => x !== id)].slice(0, 4);
     localStorage.setItem(RECENT, JSON.stringify(next));
   } catch {}
+}
+function dropRecent(id: string): string[] {
+  const next = readRecent().filter((x) => x !== id);
+  try {
+    localStorage.setItem(RECENT, JSON.stringify(next));
+  } catch {}
+  return next;
 }
 
 const terms = (q: string) =>
@@ -74,12 +81,15 @@ function Row({
   you,
   group,
   onPick,
+  onRemove,
 }: {
   p: SearchEntry;
   q: string[];
   you: boolean;
   group: string;
   onPick: (id: string) => void;
+  /** Recent rows only: forget this person from the recent list. */
+  onRemove?: (id: string) => void;
 }) {
   const handle = p.github ?? p.leetcode ?? "";
   const meta = [
@@ -93,6 +103,7 @@ function Row({
       onSelect={() => onPick(p.id)}
       className="px-pal-row"
       data-you={you || undefined}
+      data-recent={onRemove ? true : undefined}
     >
       <Avatar id={p.id} name={p.name} has={p.avatar} size={32} />
       <span className="who">
@@ -125,6 +136,22 @@ function Row({
           </span>
         )}
       </span>
+      {onRemove && (
+        <button
+          type="button"
+          className="rm"
+          aria-label={`Remove ${p.name} from recent`}
+          title="Remove from recent"
+          // Keep the click and Enter from also opening the profile.
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove(p.id);
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <PixelSprite name="close" size={14} />
+        </button>
+      )}
     </Command.Item>
   );
 }
@@ -142,6 +169,7 @@ export default function SearchDialog({
   const [recent, setRecent] = useState<string[]>([]);
   const me = useMe();
   const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -159,6 +187,11 @@ export default function SearchDialog({
     pushRecent(id);
     setOpen(false);
     router.push(`/u/${id}`);
+  };
+  const forget = (id: string) => {
+    setRecent(dropRecent(id));
+    // The button that had focus is gone; hand focus back to the field.
+    input.current?.focus();
   };
 
   const q = terms(query);
@@ -196,6 +229,7 @@ export default function SearchDialog({
             <div className="px-pal-in">
               <PixelSprite name="search" size={18} />
               <Command.Input
+                ref={input}
                 value={query}
                 onValueChange={setQuery}
                 // Safari's password autofill keys off words like "username" in the
@@ -250,6 +284,7 @@ export default function SearchDialog({
                           you={false}
                           group="recent"
                           onPick={pick}
+                          onRemove={forget}
                         />
                       ))}
                     </Command.Group>

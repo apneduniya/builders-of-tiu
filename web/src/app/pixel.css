@@ -1854,6 +1854,56 @@ fieldset.px-tabs {
   font-weight: 600;
   text-align: right;
 }
+/* Remove from Recent. It takes the ranks' place (Gmail-style), so Recent
+   stays aligned with the rows below: on hover with a pointer, always on
+   touch (no hover to reveal it, and these are people you just viewed). */
+.px-pal-row .rm {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--px-ink-3);
+  cursor: pointer;
+}
+.px-pal-row .rm:focus-visible {
+  outline: 2px solid var(--px-blue);
+  outline-offset: 0;
+}
+@media (hover: hover) {
+  .px-pal-row .rm:hover {
+    background: var(--px-wash-2);
+    color: var(--px-ink);
+  }
+  .px-pal-row[data-recent] .nums,
+  .px-pal-row[data-recent] .rm {
+    grid-area: 1 / 3;
+  }
+  .px-pal-row[data-recent] .rm {
+    justify-self: end;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .px-pal-row[data-recent]:is(:hover, :focus-within) .rm {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .px-pal-row[data-recent]:is(:hover, :focus-within) .nums {
+    visibility: hidden;
+  }
+}
+@media (hover: none) {
+  .px-pal-row[data-recent] .nums {
+    display: none;
+  }
+  .px-pal-row .rm {
+    margin: -4px 0;
+    width: 36px;
+    height: 36px;
+  }
+}
 .px-pal-note {
   display: block;
   padding: 32px 16px;
