@@ -34,7 +34,6 @@ export function SearchCommand() {
         });
       }
     };
-    // the search box on the board's hero opens this same palette
     const onOpen = () =>
       void loadDialog().then((m) => {
         setDialog(() => m.default);
@@ -62,10 +61,14 @@ export function SearchCommand() {
         onFocus={warm}
         aria-haspopup="dialog"
         aria-label="Find a student"
-        className="px-chip find"
+        className="px-find"
       >
         <PixelSprite name="search" size={18} />
-        <span className="t">Find</span>
+        <span className="t">
+          <span className="lg">Find a student</span>
+          <span className="sm">Find</span>
+        </span>
+        <kbd aria-hidden>/</kbd>
       </button>
       {Dialog && <Dialog open={open} setOpen={setOpen} />}
     </>

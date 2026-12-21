@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { SearchBox } from "@/features/search/search-box";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
 import { people, rows, snapshot } from "@/lib/data";
@@ -16,8 +15,8 @@ import { BoardTabs } from "./board-tabs";
 import { HeroPodium } from "./hero-podium";
 import { LevelsCard, WeekCard } from "./side-panels";
 
-// Layout: design/prototypes/strategy/STRATEGY.md (board). The intro and search sit left, the top three stand on
-// the right, and the board starts inside the first screen. Phone order: intro + search, podium, tabs, rows, rail.
+// Layout: design/prototypes/strategy/STRATEGY.md (board). The intro sits left (search lives in the header), the top three stand on
+// the right, and the board starts inside the first screen. Phone order: intro, podium, tabs, rows, rail.
 const COPY: Record<
   BoardId,
   { h1: string; lede: string; podium: string | null; claim: string | null }
@@ -100,7 +99,6 @@ export function BoardPage({ board }: { board: BoardId }) {
           <p className="px-lede">
             {board === "graduates" ? c.lede : `${n} ${c.lede}`}
           </p>
-          <SearchBox />
           {CLAIMS && c.claim && (
             <p className="px-claimlink" data-claim-card>
               On the board? Open your profile and press <b>Claim</b> {c.claim}

@@ -181,12 +181,12 @@ components:
     width: "320px"
     padding: "12px 16px"
   search-trigger:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.secondary-ink}"
-    rounded: "{rounded.lg}"
-    height: "36px"
-    width: "256px"
-    padding: "0 12px"
+    backgroundColor: "#f4f4f6"
+    textColor: "#6b6c74"
+    rounded: "10px"
+    height: "matches the nav links (39px)"
+    width: "248px (phone: auto, label \"Find\")"
+    padding: "0 8px 0 10px"
   score-strip:
     backgroundColor: "{colors.quiet-surface}"
     rounded: "{rounded.full}"
@@ -346,7 +346,8 @@ Bars are built from segments separated by 1px (score strip, difficulty) or 3px (
 - **Internal Padding:** 20px, 24px from 640px; the profile header 32px.
 
 ### Inputs / Fields
-- **Search trigger ("Find yourself"):** card-coloured field look, input border, 12px radius, 36px tall, search icon, `/` key hint in mono; hover darkens border and text. Opens a cmdk dialog loaded on first use.
+- **Search trigger ("Find a student"):** one search entry, in the header, the last item of the nav. It looks like an input (grey wash, no border, 10px radius, as tall as the nav links), with the pixel search glyph and a `/` key hint; its right edge sits on the content column's right edge. On phones it shrinks to the glyph plus "Find" so first-time visitors still see a word, not just an icon. There is no second search box in the hero (removed 22 Dec 2026: two boxes that opened the same thing, one of them narrower than the headline above it).
+- **Search palette (Spotlight, 22 Dec 2026):** after react.dev/DocSearch and shadcn. 600px wide, anchored 12vh from the top so results grow downward and never jump; a 58px borderless input row (pixel glyph, 17px text, `esc` hint), a hairline, the list, a hairline footer of key hints (hidden on touch). No open or close animation: it is opened by key, often. Rows: 32px avatar, name, `@handle · year · level`, then GitHub/LeetCode ranks and BQ in mono. The selected row is a wash fill inside the list's padding (nothing bleeds). Matches are shown with one cue per line: a 1px underline in the name, ink and weight in the handle, never colour (blue is for "you"). The count reads "N of 307" while typing. Before typing: You (if picked), Recent (last 4 opened, this browser only), then everyone by GitHub rank. Phone: a full-screen sheet from the top with Cancel, so results sit above the keyboard.
 - **Filter popover:** native `popover`, 240px, 16.8px radius, checkboxes tinted ink, 36px option rows with quiet hover.
 - **Range toggle:** a hairline-bordered segmented radio group; the checked option is ink with white text.
 

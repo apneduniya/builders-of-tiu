@@ -104,14 +104,14 @@ test("find yourself: search opens with / and goes to a profile", async ({
 }) => {
   await page.goto("./");
   if (isMobile)
-    await page.getByRole("button", { name: /Find yourself/ }).click();
+    await page.getByRole("button", { name: /Find a student/ }).click();
   else await page.keyboard.press("/");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   const first = dialog.getByRole("option").first();
   await expect(first).toBeVisible();
   const name =
-    (await first.locator("span span").first().textContent())?.trim() ?? "";
+    (await first.locator(".nm").textContent())?.trim() ?? "";
   await dialog.getByRole("combobox").fill(name);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/u\/[a-z0-9-]+\/?$/);

@@ -47,5 +47,9 @@ export type SearchEntry = {
   avatar: boolean;
   gh: number | null;
   lc: number | null;
+  /** BQ and level on the person's main board (GitHub, else LeetCode) */
+  bq: number | null;
+  level: Level | null;
+  year: string | null;
   graduate: boolean;
 };

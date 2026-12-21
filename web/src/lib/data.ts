@@ -89,6 +89,9 @@ export function searchIndex(): SearchEntry[] {
     avatar: p.avatar,
     gh: p.gh?.rank ?? null,
     lc: p.lc?.rank ?? null,
+    bq: (p.gh ?? p.lc)?.bq ?? null,
+    level: (p.gh ?? p.lc)?.level ?? null,
+    year: p.year,
     graduate: p.status === "graduate",
   }));
 }

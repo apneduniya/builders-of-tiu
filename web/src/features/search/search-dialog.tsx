@@ -1,19 +1,14 @@
 "use client";
 
+import { Command, useCommandState } from "cmdk";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Dialog as DialogPrimitive } from "radix-ui";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
-import {
-  Command,
-  CommandDialog,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
+import { useMe } from "@/hooks/use-me";
 import { asset } from "@/lib/base";
+import { LEVEL_LABEL } from "@/lib/levels";
 import type { SearchEntry } from "@/lib/types";
 
 let cache: Promise<SearchEntry[]> | null = null;
@@ -21,6 +16,118 @@ export const loadIndex = () =>
   (cache ??= fetch(asset("/search-index.json")).then((r) =>
     r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
   ));
+
+// The last few profiles opened from search, kept only in this browser.
+const RECENT = "standings:recent";
+function readRecent(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function pushRecent(id: string) {
+  try {
+    const next = [id, ...readRecent().filter((x) => x !== id)].slice(0, 4);
+    localStorage.setItem(RECENT, JSON.stringify(next));
+  } catch {}
+}
+
+const terms = (q: string) =>
+  q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+
+/** Marks where the query's words occur, so a match through a username isn't a mystery. */
+function Hi({ text, q }: { text: string; q: string[] }): ReactNode {
+  if (!q.length) return text;
+  const low = text.toLowerCase();
+  const hit = new Array<boolean>(text.length).fill(false);
+  for (const t of q)
+    for (let i = low.indexOf(t); i !== -1; i = low.indexOf(t, i + 1))
+      hit.fill(true, i, i + t.length);
+  const out: ReactNode[] = [];
+  let i = 0;
+  while (i < text.length) {
+    let j = i;
+    while (j < text.length && hit[j] === hit[i]) j++;
+    const s = text.slice(i, j);
+    out.push(
+      hit[i] ? <mark key={i}>{s}</mark> : <Fragment key={i}>{s}</Fragment>,
+    );
+    i = j;
+  }
+  return out;
+}
+
+function Count({ total }: { total: number }) {
+  const n = useCommandState((s) => s.filtered.count);
+  return (
+    <span aria-live="polite">
+      {n} of {total}
+    </span>
+  );
+}
+
+function Row({
+  p,
+  q,
+  you,
+  group,
+  onPick,
+}: {
+  p: SearchEntry;
+  q: string[];
+  you: boolean;
+  group: string;
+  onPick: (id: string) => void;
+}) {
+  const handle = p.github ?? p.leetcode ?? "";
+  const meta = [
+    p.year ? `${p.year} year` : null,
+    p.graduate ? "Graduate" : p.level ? LEVEL_LABEL[p.level] : null,
+  ].filter(Boolean);
+  return (
+    <Command.Item
+      value={`${group}:${p.id}`}
+      keywords={[p.name, p.github ?? "", p.leetcode ?? ""]}
+      onSelect={() => onPick(p.id)}
+      className="px-pal-row"
+      data-you={you || undefined}
+    >
+      <Avatar id={p.id} name={p.name} has={p.avatar} size={32} />
+      <span className="who">
+        <span className="nm">
+          <Hi text={p.name} q={q} />
+          {you && <span className="you">You</span>}
+        </span>
+        <span className="sub" translate="no">
+          @<Hi text={handle} q={q} />
+          {meta.map((m) => (
+            <Fragment key={m}> · {m}</Fragment>
+          ))}
+        </span>
+      </span>
+      <span className="nums">
+        {p.gh != null && (
+          <span className="rk">
+            <PixelSprite name="github" size={12} label="GitHub rank" />#{p.gh}
+          </span>
+        )}
+        {p.lc != null && (
+          <span className="rk">
+            <PixelSprite name="leetcode" size={12} label="LeetCode rank" />#
+            {p.lc}
+          </span>
+        )}
+        {p.bq != null && !p.graduate && (
+          <span className="bq" title="BQ, out of 10">
+            {p.bq.toFixed(1)}
+          </span>
+        )}
+      </span>
+    </Command.Item>
+  );
+}
 
 export default function SearchDialog({
   open,
@@ -31,100 +138,155 @@ export default function SearchDialog({
 }) {
   const [index, setIndex] = useState<SearchEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState("");
+  const [recent, setRecent] = useState<string[]>([]);
+  const me = useMe();
+  const router = useRouter();
+
   useEffect(() => {
-    if (!open || index) return;
+    if (!open) return;
+    setQuery("");
+    setRecent(readRecent());
+    if (index) return;
+    setFailed(false);
     loadIndex().then(setIndex, () => {
       cache = null;
       setFailed(true);
     });
   }, [open, index]);
-  const router = useRouter();
+
+  const pick = (id: string) => {
+    pushRecent(id);
+    setOpen(false);
+    router.push(`/u/${id}`);
+  };
+
+  const q = terms(query);
+  const byId = new Map((index ?? []).map((p) => [p.id, p]));
+  const mine = me ? byId.get(me) : undefined;
+  const recents = recent
+    .filter((id) => id !== me)
+    .map((id) => byId.get(id))
+    .filter((p): p is SearchEntry => !!p);
 
   return (
-    <CommandDialog
-      open={open}
-      onOpenChange={setOpen}
-      title="Find a student"
-      description="Search by name, GitHub or LeetCode username"
-    >
-      <Command
-        filter={(value, search) => {
-          const v = value.toLowerCase();
-          const terms = search.toLowerCase().trim().split(/\s+/);
-          return terms.every((t) => v.includes(t))
-            ? v.startsWith(terms[0] ?? "")
-              ? 1
-              : 0.6
-            : 0;
-        }}
-      >
-        <CommandInput placeholder="Your name, GitHub or LeetCode username" />
-        <CommandList className="max-h-[min(60vh,420px)]">
-          {!index ? (
-            <output className="block px-3 py-8 text-center text-sm text-muted-foreground">
-              {failed
-                ? "Couldn't load the list. Check your connection and try again."
-                : "Loading everyone…"}
-            </output>
-          ) : (
-            <CommandEmpty>
-              Nobody by that name yet. The board lists TIU students whose GitHub
-              or LeetCode says Techno India University.
-            </CommandEmpty>
-          )}
-          <CommandGroup heading={index ? `${index.length} people` : undefined}>
-            {(index ?? []).map((p) => (
-              <CommandItem
-                key={p.id}
-                value={`${p.name} ${p.github ?? ""} ${p.leetcode ?? ""}`}
-                onSelect={() => {
-                  setOpen(false);
-                  router.push(`/u/${p.id}`);
-                }}
-                className="gap-3 py-2"
-              >
-                <Avatar id={p.id} name={p.name} has={p.avatar} size={28} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-foreground">
-                    {p.name}
-                  </span>
-                  <span className="block truncate text-xs text-faint">
-                    @{p.github ?? p.leetcode}
-                  </span>
-                </span>
-                <span className="flex items-center gap-3 font-mono text-xs text-muted-foreground tabular-nums">
-                  {p.graduate ? (
-                    <span className="font-sans">Graduate</span>
-                  ) : (
-                    <>
-                      {p.gh != null && (
-                        <span className="flex items-center gap-1">
-                          <PixelSprite
-                            name="github"
-                            size={12}
-                            label="GitHub rank"
-                          />
-                          #{p.gh}
-                        </span>
-                      )}
-                      {p.lc != null && (
-                        <span className="flex items-center gap-1">
-                          <PixelSprite
-                            name="leetcode"
-                            size={12}
-                            label="LeetCode rank"
-                          />
-                          #{p.lc}
-                        </span>
-                      )}
-                    </>
+    <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="px-pal-veil" />
+        <DialogPrimitive.Content
+          className="px-pal"
+          aria-describedby={undefined}
+        >
+          <DialogPrimitive.Title className="sr-only">
+            Find a student
+          </DialogPrimitive.Title>
+          <Command
+            label="Find a student"
+            filter={(_, search, keywords) => {
+              const v = (keywords ?? []).join(" ").toLowerCase();
+              const t = terms(search);
+              if (!t.every((w) => v.includes(w))) return 0;
+              return (keywords ?? []).some((k) =>
+                k.toLowerCase().startsWith(t[0] ?? ""),
+              )
+                ? 1
+                : 0.6;
+            }}
+          >
+            <div className="px-pal-in">
+              <PixelSprite name="search" size={18} />
+              <Command.Input
+                value={query}
+                onValueChange={setQuery}
+                placeholder="Name or username…"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <kbd className="esc" aria-hidden>
+                esc
+              </kbd>
+              <DialogPrimitive.Close className="px-pal-cancel">
+                Cancel
+              </DialogPrimitive.Close>
+            </div>
+            <Command.List className="px-pal-list">
+              {!index ? (
+                <output className="px-pal-note">
+                  {failed
+                    ? "Couldn\u2019t load the list. Check your connection and try again."
+                    : "Loading everyone\u2026"}
+                </output>
+              ) : (
+                <>
+                  <Command.Empty className="px-pal-note">
+                    <b>Nobody matches “{query.trim()}”.</b>
+                    <br />
+                    The board lists TIU students whose GitHub or LeetCode says
+                    Techno India University.
+                  </Command.Empty>
+                  {!q.length && mine && (
+                    <Command.Group heading="You">
+                      <Row p={mine} q={q} you group="me" onPick={pick} />
+                    </Command.Group>
                   )}
-                </span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </CommandList>
-      </Command>
-    </CommandDialog>
+                  {!q.length && recents.length > 0 && (
+                    <Command.Group heading="Recent">
+                      {recents.map((p) => (
+                        <Row
+                          key={p.id}
+                          p={p}
+                          q={q}
+                          you={false}
+                          group="recent"
+                          onPick={pick}
+                        />
+                      ))}
+                    </Command.Group>
+                  )}
+                  <Command.Group
+                    heading={
+                      <span className="px-pal-h">
+                        <span>
+                          {q.length ? "People" : "Everyone, by GitHub rank"}
+                        </span>
+                        {q.length ? (
+                          <Count total={index.length} />
+                        ) : (
+                          <span>{index.length}</span>
+                        )}
+                      </span>
+                    }
+                  >
+                    {index.map((p) => (
+                      <Row
+                        key={p.id}
+                        p={p}
+                        q={q}
+                        you={p.id === me}
+                        group="all"
+                        onPick={pick}
+                      />
+                    ))}
+                  </Command.Group>
+                </>
+              )}
+            </Command.List>
+            <div className="px-pal-foot" aria-hidden>
+              <span>
+                <kbd>↑</kbd>
+                <kbd>↓</kbd> move
+              </span>
+              <span>
+                <kbd>↵</kbd> open profile
+              </span>
+              <span className="sp" />
+              <span>
+                <kbd>/</kbd> opens this from anywhere
+              </span>
+            </div>
+          </Command>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
