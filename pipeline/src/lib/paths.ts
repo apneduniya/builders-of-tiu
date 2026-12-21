@@ -16,6 +16,7 @@ export const paths = {
   suppress: join(root, "private", "suppress.yaml"),
   people: join(root, "private", "people.json"),
   snapshot: join(root, "public", "snapshot.json"),
+  activity: join(root, "public", "activity.json"), // the activity feed (feed.ts)
   claims: join(root, "private", "claims.json"), // exported from the site database by scripts/claims.sh
 };
 

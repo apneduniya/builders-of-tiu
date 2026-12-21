@@ -1,0 +1,71 @@
+import "server-only";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Feed, FeedEvent, FeedKind } from "@pipeline/feed";
+import { people } from "./data";
+
+export type { FeedKind };
+
+/** One feed event joined with the public bits of the person it belongs to. */
+export type FeedItem = FeedEvent & {
+  name: string;
+  avatar: boolean;
+  /** the board rank, to break ties between people on the same day */
+  rank: number | null;
+};
+
+// The pipeline writes data/public/activity.json next to the snapshot (pipeline/src/feed.ts). Older data has no feed.
+let cached: Feed | null = null;
+function feed(): Feed {
+  if (!cached) {
+    const file =
+      process.env.ACTIVITY_PATH ??
+      join(process.cwd(), "..", "data", "public", "activity.json");
+    cached = existsSync(file)
+      ? (JSON.parse(readFileSync(file, "utf8")) as Feed)
+      : {
+          schema: 1,
+          generatedAt: new Date(0).toISOString(),
+          days: 30,
+          events: [],
+        };
+  }
+  return cached;
+}
+
+export function feedItems(): FeedItem[] {
+  const byId = new Map(people().map((p) => [p.id, p]));
+  return feed().events.flatMap((e) => {
+    const p = byId.get(e.person);
+    return p
+      ? [{ ...e, name: p.name, avatar: p.avatar, rank: p.gh?.rank ?? null }]
+      : [];
+  });
+}
+
+/** Events for the side card: work only (claims stay on /activity), newest first, at most one per person. */
+export function feedHighlights(n: number): FeedItem[] {
+  const seen = new Set<string>();
+  const out: FeedItem[] = [];
+  for (const e of feedItems()) {
+    if (e.kind === "claimed") continue;
+    if (seen.has(e.person)) continue;
+    seen.add(e.person);
+    out.push(e);
+    if (out.length === n) break;
+  }
+  return out;
+}
+
+export function feedCounts() {
+  const c: Record<FeedKind, number> = {
+    pr: 0,
+    shipped: 0,
+    started: 0,
+    claimed: 0,
+  };
+  for (const e of feedItems()) c[e.kind] += e.count;
+  return c;
+}
+
+export const feedDays = () => feed().days;

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   ["/", "Board", null],
+  ["/activity", "Activity", null],
   ["/method", "How ranking works", "How it works"],
 ] as const;
 // the three boards are one place in the header

@@ -30,6 +30,7 @@ export function SiteFooter() {
           <Link href="/">GitHub</Link>
           <Link href="/leetcode">LeetCode</Link>
           <Link href="/graduates">Graduates</Link>
+          <Link href="/activity">Activity</Link>
         </div>
         <div>
           <h2>About</h2>

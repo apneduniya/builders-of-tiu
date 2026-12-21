@@ -1,7 +1,8 @@
 import { Suspense } from "react";
+import { FeedCard } from "@/features/activity/feed-card";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
-import { people, rows, snapshot } from "@/lib/data";
+import { rows, snapshot } from "@/lib/data";
 import type { BoardId, Level } from "@/lib/types";
 import {
   BoardToolbar,
@@ -171,9 +172,9 @@ export function BoardPage({ board }: { board: BoardId }) {
             <MeBar board={board} />
           </div>
           <aside className="px-rail" aria-label="about this board">
+            {board === "github" && <FeedCard />}
             {board === "github" && (
               <WeekCard
-                people={people()}
                 weekly={s.board.weekly.contributions}
                 active={s.board.totals.activeThisWeek}
                 moversFrom={moversFrom}

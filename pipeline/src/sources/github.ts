@@ -59,6 +59,8 @@ const RepoNode = z.object({
   forkCount: z.number(),
   createdAt: z.string(),
   pushedAt: z.string().nullable(),
+  // the fetch token can see its owner's private repos; the feed shows public repos only (missing before 22 Dec 2026)
+  isPrivate: z.boolean().optional(),
   homepageUrl: z.string().nullable(),
   diskUsage: z.number().nullable(),
   description: z.string().nullable(),
@@ -83,10 +85,14 @@ const PR = z.object({
   deletions: z.number(),
   title: z.string(),
   createdAt: z.string().optional(),
+  // added for the activity feed (docs/specs/recent-activity.md); missing in data fetched before 22 Dec 2026
+  mergedAt: z.string().nullable().optional(),
+  url: z.string().optional(),
   mergedBy: z.object({ login: z.string() }).nullable().optional(),
   repository: z.object({
     nameWithOwner: z.string(),
     stargazerCount: z.number(),
+    isPrivate: z.boolean().optional(),
     owner: z.object({ login: z.string(), createdAt: z.string().optional() }),
   }),
 });
@@ -120,7 +126,7 @@ const userQuery = (repos: number) => `query($l:String!){ user(login:$l){
   followers{totalCount}
   socialAccounts(first:10){nodes{provider url}}
   repositories(ownerAffiliations:OWNER, first:${repos}, orderBy:{field:PUSHED_AT,direction:DESC}){ totalCount nodes{
-    name isFork isArchived isTemplate stargazerCount forkCount createdAt pushedAt homepageUrl diskUsage description
+    name isFork isPrivate isArchived isTemplate stargazerCount forkCount createdAt pushedAt homepageUrl diskUsage description
     primaryLanguage{name} languages(first:6){edges{size node{name}}}
     defaultBranchRef{target{... on Commit{history(author:{id:$id}, first:1){totalCount nodes{committedDate}}}}} } }
   contributionsCollection{ restrictedContributionsCount contributionCalendar{ totalContributions weeks{contributionDays{contributionCount date}} } }
@@ -147,8 +153,8 @@ export async function fetchUser(login: string): Promise<GitHubUser> {
 export async function fetchMergedOutsidePRs(login: string): Promise<{ total: number; prs: PullRequest[] }> {
   // up to 300 most recent, so a run of self-merged team PRs doesn't hide older PRs that others accepted
   const q = `query($q:String!,$after:String){ search(query:$q, type:ISSUE, first:50, after:$after){ issueCount pageInfo{hasNextPage endCursor} nodes{ ... on PullRequest{
-    additions deletions title createdAt mergedBy{login}
-    repository{ nameWithOwner stargazerCount owner{ login ... on User{createdAt} ... on Organization{createdAt} } } } } } }`;
+    additions deletions title createdAt mergedAt url mergedBy{login}
+    repository{ nameWithOwner stargazerCount isPrivate owner{ login ... on User{createdAt} ... on Organization{createdAt} } } } } } }`;
   const prs: PullRequest[] = [];
   let total = 0;
   let after: string | null = null;

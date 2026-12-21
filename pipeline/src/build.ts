@@ -8,6 +8,7 @@ import { paths, readJson, writeJson } from "./lib/paths";
 import { type AvatarSource, syncAvatars } from "./avatars";
 import { type DayRanks, type History, historyDir, movement, rankSeries, readHistory, scrub, writeDay } from "./history";
 import { LEVELS, type Level, type Person, Snapshot as SnapshotSchema, type Snapshot } from "./schema";
+import { buildFeed, type Feed } from "./feed";
 import { bq, githubScore, leetcodeScore, levelKey, SCORING_VERSION } from "./score";
 import { githubStats, topRepos, why } from "./stats";
 
@@ -209,16 +210,34 @@ export function buildSnapshot(
   return { snapshot, ranks, avatarSources };
 }
 
-// Fails the build if anything that looks like private data made it into the public snapshot.
-export function assertNoPII(snap: Snapshot) {
-  const s = JSON.stringify(snap);
-  const bad: [string, RegExp][] = [
-    ["email address", /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/],
-    ["phone number", /(?:\+91[\s-]?)?\b[6-9]\d{9}\b/],
-    ["date of birth field", /date_of_birth|"dob"/i],
-    ["X/Instagram link", /(?:twitter\.com|x\.com|instagram\.com)\//i],
-  ];
-  for (const [what, re] of bad) if (re.test(s)) throw new Error(`public snapshot contains a ${what}: ${s.match(re)![0]}`);
+const PII: [string, RegExp][] = [
+  ["email address", /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/],
+  ["phone number", /(?:\+91[\s-]?)?\b[6-9]\d{9}\b/],
+  ["date of birth field", /date_of_birth|"dob"/i],
+  ["X/Instagram link", /(?:twitter\.com|x\.com|instagram\.com)\//i],
+];
+
+/** What private-looking data a public value contains, if any. */
+export function piiIn(value: unknown): string | null {
+  const s = JSON.stringify(value);
+  for (const [what, re] of PII) if (re.test(s)) return `${what}: ${s.match(re)![0]}`;
+  return null;
+}
+
+// Fails the build if anything that looks like private data made it into a public file.
+export function assertNoPII(value: unknown, file = "public snapshot") {
+  const hit = piiIn(value);
+  if (hit) throw new Error(`${file} contains a ${hit}`);
+}
+
+/** The activity feed, minus any single event that looks like it carries private data (titles are other people's text). */
+export function publicFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFile | null, now = Date.now()): Feed {
+  const feed = buildFeed(people, snap, claims, now);
+  const dropped = feed.events.filter((e) => piiIn(e));
+  if (dropped.length) console.log(`feed: dropped ${dropped.length} event(s) that looked like they held private data`);
+  const out = { ...feed, events: feed.events.filter((e) => !piiIn(e)) };
+  assertNoPII(out, "activity feed");
+  return out;
 }
 
 async function main() {
@@ -244,11 +263,13 @@ async function main() {
   const avatars = await syncAvatars(paths.avatars, first.avatarSources, now);
   const { snapshot, ranks } = buildSnapshot(people, manual, suppress, now, history, avatars, claimed);
   await writeJson(paths.snapshot, snapshot);
+  const feed = publicFeed(people, snapshot, claimsFile, now);
+  await writeJson(paths.activity, feed);
   await writeDay(hdir, snapshot.generatedAt.slice(0, 10), ranks);
   await writeReview(people, snapshot, joinLines(claimsFile));
   const st = (k: string) => snapshot.people.filter((p) => p.status === k).length;
   console.log(
-    `snapshot v2: ${snapshot.people.length} listed of ${people.length} candidates (${snapshot.board.counts.rankedLeetcode} on LeetCode); students ${st("student")}, unknown ${st("unknown")}, graduates ${st("graduate")}; avatars ${avatars.size}; history days ${history.length}`,
+    `snapshot v2: ${snapshot.people.length} listed of ${people.length} candidates (${snapshot.board.counts.rankedLeetcode} on LeetCode); students ${st("student")}, unknown ${st("unknown")}, graduates ${st("graduate")}; avatars ${avatars.size}; history days ${history.length}; feed ${feed.events.length} events`,
   );
 }
 
