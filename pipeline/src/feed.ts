@@ -36,6 +36,8 @@ export const FeedEvent = z.object({
   url: z.string().nullable(),
   /** the live link of a shipped project */
   live: z.string().nullable(),
+  /** that site's favicon, mirrored into web/public/favicons/ (favicons.ts); null or missing: show a globe */
+  icon: z.string().nullable().optional(),
   /** merged PRs into the same repo on the same day, folded into one event */
   count: z.number().int(),
   lang: z.string().nullable(),

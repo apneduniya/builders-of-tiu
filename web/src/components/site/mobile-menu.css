@@ -1,0 +1,88 @@
+/* Phone menu (mobile-menu.tsx). Desktop keeps its text links and never shows the button. */
+.px-nav .px-mm-btn,
+.px-mm {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  /* every page link moves into the menu; search and profile stay in the bar */
+  header .px-nav > a.l {
+    display: none;
+  }
+  .px-nav .px-mm-btn {
+    display: inline-flex;
+    margin-left: 4px;
+  }
+  .px-nav .px-mm-btn[aria-expanded="true"] {
+    border-color: var(--px-ink);
+  }
+  .px-mm:not([hidden]) {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    display: block;
+    padding: 4px 16px 16px;
+    border-top: 1px solid var(--px-line);
+    border-bottom: 1px solid var(--px-line);
+    background: #fff;
+    box-shadow: var(--px-lift);
+    animation: px-mm-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .px-mm-g + .px-mm-g {
+    margin-top: 8px;
+  }
+  .px-mm-t {
+    margin: 0;
+    padding: 12px 0 6px;
+    color: var(--px-ink-3);
+    font: 500 12.5px var(--px-sans);
+  }
+  /* rows stay inside the 16px column edge: no fill that bleeds past it (DESIGN.md, hover rule) */
+  .px-mm-a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    color: var(--px-ink);
+    font: 500 17px var(--px-sans);
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .px-mm-a + .px-mm-a {
+    border-top: 1px solid var(--px-line);
+  }
+  .px-mm-a:active {
+    opacity: 0.6;
+  }
+  /* the page you're on: heavier, with an ink square at the right edge */
+  .px-mm-a[aria-current="page"] {
+    font-weight: 600;
+  }
+  .px-mm-a[aria-current="page"]::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-left: auto;
+    background: var(--px-ink);
+  }
+  .px-mm-mk {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+  }
+}
+@keyframes px-mm-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-mm:not([hidden]) {
+    animation: none;
+  }
+}

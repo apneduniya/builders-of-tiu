@@ -8,6 +8,8 @@ import { paths, readJson, writeJson } from "./lib/paths";
 import { type AvatarSource, syncAvatars } from "./avatars";
 import { type DayRanks, type History, historyDir, movement, rankSeries, readHistory, scrub, writeDay } from "./history";
 import { LEVELS, type Level, type Person, Snapshot as SnapshotSchema, type Snapshot } from "./schema";
+import { join } from "node:path";
+import { syncFavicons } from "./favicons";
 import { buildFeed, type Feed } from "./feed";
 import { bq, githubScore, leetcodeScore, levelKey, SCORING_VERSION } from "./score";
 import { githubStats, topRepos, why } from "./stats";
@@ -264,6 +266,14 @@ async function main() {
   const { snapshot, ranks } = buildSnapshot(people, manual, suppress, now, history, avatars, claimed);
   await writeJson(paths.snapshot, snapshot);
   const feed = publicFeed(people, snapshot, claimsFile, now);
+  const icons = await syncFavicons(paths.favicons, join(paths.cache, "favicon-none"), feed.events.flatMap((e) => (e.live ? [e.live] : [])), now);
+  for (const e of feed.events) {
+    if (!e.live) continue;
+    const site = icons.get(new URL(e.live).host.toLowerCase());
+    // a live link that doesn't load isn't "shipped": show it as a new project, without the dead link
+    if (site && !site.up) Object.assign(e, { kind: "started", live: null, icon: null });
+    else e.icon = site?.icon ?? null;
+  }
   await writeJson(paths.activity, feed);
   await writeDay(hdir, snapshot.generatedAt.slice(0, 10), ranks);
   await writeReview(people, snapshot, joinLines(claimsFile));

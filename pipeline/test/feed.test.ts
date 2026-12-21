@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { publicFeed } from "../src/build";
 import type { ClaimsFile } from "../src/claims";
+import { faviconFile, iconLinks, pngFromIco, privateAddress } from "../src/favicons";
 import { buildFeed, cleanText, istDay, liveUrl } from "../src/feed";
 import type { PersonRaw } from "../src/fetch";
 import type { Snapshot } from "../src/schema";
@@ -177,4 +178,32 @@ describe("buildFeed", () => {
     const bad = repo({ name: "me@mail.com" });
     expect(publicFeed([person([bad], [])], listed, null, NOW).events).toHaveLength(0);
   });
+});
+
+describe("favicons", () => {
+  test("private, loopback, Tailscale and link-local addresses are refused", () => {
+    for (const ip of ["127.0.0.1", "10.0.0.5", "192.168.1.1", "172.20.0.1", "100.95.71.119", "169.254.169.254", "0.0.0.0", "::1", "fd7a:115c::1", "::ffff:127.0.0.1"])
+      expect(privateAddress(ip)).toBe(true);
+    for (const ip of ["76.76.21.21", "104.16.0.1", "2606:4700::1"]) expect(privateAddress(ip)).toBe(false);
+  });
+  test("icon links: biggest declared first, then /favicon.ico", () => {
+    const html = `<link rel="icon" href="/a.png" sizes="16x16"><link rel="apple-touch-icon" href="/touch.png"><link rel="icon" href="data:,x">`;
+    expect(iconLinks(html, new URL("https://site.dev/app/"))).toEqual(["https://site.dev/touch.png", "https://site.dev/a.png", "https://site.dev/favicon.ico"]);
+  });
+  test("pulls the PNG out of an .ico and ignores BMP-only icons", () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
+    const ico = Buffer.alloc(22 + png.length);
+    ico.writeUInt16LE(0, 0);
+    ico.writeUInt16LE(1, 2);
+    ico.writeUInt16LE(1, 4);
+    ico[6] = 32;
+    ico.writeUInt32LE(png.length, 14);
+    ico.writeUInt32LE(22, 18);
+    png.copy(ico, 22);
+    expect(pngFromIco(ico)?.equals(png)).toBe(true);
+    const bmp = Buffer.from(ico);
+    bmp[22] = 0x28;
+    expect(pngFromIco(bmp)).toBeNull();
+  });
+  test("file names are safe", () => expect(faviconFile("My-App.Vercel.app")).toBe("my-app-vercel-app.png"));
 });

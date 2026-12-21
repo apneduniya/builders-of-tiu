@@ -6,6 +6,7 @@ const root = join(import.meta.dir, "..", "..", "..", "data");
 export const paths = {
   root,
   avatars: join(import.meta.dir, "..", "..", "..", "web", "public", "avatars"),
+  favicons: join(import.meta.dir, "..", "..", "..", "web", "public", "favicons"), // live links in the feed (favicons.ts)
   private: join(root, "private"),
   cache: join(root, "cache"),
   public: join(root, "public"),

@@ -3,6 +3,7 @@ import { PixelSprite } from "@/components/pixel/sprite";
 import { AccountLink } from "@/features/claim/account-link";
 import { SearchCommand } from "@/features/search/search-command";
 import { CLAIMS } from "@/lib/claims";
+import { MobileMenu } from "./mobile-menu";
 import { NavLinks } from "./nav-links";
 
 export function SiteHeader() {
@@ -17,6 +18,7 @@ export function SiteHeader() {
           <NavLinks />
           <SearchCommand />
           {CLAIMS && <AccountLink />}
+          <MobileMenu />
         </nav>
       </div>
     </header>

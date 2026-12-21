@@ -110,8 +110,7 @@ test("find yourself: search opens with / and goes to a profile", async ({
   await expect(dialog).toBeVisible();
   const first = dialog.getByRole("option").first();
   await expect(first).toBeVisible();
-  const name =
-    (await first.locator(".nm").textContent())?.trim() ?? "";
+  const name = (await first.locator(".nm").textContent())?.trim() ?? "";
   await dialog.getByRole("combobox").fill(name);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/u\/[a-z0-9-]+\/?$/);
@@ -203,6 +202,53 @@ test("activity feed: grouped by day, the side card links to it, chips filter by 
   ))
     expect(k).toBe(kind);
   expect(errors).toEqual([]);
+});
+
+test("phones get a menu with every page; Escape closes it", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("./");
+  const button = page.getByRole("button", { name: "Menu" });
+  if (!isMobile) {
+    await expect(button).toBeHidden();
+    return;
+  }
+  await button.click();
+  await expect(
+    page.getByRole("button", { name: "Close menu" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  for (const name of [
+    "GitHub",
+    "LeetCode",
+    "Graduates",
+    "Activity",
+    "How ranking works",
+  ])
+    await expect(
+      page.locator(".px-mm").getByRole("link", { name }),
+    ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".px-mm")).toBeHidden();
+  await button.click();
+  await page.locator(".px-mm").getByRole("link", { name: "Activity" }).click();
+  await expect(page).toHaveURL(/activity/);
+  await expect(page.locator(".px-mm")).toBeHidden();
+});
+
+test("feed links say what they are and open elsewhere", async ({ page }) => {
+  await page.goto("activity/");
+  const links = page.locator("#feed-list .px-fd-ln");
+  if ((await links.count()) === 0) return;
+  const first = links.first();
+  await expect(first).toHaveAttribute("target", "_blank");
+  await expect(first).toHaveAttribute("rel", /noopener/);
+  await expect(first.locator(".px-fd-mk")).toBeVisible();
+  // marks are the site's own favicon, mirrored here, or a drawn mark: never a request to another site
+  for (const src of await page
+    .locator(".px-fd-mk img")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("src") ?? "")))
+    expect(src).toMatch(/^\/(.*\/)?favicons\//);
 });
 
 for (const path of ["./", "leetcode/", "graduates/", "method/", "activity/"]) {

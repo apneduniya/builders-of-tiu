@@ -47,11 +47,67 @@
   text-decoration: none;
 }
 @media (hover: hover) {
-  a.px-fd-who:hover,
-  a.px-fd-obj:hover {
+  a.px-fd-who:hover {
     text-decoration: underline;
     text-decoration-color: var(--px-line-2);
     text-underline-offset: 3px;
+  }
+}
+
+/* links to the work, after thatsmeadarsh.com: a mark for what it is, the label underlined, an arrow for "elsewhere" */
+.px-fd-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin-top: 4px;
+}
+.px-fd-ln {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 24px;
+  color: var(--px-ink-2);
+  font-size: 13px;
+  text-decoration: none;
+}
+.px-fd-mk {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--px-ink);
+}
+.px-fd-mk img {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+.px-fd-lt {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-decoration: underline;
+  text-decoration-color: var(--px-line-2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.px-fd-ext {
+  flex: none;
+  color: var(--px-ink-3);
+}
+@media (hover: hover) {
+  .px-fd-ln:hover {
+    color: var(--px-ink);
+  }
+  .px-fd-ln:hover .px-fd-lt {
+    text-decoration-color: currentColor;
+  }
+  .px-fd-ln:hover .px-fd-ext {
+    color: var(--px-ink);
   }
 }
 .px-fd-text {

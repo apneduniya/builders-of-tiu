@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
+import { type RowIcon, SpriteIcon } from "@/components/site/sprite";
+import { asset } from "@/lib/base";
 import type { FeedItem } from "@/lib/feed";
 import "./activity.css";
 
@@ -12,26 +15,98 @@ export function shortDay(date: string) {
   });
 }
 
-/** The work itself, on GitHub or the live site: new tab, no referrer, nofollow (we don't vouch for the link). */
-function Out({
+/** What a link is: the site's own favicon, a colour brand mark (as on board rows), or a mono pixel glyph. */
+type Mark = { favicon: string } | { brand: RowIcon } | { pixel: SpriteName };
+
+/**
+ * A link to the work, after thatsmeadarsh.com's links: what it is in front (the site's own favicon, or a pixel mark
+ * for GitHub and PRs), the label underlined, an arrow for "opens elsewhere". New tab, no referrer, nofollow.
+ */
+function WorkLink({
   href,
+  mark,
   children,
 }: {
-  href: string | null;
+  href: string;
+  mark: Mark;
   children: React.ReactNode;
 }) {
-  if (!href) return <span className="px-fd-obj">{children}</span>;
   return (
     <a
       href={href}
-      className="px-fd-obj"
+      className="px-fd-ln"
       target="_blank"
       rel="noopener noreferrer nofollow"
     >
-      {children}
+      <span className="px-fd-mk" aria-hidden>
+        {"favicon" in mark ? (
+          // biome-ignore lint/performance/noImgElement: static export, a mirrored 32px PNG
+          <img
+            src={asset(`/favicons/${mark.favicon}`)}
+            alt=""
+            width={16}
+            height={16}
+          />
+        ) : "brand" in mark ? (
+          <SpriteIcon name={mark.brand} size={12} />
+        ) : (
+          <PixelSprite name={mark.pixel} size={12} />
+        )}
+      </span>
+      <span className="px-fd-lt">{children}</span>
+      <PixelSprite name="external" size={12} className="px-fd-ext" />
       <span className="px-sr"> (opens in a new tab)</span>
     </a>
   );
+}
+
+/** "Pull request #42" when a PR has no usable title. */
+const prNumber = (url: string | null) => url?.match(/\/pull\/(\d+)/)?.[1];
+
+/** The links under a row: the live site and the code for projects, the PR (or the repo) for merged PRs. */
+function Links({ e, first }: { e: FeedItem; first?: boolean }) {
+  if (e.kind === "claimed") return null;
+  const links: React.ReactNode[] = [];
+  if (e.kind === "pr") {
+    const n = e.count === 1 ? prNumber(e.url) : undefined;
+    if (e.url && n)
+      links.push(
+        <WorkLink key="pr" href={e.url} mark={{ pixel: "pr" }}>
+          {e.text ?? `Pull request #${n}`}
+        </WorkLink>,
+      );
+    else if (e.url)
+      links.push(
+        <WorkLink
+          key="repo"
+          href={`${e.url}/pulls?q=is%3Apr+is%3Amerged`}
+          mark={{ brand: "github" }}
+        >
+          Merged PRs on GitHub
+        </WorkLink>,
+      );
+  } else {
+    const site = e.kind === "shipped" && e.live ? host(e.live) : null;
+    if (e.live && site)
+      links.push(
+        <WorkLink
+          key="live"
+          href={e.live}
+          mark={e.icon ? { favicon: e.icon } : { brand: "globe" }}
+        >
+          {site}
+        </WorkLink>,
+      );
+    if (e.url)
+      links.push(
+        <WorkLink key="code" href={e.url} mark={{ brand: "github" }}>
+          Code
+        </WorkLink>,
+      );
+  }
+  // the side card shows the one link that matters most; /activity shows them all
+  const shown = first ? links.slice(0, 1) : links;
+  return shown.length ? <div className="px-fd-links">{shown}</div> : null;
 }
 
 /** "friend-nu-plum.vercel.app" for a live link: where it runs, without the scheme. */
@@ -45,7 +120,7 @@ const host = (url: string) => {
 
 const repoName = (repo: string | null) => repo?.split("/")[1] ?? "";
 
-/** The row as plain text: the tooltip for the side card, where line one is cut to fit. */
+/** The row as plain text: the tooltip for the side card, where the sentence can be clamped. */
 function sentence(e: FeedItem) {
   const what =
     e.kind === "pr"
@@ -56,7 +131,7 @@ function sentence(e: FeedItem) {
   return [`${e.name} ${what}`, e.text].filter(Boolean).join(". ");
 }
 
-/** The sentence after the name, with the one thing it points at as a link. */
+/** The sentence after the name. The subject is plain text: the links underneath say where each one goes. */
 function Action({ e }: { e: FeedItem }) {
   switch (e.kind) {
     case "pr":
@@ -65,21 +140,15 @@ function Action({ e }: { e: FeedItem }) {
           {e.count > 1
             ? `got ${e.count} PRs merged into `
             : "got a PR merged into "}
-          <Out href={e.url}>{e.repo}</Out>
+          <b className="px-fd-obj">{e.repo}</b>
         </>
       );
     case "shipped":
-      return (
-        <>
-          {"shipped "}
-          <Out href={e.live ?? e.url}>{repoName(e.repo)}</Out>
-        </>
-      );
     case "started":
       return (
         <>
-          {"started "}
-          <Out href={e.url}>{repoName(e.repo)}</Out>
+          {`${e.kind} `}
+          <b className="px-fd-obj">{repoName(e.repo)}</b>
         </>
       );
     case "claimed":
@@ -88,11 +157,12 @@ function Action({ e }: { e: FeedItem }) {
 }
 
 /**
- * One event: photo, name (to the profile), what they did (to the work), the date, and the PR title or project
- * description as a quiet second line. Same row in the side card and on /activity.
+ * One event: photo, name (to the profile), what they did, then on /activity the project description, then the links
+ * to the work. The side card (`date`) leaves the description out and puts the date on the right.
  */
 export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
-  const live = e.kind === "shipped" && e.live ? host(e.live) : null;
+  // a PR's title is its link label, so it isn't repeated as a description
+  const text = e.kind === "pr" ? null : e.text;
   return (
     <li
       className="px-fd-row"
@@ -114,21 +184,15 @@ export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
         />
       </Link>
       <div className="px-fd-body">
-        {/* divs, not p: the site underlines links in paragraphs (prose), and these rows are made of links */}
+        {/* divs, not p: the site underlines links in paragraphs (prose); these rows style their own links */}
         <div className="px-fd-line">
           <Link href={`/u/${e.person}`} className="px-fd-who">
             {e.name}
           </Link>{" "}
           <Action e={e} />
         </div>
-        {(e.text || live) && (
-          <div className="px-fd-text">
-            {/* the host first, so the clamp cuts the description, never where it runs */}
-            {live}
-            {live && e.text && " · "}
-            {e.text}
-          </div>
-        )}
+        {!date && text && <div className="px-fd-text">{text}</div>}
+        <Links e={e} first={date} />
       </div>
       {date && (
         <time className="px-fd-date" dateTime={e.date}>
