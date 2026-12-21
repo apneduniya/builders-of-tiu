@@ -144,22 +144,26 @@
   width: 18px;
   height: 18px;
 }
-/* boards: underline tabs, the brand mark of each source beside its name */
+/* boards: a segmented control, the brand mark of each source beside its name.
+   No rule under it, so the table starts at its own column labels. */
 .px-tabs {
   display: flex;
-  gap: 24px;
+  gap: 2px;
   max-width: 100%;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--px-wash);
   overflow-x: auto;
   scrollbar-width: none;
-  font-size: 15px;
+  font-size: 14px;
 }
 .px-tabs a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 0 12px;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
   color: var(--px-ink-3);
   font-weight: 500;
   text-decoration: none;
@@ -169,8 +173,15 @@
   color: var(--px-ink);
 }
 .px-tabs a.on {
-  border-color: var(--px-ink);
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 0 0 1px var(--px-line);
   color: var(--px-ink);
+}
+.px-tabs a:focus-visible {
+  outline: 2px solid var(--px-blue);
+  outline-offset: -2px;
 }
 .px-tabs small {
   padding: 1px 6px;
@@ -178,6 +189,9 @@
   background: var(--px-wash);
   font: 500 12px var(--px-mono);
   color: var(--px-ink-2);
+}
+.px-tabs a:not(.on) small {
+  background: var(--px-wash-2);
 }
 .px-tabs .px-spr {
   width: 18px;
@@ -523,17 +537,21 @@ fieldset.px-tabs {
 .px-bhead {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  border-bottom: 1px solid var(--px-line);
 }
 .px-bhead .tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding-bottom: 8px;
+}
+/* the filter matches the tab rail's height so the row reads as one line of controls */
+.px-bhead .tools .px-chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
 }
 .px-bqnote {
   margin: 14px 0 6px;
@@ -544,6 +562,9 @@ fieldset.px-tabs {
   color: var(--px-ink);
 }
 .px-bqnote .short {
+  display: none;
+}
+.px-status:empty {
   display: none;
 }
 .px-status {
@@ -562,14 +583,51 @@ fieldset.px-tabs {
 .px-row,
 .px-head {
   display: grid;
-  grid-template-columns: 30px 36px minmax(0, 1fr) minmax(0, 1.2fr) 76px 58px 40px 44px;
+  grid-template-columns: 30px 36px minmax(0, 1fr) 76px 58px 40px 44px;
   align-items: center;
   gap: 14px;
   padding: 0 10px;
 }
 .px-lb.grad .px-row,
 .px-head.grad {
-  grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1.2fr) 76px 58px 40px 44px;
+  grid-template-columns: 36px minmax(0, 1fr) 76px 58px 40px 44px;
+}
+/* A row reads as one line about the person: name (with account marks), and under it what they
+   stand out for, as on phones. The numbers span both lines. */
+.px-row {
+  grid-template-areas: "rk av nm wk a b bq" "rk av why wk a b bq";
+  row-gap: 2px;
+  padding-block: 10px;
+}
+.px-lb.grad .px-row {
+  grid-template-areas: "av nm wk a b bq" "av why wk a b bq";
+}
+.px-row > .px-rk {
+  grid-area: rk;
+}
+.px-row > .px-av {
+  grid-area: av;
+}
+.px-row > .px-nm {
+  grid-area: nm;
+  align-self: end;
+}
+.px-row > .px-why {
+  grid-area: why;
+  align-self: start;
+}
+.px-row > .px-wk7,
+.px-row > .px-diff {
+  grid-area: wk;
+}
+.px-row > .px-n:nth-last-child(3) {
+  grid-area: a;
+}
+.px-row > .px-n:nth-last-child(2) {
+  grid-area: b;
+}
+.px-row > .px-bqv {
+  grid-area: bq;
 }
 .px-row {
   min-height: 60px;
@@ -580,7 +638,7 @@ fieldset.px-tabs {
   position: sticky;
   top: 0;
   z-index: 2;
-  padding-top: 10px;
+  padding-top: 22px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--px-line);
   background: #fff;
@@ -685,11 +743,31 @@ fieldset.px-tabs {
   inset: 0;
 }
 .px-nm b {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   font-weight: 550;
   font-size: 15px;
   white-space: nowrap;
+}
+.px-nm b .t {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+}
+.px-nm b .px-you {
+  margin-left: 0;
+}
+/* Account marks after the name: grey in rows so they don't compete with it (colour stays on the
+   profile, where they are links). Not links here; the whole row opens the profile. */
+.px-mk {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  filter: grayscale(1);
+  opacity: 0.5;
 }
 .px-nm > span {
   display: flex;
@@ -2269,11 +2347,13 @@ fieldset.px-tabs {
     flex-direction: column;
     align-items: stretch;
   }
-  .px-tabs {
-    gap: 18px;
+  .px-tabs a {
+    flex: 1;
+    justify-content: center;
+    padding: 0 6px;
   }
   .px-bhead .tools {
-    padding-bottom: 10px;
+    padding-bottom: 4px;
   }
   .px-head {
     display: none;

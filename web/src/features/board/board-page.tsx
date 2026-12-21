@@ -130,6 +130,7 @@ export function BoardPage({ board }: { board: BoardId }) {
                 />
               </Suspense>
             </div>
+            {/* Hidden for now. Restore to show the "Ranked by BQ" note.
             {board !== "graduates" && (
               <p className="px-bqnote">
                 Ranked by{" "}
@@ -142,6 +143,7 @@ export function BoardPage({ board }: { board: BoardId }) {
                 <span className="short">, out of 10.</span>
               </p>
             )}
+            */}
             <BoardHead board={board} />
             <ol
               id="board-list"
