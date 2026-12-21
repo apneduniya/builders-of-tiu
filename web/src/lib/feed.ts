@@ -43,11 +43,12 @@ export function feedItems(): FeedItem[] {
   });
 }
 
-/** Events for the side card: the newest days first, at most one per person, merged PRs and launches ahead of the rest. */
+/** Events for the side card: work only (claims stay on /activity), newest first, at most one per person. */
 export function feedHighlights(n: number): FeedItem[] {
   const seen = new Set<string>();
   const out: FeedItem[] = [];
   for (const e of feedItems()) {
+    if (e.kind === "claimed") continue;
     if (seen.has(e.person)) continue;
     seen.add(e.person);
     out.push(e);

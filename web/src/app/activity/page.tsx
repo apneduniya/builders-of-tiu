@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { FeedFilter } from "@/features/activity/feed-filter";
+import { FeedChips, FeedFilter } from "@/features/activity/feed-filter";
 import { FeedRow } from "@/features/activity/feed-row";
 import { CLAIMS } from "@/lib/claims";
 import { snapshot } from "@/lib/data";
@@ -10,8 +10,11 @@ import { type FeedItem, type FeedKind, feedDays, feedItems } from "@/lib/feed";
 export const metadata: Metadata = {
   title: "Activity",
   description:
-    "What TIU students shipped lately: pull requests merged into other people's repos, new projects and launches, from the daily update.",
+    "What TIU students are building: pull requests merged into other people's repos, new projects and launches, from the daily update.",
 };
+
+/** Applies ?kind= to the list before React loads, so a shared filtered link never shows every row first. */
+const FILTER_EARLY = `(function(){var k=new URLSearchParams(location.search).get("kind");if(["pr","shipped","started","claimed"].indexOf(k)<0)return;document.getElementById("feed-list").dataset.filter=k;document.querySelectorAll(".px-fd-chips [data-k]").forEach(function(b){var on=b.getAttribute("data-k")===k;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))})})()`;
 
 /** "Mon 21 Dec" */
 function dayLabel(date: string) {
@@ -57,11 +60,12 @@ export default function Activity() {
             <i aria-hidden />
             Updated {updated}
           </p>
-          <h1>What TIU shipped</h1>
+          <h1>What TIU is building</h1>
           <p className="px-lede">
-            Pull requests merged into other people&apos;s repos, new projects
-            and launches by {people} {people === 1 ? "student" : "students"} in
-            the last {n} days.
+            Pull requests merged into other people&apos;s repos, new projects,
+            projects shipped with a live link and newly claimed profiles, from{" "}
+            {people} {people === 1 ? "student" : "students"} in the last {n}{" "}
+            days.
           </p>
         </div>
       </section>
@@ -71,18 +75,21 @@ export default function Activity() {
         </h2>
         <div className="px-fd-page">
           <div className="min-w-0">
-            <Suspense>
+            {/* the fallback is the same chips, so a shared ?kind= link has them from the first paint */}
+            <Suspense fallback={<FeedChips counts={counts} kind={null} />}>
               <FeedFilter counts={counts} rows={rows} />
             </Suspense>
             {items.length ? (
-              <div id="feed-list" className="px-fd-days">
+              <div
+                id="feed-list"
+                className="px-fd-days"
+                // set before hydration by the script below, from ?kind=
+                suppressHydrationWarning
+              >
                 {[...days].map(([date, list]) => (
-                  <section
-                    key={date}
-                    className="px-fd-day"
-                    aria-labelledby={`d-${date}`}
-                  >
-                    <h3 id={`d-${date}`}>
+                  // a div, not a section: thirty date landmarks would bury the page's real ones
+                  <div key={date} className="px-fd-day">
+                    <h3>
                       <time dateTime={date}>{dayLabel(date)}</time>
                     </h3>
                     <ul className="px-fd">
@@ -90,9 +97,15 @@ export default function Activity() {
                         <FeedRow key={e.id} e={e} date={false} />
                       ))}
                     </ul>
-                  </section>
+                  </div>
                 ))}
               </div>
+            ) : null}
+            {items.length ? (
+              <script
+                // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed string, no data
+                dangerouslySetInnerHTML={{ __html: FILTER_EARLY }}
+              />
             ) : (
               <p className="px-fd-empty">
                 Nothing in the last {n} days yet. The feed fills in with the
@@ -107,12 +120,15 @@ export default function Activity() {
                 Only work that already counts on the board, from public repos:
               </p>
               <ul className="px-fd-rules">
-                <li>PRs someone else merged, into a repo you don&apos;t own</li>
                 <li>
-                  New projects that pass the project filter: 5+ commits over
-                  more than one day, not a tutorial clone
+                  Merged PRs: merged by someone else into a repo you don&apos;t
+                  own
                 </li>
-                <li>Shipped means the repo has a live link</li>
+                <li>Shipped: a new project with a live link</li>
+                <li>
+                  New projects: 5+ commits over more than one day, not a
+                  tutorial clone
+                </li>
               </ul>
               <p className="px-more-l">
                 <Link href="/method">How ranking works</Link>
@@ -123,9 +139,13 @@ export default function Activity() {
               <p>
                 The feed reads the same public data as the board, once a day, so
                 new work appears the morning after.
-                {CLAIMS &&
-                  " To leave the board and this feed, claim your profile and hide it."}
               </p>
+              {CLAIMS && (
+                <p>
+                  Rather not be listed? Claim your profile and hide it, and you
+                  leave the board and this feed.
+                </p>
+              )}
             </section>
           </aside>
         </div>

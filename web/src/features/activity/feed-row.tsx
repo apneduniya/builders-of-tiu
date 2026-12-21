@@ -29,6 +29,7 @@ function Out({
       rel="noopener noreferrer nofollow"
     >
       {children}
+      <span className="px-sr"> (opens in a new tab)</span>
     </a>
   );
 }
@@ -43,6 +44,17 @@ const host = (url: string) => {
 };
 
 const repoName = (repo: string | null) => repo?.split("/")[1] ?? "";
+
+/** The row as plain text: the tooltip for the side card, where line one is cut to fit. */
+function sentence(e: FeedItem) {
+  const what =
+    e.kind === "pr"
+      ? `${e.count > 1 ? `got ${e.count} PRs` : "got a PR"} merged into ${e.repo}`
+      : e.kind === "claimed"
+        ? "claimed their profile"
+        : `${e.kind} ${repoName(e.repo)}`;
+  return [`${e.name} ${what}`, e.text].filter(Boolean).join(". ");
+}
 
 /** The sentence after the name, with the one thing it points at as a link. */
 function Action({ e }: { e: FeedItem }) {
@@ -82,7 +94,11 @@ function Action({ e }: { e: FeedItem }) {
 export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
   const live = e.kind === "shipped" && e.live ? host(e.live) : null;
   return (
-    <li className="px-fd-row" data-kind={e.kind}>
+    <li
+      className="px-fd-row"
+      data-kind={e.kind}
+      title={date ? sentence(e) : undefined}
+    >
       <Link
         href={`/u/${e.person}`}
         className="px-fd-av"
@@ -107,9 +123,10 @@ export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
         </div>
         {(e.text || live) && (
           <div className="px-fd-text">
+            {/* the host first, so the clamp cuts the description, never where it runs */}
+            {live}
+            {live && e.text && " · "}
             {e.text}
-            {e.text && live && " · "}
-            {live && <span className="px-fd-live">{live}</span>}
           </div>
         )}
       </div>

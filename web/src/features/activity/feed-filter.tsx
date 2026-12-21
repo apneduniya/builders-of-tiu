@@ -41,30 +41,47 @@ export function FeedFilter({
   }, [kind]);
   return (
     <>
-      <fieldset className="px-fd-chips">
-        <legend className="px-sr">Show</legend>
-        <button
-          type="button"
-          className={kind ? "px-chip" : "px-chip on"}
-          aria-pressed={!kind}
-          onClick={() => setKind(null)}
-        >
-          All
-        </button>
-        {KINDS.filter((k) => counts[k] > 0 || k === kind).map((k) => (
-          <button
-            key={k}
-            type="button"
-            className={kind === k ? "px-chip on" : "px-chip"}
-            aria-pressed={kind === k}
-            onClick={() => setKind(kind === k ? null : k)}
-          >
-            {LABEL[k]}
-            <span className="px-fd-n">{counts[k]}</span>
-          </button>
-        ))}
-      </fieldset>
+      <FeedChips counts={counts} kind={kind} onSelect={setKind} />
       {kind && rows[kind] === 0 && <p className="px-fd-empty">{EMPTY[kind]}</p>}
     </>
+  );
+}
+
+/** The chip row. Also rendered without onSelect as the static fallback, before the page's script loads. */
+export function FeedChips({
+  counts,
+  kind,
+  onSelect,
+}: {
+  counts: Record<Kind, number>;
+  kind: Kind | null;
+  onSelect?: (k: Kind | null) => void;
+}) {
+  return (
+    <fieldset className="px-fd-chips">
+      <legend className="px-sr">Show</legend>
+      <button
+        type="button"
+        data-k=""
+        className={kind ? "px-chip" : "px-chip on"}
+        aria-pressed={!kind}
+        onClick={() => onSelect?.(null)}
+      >
+        All
+      </button>
+      {KINDS.filter((k) => counts[k] > 0 || k === kind).map((k) => (
+        <button
+          key={k}
+          type="button"
+          data-k={k}
+          className={kind === k ? "px-chip on" : "px-chip"}
+          aria-pressed={kind === k}
+          onClick={() => onSelect?.(kind === k ? null : k)}
+        >
+          {LABEL[k]}
+          <span className="px-fd-n">{counts[k]}</span>
+        </button>
+      ))}
+    </fieldset>
   );
 }

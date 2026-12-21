@@ -23,7 +23,7 @@
 }
 .px-fd-av {
   display: block;
-  align-self: center;
+  margin-top: 1px;
 }
 .px-fd-av .px-av {
   width: 28px;
@@ -64,13 +64,19 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+/* the side card is 300px: the sentence may wrap once (the subject is the point, so it isn't cut to one line),
+   then clamps; the full sentence is the row's title */
+.px-fd.compact .px-fd-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: normal;
+}
 .px-fd.compact .px-fd-text {
   -webkit-line-clamp: 1;
 }
-.px-fd-live {
-  color: var(--px-ink-2);
-  font-weight: 500;
-}
+
 .px-fd-date {
   padding-top: 1px;
   color: var(--px-ink-3);
@@ -97,6 +103,9 @@
   gap: 8px;
   margin: 0 0 24px;
 }
+.px-fd-chips .px-chip {
+  transition: none; /* the pressed state and the rows change in the same frame */
+}
 .px-fd-n {
   font: 400 12.5px var(--px-mono);
   font-variant-numeric: tabular-nums;
@@ -109,14 +118,13 @@
   border-top: 1px solid var(--px-ink);
 }
 .px-fd-day + .px-fd-day {
-  margin-top: 20px;
+  margin-top: 4px;
 }
 .px-fd-day h3 {
-  position: sticky;
-  top: 56px;
   margin: 0;
   padding-top: 11px;
-  font: 600 14px var(--px-sans);
+  color: var(--px-ink-2);
+  font: 500 13px / 1.45 var(--px-sans);
   font-variant-numeric: tabular-nums;
 }
 .px-fd-empty {
@@ -128,8 +136,8 @@
 }
 .px-fd-rules {
   margin: 10px 0 0;
-  padding: 0;
-  list-style: disc inside;
+  padding: 0 0 0 1.1em;
+  list-style: disc outside;
   color: var(--px-text);
   font-size: 14px;
   line-height: 1.5;
@@ -166,6 +174,13 @@
   border-top: 1px solid var(--px-line);
 }
 
+/* the rail travels with the feed, so the right column isn't empty below the fold */
+@media (min-width: 1024px) {
+  .px-fd-page > .px-rail {
+    position: sticky;
+    top: 56px;
+  }
+}
 @media (max-width: 1023px) {
   .px-fd-page {
     grid-template-columns: minmax(0, 1fr);
@@ -177,7 +192,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .px-fd-day h3 {
-    position: static;
     padding: 11px 0 2px;
   }
+}
+
+/* two short paragraphs in one rail card */
+.px-fd-page .px-rcard > p + p:not(.px-more-l) {
+  margin-top: 8px;
 }

@@ -181,7 +181,7 @@ test("activity feed: grouped by day, the side card links to it, chips filter by 
   const empty = (await card.count()) === 0; // a snapshot without a feed shows no card
   await page.goto("activity/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "What TIU shipped",
+    "What TIU is building",
   );
   if (empty) return;
   const rows = page.locator("#feed-list .px-fd-row");

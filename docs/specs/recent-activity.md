@@ -24,18 +24,16 @@ Superteam Earn keeps a "Recent Earners" list in its sidebar (avatar, name, amoun
 
 The board doesn't have any of this. It gets rebuilt once a day and looks the same between visits. Students come in through a shared link, find their rank and leave. A feed gives them a reason to come back tomorrow and something new to post in the WhatsApp groups.
 
-**What we have to show (real counts for listed people, week to 21 Dec):**
+**What we have to show.** The first estimate (22 Dec) said "10 to 20 items a day". That was wrong: it counted PRs by opening date, included self-merged team PRs, and included Adarsh's own PRs into private repos. Measured with the real filters on 22 Dec 2026, after refetching the 70 people with recent work:
 
-| Event | Last 7 days | Last 30 days |
-|---|---|---|
-| New repos (not forks) | 33 | 170 |
-| …of which have a live link | 18 | 46 |
-| PRs merged into other people's repos | 8 | 114 |
-| LeetCode accepted (from the recent-20 list, 34 people) | 20 | 60 |
-| GitHub rank changes between snapshots (17→21 Dec) | 197 | – |
-| New people on the board (17→21 Dec) | 90 | – |
+| Event (last 30 days, listed people) | Count |
+|---|---|
+| PRs merged by someone else into public repos | 2 (another 13 were self-merged into team repos; not shown) |
+| New projects that pass the project filter | 19 |
+| …shipped with a live link | 6 |
+| Profiles claimed | 1 |
 
-That works out to roughly 10 to 20 good items a day. It's enough for a feed, and few enough that every item still counts.
+That's about 28 events a month, roughly one a day. The feed is honest but thin for now, so phase 2 events (level ups, LeetCode milestones, star milestones) matter more than first thought.
 
 ## Principles (from PRODUCT.md, applied here)
 
