@@ -63,7 +63,7 @@ export function SearchCommand() {
         aria-label="Find a student"
         className="px-find"
       >
-        <PixelSprite name="search" size={18} />
+        <PixelSprite name="search" size={18} animate />
         <span className="t">
           <span className="lg">Find a student</span>
           <span className="sm">Find</span>

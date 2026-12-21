@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PixelSprite } from "@/components/pixel/sprite";
+import { PixelMark } from "@/components/pixel/mark";
 import { AccountLink } from "@/features/claim/account-link";
 import { SearchCommand } from "@/features/search/search-command";
 import { CLAIMS } from "@/lib/claims";
@@ -11,7 +11,7 @@ export function SiteHeader() {
     <header className="relative z-40 bg-white">
       <div className="px-bar">
         <Link href="/" className="px-brand" aria-label="Builders of TIU, home">
-          <PixelSprite name="logo" size={24} />
+          <PixelMark name="logo" size={24} />
           Builders of TIU
         </Link>
         <nav aria-label="Main" className="px-nav">

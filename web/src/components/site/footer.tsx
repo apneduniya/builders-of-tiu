@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PixelSprite } from "@/components/pixel/sprite";
+import { PixelMark } from "@/components/pixel/mark";
 import { CLAIMS } from "@/lib/claims";
 import { snapshot } from "@/lib/data";
 
@@ -17,7 +17,7 @@ export function SiteFooter() {
       <nav aria-label="Footer" className="px-foot-in">
         <div>
           <Link href="/" className="px-brand">
-            <PixelSprite name="logo" size={24} />
+            <PixelMark name="logo" size={24} />
             Builders of TIU
           </Link>
           <p>

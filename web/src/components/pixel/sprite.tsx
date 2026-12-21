@@ -15,12 +15,16 @@ export function PixelSprite({
   size,
   className,
   label,
+  animate,
 }: {
   name: SpriteName;
   size?: number;
   className?: string;
   /** Give a label only when the icon carries meaning on its own. */
   label?: string;
+  /** One-colour glyphs only: hop when the link or button around it is hovered. Colour marks
+   *  that animate are <PixelMark />. */
+  animate?: boolean;
 }) {
   const key = (ALIAS as Record<string, string>)[name] ?? name;
   const brand = key in BRAND ? BRAND[key as BrandName] : null;
@@ -31,7 +35,12 @@ export function PixelSprite({
       height={size}
       fill="currentColor"
       shapeRendering="crispEdges"
-      className={cn("px-spr", className)}
+      className={cn("px-spr", animate && !brand && "px-hop", className)}
+      style={
+        animate && !brand
+          ? ({ "--c": `${(size ?? 18) / 12}px` } as React.CSSProperties)
+          : undefined
+      }
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

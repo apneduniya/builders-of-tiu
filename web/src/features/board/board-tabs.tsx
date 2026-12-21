@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
+import { PixelMark } from "@/components/pixel/mark";
+import { PixelSprite } from "@/components/pixel/sprite";
 import type { BoardId } from "@/lib/types";
 
 const TABS: {
   id: BoardId;
   href: "/" | "/leetcode" | "/graduates";
   label: string;
-  sprite: SpriteName;
+  sprite: "github" | "leetcode" | "users";
 }[] = [
   { id: "github", href: "/", label: "GitHub", sprite: "github" },
   { id: "leetcode", href: "/leetcode", label: "LeetCode", sprite: "leetcode" },
@@ -30,7 +31,11 @@ export function BoardTabs({
           className={t.id === active ? "on" : undefined}
           aria-current={t.id === active ? "page" : undefined}
         >
-          <PixelSprite name={t.sprite} size={18} />
+          {t.sprite === "users" ? (
+            <PixelSprite name="users" size={18} animate />
+          ) : (
+            <PixelMark name={t.sprite} size={18} />
+          )}
           {t.label}
           <small>{counts[t.id]}</small>
         </Link>

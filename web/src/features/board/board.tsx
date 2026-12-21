@@ -117,7 +117,7 @@ function Options({
             checked={chosen.includes(v)}
             onChange={() => onToggle(v)}
           />
-          {name === "level" && <LevelEmblem level={v as Level} />}
+          {name === "level" && <LevelEmblem level={v as Level} animate />}
           {label(v)}
         </label>
       ))}

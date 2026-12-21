@@ -1,0 +1,47 @@
+/* Pixel icon hover motion (frames.tsx). Frames are hidden; while the icon's link, button or label is
+   hovered, each frame shows for one slot and the base drawing hides, then the base returns. Steps,
+   never tweens, so every frame sits on whole cells. One-colour glyphs get a hop instead (.px-hop). */
+.px-anim {
+  overflow: visible;
+}
+.px-anim .px-ff {
+  visibility: hidden;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(a, button, label):hover .px-anim .px-fb {
+    animation: px-off calc(var(--ms) * var(--n)) step-end;
+  }
+  :is(a, button, label):hover .px-anim .px-ff {
+    animation: px-on var(--ms) calc(var(--ms) * var(--i)) step-end;
+  }
+  /* one cell up, two, one, down: --c is one cell in px */
+  :is(a, button, label):hover .px-hop {
+    animation: px-hop 240ms step-end;
+  }
+}
+@keyframes px-on {
+  0%,
+  100% {
+    visibility: visible;
+  }
+}
+@keyframes px-off {
+  0%,
+  100% {
+    visibility: hidden;
+  }
+}
+@keyframes px-hop {
+  0% {
+    transform: translateY(calc(var(--c) * -1));
+  }
+  25% {
+    transform: translateY(calc(var(--c) * -2));
+  }
+  75% {
+    transform: translateY(calc(var(--c) * -1));
+  }
+  100% {
+    transform: none;
+  }
+}

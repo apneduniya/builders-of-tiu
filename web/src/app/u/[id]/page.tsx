@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { LevelPill } from "@/components/pixel/level";
+import { PixelMark } from "@/components/pixel/mark";
 import { PartIcon } from "@/components/pixel/part-icon";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
@@ -220,7 +221,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           [
             `https://github.com/${p.github}`,
             p.github,
-            <PixelSprite key="g" name="github" size={18} />,
+            <PixelMark key="g" name="github" size={18} />,
             "#d6f5df",
           ] as [string, string, React.ReactNode, string],
         ]
@@ -230,7 +231,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           [
             `https://leetcode.com/u/${p.leetcode}/`,
             p.leetcode,
-            <PixelSprite key="l" name="leetcode" size={18} />,
+            <PixelMark key="l" name="leetcode" size={18} />,
             "#fff3a0",
           ] as [string, string, React.ReactNode, string],
         ]
@@ -240,7 +241,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           [
             p.linkedin,
             "LinkedIn",
-            <PixelSprite key="i" name="linkedin" size={18} />,
+            <PixelMark key="i" name="linkedin" size={18} />,
             "#cfe3ff",
           ] as [string, string, React.ReactNode, string],
         ]
@@ -250,7 +251,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           [
             p.website,
             siteLabel(p.website),
-            <PixelSprite key="w" name="globe" size={18} />,
+            <PixelMark key="w" name="globe" size={18} />,
             "#e7dcff",
           ] as [string, string, React.ReactNode, string],
         ]
