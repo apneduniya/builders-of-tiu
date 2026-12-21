@@ -1,16 +1,16 @@
 "use client";
 
 import { ProfileTick, User } from "reicon-react";
-import { Button } from "@/components/ui/button";
 import { setMe, useMe } from "@/hooks/use-me";
 
 export function MeButton({ id }: { id: string }) {
   const me = useMe();
   const on = me === id;
   return (
-    <Button
-      variant={on ? "default" : "outline"}
-      size="sm"
+    // the site's own button, so it matches Share beside it (same height, border and radius)
+    <button
+      type="button"
+      className={on ? "px-btn dark" : "px-btn"}
       onClick={() => setMe(on ? null : id)}
       aria-pressed={on}
     >
@@ -20,6 +20,6 @@ export function MeButton({ id }: { id: string }) {
         <User size={15} aria-hidden />
       )}
       {on ? "This is you" : "This is me"}
-    </Button>
+    </button>
   );
 }

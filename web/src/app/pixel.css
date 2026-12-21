@@ -1035,17 +1035,26 @@ fieldset.px-tabs {
 .px-phead {
   padding-top: 40px;
 }
+/* photo spans the name and links rows and matches their height; actions sit top right */
 .px-idrow {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 24px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "face name acts"
+    "face links acts";
+  align-items: start;
+  gap: 14px 24px;
 }
 .px-face {
-  width: 96px;
-  height: 96px;
-  border-radius: 20px;
+  grid-area: face;
+  align-self: center;
+  width: 124px;
+  height: 124px;
+  border-radius: 22px;
   object-fit: cover;
+}
+.px-idname {
+  grid-area: name;
 }
 .px-phead h1 {
   margin: 0;
@@ -1062,10 +1071,10 @@ fieldset.px-tabs {
   color: var(--px-ink-3);
 }
 .px-lk {
+  grid-area: links;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
+  gap: 8px;
 }
 .px-m {
   display: inline-flex;
@@ -1085,6 +1094,7 @@ fieldset.px-tabs {
   }
 }
 .px-acts {
+  grid-area: acts;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -2057,9 +2067,14 @@ fieldset.px-tabs {
   .px-phead {
     padding-top: 24px;
   }
+  /* phone: photo beside the name, then links and actions across the full width */
   .px-idrow {
-    grid-template-columns: auto 1fr;
-    align-items: start;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "face name"
+      "links links"
+      "acts acts";
+    align-items: center;
     gap: 16px;
   }
   .px-foot-in,
@@ -2077,7 +2092,10 @@ fieldset.px-tabs {
     margin: 0 8px 0 0;
   }
   .px-acts {
-    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+  }
+  .px-acts > * {
+    flex: 1 1 0;
   }
   .px-face {
     width: 72px;

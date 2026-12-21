@@ -271,7 +271,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             fluid
             className="px-face"
           />
-          <div className="min-w-0">
+          <div className="px-idname min-w-0">
             <h1>
               {p.name}
               {CLAIMS && p.claimed && (
@@ -281,20 +281,20 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
               )}
             </h1>
             <p className="px-sub">{meta}</p>
-            <div className="px-lk">
-              {links.map(([href, label, icon]) => (
-                <a
-                  key={href}
-                  href={href}
-                  className="px-m"
-                  rel="noopener noreferrer nofollow"
-                  target="_blank"
-                >
-                  {icon}
-                  {label}
-                </a>
-              ))}
-            </div>
+          </div>
+          <div className="px-lk">
+            {links.map(([href, label, icon]) => (
+              <a
+                key={href}
+                href={href}
+                className="px-m"
+                rel="noopener noreferrer nofollow"
+                target="_blank"
+              >
+                {icon}
+                {label}
+              </a>
+            ))}
           </div>
           <div className="px-acts">
             <ProfileActions id={p.id} claimed={p.claimed} />

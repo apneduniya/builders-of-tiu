@@ -131,15 +131,15 @@ function sentence(e: FeedItem) {
   return [`${e.name} ${what}`, e.text].filter(Boolean).join(". ");
 }
 
-/** The sentence after the name. The subject is plain text: the links underneath say where each one goes. */
+/** What they did, on its own line under the name (Layers-style title and subtitle), so it gets the full width. */
 function Action({ e }: { e: FeedItem }) {
   switch (e.kind) {
     case "pr":
       return (
         <>
           {e.count > 1
-            ? `got ${e.count} PRs merged into `
-            : "got a PR merged into "}
+            ? `Got ${e.count} PRs merged into `
+            : "Got a PR merged into "}
           <b className="px-fd-obj">{e.repo}</b>
         </>
       );
@@ -147,18 +147,18 @@ function Action({ e }: { e: FeedItem }) {
     case "started":
       return (
         <>
-          {`${e.kind} `}
+          {e.kind === "shipped" ? "Shipped " : "Started "}
           <b className="px-fd-obj">{repoName(e.repo)}</b>
         </>
       );
     case "claimed":
-      return <>claimed their profile</>;
+      return <>Claimed their profile</>;
   }
 }
 
 /**
- * One event: photo, name (to the profile), what they did, then on /activity the project description, then the links
- * to the work. The side card (`date`) leaves the description out and puts the date on the right.
+ * One event: photo beside the name (with the date on the same line in the side card) and what they did, then on
+ * /activity the project description, then the links to the work.
  */
 export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
   // a PR's title is its link label, so it isn't repeated as a description
@@ -179,26 +179,28 @@ export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
           id={e.person}
           name={e.name}
           has={e.avatar}
-          size={28}
+          size={36}
           className="px-av"
         />
       </Link>
       <div className="px-fd-body">
         {/* divs, not p: the site underlines links in paragraphs (prose); these rows style their own links */}
-        <div className="px-fd-line">
+        <div className="px-fd-top">
           <Link href={`/u/${e.person}`} className="px-fd-who">
             {e.name}
-          </Link>{" "}
+          </Link>
+          {date && (
+            <time className="px-fd-date" dateTime={e.date}>
+              {shortDay(e.date)}
+            </time>
+          )}
+        </div>
+        <div className="px-fd-line">
           <Action e={e} />
         </div>
         {!date && text && <div className="px-fd-text">{text}</div>}
         <Links e={e} first={date} />
       </div>
-      {date && (
-        <time className="px-fd-date" dateTime={e.date}>
-          {shortDay(e.date)}
-        </time>
-      )}
     </li>
   );
 }
