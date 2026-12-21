@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { ClaimsFile } from "./claims";
 import type { PersonRaw } from "./fetch";
 import type { Snapshot } from "./schema";
+import { changes, type StateDay } from "./feed-state";
 import { isAcceptedByOthers, isMeaningfulPR, isProject } from "./score";
 
 export const FEED_DAYS = 30;
@@ -14,10 +15,10 @@ export const SHOW_PR_TITLES = process.env.FEED_PR_TITLES !== "0";
 /** At most this many events per person per day, so one busy person doesn't fill the feed. */
 const PER_PERSON_DAY = 2;
 
-export const FeedKind = z.enum(["pr", "shipped", "started", "claimed"]);
+export const FeedKind = z.enum(["pr", "shipped", "level", "leetcode", "stars", "started", "claimed"]);
 export type FeedKind = z.infer<typeof FeedKind>;
 /** Order within a day: merged PRs first, then launches, new projects, new claims. */
-const PRIORITY: Record<FeedKind, number> = { pr: 0, shipped: 1, started: 2, claimed: 3 };
+const PRIORITY: Record<FeedKind, number> = { pr: 0, shipped: 1, level: 2, leetcode: 3, stars: 4, started: 5, claimed: 6 };
 
 export const FeedEvent = z.object({
   id: z.string(),
@@ -43,6 +44,13 @@ export const FeedEvent = z.object({
   lang: z.string().nullable(),
   /** stars on the repo the PR went into */
   stars: z.number().int().nullable(),
+  // phase 2 (feed-state.ts): firsts found by comparing days
+  /** level ups: the board and the level reached */
+  board: z.enum(["github", "leetcode"]).nullable().optional(),
+  level: z.string().nullable().optional(),
+  /** LeetCode milestones: what was reached, and the mark (problems solved, 1 for a first hard, a rating) */
+  metric: z.enum(["solved", "hard", "rating"]).nullable().optional(),
+  value: z.number().int().nullable().optional(),
 });
 export type FeedEvent = z.infer<typeof FeedEvent>;
 
@@ -109,7 +117,7 @@ export function liveUrl(u: string | null | undefined): string | null {
   }
 }
 
-export function buildFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFile | null, now = Date.now()): Feed {
+export function buildFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFile | null, now = Date.now(), days: StateDay[] = []): Feed {
   const since = now - FEED_DAYS * DAY;
   const inWindow = (iso: string | null | undefined): iso is string => !!iso && Date.parse(iso) >= since && Date.parse(iso) <= now;
   // listed people only, keyed by GitHub node id (survives a username change)
@@ -190,6 +198,23 @@ export function buildFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFil
     const person = byNode.get(c.github_id);
     if (!person || c.hidden || !inWindow(c.claimed_at)) continue;
     events.push(ev({ at: c.claimed_at, person, kind: "claimed", repo: null, text: null, url: null, live: null, count: 1, lang: null, stars: null }, "claim"));
+  }
+
+  // Firsts from the daily state files: level ups, LeetCode milestones, star milestones (listed people only)
+  const listedById = new Map(snap.people.map((p) => [p.id, p]));
+  const none = { repo: null, text: null, url: null, live: null, count: 1, lang: null, stars: null };
+  for (const c of changes(days, istDay(new Date(since).toISOString()))) {
+    const p = listedById.get(c.person);
+    if (!p || !inWindow(c.at)) continue;
+    if (c.kind === "level") events.push(ev({ ...none, at: c.at, person: c.person, kind: "level", board: c.board, level: c.level }, `${c.board}:${c.level}`));
+    else if (c.kind === "leetcode")
+      events.push(
+        ev(
+          { ...none, at: c.at, person: c.person, kind: "leetcode", metric: c.metric, value: c.value, url: p.leetcode ? `https://leetcode.com/u/${p.leetcode}/` : null },
+          `${c.metric}:${c.value}`,
+        ),
+      );
+    else events.push(ev({ ...none, at: c.at, person: c.person, kind: "stars", repo: c.repo, value: c.value, url: `https://github.com/${c.repo}` }, `${c.repo.toLowerCase()}:${c.value}`));
   }
 
   // newest day first; within a day by kind, then time

@@ -7,6 +7,7 @@ import { PixelMark } from "@/components/pixel/mark";
 import { PartIcon } from "@/components/pixel/part-icon";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
+import { FeedRow } from "@/features/activity/feed-row";
 import { BoardRow } from "@/features/board/board-row";
 import { ClaimedLabel } from "@/features/claim/claimed-label";
 import { ProfileActions } from "@/features/claim/profile-actions";
@@ -16,6 +17,7 @@ import { ShareButton } from "@/features/profile/share-button";
 import { fastestWayUp } from "@/lib/advice";
 import { CLAIMS } from "@/lib/claims";
 import { people, person, rows, snapshot } from "@/lib/data";
+import { personFeed } from "@/lib/feed";
 import { displayName, nf, siteLabel } from "@/lib/format";
 import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
 import type { BoardId, Part, Person } from "@/lib/types";
@@ -188,6 +190,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
     .filter(Boolean)
     .join(" · ");
   const g = p.gh;
+  const recent = personFeed(p.id, 5);
   const l = p.lc;
   const N = s.board.counts.rankedGithub;
   const NL = s.board.counts.rankedLeetcode;
@@ -592,6 +595,21 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                   </p>
                 </section>
               )
+            )}
+            {recent.length > 0 && (
+              <section className="px-sec" aria-labelledby="recent-title">
+                <div className="px-sechead">
+                  <h2 id="recent-title">Recently</h2>
+                  <span className="px-meta">
+                    <Link href="/activity">All activity</Link>
+                  </span>
+                </div>
+                <ul className="px-fd px-fig">
+                  {recent.map((e) => (
+                    <FeedRow key={e.id} e={e} self />
+                  ))}
+                </ul>
+              </section>
             )}
             {g && (
               <section className="px-sec" aria-labelledby="activity-title">

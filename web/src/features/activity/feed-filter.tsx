@@ -2,21 +2,11 @@
 
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect } from "react";
+import { FEED_KINDS, KIND_EMPTY, KIND_LABEL, type Kind } from "./kinds";
 
-const KINDS = ["pr", "shipped", "started", "claimed"] as const;
-type Kind = (typeof KINDS)[number];
-const LABEL: Record<Kind, string> = {
-  pr: "Merged PRs",
-  shipped: "Shipped",
-  started: "New projects",
-  claimed: "Claimed",
-};
-const EMPTY: Record<Kind, string> = {
-  pr: "No PRs merged into other people's repos in the last 30 days.",
-  shipped: "Nothing shipped with a live link in the last 30 days.",
-  started: "No new projects in the last 30 days.",
-  claimed: "Nobody claimed their profile in the last 30 days.",
-};
+const KINDS = FEED_KINDS;
+const LABEL = KIND_LABEL;
+const EMPTY = KIND_EMPTY;
 
 /**
  * Kind chips for /activity. The rows are all in the HTML; the chosen kind goes on the list as data-filter and

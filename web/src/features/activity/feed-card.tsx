@@ -9,7 +9,7 @@ export function FeedCard() {
   return (
     <section className="px-rcard" aria-labelledby="feed-title">
       <h2 id="feed-title">Lately at TIU</h2>
-      <p>Merged PRs and new projects, from the daily update.</p>
+      <p>New work, level ups and milestones, from the daily update.</p>
       <ul className="px-fd compact">
         {items.map((e) => (
           <FeedRow key={e.id} e={e} />

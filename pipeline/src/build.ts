@@ -11,6 +11,7 @@ import { LEVELS, type Level, type Person, Snapshot as SnapshotSchema, type Snaps
 import { join } from "node:path";
 import { syncFavicons } from "./favicons";
 import { buildFeed, type Feed } from "./feed";
+import { captureState, readStates, type StateDay, stateDir, writeState } from "./feed-state";
 import { bq, githubScore, leetcodeScore, levelKey, SCORING_VERSION } from "./score";
 import { githubStats, topRepos, why } from "./stats";
 
@@ -225,8 +226,8 @@ export function assertNoPII(value: unknown, file = "public snapshot") {
 }
 
 /** The activity feed, minus any single event that looks like it carries private data (titles are other people's text). */
-export function publicFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFile | null, now = Date.now()): Feed {
-  const feed = buildFeed(people, snap, claims, now);
+export function publicFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFile | null, now = Date.now(), days: StateDay[] = []): Feed {
+  const feed = buildFeed(people, snap, claims, now, days);
   const dropped = feed.events.filter((e) => piiIn(e));
   if (dropped.length) console.log(`feed: dropped ${dropped.length} event(s) that looked like they held private data`);
   const out = { ...feed, events: feed.events.filter((e) => !piiIn(e)) };
@@ -257,7 +258,10 @@ async function main() {
   const avatars = await syncAvatars(paths.avatars, first.avatarSources, now);
   const { snapshot, ranks } = buildSnapshot(people, manual, suppress, now, history, avatars, claimed);
   await writeJson(paths.snapshot, snapshot);
-  const feed = publicFeed(people, snapshot, claimsFile, now);
+  // today's state joins the history before the feed compares days (feed-state.ts)
+  const sdir = stateDir(paths.root);
+  await writeState(sdir, snapshot.generatedAt.slice(0, 10), captureState(snapshot, people));
+  const feed = publicFeed(people, snapshot, claimsFile, now, await readStates(sdir));
   const icons = await syncFavicons(paths.favicons, join(paths.cache, "favicon-none"), feed.events.flatMap((e) => (e.live ? [e.live] : [])), now);
   for (const e of feed.events) {
     if (!e.live) continue;
