@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { Avatar } from "@/components/site/avatar";
-import { SpriteIcon } from "@/components/site/sprite";
+import { type RowIcon, SpriteIcon } from "@/components/site/sprite";
 import { bq1, displayName, nf } from "@/lib/format";
 import { LEVEL_BAND, LEVEL_NAME } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
@@ -66,8 +66,16 @@ export function BoardRow({
   /** students in the whole board: level dividers share the list, so rows say their own place in it */
   setSize?: number;
 }) {
-  const lc = board === "leetcode";
-  const handle = (lc ? row.leetcode : row.github) ?? row.github ?? row.leetcode;
+  const lc = board === "leetcode" || (board === "graduates" && !row.github);
+  const marks = (
+    [
+      row.github && "github",
+      row.leetcode && "leetcode",
+      row.linkedin && "linkedin",
+      row.website && "globe",
+    ] as const
+  ).filter(Boolean) as RowIcon[];
+  const ranked = board !== "graduates";
   return (
     <li
       data-id={row.id}
@@ -84,20 +92,22 @@ export function BoardRow({
       aria-setsize={setSize}
     >
       <div className="px-row">
-        <span className={row.rank && row.rank <= 3 ? "px-rk med" : "px-rk"}>
-          <span data-rank-num>
-            <span className="px-sr">rank </span>
-            {row.rank ?? "–"}
+        {ranked && (
+          <span className={row.rank && row.rank <= 3 ? "px-rk med" : "px-rk"}>
+            <span data-rank-num>
+              <span className="px-sr">rank </span>
+              {row.rank ?? "–"}
+            </span>
+            {!row.move.isNew &&
+              (["d7", "d30", "d365"] as const).map((r) =>
+                row.move[r] == null ? null : (
+                  <span key={r} data-mv={r}>
+                    <Movement move={row.move} range={r} />
+                  </span>
+                ),
+              )}
           </span>
-          {!row.move.isNew &&
-            (["d7", "d30", "d365"] as const).map((r) =>
-              row.move[r] == null ? null : (
-                <span key={r} data-mv={r}>
-                  <Movement move={row.move} range={r} />
-                </span>
-              ),
-            )}
-        </span>
+        )}
         <Avatar
           id={row.id}
           name={row.name}
@@ -106,20 +116,25 @@ export function BoardRow({
           className="px-av"
         />
         <Link prefetch={false} href={`/u/${row.id}`} className="px-nm">
+          {/* One identity per row, with the accounts as quiet inline marks (like a chess title or flag);
+              the handle lives on the profile and in search. "Stands out for" sits under it (.px-why). */}
           <b>
-            {displayName(row.name)}
+            <span className="t">{displayName(row.name)}</span>
             <span className="px-you">You</span>
+            {marks.length > 0 && (
+              <span className="px-mk">
+                {marks.map((m) => (
+                  <SpriteIcon key={m} name={m} />
+                ))}
+              </span>
+            )}
           </b>
+          {/* compact rows ("around you" on a profile) show the level here instead */}
           <span>
             <span className="px-lvm">
               <LevelEmblem level={row.level} />
               {LEVEL_NAME[row.level]}
             </span>
-            <span className="hd">@{handle}</span>
-            {row.github && <SpriteIcon name="github" />}
-            {row.leetcode && <SpriteIcon name="leetcode" />}
-            {row.linkedin && <SpriteIcon name="linkedin" />}
-            {row.website && <SpriteIcon name="globe" />}
           </span>
         </Link>
         <span className="px-why">{row.why}</span>
@@ -210,11 +225,11 @@ export function rowsWithBands(
 /** Column headings for the board; hidden from screen readers (each row's numbers carry their own labels). */
 export function BoardHead({ board }: { board: BoardId }) {
   const lc = board === "leetcode";
+  const grad = board === "graduates";
   return (
-    <div className="px-head" aria-hidden>
-      <span className="r">#</span>
-      <span className="st">Student</span>
-      <span>Stands out for</span>
+    <div className={grad ? "px-head grad" : "px-head"} aria-hidden>
+      {!grad && <span className="r">#</span>}
+      <span className="st">{grad ? "Graduate" : "Student"}</span>
       {lc ? (
         <span className="px-key">
           <i style={{ background: "#1cbbba" }} />E

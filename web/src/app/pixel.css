@@ -588,12 +588,19 @@ fieldset.px-tabs {
   gap: 14px;
   padding: 0 10px;
 }
+.px-lb.grad .px-row,
+.px-head.grad {
+  grid-template-columns: 36px minmax(0, 1fr) 76px 58px 40px 44px;
+}
 /* A row reads as one line about the person: name (with account marks), and under it what they
    stand out for, as on phones. The numbers span both lines. */
 .px-row {
   grid-template-areas: "rk av nm wk a b bq" "rk av why wk a b bq";
   row-gap: 2px;
-  padding-block: 10px;
+  padding-block: 8px;
+}
+.px-lb.grad .px-row {
+  grid-template-areas: "av nm wk a b bq" "av why wk a b bq";
 }
 .px-row > .px-rk {
   grid-area: rk;
@@ -762,20 +769,15 @@ fieldset.px-tabs {
   filter: grayscale(1);
   opacity: 0.5;
 }
+/* the level line, shown only in compact rows */
 .px-nm > span {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 6px;
   min-width: 0;
   font: 500 12px var(--px-mono);
   color: var(--px-ink-3);
   white-space: nowrap;
-}
-.px-nm .hd {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .px-nm svg {
   flex: none;
@@ -2262,7 +2264,17 @@ fieldset.px-tabs {
 @media (max-width: 1180px) {
   .px-row,
   .px-head {
-    grid-template-columns: 30px 36px minmax(0, 1.2fr) minmax(0, 1fr) 76px 44px;
+    grid-template-columns: 30px 36px minmax(0, 1fr) 76px 44px;
+  }
+  .px-row {
+    grid-template-areas: "rk av nm wk bq" "rk av why wk bq";
+  }
+  .px-lb.grad .px-row,
+  .px-head.grad {
+    grid-template-columns: 36px minmax(0, 1fr) 76px 44px;
+  }
+  .px-lb.grad .px-row {
+    grid-template-areas: "av nm wk bq" "av why wk bq";
   }
   .px-row > .px-n,
   .px-head > :nth-last-child(2),
@@ -2347,7 +2359,8 @@ fieldset.px-tabs {
   .px-head {
     display: none;
   }
-  .px-row {
+  .px-row,
+  .px-lb.grad .px-row {
     grid-template-columns: 26px 36px minmax(0, 1fr) 40px;
     grid-template-areas: "rk av nm bq" "rk av why bq";
     row-gap: 2px;
@@ -2355,30 +2368,27 @@ fieldset.px-tabs {
     min-height: 0;
     padding: 10px 4px;
   }
-  .px-row > .px-rk {
-    grid-area: rk;
-  }
-  .px-row > .px-av {
-    grid-area: av;
-  }
-  .px-row > .px-nm {
-    grid-area: nm;
+  .px-lb.grad .px-row {
+    grid-template-columns: 36px minmax(0, 1fr) 40px;
+    grid-template-areas: "av nm bq" "av why bq";
   }
   .px-row > .px-why {
-    grid-area: why;
     font-size: 13px;
   }
-  .px-row > .px-bqv {
-    grid-area: bq;
-  }
+  /* the name gets the whole line on a phone; the marks are on the profile */
   .px-row > .px-wk7,
-  .px-nm > span {
+  .px-nm .px-mk {
     display: none;
   }
   /* LeetCode rows keep the difficulty mix beside the short "stands out" line */
-  .px-row:has(> .px-diff) {
+  .px-row:has(> .px-diff),
+  .px-lb.grad .px-row:has(> .px-diff) {
     grid-template-columns: 26px 36px minmax(0, 1fr) 56px 40px;
     grid-template-areas: "rk av nm nm bq" "rk av why df bq";
+  }
+  .px-lb.grad .px-row:has(> .px-diff) {
+    grid-template-columns: 36px minmax(0, 1fr) 56px 40px;
+    grid-template-areas: "av nm nm bq" "av why df bq";
   }
   .px-row > .px-diff {
     grid-area: df;
@@ -2415,8 +2425,7 @@ fieldset.px-tabs {
 .px-lb.compact .px-row > .px-wk7,
 .px-lb.compact .px-row > .px-diff,
 .px-lb.compact .px-row > .px-n,
-.px-lb.compact .px-nm .hd,
-.px-lb.compact .px-nm svg:not(.px-lvm svg) {
+.px-lb.compact .px-nm .px-mk {
   display: none;
 }
 .px-lb.compact .px-nm > span {
