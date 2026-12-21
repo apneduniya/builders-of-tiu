@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   reactStrictMode: true,
   poweredByHeader: false,
+  // dev only: lets the dev server be opened over Tailscale (hot reload is blocked for other hosts)
+  allowedDevOrigins: ["100.95.71.119", "vmi3697750.tail1b069d.ts.net"],
   // Tailwind v4 through its Turbopack loader (node_modules/next/dist/docs/app/getting-started/css.md)
   turbopack: {
     // the repo root, so the browser can use the pipeline's shared claim rules (pipeline/src/claims-shared.ts)
