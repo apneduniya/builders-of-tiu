@@ -5,13 +5,12 @@ import type { BoardId } from "@/lib/types";
 
 const TABS: {
   id: BoardId;
-  href: "/" | "/leetcode" | "/graduates";
+  href: "/" | "/leetcode";
   label: string;
   sprite: "github" | "leetcode" | "users";
 }[] = [
   { id: "github", href: "/", label: "GitHub", sprite: "github" },
   { id: "leetcode", href: "/leetcode", label: "LeetCode", sprite: "leetcode" },
-  { id: "graduates", href: "/graduates", label: "Graduates", sprite: "users" },
 ];
 
 /** Each board is its own page, so the tabs are plain links; an underline marks the page you are on. */

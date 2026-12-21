@@ -34,12 +34,6 @@ const COPY: Record<
     podium: "Top three on LeetCode",
     claim: "to set your year and department.",
   },
-  graduates: {
-    h1: "TIU graduates who build",
-    lede: "People who have finished at Techno India University, listed with their scores. They never take a place from a student.",
-    podium: null,
-    claim: null,
-  },
 };
 
 export function BoardPage({ board }: { board: BoardId }) {
@@ -61,10 +55,9 @@ export function BoardPage({ board }: { board: BoardId }) {
   const counts = {
     github: s.board.counts.rankedGithub,
     leetcode: s.board.counts.rankedLeetcode,
-    graduates: s.board.counts.graduates,
   };
   const c = COPY[board];
-  const n = board === "graduates" ? data.length : counts[board];
+  const n = counts[board];
   // rank history starts with the first snapshot; movers appear a week later
   const moversFrom = s.board.hasHistory
     ? null
@@ -97,9 +90,7 @@ export function BoardPage({ board }: { board: BoardId }) {
             )}
           </p>
           <h1>{c.h1}</h1>
-          <p className="px-lede">
-            {board === "graduates" ? c.lede : `${n} ${c.lede}`}
-          </p>
+          <p className="px-lede">{`${n} ${c.lede}`}</p>
           {CLAIMS && c.claim && (
             <p className="px-claimlink" data-claim-card>
               On the board? Open your profile and press <b>Claim</b> {c.claim}
@@ -112,15 +103,13 @@ export function BoardPage({ board }: { board: BoardId }) {
       </section>
       <section className="px-wrap" aria-labelledby="board-title">
         <h2 id="board-title" className="px-sr">
-          {board === "graduates"
-            ? "graduates, listed and not ranked"
-            : `${board} board`}
+          {`${board} board`}
         </h2>
         <div className="px-bgrid">
           <div>
             <div className="px-bhead">
               <BoardTabs active={board} counts={counts} />
-              <Suspense fallback={<BoardToolbarStatic board={board} />}>
+              <Suspense fallback={<BoardToolbarStatic />}>
                 <BoardToolbar
                   board={board}
                   total={data.length}
@@ -131,8 +120,7 @@ export function BoardPage({ board }: { board: BoardId }) {
               </Suspense>
             </div>
             {/* Hidden for now. Restore to show the "Ranked by BQ" note.
-            {board !== "graduates" && (
-              <p className="px-bqnote">
+            <p className="px-bqnote">
                 Ranked by{" "}
                 <a href="/method#bq-builder-quotient">
                   BQ, the builder quotient
@@ -148,10 +136,8 @@ export function BoardPage({ board }: { board: BoardId }) {
             <ol
               id="board-list"
               data-board-list
-              aria-label={
-                board === "graduates" ? "graduates" : "ranked students"
-              }
-              className={board === "graduates" ? "px-lb grad" : "px-lb"}
+              aria-label="ranked students"
+              className="px-lb"
             >
               {rowsWithBands(
                 data.slice(0, FIRST),
@@ -192,17 +178,7 @@ export function BoardPage({ board }: { board: BoardId }) {
                 </p>
               </section>
             )}
-            {board === "graduates" ? (
-              <section className="px-rcard">
-                <h2>Listed, never ranked</h2>
-                <p>
-                  Graduates keep their profiles and scores. Ranks are for
-                  current students only.
-                </p>
-              </section>
-            ) : (
-              <LevelsCard counts={levelCounts} total={n} />
-            )}
+            <LevelsCard counts={levelCounts} total={n} />
             {board === "leetcode" && (
               <section className="px-rcard">
                 <h2>Not here?</h2>

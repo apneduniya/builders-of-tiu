@@ -94,7 +94,7 @@ function Row({
   const handle = p.github ?? p.leetcode ?? "";
   const meta = [
     p.year ? `${p.year} year` : null,
-    p.graduate ? "Graduate" : p.level ? LEVEL_LABEL[p.level] : null,
+    p.level ? LEVEL_LABEL[p.level] : null,
   ].filter(Boolean);
   return (
     <Command.Item
@@ -130,7 +130,7 @@ function Row({
             {p.lc}
           </span>
         )}
-        {p.bq != null && !p.graduate && (
+        {p.bq != null && (
           <span className="bq" title="BQ, out of 10">
             {p.bq.toFixed(1)}
           </span>

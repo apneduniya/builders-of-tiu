@@ -393,7 +393,7 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
   const [dept, setDept] = useState(me.dept ?? "");
   const { busy, result, save } = useSave(onChange);
   const id = useId();
-  const y = classOf ? yearFromClass(Number(classOf)) : null;
+  const y = classOf ? yearFromClass(Number(classOf)) : null; // null once the class has finished
   return (
     <Section
       id="about"
@@ -402,7 +402,7 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
       footer={
         <SaveBar
           form={`${id}-about`}
-          note="Graduates are listed, never ranked."
+          note="Your year moves up each July on its own."
           busy={busy}
           result={result}
         />
@@ -438,11 +438,11 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
             ))}
           </Select>
           <span id={`${id}-year`} className="mt-1.5 block text-xs text-faint">
-            {!y
+            {!classOf
               ? "Sets your year on the board."
-              : y.status === "graduate"
-                ? "Shows you as a graduate: listed, not ranked."
-                : `Shows as ${y.year} year, and moves up each July on its own.`}
+              : y
+                ? `Shows as ${y} year.`
+                : "Your class has finished, so no year is shown."}
           </span>
         </div>
         <div>

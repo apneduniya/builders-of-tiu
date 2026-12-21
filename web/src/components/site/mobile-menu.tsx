@@ -19,7 +19,6 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { href: "/", label: "GitHub", mark: { brand: "github" } },
       { href: "/leetcode", label: "LeetCode", mark: { brand: "leetcode" } },
-      { href: "/graduates", label: "Graduates", mark: { pixel: "users" } },
     ],
   },
   {

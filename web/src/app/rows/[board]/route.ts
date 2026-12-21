@@ -5,7 +5,7 @@ import type { BoardId } from "@/lib/types";
 export const dynamic = "force-static";
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return [{ board: "github" }, { board: "leetcode" }, { board: "graduates" }];
+  return [{ board: "github" }, { board: "leetcode" }];
 }
 
 export async function GET(

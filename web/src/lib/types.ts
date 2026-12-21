@@ -10,7 +10,7 @@ export type {
   Person,
   Snapshot,
 } from "@pipeline/schema";
-export type BoardId = "github" | "leetcode" | "graduates";
+export type BoardId = "github" | "leetcode";
 
 /** One row on a board: only what the list needs, so the page stays small. */
 export type Row = {
@@ -51,5 +51,4 @@ export type SearchEntry = {
   bq: number | null;
   level: Level | null;
   year: string | null;
-  graduate: boolean;
 };

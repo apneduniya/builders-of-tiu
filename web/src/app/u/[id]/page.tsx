@@ -51,7 +51,7 @@ const plain = (s: string) =>
     .replace("passes the project filter", "counts as a project");
 
 /** The person one place up and how far: "1.4 points (0.1 bq) behind Anirban Sarkar". */
-function gapLine(p: Person, board: Exclude<BoardId, "graduates">) {
+function gapLine(p: Person, board: BoardId) {
   const key = board === "github" ? "gh" : "lc";
   const b = p[key];
   if (!b?.rank) return null;
@@ -180,9 +180,8 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
   const p = person((await params).id);
   if (!p) notFound();
   const s = snapshot();
-  const graduate = p.status === "graduate";
   const meta = [
-    graduate ? "Graduate" : p.year ? `${p.year} year` : null,
+    p.year ? `${p.year} year` : null,
     p.dept,
     "Techno India University",
   ]
@@ -193,20 +192,19 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
   const N = s.board.counts.rankedGithub;
   const NL = s.board.counts.rankedLeetcode;
   const main = g ?? l;
-  const mainBoard: Exclude<BoardId, "graduates"> = g ? "github" : "leetcode";
+  const mainBoard: BoardId = g ? "github" : "leetcode";
   const mainN = g ? N : NL;
-  const gap = main && !graduate ? gapLine(p, mainBoard) : null;
+  const gap = main ? gapLine(p, mainBoard) : null;
   const tip = main ? fastestWayUp(main.parts) : null;
   const best = main ? bestAt(main.parts) : null;
   const next = main ? nextLevel(main.bq) : null;
-  const lcGap = l && g && !graduate ? gapLine(p, "leetcode") : null;
+  const lcGap = l && g ? gapLine(p, "leetcode") : null;
   const lcTip = l && g ? fastestWayUp(l.parts) : null;
-  const around =
-    main?.rank && !graduate
-      ? rows(mainBoard).filter(
-          (r) => r.rank! >= main.rank! - 2 && r.rank! <= main.rank! + 2,
-        )
-      : [];
+  const around = main?.rank
+    ? rows(mainBoard).filter(
+        (r) => r.rank! >= main.rank! - 2 && r.rank! <= main.rank! + 2,
+      )
+    : [];
   const showHistory = (g?.history.length ?? 0) >= 3;
   const moversFrom = new Date(
     Date.parse(s.generatedAt) + 7 * 864e5,
@@ -329,12 +327,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             </div>
             <div>
               <small>Rank</small>
-              {graduate ? (
-                <>
-                  <span className="v sm">Graduate</span>
-                  <span className="px-meta">Listed, never ranked</span>
-                </>
-              ) : main.rank ? (
+              {main.rank ? (
                 <>
                   <span className="v">
                     #{main.rank}
@@ -417,7 +410,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     <AroundMark id={p.id} />
                   </section>
                 )}
-                {main && !graduate && (
+                {main && (
                   <section className="px-rcard" aria-labelledby="level-title">
                     {next ? (
                       <>

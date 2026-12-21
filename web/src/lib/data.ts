@@ -66,16 +66,9 @@ function toRow(p: Person, board: "gh" | "lc"): Row | null {
 
 export function rows(board: BoardId): Row[] {
   const all = people();
-  if (board === "graduates") {
-    return all
-      .filter((p) => p.status === "graduate")
-      .map((p) => toRow(p, p.gh ? "gh" : "lc"))
-      .filter((r): r is Row => !!r)
-      .sort((a, b) => b.score - a.score);
-  }
   const key = board === "github" ? "gh" : "lc";
   return all
-    .filter((p) => p.status !== "graduate" && p[key]?.rank != null)
+    .filter((p) => p[key]?.rank != null)
     .map((p) => toRow(p, key)!)
     .sort((a, b) => a.rank! - b.rank!);
 }
@@ -92,7 +85,6 @@ export function searchIndex(): SearchEntry[] {
     bq: (p.gh ?? p.lc)?.bq ?? null,
     level: (p.gh ?? p.lc)?.level ?? null,
     year: p.year,
-    graduate: p.status === "graduate",
   }));
 }
 

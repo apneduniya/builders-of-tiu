@@ -30,14 +30,14 @@ describe("year from graduating class", () => {
     expect(finalYearClass(AUG)).toBe(2028);
   });
   test("class of 2028 is 3rd year in Dec 2026 and 4th year after July 2027", () => {
-    expect(yearFromClass(2028, DEC)).toEqual({ status: "student", year: "3rd" });
-    expect(yearFromClass(2028, AUG)).toEqual({ status: "student", year: "4th" });
+    expect(yearFromClass(2028, DEC)).toBe("3rd");
+    expect(yearFromClass(2028, AUG)).toBe("4th");
   });
-  test("final year, first year, and graduates", () => {
-    expect(yearFromClass(2027, DEC).year).toBe("4th");
-    expect(yearFromClass(2030, DEC).year).toBe("1st");
-    expect(yearFromClass(2031, DEC).year).toBe("1st"); // five-year programmes
-    expect(yearFromClass(2026, DEC)).toEqual({ status: "graduate", year: null });
+  test("final year, first year, and past classes", () => {
+    expect(yearFromClass(2027, DEC)).toBe("4th");
+    expect(yearFromClass(2030, DEC)).toBe("1st");
+    expect(yearFromClass(2031, DEC)).toBe("1st"); // five-year programmes
+    expect(yearFromClass(2026, DEC)).toBeNull();
   });
 });
 
@@ -60,7 +60,6 @@ describe("applyClaims", () => {
     const a = applyClaims(file([claim({ class_of: 2028, dept: "CSE", leetcode: "AliceLC", leetcode_verified_at: "2026-12-18" })]), {}, [], loginOf, DEC);
     expect(a.manual.class_of).toEqual({ alice: 2028 });
     expect(a.manual.year).toEqual({ alice: "3rd" });
-    expect(a.manual.status).toEqual({ alice: "student" });
     expect(a.manual.dept).toEqual({ alice: "CSE" });
     expect(a.manual.leetcode).toEqual({ alice: "alicelc" });
     expect(a.claimed.has("U_alice")).toBe(true);

@@ -218,13 +218,7 @@ test("phones get a menu with every page; Escape closes it", async ({
   await expect(
     page.getByRole("button", { name: "Close menu" }),
   ).toHaveAttribute("aria-expanded", "true");
-  for (const name of [
-    "GitHub",
-    "LeetCode",
-    "Graduates",
-    "Activity",
-    "How ranking works",
-  ])
+  for (const name of ["GitHub", "LeetCode", "Activity", "How ranking works"])
     await expect(
       page.locator(".px-mm").getByRole("link", { name }),
     ).toBeVisible();
@@ -251,7 +245,7 @@ test("feed links say what they are and open elsewhere", async ({ page }) => {
     expect(src).toMatch(/^\/(.*\/)?favicons\//);
 });
 
-for (const path of ["./", "leetcode/", "graduates/", "method/", "activity/"]) {
+for (const path of ["./", "leetcode/", "method/", "activity/"]) {
   test(`no serious accessibility violations on ${path}`, async ({ page }) => {
     await page.goto(path);
     const res = await new AxeBuilder({ page })

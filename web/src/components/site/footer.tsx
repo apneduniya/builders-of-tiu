@@ -29,7 +29,6 @@ export function SiteFooter() {
           <h2>Boards</h2>
           <Link href="/">GitHub</Link>
           <Link href="/leetcode">LeetCode</Link>
-          <Link href="/graduates">Graduates</Link>
           <Link href="/activity">Activity</Link>
         </div>
         <div>

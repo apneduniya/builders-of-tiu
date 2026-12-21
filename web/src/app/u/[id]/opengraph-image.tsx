@@ -149,12 +149,12 @@ export default async function Image({
                   letterSpacing: -1,
                 }}
               >
-                {b.rank ? `#${b.rank} of ${of}` : "graduate"}
+                {b.rank ? `#${b.rank} of ${of}` : "unranked"}
               </div>
               <div style={{ display: "flex", fontSize: 22, color: MUTED }}>
                 {b.rank
                   ? `top ${topPct(b.rank, of)}% at tiu`
-                  : "listed, never ranked"}
+                  : "not ranked yet"}
               </div>
             </div>
           </div>

@@ -29,8 +29,8 @@ Working name. The final name is an open decision (see the end).
 1. **Discover:** collect candidate usernames from every source: GitHub search ("Techno India University" in bio, company or location), GitHub org and repo contributors, LeetCode profiles with school = TIU, private seed lists (internal only).
 2. **Link:** join one person's GitHub, LeetCode and LinkedIn, recording the evidence and a confidence for each link.
 3. **Verify TIU:** mark a person as TIU only with public evidence (GitHub bio or company, LeetCode school, a LinkedIn link on their own profile), Adarsh's manual confirmation, including entries on a private list he has checked (ADR 0002). Unverified people stay out of the public list.
-4. **Score:** compute the GitHub score and the LeetCode score with the published filters. Each platform is its own board; there is no combined rank (Adarsh, 17 Dec). Graduates are listed on their own tab but never ranked.
-5. **Publish:** a static site built from a daily snapshot. It has the board with three tabs (GitHub, LeetCode, Graduates), filters by year, department and level, a time range for movement (7 days, 30 days, this year), a profile page per person, a "find yourself" search, a methodology page, and a Wrapped share card per person.
+4. **Score:** compute the GitHub score and the LeetCode score with the published filters. Each platform is its own board; there is no combined rank (Adarsh, 17 Dec). Graduates are ranked like everyone else (22 Dec).
+5. **Publish:** a static site built from a daily snapshot. It has the board with two tabs (GitHub, LeetCode), filters by year, department and level, a time range for movement (7 days, 30 days, this year), a profile page per person, a "find yourself" search, a methodology page, and a Wrapped share card per person.
 6. **Opt-out:** a person goes on a suppress list that the pipeline respects everywhere.
 
 ## Requirements

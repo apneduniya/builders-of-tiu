@@ -17,7 +17,7 @@ const Board = z.object({
   score: z.number(), // points out of 100 (the sum of the parts)
   bq: z.number(), // Builder Quotient, the points on a 10-point curve (score.ts bq)
   level: Level,
-  rank: z.number().nullable(), // null for graduates: listed, never ranked
+  rank: z.number().nullable(),
   parts: z.array(Part),
   flags: z.array(z.string()),
   move: Move,
@@ -77,7 +77,6 @@ export const Person = z.object({
   avatar: z.boolean(), // true when /avatars/<id>-96.webp and -256.webp exist
   year: z.string().nullable(),
   dept: z.string().nullable(),
-  status: z.enum(["student", "graduate", "unknown"]),
   classOf: z.number().nullable(),
   gh: GitHubBoard.nullable(),
   lc: LeetCodeBoard.nullable(),
@@ -92,13 +91,13 @@ export const Snapshot = z.object({
   generatedAt: z.string(),
   college: z.string(),
   board: z.object({
-    counts: z.object({ listed: z.number(), rankedGithub: z.number(), rankedLeetcode: z.number(), graduates: z.number() }),
+    counts: z.object({ listed: z.number(), rankedGithub: z.number(), rankedLeetcode: z.number() }),
     levels: z.object({ github: LevelCounts, leetcode: LevelCounts }),
     totals: z.object({
       outsidePRs: z.number(),
       contributions: z.number(),
       solved: z.number(),
-      activeThisWeek: z.number(), // students with at least one contribution in the last 7 days
+      activeThisWeek: z.number(), // people with at least one contribution in the last 7 days
     }),
     weekly: z.object({ contributions: z.array(z.number()), activePeople: z.array(z.number()) }), // last 12 weeks, oldest first
     hasHistory: z.boolean(), // false until at least 7 days of snapshots exist

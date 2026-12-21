@@ -212,7 +212,7 @@ export function BoardToolbar({
       off: () => toggle(f.depts, f.setDepts, v),
     })),
   ];
-  const showRange = hasHistory && board !== "graduates";
+  const showRange = hasHistory;
 
   return (
     <>
@@ -297,9 +297,7 @@ export function BoardToolbar({
             ? shown == null
               ? "Filtering…"
               : `${shown} of ${total} shown`
-            : board === "graduates"
-              ? "Listed by score, never ranked"
-              : null}
+            : null}
         </p>
       </div>
     </>
@@ -307,16 +305,13 @@ export function BoardToolbar({
 }
 
 /** What the HTML ships with: the same toolbar, idle until the URL is read. */
-export function BoardToolbarStatic({ board }: { board: BoardId }) {
+export function BoardToolbarStatic() {
   return (
     <div className="tools">
       <button type="button" className="px-chip" disabled>
         <PixelSprite name="filter" />
         Filter
       </button>
-      {board === "graduates" && (
-        <p className="px-status">Listed by score, never ranked</p>
-      )}
     </div>
   );
 }
@@ -341,11 +336,7 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
   if (total <= FIRST) return null;
   if (want && rest)
     return (
-      <ol
-        data-board-list
-        aria-label="more ranked students"
-        className={board === "graduates" ? "px-lb grad" : "px-lb"}
-      >
+      <ol data-board-list aria-label="more ranked students" className="px-lb">
         {rowsWithBands(
           rest,
           board,
@@ -407,7 +398,7 @@ export function MeBar({ board }: { board: BoardId }) {
     total: number;
   } | null>(null);
   useEffect(() => {
-    if (!me || board === "graduates") return setInfo(null);
+    if (!me) return setInfo(null);
     let live = true;
     allRows(board).then(
       (all) => {

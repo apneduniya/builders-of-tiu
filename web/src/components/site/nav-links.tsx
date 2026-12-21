@@ -9,7 +9,7 @@ const LINKS = [
   ["/method", "How ranking works", "How it works"],
 ] as const;
 // the three boards are one place in the header
-const BOARDS = new Set(["/", "/leetcode", "/graduates"]);
+const BOARDS = new Set(["/", "/leetcode"]);
 
 /** Marks the page you're on. The static export serves paths with a trailing slash, so compare without it. */
 export function NavLinks() {

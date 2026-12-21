@@ -114,31 +114,21 @@ export function linkGitHubLeetCode(args: {
   return { value: args.lcUsername, confidence: "low", evidence: args.foundIn === "guess" ? "same username only" : "only suggested by a seed list" };
 }
 
-// ---- student or graduate ----
-export type Status = { status: "student" | "graduate" | "unknown"; classOf: number | null; evidence: string };
+// ---- graduating class ----
+export type ClassOf = { classOf: number | null; evidence: string };
 
-// Words that put someone in the present tense at college. They beat any year we might misread.
-const STUDYING = /\b(currently|presently)\s+(studying|pursuing|enrolled)|\bI(?:'| a)m\s+(?:currently\s+)?(?:studying|pursuing)|\bstudying\s+(?:at|in|B\.?\s?Tech|BCA|MCA|B\.?Sc|M\.?Tech)\b|\bpursuing\b|\b(1st|2nd|3rd|4th|first|second|third|final)[- ]year\b|\bstudent\b|\bundergrad|\bsophomore|\bfresher\b/i;
 const DEGREE = "(?:TIU|Techno\\s*India|B\\.?\\s?Tech|BCA|MCA|B\\.?Sc|M\\.?Tech|M\\.?Sc|CSE|IT|ECE|EE|university|college)";
-
-/** Has this class finished? Indian degrees end around June, so the current year's class counts as graduated from July. */
-function finished(year: number, now: number) {
-  const d = new Date(now);
-  return year < d.getUTCFullYear() || (year === d.getUTCFullYear() && d.getUTCMonth() >= 6);
-}
 const fullYear = (y: string) => {
   const n = y.replace(/['’]/g, "");
   return Number(n.length === 2 ? `20${n}` : n);
 };
 
 /**
- * Student or graduate, from the person's own words. The GitHub account's age is deliberately not used: many
- * students open GitHub at school (18 Dec 2026: it mislabelled current students as graduates).
+ * The graduating class, from the person's own words. Everyone is ranked the same way whatever their year;
+ * this only feeds the year shown on the profile.
  */
-export function studentStatus(texts: (string | null | undefined)[], _accountCreated?: string, now = Date.now()): Status {
+export function classFromText(texts: (string | null | undefined)[]): ClassOf {
   const t = texts.filter(Boolean).join(" \n ");
-  if (/\b(alumn(us|a|i)|graduated|graduate of|ex[- ]?tiu|former student|passed out)\b/i.test(t))
-    return { status: "graduate", classOf: null, evidence: "profile says graduate/alumni" };
   // a year only counts when it sits next to a degree or the university (school years in a README don't)
   const near = (re: string) => new RegExp(`${DEGREE}[^\\n]{0,40}?${re}|${re}[^\\n]{0,25}?${DEGREE}`, "i");
   const range = t.match(near("\\b(20[12]\\d)\\s*[-–—]\\s*((?:20)?[2-3]\\d)\\b")) ?? t.match(near("\\b(20[12]\\d)\\s+to\\s+(20[2-3]\\d)\\b"));
@@ -147,14 +137,5 @@ export function studentStatus(texts: (string | null | undefined)[], _accountCrea
     t.match(new RegExp(`${DEGREE}\\W{0,3}['’]((?:20)?[2-3]\\d)\\b`, "i"));
   const endRaw = range ? (range[2] ?? range[4] ?? null) : classOf ? classOf[1]! : null;
   const year = endRaw ? fullYear(endRaw) : null;
-  if (STUDYING.test(t)) return { status: "student", classOf: year && !finished(year, now) ? year : null, evidence: "profile says they're studying" };
-  if (year) {
-    return finished(year, now)
-      ? { status: "graduate", classOf: year, evidence: `profile gives class of ${year}` }
-      : { status: "student", classOf: year, evidence: `profile gives class of ${year}` };
-  }
-  // a job, unless the "employer" is the university itself ("Electrical engineer at Techno India University" is a branch)
-  if (/\b(SDE|software engineer|engineer at|developer at|analyst at|working at|worked at)\b(?![^\n]{0,25}(techno india|\bTIU\b))/i.test(t))
-    return { status: "graduate", classOf: null, evidence: "profile shows a job (likely graduate)" };
-  return { status: "unknown", classOf: null, evidence: "no signal; ranked as a student" };
+  return year ? { classOf: year, evidence: `profile gives class of ${year}` } : { classOf: null, evidence: "no class year" };
 }
