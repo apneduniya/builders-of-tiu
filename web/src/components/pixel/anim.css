@@ -1,7 +1,8 @@
 /* Pixel icon hover motion (frames.tsx). Frames are hidden; while the icon's link, button or label is
    hovered, each frame shows for one slot and the base drawing hides, then the base returns. Steps,
-   never tweens, so every frame sits on whole cells. .px-anim-host marks a non-link that may play
-   on its own hover (only the big level pill on the profile, a one-off celebration). One-colour glyphs get a hop instead (.px-hop). */
+   never tweens, so every frame sits on whole cells. .px-anim-host marks a non-link hero spot that
+   may play on its own hover (the profile's level pill, band rows). One-colour glyphs hop (.px-hop).
+   Icons that loop in hero spots (.px-loop, anim-loop.css) skip the hover play. */
 .px-anim {
   overflow: visible;
 }
@@ -9,10 +10,10 @@
   visibility: hidden;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :is(a, button, label, .px-anim-host):hover .px-anim .px-fb {
+  :is(a, button, label, .px-anim-host):hover .px-anim:not(.px-loop) .px-fb {
     animation: px-off calc(var(--ms) * var(--n)) step-end;
   }
-  :is(a, button, label, .px-anim-host):hover .px-anim .px-ff {
+  :is(a, button, label, .px-anim-host):hover .px-anim:not(.px-loop) .px-ff {
     animation: px-on var(--ms) calc(var(--ms) * var(--i)) step-end;
   }
   /* one cell up, two, one, down: --c is one cell in px */

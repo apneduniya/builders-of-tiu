@@ -252,7 +252,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           [
             p.website,
             siteLabel(p.website),
-            <PixelMark key="w" name="globe" size={18} />,
+            <PixelMark key="w" name="globe" size={18} loop />,
             "#e7dcff",
           ] as [string, string, React.ReactNode, string],
         ]

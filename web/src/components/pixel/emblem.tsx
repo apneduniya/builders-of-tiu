@@ -2,6 +2,7 @@ import { LEVEL_NAME } from "@/lib/levels";
 import type { Level } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { EMBLEM_ANIM } from "./anim-emblems";
+import { LOOPS } from "./anim-loop";
 import { animStyle, Frames } from "./frames";
 
 /**
@@ -13,6 +14,7 @@ export function LevelEmblem({
   size = 16,
   label,
   animate,
+  loop,
   className,
 }: {
   level: Level;
@@ -21,17 +23,27 @@ export function LevelEmblem({
   label?: boolean;
   /** Play the level's motion when the label or link around it is hovered (16px drawing only). */
   animate?: boolean;
+  /** Hero spots only (band rows): levels whose motion is ambient (flame, crown, egg) play it
+   *  endlessly instead of on hover. Needs `animate`. */
+  loop?: boolean;
   className?: string;
 }) {
   const v = size >= 32 ? "lg" : "sm";
   const anim = animate && v === "sm" ? EMBLEM_ANIM[level] : null;
+  const looping = Boolean(anim && loop && LOOPS.has(level));
   return (
     <svg
       viewBox={anim ? "0 0 16 16" : undefined}
       width={size}
       height={size}
       shapeRendering="crispEdges"
-      className={cn("px-em", anim && "px-anim", className)}
+      className={cn(
+        "px-em",
+        anim && "px-anim",
+        looping && "px-loop",
+        className,
+      )}
+      data-anim={looping ? level : undefined}
       style={anim ? animStyle(anim) : undefined}
       role={label ? "img" : undefined}
       aria-label={label ? LEVEL_NAME[level] : undefined}

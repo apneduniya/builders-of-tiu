@@ -3,6 +3,7 @@
 // CSS only (anim.css): no client code, off for touch, keyboard focus and reduced motion.
 import type { ReactNode } from "react";
 import "./anim.css";
+import "./anim-loop.css";
 
 type Layer = readonly [fill: string, d: string];
 export type Anim = {
