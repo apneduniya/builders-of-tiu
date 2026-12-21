@@ -198,9 +198,20 @@ export default function SearchDialog({
               <Command.Input
                 value={query}
                 onValueChange={setQuery}
-                placeholder="Name or username…"
+                // Safari's password autofill keys off words like "username" in the
+                // placeholder (and ignores autocomplete=off); the wording and these
+                // hints keep it and other managers away. cmdk fixes type="text".
+                name="student-search"
+                placeholder="Name or handle…"
                 autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                enterKeyHint="go"
                 spellCheck={false}
+                data-1p-ignore
+                data-lpignore="true"
+                data-bwignore
+                data-form-type="other"
               />
               <kbd className="esc" aria-hidden>
                 esc
