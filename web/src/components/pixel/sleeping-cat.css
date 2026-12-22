@@ -107,11 +107,13 @@
 .px-cat-says {
   position: absolute;
   top: 0;
-  left: 0;
+  right: 0; /* cat-life.ts counts from here */
   z-index: 40; /* over the page, under menus and dialogs */
 }
 .px-cat-life[data-away] > * {
   position: fixed;
+  right: auto;
+  left: 0;
 }
 .px-cat-body {
   padding: 0;
