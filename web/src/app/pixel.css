@@ -3076,8 +3076,11 @@ body:has(.px-sky[data-dark]) .px-header {
   .px-hrail:has(> a) {
     gap: 8px;
   }
+  .px-hrail:has(> a) .px-find {
+    gap: 6px;
+  }
   .px-hrail:has(> a) .px-find kbd {
-    width: 30px;
+    width: 28px;
   }
   .px-hrail > .acct:not(.px-mm-btn) {
     padding-inline: 11px;
