@@ -36,7 +36,7 @@ bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database mig
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
 
 # quick live check: the page answers and the stylesheet carries the board rules
-css=$(curl -fsS https://tiu.boogles.dev/ | grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' | head -3)
+css=$(curl -fsS https://tiu.boogles.dev/ | grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' | sort -u)
 ok=0
 for c in $css; do curl -fsS --compressed "https://tiu.boogles.dev$c" | grep -q "data-you" && ok=1; done
 [ "$ok" = 1 ] || fail "live check (stylesheet)"
