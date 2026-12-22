@@ -422,15 +422,82 @@ fieldset.px-tabs {
     color: var(--px-ink);
   }
 }
+.px-foot-in .px-brand .px-spr {
+  width: 36px;
+  height: 36px;
+}
+.px-foot-in .px-foot-say {
+  max-width: 17ch;
+  margin-top: 16px;
+  font: 600 28px / 1.15 var(--px-display);
+  letter-spacing: -0.025em;
+  color: var(--px-ink);
+  text-wrap: balance;
+}
+/* on the same grid: how fresh the data is, then the wall's own caption over the end that is still being built */
 .px-foot-fine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
+  gap: 8px 20px;
+  align-items: end;
   max-width: 1208px;
   margin: 0 auto;
-  padding: 0 24px 28px;
+  padding: 0 24px 20px;
   font: 500 13px / 1.5 var(--px-sans);
   color: var(--px-ink-3);
 }
+.px-foot-fine p {
+  margin: 0;
+}
 .px-foot-fine a {
   color: var(--px-ink-2);
+}
+.px-foot-fine .px-num {
+  margin-right: 1px;
+}
+/* the page ends on a wall, one brick per student (components/site/wall.ts), standing on the ghat's stone */
+.px-wall {
+  max-width: 1208px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.px-wall-in {
+  position: relative;
+  width: max-content;
+}
+.px-wall img {
+  display: block;
+  max-width: none;
+  image-rendering: pixelated;
+}
+.px-foot::after {
+  content: "";
+  display: block;
+  height: 16px;
+  background: linear-gradient(#f2eadb 4px, #d6c8ab 4px 12px, #b5a383 12px);
+}
+/* yours, in the board's blue for "you": the same brick, lit along the top and shaded at its end */
+.px-wall-you {
+  position: absolute;
+  background: var(--px-blue);
+  box-shadow:
+    inset calc(var(--cell) * -1) 0 #1f3fae,
+    inset 0 var(--cell) #86a2f8;
+}
+/* laid from the ground up, a course at a time, the first time it is seen */
+.px-wall-in[data-wait] {
+  clip-path: inset(100% 0 0);
+}
+.px-wall-in[data-lay] {
+  animation: px-lay 0.8s steps(var(--courses), end);
+}
+@keyframes px-lay {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 
 /* board top: intro and search on the left, the top three on the right */
@@ -3038,6 +3105,9 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     grid-template-columns: 1.7fr 1fr 1fr;
     column-gap: 32px;
   }
+  .px-foot-fine {
+    grid-template-columns: 1fr;
+  }
   .px-bgrid > .px-rail {
     margin-top: 0;
   }
@@ -3131,7 +3201,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     gap: 16px;
   }
   .px-foot-in,
-  .px-foot-fine {
+  .px-foot-fine,
+  .px-wall {
     padding-inline: 16px;
   }
   .px-acts {

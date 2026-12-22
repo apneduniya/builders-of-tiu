@@ -13,6 +13,10 @@
 /river/*
   Cache-Control: public, max-age=31536000, immutable
 
+# the footer's wall, named by its contents
+/wall/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /avatars/*
   Cache-Control: public, max-age=86400
 
