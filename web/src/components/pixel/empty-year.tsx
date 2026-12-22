@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 
 // The 404's picture: a contribution graph the width of the page with nothing in it but a green 404, breaking up into the
 // white page below. Pointing at it (or tapping) commits: squares turn green, deeper on each pass, then fade level by
-// level until the year is empty again. The size is CSS (not-found.css); this fills it with whole squares.
+// level until the year is empty again. Left alone, a stray commit shows up about once a second and doesn't stick, so the
+// graph never looks dead and hints that it answers (phones have no pointer to find that out with). The size is CSS (not-found.css); this fills it with whole squares.
 const DIGIT: Record<string, (x: number, y: number) => boolean> = {
   // 7 by 11 squares, two squares thick
   "4": (x, y) => x > 4 || y === 6 || y === 7 || (x < 2 && y < 8),
@@ -173,12 +174,38 @@ export function EmptyYear() {
       from = { x, y };
       run();
     };
+    // stray commits: anywhere empty, only while the graph is on screen in a visible tab
+    let visible = true;
+    let stray = 0;
+    const next = () => {
+      stray = window.setTimeout(
+        () => {
+          next();
+          if (!visible || document.hidden || still.matches || shown < COLS)
+            return;
+          for (let tries = 0; tries < 12; tries++) {
+            const x = first + Math.floor(Math.random() * (cols - first));
+            const y = Math.floor(Math.random() * (WHOLE + 2));
+            if (!has(x, y) || digitAt(x, y) || lit.has(`${x},${y}`)) continue;
+            commit(x, y, Math.random() < 0.3 ? 2 : 1);
+            run();
+            return;
+          }
+        },
+        700 + Math.random() * 700,
+      );
+    };
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+    });
+    io.observe(el);
     const onLeave = () => {
       from = null;
     };
 
     layout();
     run();
+    next();
     const ro = new ResizeObserver(() => {
       if (el.clientWidth !== width) layout();
     });
@@ -189,7 +216,9 @@ export function EmptyYear() {
     el.addEventListener("pointercancel", onLeave);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(stray);
       ro.disconnect();
+      io.disconnect();
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointerleave", onLeave);

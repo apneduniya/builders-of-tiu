@@ -7,15 +7,11 @@ import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { useMe } from "@/hooks/use-me";
-import { asset } from "@/lib/base";
 import { LEVEL_LABEL } from "@/lib/levels";
 import type { SearchEntry } from "@/lib/types";
+import { loadIndex } from "./search-index";
 
-let cache: Promise<SearchEntry[]> | null = null;
-export const loadIndex = () =>
-  (cache ??= fetch(asset("/search-index.json")).then((r) =>
-    r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
-  ));
+export { loadIndex };
 
 // The last few profiles opened from search, kept only in this browser.
 const RECENT = "standings:recent";
@@ -177,10 +173,7 @@ export default function SearchDialog({
     setRecent(readRecent());
     if (index) return;
     setFailed(false);
-    loadIndex().then(setIndex, () => {
-      cache = null;
-      setFailed(true);
-    });
+    loadIndex().then(setIndex, () => setFailed(true));
   }, [open, index]);
 
   const pick = (id: string) => {
