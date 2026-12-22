@@ -75,6 +75,61 @@
   gap: 16px;
   margin-top: 20px;
 }
+/* the button is cut on the scene's grid, after dusk.bot: corners stepped in by one scene pixel and a darker lip along the
+   foot. The shape is drawn behind the label, so the focus ring around it is never clipped. */
+.px-run-btn {
+  --n: calc(var(--run-px) * 1px);
+  --face: #222226;
+  --lip: #0b0b0d;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 24px var(--n) 20px;
+  color: #fff;
+  font: 550 17px / 1 var(--px-sans);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.px-run-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    var(--face) calc(100% - var(--n)),
+    var(--lip) calc(100% - var(--n))
+  );
+  clip-path: polygon(
+    var(--n) 0,
+    calc(100% - var(--n)) 0,
+    calc(100% - var(--n)) var(--n),
+    100% var(--n),
+    100% calc(100% - var(--n)),
+    calc(100% - var(--n)) calc(100% - var(--n)),
+    calc(100% - var(--n)) 100%,
+    var(--n) 100%,
+    var(--n) calc(100% - var(--n)),
+    0 calc(100% - var(--n)),
+    0 var(--n),
+    var(--n) var(--n)
+  );
+}
+@media (hover: hover) {
+  .px-run-btn:hover {
+    --face: #34343b;
+  }
+}
+/* pressed: the face goes down onto its lip */
+.px-run-btn:active {
+  translate: 0 2px;
+}
+.px-run-btn:active::before {
+  background: var(--face);
+}
 .px-run-how {
   color: #0e2a3e;
   font-size: 14px;
@@ -148,10 +203,15 @@
 .px-run[data-dark] :is(.px-run-text p, .px-run-hud p, .px-run-how) {
   color: #dfe5f5;
 }
-.px-run[data-dark] .px-btn.dark {
-  border-color: #fff;
-  background: #fff;
+.px-run[data-dark] .px-run-btn {
+  --face: #fff;
+  --lip: #b4bbd0;
   color: var(--px-ink);
+}
+@media (hover: hover) {
+  .px-run[data-dark] .px-run-btn:hover {
+    --face: #e6e9f3;
+  }
 }
 
 /* the footer closes the same picture; the pinned "you" bar steps aside while the cat runs */
@@ -185,9 +245,6 @@ body:has(.px-run[data-state="play"]) .px-youbar {
   .px-run-act {
     flex-wrap: wrap;
     gap: 12px;
-  }
-  .px-run-act .px-btn {
-    min-height: 44px;
   }
   .px-run-hud {
     align-items: flex-start;

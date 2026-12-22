@@ -232,9 +232,19 @@ export function RunBand() {
               <button
                 ref={again}
                 type="button"
-                className="px-btn dark"
+                className="px-run-btn"
                 onClick={view === "pause" ? resume : begin}
               >
+                <svg
+                  viewBox="0 0 4 7"
+                  width={8}
+                  height={14}
+                  fill="currentColor"
+                  shapeRendering="crispEdges"
+                  aria-hidden
+                >
+                  <path d="M0 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1z" />
+                </svg>
                 {view === "over"
                   ? "Run again"
                   : view === "pause"
