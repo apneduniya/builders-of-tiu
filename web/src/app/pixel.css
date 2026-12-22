@@ -426,23 +426,17 @@ fieldset.px-tabs {
   letter-spacing: -0.03em;
 }
 /* the footer is a brick wall, one brick per student (components/site/wall.ts), with its content straight on it. On the
-   boards the run's floor lies on the wall, so the river and the footer are one picture; other pages get a floor of their
-   own that rises out of the page's white. */
-.px-floor {
-  height: calc(var(--rows) * 4px);
-  overflow: hidden;
-}
-body:has(.px-run) .px-floor {
-  display: none;
-}
-.px-floor canvas {
-  display: block;
-}
+   boards the run's floor lies on the wall, so the river and the footer are one picture; on other pages the brick
+   itself comes out of the page's white (.px-wall-mist). */
 .px-wall {
+  --cell: 4px;
   position: relative;
+  /* the brick is whole again before the first words */
+  padding-top: calc(var(--rise) * var(--cell) - 24px);
   isolation: isolate;
   overflow: hidden;
-  background: #8a3824;
+  /* until it is drawn */
+  background: linear-gradient(#fff, #8a3824 calc(var(--rise) * var(--cell)));
 }
 .px-wall > canvas {
   position: absolute;
@@ -451,6 +445,13 @@ body:has(.px-run) .px-floor {
   left: 0;
   max-width: none;
   image-rendering: pixelated;
+}
+body:has(.px-run) .px-wall {
+  padding-top: 0;
+  background: #8a3824;
+}
+body:has(.px-run) .px-wall > .px-wall-mist {
+  display: none;
 }
 /* the run is over: the wall comes back to where it stood */
 .px-wall > canvas[data-home] {
@@ -3080,8 +3081,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   .px-foot-in > div:first-child {
     grid-column: 1 / -1;
   }
-  .px-floor {
-    height: calc(var(--rows) * 3px);
+  .px-wall {
+    --cell: 3px;
   }
   .px-phead {
     padding-top: 24px;

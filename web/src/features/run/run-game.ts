@@ -622,6 +622,8 @@ export function createRun(
     const P = num("--run-px", 4);
     const W = Math.ceil(host.clientWidth / P);
     const H = Math.ceil(host.clientHeight / P);
+    // leaving the page: the band has no size any more, and there is nothing to draw
+    if (!W || !H) return;
     if (S && W === geo.W && H === geo.H && P === geo.P) return;
     geo = {
       W,

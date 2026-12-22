@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
-import { FLOOR_H, paintFloor, paintWall } from "./wall";
+import { paintMist, paintWall, RISE } from "./wall";
 import { setWall } from "./wall-slide";
 
 function put(
@@ -25,15 +25,15 @@ function put(
  */
 export function WallView({ n, children }: { n: number; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  const floor = useRef<HTMLCanvasElement>(null);
+  const mist = useRef<HTMLCanvasElement>(null);
   const wall = useRef<HTMLCanvasElement>(null);
   const shade = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = box.current;
-    if (!el || !floor.current || !wall.current || !shade.current) return;
+    if (!el || !mist.current || !wall.current || !shade.current) return;
+    const white = mist.current;
     const parts = {
-      floor: floor.current,
       canvas: wall.current,
       shade: shade.current,
     };
@@ -45,16 +45,19 @@ export function WallView({ n, children }: { n: number; children: ReactNode }) {
       if (!at.width || !at.height) return;
       const w = Math.ceil(at.width / px);
       const h = Math.ceil(at.height / px);
-      if (was === `${w} ${h} ${px}`) return;
-      was = `${w} ${h} ${px}`;
-      put(parts.floor, 1, paintFloor(w, px));
+      const river = document.querySelector(".px-run") !== null;
+      const now = `${w} ${h} ${px} ${river}`;
+      if (was === now) return;
+      was = now;
+      if (!river) put(white, 1, paintMist(w, px));
       // twice over, so it can go by without an end while the cat runs
-      put(parts.canvas, px, paintWall(n, w, h), 2);
+      put(parts.canvas, px, paintWall(n, w, h, river), 2);
       parts.canvas.style.transform = "";
       setWall({ ...parts, period: w * px });
     };
     const sizes = new ResizeObserver(draw);
-    sizes.observe(el);
+    // the padding counts: it is what changes between a board and another page
+    sizes.observe(el, { box: "border-box" });
     return () => {
       sizes.disconnect();
       setWall(null);
@@ -62,15 +65,15 @@ export function WallView({ n, children }: { n: number; children: ReactNode }) {
   }, [n]);
 
   return (
-    <>
-      <div className="px-floor" style={{ "--rows": FLOOR_H } as CSSProperties}>
-        <canvas ref={floor} aria-hidden />
-      </div>
-      <div ref={box} className="px-wall">
-        <canvas ref={wall} aria-hidden />
-        <div ref={shade} className="px-wall-night" />
-        {children}
-      </div>
-    </>
+    <div
+      ref={box}
+      className="px-wall"
+      style={{ "--rise": RISE } as CSSProperties}
+    >
+      <canvas ref={wall} aria-hidden />
+      <div ref={shade} className="px-wall-night" />
+      <canvas ref={mist} className="px-wall-mist" aria-hidden />
+      {children}
+    </div>
   );
 }

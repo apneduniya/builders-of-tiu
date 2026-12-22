@@ -26,7 +26,7 @@ test("exactly one brick per student, covering the wall edge to edge", () => {
 });
 
 test("the whole wall is painted", () => {
-  const { out } = paintWall(307, 360, 64);
+  const { out } = paintWall(307, 360, 64, true);
   for (let i = 3; i < out.length; i += 4)
     if (out[i] !== 255) throw new Error(`clear at ${i}`);
 });

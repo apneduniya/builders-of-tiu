@@ -60,11 +60,9 @@ const LIT = rgb("#933f2a");
 const SHADE = rgb("#7b3320");
 const MORTAR = rgb("#732e1d");
 const UNDER = ["#4f1d12", "#672817"].map(rgb); // the floor's shadow on the first course
-// the ghat's stone by day, from the river's own ramp (sky-model.ts)
-const FLOOR = ["#e2d3b5", "#d3c19e", "#c8b390", "#ab936f", "#84705a"].map(rgb);
 
-/** the whole wall, one pixel per cell */
-export function paintWall(n: number, w: number, h: number) {
+/** the whole wall, one pixel per cell; `under` when the river's floor lies on it and shades the top */
+export function paintWall(n: number, w: number, h: number, under: boolean) {
   const out = new Uint8ClampedArray(w * h * 4);
   const set = (x: number, y: number, c: number[]) => {
     if (x < 0 || y < 0 || x >= w || y >= h) return;
@@ -87,61 +85,42 @@ export function paintWall(n: number, w: number, h: number) {
                 : face,
         );
   });
-  for (let x = 0; x < w; x++) {
+  for (let x = 0; under && x < w; x++) {
     set(x, 0, UNDER[0]);
     set(x, 1, UNDER[1]);
   }
   return { w, h, out };
 }
 
-/** rows of the floor: how far it takes to come out of the page's white, then the slab the river scene's cat runs on */
-const RISE = 24;
-const SLAB = 9;
-export const FLOOR_H = RISE + SLAB;
+/** rows over which the brick comes out of the page's white, on pages without the river */
+export const RISE = 26;
 /** the river's 4 by 4 ordered dither, as thresholds */
 const DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(
   (v) => (v + 0.5) / 16,
 );
 
 /**
- * The ghat's floor for pages without the river: the step behind it comes out of the page's white along the hero's kind of
- * edge (broad, uneven, dithered), then the slab as the run draws it (features/run/run-scene.ts). In CSS px, not cells,
- * because the dither is finer than a cell.
+ * The page's white lying over the top of the brick and thinning along the hero's kind of edge: broad, uneven, dithered.
+ * In CSS px, not cells, because the dither is finer than a cell.
  */
-export function paintFloor(cells: number, px: number) {
+export function paintMist(cells: number, px: number) {
   const w = cells * px;
-  const h = FLOOR_H * px;
-  const out = new Uint8ClampedArray(w * h * 4);
+  const h = RISE * px;
+  const out = new Uint8ClampedArray(w * h * 4).fill(255);
   const broad = noise1(41);
   const fine = noise1(42);
   const STEPS = 14;
-  for (let y = 0; y < FLOOR_H; y++)
+  for (let y = 0; y < RISE; y++)
     for (let x = 0; x < cells; x++) {
-      const s = y - RISE;
-      const grain = hash(`${x} ${y}`) % 100;
-      let c = 2;
-      let v = 1;
-      if (s < 0) {
-        const to = RISE * (0.55 + broad(x / 14) * 0.4) + fine(x / 4) * 1.2;
-        v = smooth(RISE + 1 - to, RISE + 1, y) ** 1.2;
-        if (s === -1) c = 3;
-      } else if (s === 0) c = 0;
-      else if (s === 1) c = 1;
-      else if (s === 4 || (x + (s < 4 ? 0 : 20)) % 40 === 0) c = 3;
-      if (s >= SLAB - 2) c = 4;
-      const k = grain < 6 ? 0.94 : grain > 96 ? 1.04 : 1;
-      const [r, g, b] = FLOOR[c];
-      const lo = Math.floor(v * STEPS);
+      const deep = RISE * (0.55 + broad(x / 14) * 0.4) + fine(x / 4) * 1.2;
+      const v = (1 - smooth(RISE - deep, RISE, y) ** 1.2) * STEPS;
+      const lo = Math.floor(v);
       for (let j = 0; j < px; j++)
         for (let i = 0; i < px; i++) {
           const X = x * px + i;
           const Y = y * px + j;
-          const up = v * STEPS - lo > DITHER[((Y & 3) << 2) | (X & 3)] ? 1 : 0;
-          const o = (Y * w + X) * 4;
-          out[o] = r * k;
-          out[o + 1] = g * k;
-          out[o + 2] = b * k;
-          out[o + 3] = ((lo + up) / STEPS) * 255;
+          const up = v - lo > DITHER[((Y & 3) << 2) | (X & 3)] ? 1 : 0;
+          out[(Y * w + X) * 4 + 3] = ((lo + up) / STEPS) * 255;
         }
     }
   return { w, h, out };
