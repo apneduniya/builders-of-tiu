@@ -15,7 +15,7 @@ test("picks the reachable part with the most room, never tenure", () => {
     part("outside", 4, 24),
     part("impact", 0, 16),
   ]);
-  expect(tip?.label).toBe("outside");
+  expect(tip?.part.key).toBe("outside");
   expect(tip?.gain).toBe(20);
 });
 
@@ -28,7 +28,7 @@ test("private-heavy consistency gets the right advice", () => {
       "built in public in 11 of the last 52 weeks; 38 more weeks with only private or uncounted work (25% each)",
     ),
   ]);
-  expect(tip?.text).toContain("private");
+  expect(tip?.text).toContain("private-only");
 });
 
 test("nothing to suggest when everything is full", () => {

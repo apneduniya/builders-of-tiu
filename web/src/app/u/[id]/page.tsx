@@ -12,6 +12,7 @@ import { ClaimedLabel } from "@/features/claim/claimed-label";
 import { ProfileActions } from "@/features/claim/profile-actions";
 import { AroundMark } from "@/features/profile/around-mark";
 import { CalendarSnake } from "@/features/profile/calendar-snake";
+import { FieldChart } from "@/features/profile/field-chart";
 import { LevelClimb } from "@/features/profile/level-climb";
 import { byPicture, ProjectCard } from "@/features/profile/project-card";
 import { RankChart } from "@/features/profile/rank-chart";
@@ -22,7 +23,8 @@ import { CLAIMS } from "@/lib/claims";
 import { people, person, rows, snapshot } from "@/lib/data";
 import { personFeed } from "@/lib/feed";
 import { displayName, nf, siteLabel } from "@/lib/format";
-import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
+import { LEVEL_BAND, LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
+import { payoff } from "@/lib/payoff";
 import type { BoardId, Part, Person } from "@/lib/types";
 
 export const dynamicParams = false;
@@ -55,59 +57,25 @@ const plain = (s: string) =>
     .replace("pass the project filter", "count as projects")
     .replace("passes the project filter", "counts as a project");
 
-/** The person one place up and how far: "1.4 points (0.1 bq) behind Anirban Sarkar". */
+/** How far the next person is: "0.1 BQ behind" the one a place up or, at #1, "0.1 BQ ahead of" the runner-up. */
 function gapLine(p: Person, board: BoardId) {
-  const key = board === "github" ? "gh" : "lc";
-  const b = p[key];
+  const b = p[board === "github" ? "gh" : "lc"];
   if (!b?.rank) return null;
-  if (b.rank === 1) return { text: "#1 on the board", ahead: null, after: "" };
-  const ahead = rows(board).find((r) => r.rank === b.rank! - 1);
-  if (!ahead) return null;
-  const pts = Math.round((ahead.score - b.score) * 10) / 10;
-  const bq = Math.round((ahead.bq - b.bq) * 10) / 10;
+  const first = b.rank === 1;
+  const who = rows(board).find((r) => r.rank === (first ? 2 : b.rank! - 1));
+  if (!who) return null;
+  const pts = Math.round(Math.abs(who.score - b.score) * 10) / 10;
+  const bq = Math.round(Math.abs(who.bq - b.bq) * 10) / 10;
+  const side = first ? "ahead of" : "behind";
   // lead with BQ, the number people see; points only when the BQ gap rounds to nothing
   const text =
-    ahead.score === b.score
+    who.score === b.score
       ? "Tied on points with"
       : bq >= 0.1
-        ? `${bq} BQ (${pts} points) behind`
-        : `${Math.max(pts, 0.1)} points behind`;
-  const after =
-    ahead.score === b.score ? ", who is ahead on the tie-break." : "";
-  return { text, ahead, after };
+        ? `${bq} BQ ${side}`
+        : `${Math.max(pts, 0.1)} points ${side}`;
+  return { text, who };
 }
-
-/** The strongest part against its own cap, only when it is at least half full (account age doesn't count:
- * nobody can move it). Several full parts are named together rather than picking one. */
-function bestAt(parts: Part[]) {
-  const ok = parts.filter((x) => x.key !== "tenure" && x.max > 0);
-  const full = ok.filter((x) => x.points >= x.max);
-  if (full.length > 1)
-    return {
-      label: `Full marks in ${list(full.map((x) => x.label))}`,
-      key: full[0].key,
-      note: `${full.length} parts at their cap`,
-    };
-  const b = ok.reduce<Part | null>(
-    (best, x) =>
-      !best ||
-      x.points / x.max > best.points / best.max ||
-      (x.points / x.max === best.points / best.max && x.max > best.max)
-        ? x
-        : best,
-    null,
-  );
-  if (!b || b.points / b.max < 0.5) return null;
-  return {
-    label: b.label,
-    key: b.key,
-    note: `${b.points} of ${b.max}${b.points >= b.max ? ", full marks" : ""}`,
-  };
-}
-const list = (xs: string[]) =>
-  xs.length < 2
-    ? xs.join("")
-    : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 
 function Parts({ parts }: { parts: Part[] }) {
   return (
@@ -200,7 +168,16 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
   const mainN = g ? N : NL;
   const gap = main ? gapLine(p, mainBoard) : null;
   const tip = main ? fastestWayUp(main.parts) : null;
-  const best = main ? bestAt(main.parts) : null;
+  const field = main ? rows(mainBoard).filter((r) => r.rank) : [];
+  const pay =
+    main?.rank && tip
+      ? payoff(
+          { score: main.score, rank: main.rank },
+          tip,
+          field.filter((r) => r.id !== p.id).map((r) => r.score),
+        )
+      : null;
+  const middle = field[Math.floor(field.length / 2)];
   const next = main ? nextLevel(main.bq) : null;
   // at the top there is no next level: say how few are there
   const atTop = rows(mainBoard).filter((r) => r.level === "top").length;
@@ -212,13 +189,6 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
       )
     : [];
   const showHistory = (g?.history.length ?? 0) >= 3;
-  const moversFrom = new Date(
-    Date.parse(s.generatedAt) + 7 * 864e5,
-  ).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    timeZone: "Asia/Kolkata",
-  });
   const links: [string, string, React.ReactNode, string][] = [
     ...(p.github
       ? [
@@ -314,7 +284,8 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
               <small>Level</small>
               <LevelPill level={main.level} big />
               <span className="px-meta">
-                {mainBoard === "github" ? "GitHub" : "LeetCode"} board
+                {LEVEL_BAND[main.level]} on{" "}
+                {mainBoard === "github" ? "GitHub" : "LeetCode"}
               </span>
             </div>
             <div>
@@ -332,21 +303,25 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
               </span>
             </div>
             <div>
-              <small>Rank</small>
+              <small>
+                Rank
+                {/* a share of the board is only worth saying in its upper half */}
+                {main.rank &&
+                  topPct(main.rank, mainN) <= 50 &&
+                  ` · top ${topPct(main.rank, mainN)}%`}
+              </small>
               {main.rank ? (
                 <>
                   <span className="v">
                     #{main.rank}
                     <em> of {mainN}</em>
                   </span>
-                  <span className="px-meta">
-                    Top {topPct(main.rank, mainN)}%
-                    {!s.board.hasHistory && (
-                      <span className="long">
-                        {` · rank changes show from ${moversFrom}`}
-                      </span>
-                    )}
-                  </span>
+                  {gap && (
+                    <span className="px-meta">
+                      {gap.text}{" "}
+                      <Link href={`/u/${gap.who.id}`}>{gap.who.name}</Link>
+                    </span>
+                  )}
                 </>
               ) : (
                 <span className="v sm">Not ranked</span>
@@ -355,40 +330,47 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           </div>
         )}
         {main && (
-          <div className={best ? "px-facts" : "px-facts one"}>
-            <div className="px-f">
-              <PixelSprite name="arrowUp" size={24} />
+          <div className={tip ? "px-facts" : "px-facts one"}>
+            {tip && (
               <div>
                 <small>Next step</small>
-                <b>
-                  {gap?.ahead ? (
-                    <>
-                      {gap.text}{" "}
-                      <Link href={`/u/${gap.ahead.id}`}>{gap.ahead.name}</Link>
-                      {gap.after}
-                    </>
-                  ) : (
-                    (gap?.text ?? "Keep building")
-                  )}
-                </b>
-                {tip && (
-                  <p>
-                    Fastest way up: <b>{tip.label}</b>, up to {tip.gain} more
-                    points. {tip.text}
-                  </p>
-                )}
-              </div>
-            </div>
-            {best && (
-              <div className="px-f">
-                <PartIcon part={best.key} size={24} />
-                <div>
-                  <small>Best at</small>
-                  <b>{best.label}</b>
-                  <p>{best.note}</p>
-                </div>
+                <h2>
+                  <PartIcon part={tip.part.key} size={24} />
+                  <span>{tip.step}</span>
+                </h2>
+                <p>{tip.text}</p>
               </div>
             )}
+            <div>
+              {pay ? (
+                <>
+                  <small>With {pay.what}</small>
+                  <span className="mv">
+                    #{main.rank}
+                    <i aria-hidden>→</i>
+                    <span className="px-sr"> to </span>
+                    <em>#{pay.rank}</em>
+                    <span className="px-meta">if nobody else moves</span>
+                  </span>
+                </>
+              ) : (
+                <small>Everyone on the board</small>
+              )}
+              <FieldChart
+                all={field.map((r) => r.bq)}
+                bq={main.bq}
+                to={pay?.bq}
+              />
+              <span className="px-meta ax">
+                <span>BQ 0</span>
+                <span>
+                  {pay
+                    ? `${field.length} students by BQ`
+                    : `the middle student is at ${middle.bq.toFixed(1)}`}
+                </span>
+                <span>10</span>
+              </span>
+            </div>
           </div>
         )}
       </section>
@@ -557,21 +539,14 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     <PixelSprite name="arrowUp" size={24} />
                     <div>
                       <b>
-                        {lcGap.ahead ? (
-                          <>
-                            {lcGap.text}{" "}
-                            <Link href={`/u/${lcGap.ahead.id}`}>
-                              {lcGap.ahead.name}
-                            </Link>
-                            {lcGap.after}
-                          </>
-                        ) : (
-                          lcGap.text
-                        )}
+                        {lcGap.text}{" "}
+                        <Link href={`/u/${lcGap.who.id}`}>
+                          {lcGap.who.name}
+                        </Link>
                       </b>
                       <br />
-                      Fastest way up: <b>{lcTip.label}</b>, up to {lcTip.gain}{" "}
-                      more points.
+                      Fastest way up: <b>{lcTip.part.label}</b>, up to{" "}
+                      {lcTip.gain} more points.
                     </div>
                   </div>
                 )}

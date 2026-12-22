@@ -1538,41 +1538,129 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   font-size: 13.5px;
   line-height: 1.45;
 }
-/* the two callouts split on the page grid, so "Best at" stands over the rail below it */
+/* the strip's level: the emblem stands on the cell's own edge, no fill, as tall as the numbers beside it */
+.px-stats .px-lv.big {
+  height: 44px;
+  padding: 0;
+  background: none;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+/* the strip's second row, on the same columns: what to do next, and where it gets you under "Rank" */
 .px-facts {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
-  gap: var(--px-col-gap);
-  margin-top: var(--px-gut);
+  grid-template-columns: minmax(0, 1fr) calc(
+      var(--px-rail-w) +
+      var(--px-col-gap) /
+      2
+    );
+  border-bottom: 1px solid var(--px-line);
 }
 .px-facts.one {
   grid-template-columns: 1fr;
 }
-.px-f {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 18px 20px;
-  border: 1px solid var(--px-line);
-  border-radius: var(--px-r-l);
+.px-facts > div {
+  padding: 16px 20px 20px;
 }
-.px-f > .px-spr {
-  flex: none;
-  margin-top: 2px;
+.px-facts > div:first-child {
+  padding-left: 0;
 }
-.px-f small {
+.px-facts > div:last-child {
+  padding-right: 0; /* the chart ends on the page's right edge, like the board rows below */
+}
+.px-facts > div + div {
+  border-left: 1px solid var(--px-line);
+}
+.px-facts small {
   display: block;
-  margin-bottom: 4px;
   font-size: 13px;
   color: var(--px-ink-3);
 }
-.px-f b {
-  font-weight: 550;
+.px-facts h2 {
+  margin: 6px 0 0;
+  font: 550 20px / 1.25 var(--px-sans);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
-.px-f p {
+.px-facts p {
+  max-width: 72ch;
   margin: 6px 0 0;
   color: var(--px-text);
   font-size: 14.5px;
+  text-wrap: pretty;
+}
+.px-facts h2:has(.px-spr) {
+  display: flex;
+  gap: 10px;
+}
+/* the move the next step earns, then the whole board as columns with both places marked */
+.px-facts .mv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-top: 6px;
+  font: 600 20px / 1.25 var(--px-mono);
+  letter-spacing: -0.03em;
+}
+.px-facts .mv .px-meta {
+  margin-left: auto;
+  letter-spacing: 0;
+}
+.px-facts .mv i {
+  margin: 0 8px;
+  font: 500 16px var(--px-sans);
+  color: var(--px-ink-3);
+}
+.px-facts .mv em {
+  font-style: normal;
+  color: var(--up);
+}
+.px-field {
+  display: grid;
+  grid-template-columns: repeat(40, 1fr);
+  align-items: end;
+  gap: 1px;
+  height: 58px;
+  margin-top: 12px;
+  padding-bottom: 10px;
+}
+.px-field i {
+  position: relative;
+  background: var(--px-line-2);
+}
+.px-field i.me {
+  background: var(--px-ink);
+}
+.px-field i.end {
+  background: var(--up);
+}
+/* A pixel pointer under the axis (anything standing on it reads as a bar, so as a crowd). Its three steps are
+   inset from the bar's own two edges, so it is centred on the bar at every width. */
+.px-field span,
+.px-field span::before,
+.px-field span::after {
+  position: absolute;
+  height: 2px;
+  background: inherit;
+}
+.px-field span {
+  top: calc(100% + 3px);
+  inset-inline: 2px;
+}
+.px-field span::before,
+.px-field span::after {
+  content: "";
+  top: 2px;
+  inset-inline: -2px;
+}
+.px-field span::after {
+  top: 4px;
+  inset-inline: -4px;
+}
+.px-facts .ax {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
 }
 .px-pgrid {
   display: grid;
@@ -2739,7 +2827,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   .px-mhead {
     max-width: calc(100% - var(--px-rail-w) - var(--px-col-gap));
   }
-  .px-stats > div:last-child {
+  .px-stats > div:last-child,
+  .px-facts > div + div {
     padding-left: 19px; /* 1px divider + 19px: "Rank" starts on the rail's edge */
   }
 }
@@ -2753,8 +2842,7 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .px-facts {
-    grid-template-columns: 1.6fr 1fr;
-    gap: var(--px-gut);
+    grid-template-columns: 2fr 1fr; /* still on the strip's thirds */
   }
   .px-foot-in {
     grid-template-columns: 1.7fr 1fr 1fr;
@@ -2856,16 +2944,6 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   .px-foot-fine {
     padding-inline: 16px;
   }
-  .px-f {
-    display: block;
-    padding: 16px;
-  }
-  .px-f > .px-spr {
-    float: left;
-    width: 18px;
-    height: 18px;
-    margin: 0 8px 0 0;
-  }
   .px-acts {
     flex-wrap: nowrap;
   }
@@ -2882,9 +2960,6 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   }
   .px-stats > div:first-child {
     grid-column: 1 / -1;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
     border-bottom: 1px solid var(--px-line);
   }
   .px-stats > div:nth-child(2) {
@@ -2901,10 +2976,16 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   .px-stats .v em {
     font-size: 14px;
   }
-  .px-stats .long {
-    display: none;
+  .px-facts {
+    grid-template-columns: 1fr;
   }
-  .px-facts,
+  .px-facts > div {
+    padding: 14px 0 16px;
+  }
+  .px-facts > div + div {
+    border-top: 1px solid var(--px-line);
+    border-left: 0;
+  }
   .px-proj .open .px-chip {
     min-height: 40px;
   }
@@ -3141,7 +3222,7 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 }
 /* links inside sentences are underlined, so they don't rely on colour alone (WCAG 1.4.1) */
 .px-page p a:not(.px-btn):not(.px-chip),
-.px-page .px-f b a,
+.px-page .px-stats .px-meta a,
 .px-page .px-tip b a {
   text-decoration: underline;
   text-decoration-thickness: 1px;
