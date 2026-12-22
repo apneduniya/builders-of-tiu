@@ -88,10 +88,8 @@ export function Glance({
             <span className="v sm">Resting</span>
             <span className="px-meta">
               {board === "github"
-                ? "Nothing new on GitHub in 12 weeks."
-                : "Nothing solved in 90 days."}{" "}
-              Back on the board the day after{" "}
-              {board === "github" ? "a new push" : "the next one"}.
+                ? "A rank takes activity on GitHub in 3 of the last 12 weeks."
+                : "Nothing solved in 90 days. Back on the board the day after the next one."}
             </span>
           </>
         )}
