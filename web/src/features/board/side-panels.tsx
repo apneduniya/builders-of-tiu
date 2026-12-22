@@ -3,6 +3,8 @@ import { LevelEmblem } from "@/components/pixel/emblem";
 import { CLAIMS } from "@/lib/claims";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import type { Level } from "@/lib/types";
+import { Num } from "./hero-band";
+import { columnPaths, compared, type Week } from "./week";
 
 /** Five levels as a ladder: what each means and how many people are on it. */
 export function LevelsCard({
@@ -42,45 +44,68 @@ export function LevelsCard({
   );
 }
 
-/** How many pushed code this week, and the board's last 12 weeks. Who did what is in the feed card above it. */
-export function WeekCard({
-  weekly,
-  active,
-  moversFrom,
-}: {
-  weekly: number[];
-  active: number;
-  moversFrom: string | null;
-}) {
-  const max = Math.max(1, ...weekly);
+const date = (iso: string, o: Intl.DateTimeFormatOptions) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", {
+    ...o,
+    timeZone: "UTC",
+  });
+const dayMonth = (iso: string) => date(iso, { day: "numeric", month: "short" });
+
+/** "12 to 18 Dec", or "28 Nov to 4 Dec" across months */
+const span = (a: string, b: string) =>
+  `${a.slice(0, 7) === b.slice(0, 7) ? Number(a.slice(8)) : dayMonth(a)} to ${dayMonth(b)}`;
+
+/** Who showed up this week: a column per day, a square per student. Names are in the feed card above it. */
+export function WeekCard({ week }: { week: Week }) {
+  const { days, active } = week;
+  const busiest = Math.max(...days.map((d) => d.students));
   return (
     <section className="px-rcard" aria-labelledby="week-title">
-      <h2 id="week-title">This week</h2>
-      <p>{active} people pushed code in the last 7 days.</p>
-      <figure className="px-fig">
-        <div
-          className="px-wk"
-          role="img"
-          aria-label={`contributions per week for the last ${weekly.length} weeks; this week ${weekly.at(-1) ?? 0}`}
-        >
-          {weekly.map((v, i) => (
-            <i
-              // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length weekly series
-              key={i}
-              className={i === weekly.length - 1 ? "hi" : undefined}
-              style={{ height: `${(v / max) * 100}%` }}
-            />
-          ))}
-        </div>
+      <h2 id="week-title" className="px-wkh">
+        This week
+        <small>{span(days[0]!.date, days.at(-1)!.date)}</small>
+      </h2>
+      <p className="px-wkl">
+        <Num>{active}</Num> {active === 1 ? "student" : "students"} pushed code,{" "}
+        {compared(week)}.
+      </p>
+      <div className="px-wkd">
+        <ol>
+          {days.map((d) => {
+            const { width, height, paths } = columnPaths(d.levels, busiest);
+            return (
+              <li key={d.date}>
+                <span className="n" aria-hidden>
+                  {d.students}
+                </span>
+                <svg
+                  width={width}
+                  height={height}
+                  shapeRendering="crispEdges"
+                  aria-hidden
+                >
+                  {paths.map(([l, path]) => (
+                    <path key={l} d={path} fill={`var(--gh-${l})`} />
+                  ))}
+                </svg>
+                <span className="d" aria-hidden>
+                  {date(d.date, { weekday: "short" })}
+                </span>
+                {/* read out for every day; shown in the caption's place while a day is pointed at */}
+                <span className="t">
+                  {date(d.date, { weekday: "long" })}: {d.students}{" "}
+                  {d.students === 1 ? "student" : "students"},{" "}
+                  {d.contributions.toLocaleString("en-IN")}{" "}
+                  {d.contributions === 1 ? "contribution" : "contributions"}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
         <p className="px-cap">
-          Contributions, last {weekly.length} weeks. This week in green.
+          Each square is a student who pushed that day. Darker means more.
         </p>
-      </figure>
-      {moversFrom && (
-        <p className="px-cap" style={{ marginTop: 12 }}>
-          Biggest movers show here from {moversFrom}.
-        </p>
-      )}
+      </div>
     </section>
   );
 }

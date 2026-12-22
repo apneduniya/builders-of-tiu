@@ -1,6 +1,7 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { type Week, weekOf } from "@/features/board/week";
 import type { BoardId, Person, Row, SearchEntry, Snapshot } from "./types";
 
 // Read once per build. The pipeline validated this file against the shared zod schema before writing it.
@@ -71,6 +72,19 @@ export function rows(board: BoardId): Row[] {
     .filter((p) => p[key]?.rank != null)
     .map((p) => toRow(p, key)!)
     .sort((a, b) => a.rank! - b.rank!);
+}
+
+/** The snapshot's last 7 days across everyone on GitHub, and how many were active the week before. */
+export function thisWeek(): Week {
+  const stats = people().flatMap((p) => (p.gh ? [p.gh.stats] : []));
+  const first = stats[0];
+  const end = first
+    ? Date.parse(first.calendarStart) + (first.calendar.length - 1) * 864e5
+    : Date.parse(snapshot().generatedAt);
+  return weekOf(
+    stats.map((s) => s.daily),
+    new Date(end).toISOString().slice(0, 10),
+  );
 }
 
 export function searchIndex(): SearchEntry[] {
