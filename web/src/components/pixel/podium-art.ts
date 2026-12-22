@@ -123,8 +123,9 @@ const dim = (hex: string, k: number) =>
 
 const DIGITS: Record<number, string[]> = {
   1: ["010", "110", "010", "010", "111"],
-  2: ["110", "001", "010", "100", "111"],
-  3: ["110", "001", "010", "001", "110"],
+  // a 2 drawn with a flat middle bar: the diagonal version read as a Z
+  2: ["111", "001", "111", "100", "111"],
+  3: ["111", "001", "011", "001", "111"],
 };
 
 type Put = {

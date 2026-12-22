@@ -105,14 +105,18 @@ export function BoardPage({
           kicker={
             <>
               <i aria-hidden />
-              Updated {updated}
-              {board === "github" && (
-                <span className="long">
-                  {" · "}
-                  <Num>{s.board.totals.activeThisWeek}</Num> pushed code this
-                  week
-                </span>
-              )}
+              {/* one span after the square, so the flex gap sits only between square and text and the dot keeps
+                  its spaces */}
+              <span>
+                Updated {updated}
+                {board === "github" && (
+                  <span className="long">
+                    {" · "}
+                    <Num>{s.board.totals.activeThisWeek}</Num> pushed code this
+                    week
+                  </span>
+                )}
+              </span>
             </>
           }
           title={c.title}

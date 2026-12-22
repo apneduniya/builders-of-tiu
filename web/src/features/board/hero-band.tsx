@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RiverSky } from "@/components/pixel/river-sky";
-import { PHASE_SCRIPT } from "@/components/pixel/sky-phase";
+import { PHASE_SCRIPT } from "@/components/pixel/sky-model";
 import { Avatar } from "@/components/site/avatar";
 import { bq1, displayName } from "@/lib/format";
 import type { Row } from "@/lib/types";
@@ -58,7 +58,9 @@ export function HeroBand({
                   <span className="plq">
                     <span className="nm">{displayName(r.name)}</span>
                     <span className="bq">
-                      <span className="px-sr">rank {r.rank}, BQ </span>
+                      <span className="px-sr">rank {r.rank}, </span>
+                      {/* the unit shows on phones, where the board's "BQ" heading is below the fold */}
+                      <span className="u">BQ </span>
                       {bq1(r.bq)}
                     </span>
                   </span>

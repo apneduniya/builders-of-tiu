@@ -15,251 +15,42 @@
 //
 // About 20 frames a second on its own layer; it pauses off screen and in a hidden tab, and under reduced motion one still
 // daytime frame is drawn. The host gets data-drawn once painted and data-dark after dark.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { drawPlinths, type Plinth } from "./podium-art";
+import {
+  abgr,
+  blendRamp,
+  clamp,
+  hexRGB,
+  LEVELS,
+  type Lv,
+  lerp,
+  lightAt,
+  lightTextRatio,
+  MAIN_R,
+  noise1,
+  rng,
+  STONE_R,
+  smooth,
+} from "./sky-model";
 import { PALETTES } from "./sky-palette";
 import { CYCLE, type Phase, pinnedMoment, START } from "./sky-phase";
 
-// ---- colour: boat.dev's way of drawing (levels on a ramp, dithered), in our own light ----
-// Each time of day has its own ramp of 21 shades from its darkest to the page's white: Kolkata's sky blue by day,
-// lavender and peach at dawn, indigo to orange at dusk, deep navy at night. The ghat's stone has a ramp of its own
-// (sandstone by day, grey-violet under the moon), so the coast never melts into the river. Between keyframes the
-// ramps are blended, so the whole scene changes hue as the sun moves.
-type Anchor = [number, string];
-const MAIN: Record<Phase, Anchor[]> = {
-  day: [
-    [0, "#0c2236"],
-    [3, "#163d5e"],
-    [6, "#22618f"],
-    [9, "#3a8cc4"],
-    [12, "#6db5e6"],
-    [15, "#a6d6f4"],
-    [18, "#d9eefb"],
-    [20, "#ffffff"],
-  ],
-  dawn: [
-    [0, "#231a33"],
-    [3, "#3d2f55"],
-    [6, "#625078"],
-    [9, "#8f7aa3"],
-    [12, "#c0a4bf"],
-    [15, "#ebc6bc"],
-    [18, "#fbe3cc"],
-    [20, "#ffffff"],
-  ],
-  dusk: [
-    [0, "#160f2a"],
-    [3, "#2a1f4a"],
-    [6, "#46306a"],
-    [9, "#6e4479"],
-    [12, "#a8587a"],
-    [14, "#d6706f"],
-    [16, "#ef9668"],
-    [18, "#f9c48a"],
-    [20, "#ffffff"],
-  ],
-  night: [
-    [0, "#03060e"],
-    [3, "#0a1229"],
-    [6, "#142246"],
-    [9, "#26386a"],
-    [12, "#46558c"],
-    [14, "#6a6c9e"],
-    [16, "#9a8fb2"],
-    [18, "#cdc6dc"],
-    [20, "#ffffff"],
-  ],
-};
-const STONE: Record<Phase, Anchor[]> = {
-  day: [
-    [0, "#2a2118"],
-    [5, "#5e4c38"],
-    [9, "#8f7759"],
-    [12, "#b8a07c"],
-    [15, "#d6c4a2"],
-    [18, "#efe5d0"],
-    [20, "#ffffff"],
-  ],
-  dawn: [
-    [0, "#2a1f22"],
-    [5, "#5e4646"],
-    [9, "#92706b"],
-    [12, "#bf9a8d"],
-    [15, "#ddbfae"],
-    [18, "#f3e1d4"],
-    [20, "#ffffff"],
-  ],
-  dusk: [
-    [0, "#22161f"],
-    [5, "#4f3240"],
-    [9, "#84545b"],
-    [12, "#b47a72"],
-    [15, "#d79f88"],
-    [18, "#f0cdb2"],
-    [20, "#ffffff"],
-  ],
-  night: [
-    [0, "#0b0b16"],
-    [5, "#282a40"],
-    [9, "#45475f"],
-    [12, "#64657e"],
-    [15, "#8b8ba3"],
-    [18, "#c3c3d4"],
-    [20, "#ffffff"],
-  ],
-};
-export const hexRGB = (h: string): [number, number, number] => [
-  Number.parseInt(h.slice(1, 3), 16),
-  Number.parseInt(h.slice(3, 5), 16),
-  Number.parseInt(h.slice(5, 7), 16),
-];
-const abgr = (r: number, g: number, b: number) =>
-  (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
-/** 21 shades as [r, g, b] rows */
-function ramp(anchors: Anchor[]) {
-  const out = new Float32Array(21 * 3);
-  for (let i = 0; i <= 20; i++) {
-    let k = 0;
-    while (k < anchors.length - 2 && i > anchors[k + 1][0]) k++;
-    const [i0, c0] = anchors[k];
-    const [i1, c1] = anchors[k + 1];
-    const f = (i - i0) / (i1 - i0);
-    const a = hexRGB(c0);
-    const b = hexRGB(c1);
-    for (let j = 0; j < 3; j++) out[i * 3 + j] = a[j] + (b[j] - a[j]) * f;
-  }
-  return out;
-}
-const PHASES4: Phase[] = ["dawn", "day", "dusk", "night"];
-export const MAIN_R = Object.fromEntries(
-  PHASES4.map((p) => [p, ramp(MAIN[p])]),
-) as Record<Phase, Float32Array>;
-export const STONE_R = Object.fromEntries(
-  PHASES4.map((p) => [p, ramp(STONE[p])]),
-) as Record<Phase, Float32Array>;
-/** blend two ramps into packed pixels */
-function blendRamp(
-  a: Float32Array,
-  b: Float32Array,
-  f: number,
-  out: Uint32Array,
-) {
-  for (let i = 0; i <= 20; i++) {
-    const k = i * 3;
-    out[i] = abgr(
-      Math.round(a[k] + (b[k] - a[k]) * f),
-      Math.round(a[k + 1] + (b[k + 1] - a[k + 1]) * f),
-      Math.round(a[k + 2] + (b[k + 2] - a[k + 2]) * f),
-    );
-  }
-}
+// the run game draws from the same light
+export {
+  clamp,
+  DARKNESS,
+  hexRGB,
+  LEVELS,
+  lerp,
+  lightAt,
+  MAIN_R,
+  noise1,
+  rng,
+  STONE_R,
+  smooth,
+} from "./sky-model";
 
-// ---- how bright each thing is at each time of day (levels on that hour's ramp) ----
-export type Lv = {
-  skyTop: number;
-  skyLow: number;
-  tower: number;
-  house: number;
-  tree: number;
-  bank: number;
-  steel: number;
-  steelD: number;
-  waterTop: number;
-  waterLow: number;
-  refl: number;
-  ghat: number;
-  cloud: number;
-  sail: number;
-  hull: number;
-  sun: number;
-  /** how the sky brightens towards the horizon: higher keeps a bright horizon low */
-  curve: number;
-};
-export const LEVELS: Record<Phase, Lv> = {
-  day: {
-    curve: 1.3,
-    skyTop: 11.2,
-    skyLow: 15.4,
-    tower: 12.6,
-    house: 10.8,
-    tree: 9.2,
-    bank: 9.0,
-    steel: 8.6,
-    steelD: 7.6,
-    waterTop: 13.4,
-    waterLow: 10.2,
-    refl: 2.0,
-    ghat: 13.6,
-    cloud: 4.0,
-    sail: 19,
-    hull: 2.5,
-    sun: 20,
-  },
-  dawn: {
-    curve: 1.6,
-    skyTop: 9.5,
-    skyLow: 16.2,
-    tower: 11.6,
-    house: 9.6,
-    tree: 8.4,
-    bank: 8.2,
-    steel: 8.0,
-    steelD: 7.0,
-    waterTop: 14,
-    waterLow: 9.6,
-    refl: 2.2,
-    ghat: 13.2,
-    cloud: 3.6,
-    sail: 18.5,
-    hull: 2.2,
-    sun: 20,
-  },
-  dusk: {
-    curve: 2.4,
-    skyTop: 4.2,
-    skyLow: 16.6,
-    tower: 6.4,
-    house: 4.6,
-    tree: 3.8,
-    bank: 3.6,
-    steel: 3.2,
-    steelD: 2.4,
-    waterTop: 13.5,
-    waterLow: 5.2,
-    refl: 3.0,
-    ghat: 11.6,
-    cloud: 5.5,
-    sail: 15.5,
-    hull: 1.5,
-    sun: 19,
-  },
-  night: {
-    curve: 2.8,
-    skyTop: 1.4,
-    skyLow: 10.6,
-    tower: 3.2,
-    house: 0.9,
-    tree: 0.6,
-    bank: 0.5,
-    steel: 0.7,
-    steelD: 0.3,
-    waterTop: 7.2,
-    waterLow: 3.0,
-    refl: 3.2,
-    ghat: 11.2,
-    cloud: 1.2,
-    sail: 13.5,
-    hull: 0.3,
-    sun: 19.5,
-  },
-};
-/** how dark the sky behind the text is: light text above 0.5 */
-export const DARKNESS: Record<Phase, number> = {
-  day: 0,
-  dawn: 0.1,
-  dusk: 0.8,
-  night: 1,
-};
 const LAMP = abgr(...hexRGB("#ffd98a"));
 const LAMP_REFL = abgr(...hexRGB("#a8874f"));
 
@@ -267,37 +58,17 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(
   (v) => (v + 0.5) / 16,
 );
 const TH = Float32Array.from(BAYER);
-export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-export const smooth = (e0: number, e1: number, v: number) => {
-  const t = clamp((v - e0) / (e1 - e0));
-  return t * t * (3 - 2 * t);
+/** a packed colour mixed towards the page's white */
+const toWhite = (c: number, k: number) => {
+  const r = c & 255;
+  const g = (c >>> 8) & 255;
+  const b = (c >>> 16) & 255;
+  return abgr(
+    Math.round(r + (255 - r) * k),
+    Math.round(g + (255 - g) * k),
+    Math.round(b + (255 - b) * k),
+  );
 };
-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-export function rng(seed: number) {
-  let s = seed | 0;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-/** smooth 1D value noise in [0, 1] */
-export function noise1(seed: number) {
-  const r = rng(seed);
-  const pts = Array.from({ length: 512 }, () => r());
-  return (x: number) => {
-    const i = Math.floor(x);
-    const f = x - i;
-    const a = pts[((i % 512) + 512) % 512];
-    const b = pts[(((i + 1) % 512) + 512) % 512];
-    const u = f * f * (3 - 2 * f);
-    return a + (b - a) * u;
-  };
-}
-
-// what a cell holds
 const SKY = 0;
 const TOWER = 1; // far towers, faint
 const HOUSE = 2;
@@ -316,6 +87,9 @@ type Geo = {
   gt: number;
   ft: number;
   textW: number;
+  /** the text block's top and bottom rows, in cells */
+  textTop: number;
+  textBottom: number;
   arc: number;
   plinths: Plinth[];
   top: number;
@@ -368,7 +142,9 @@ function buildScene(g: Geo, seed: number) {
   let x = Math.floor(r() * 10);
   while (x < Math.min(W, bx0 + 20)) {
     const w = 3 + Math.floor(r() * 4);
-    const h = 7 + Math.floor(r() * Math.min(14, hz * 0.18));
+    let h = 7 + Math.floor(r() * Math.min(14, hz * 0.18));
+    // under the text column the skyline stays below the subtitle, so the text has calm sky behind it
+    if (x < g.textW) h = Math.max(3, Math.min(h, hz - g.textBottom - 2));
     rect(x, hz - h, w, h, TOWER);
     for (let wy = hz - h + 2; wy < hz - 2; wy += 2)
       for (let wx = x + 1; wx < x + w - 1; wx += 2)
@@ -486,7 +262,7 @@ function buildScene(g: Geo, seed: number) {
   };
   for (let s = 0; s < STEPS; s++) {
     const y0 = gt + s * sh;
-    const y1 = s === STEPS - 1 ? H : y0 + sh;
+    const y1 = y0 + sh;
     const xs = Math.max(0, gx - s * 4);
     for (let y = y0; y < y1; y++)
       for (let cx = xs; cx < W; cx++) {
@@ -497,7 +273,6 @@ function buildScene(g: Geo, seed: number) {
         if (rr === 0) v += 2.2;
         else if (rr === 1) v += 1.1;
         else v -= Math.min(1, (rr - 2) / Math.max(1, rise - 1)) * 1.6;
-        if (s === STEPS - 1 && rr > sh) v = -s * 0.45 - 1.2; // below the last step, the stone runs on into the mist
         const h = hash(cx, y);
         if (h < 0.06) v -= 0.6;
         else if (h > 0.96) v += 0.5;
@@ -584,12 +359,23 @@ function buildScene(g: Geo, seed: number) {
 
   const br = rng(seed + 31);
   const nb = Math.max(2, Math.round(W / 90));
-  const depth = gt - hz;
+  // boats keep to open water: left of the ghat where it leaves room (desktop), or above the plinths where the
+  // podium spans the width (phones), so no mast pokes out between the plinths
+  const ghatX = g.plinths.length
+    ? Math.max(0, Math.min(...g.plinths.map((p) => p.x)) - 12)
+    : W;
+  const wide = ghatX > W * 0.35;
+  const plinthTop = g.plinths.length
+    ? Math.min(...g.plinths.map((p) => p.y))
+    : gt;
+  const laneBottom = wide ? gt - 4 : Math.min(gt - 4, plinthTop - 3);
+  const xMax = wide ? ghatX - 4 : W + 20;
   const boats = Array.from({ length: nb }, (_, i) => {
     const d = (i + 0.5 + br() * 0.4) / nb;
     return {
-      x: br() * (W + 40),
-      y: Math.round(hz + 3 + d * (depth - 7)),
+      x: br() * (xMax + 20),
+      xMax,
+      y: Math.round(hz + 3 + d * Math.max(2, laneBottom - hz - 3)),
       len: Math.round(7 + d * 9),
       speed: (0.6 + br() * 0.9) * (0.6 + d * 0.7) * (br() < 0.5 ? -1 : 1),
       ph: br() * 6.28,
@@ -660,28 +446,29 @@ function buildScene(g: Geo, seed: number) {
   };
 }
 
-// ---- the light at time u (0 sunrise, 0.25 noon, 0.5 sunset, 0.75 midnight) ----
-export function lightAt(u: number) {
-  const s = Math.sin(2 * Math.PI * u);
-  const rising = Math.cos(2 * Math.PI * u) > 0;
-  let a: Phase = "day";
-  let b: Phase = "day";
-  let f = 0;
-  if (s <= -0.28) a = b = "night";
-  else if (s < 0.28) {
-    if (rising) {
-      if (s < 0) [a, b, f] = ["night", "dawn", (s + 0.28) / 0.28];
-      else [a, b, f] = ["dawn", "day", s / 0.28];
-    } else if (s >= 0) [a, b, f] = ["dusk", "day", s / 0.28];
-    else [a, b, f] = ["night", "dusk", (s + 0.28) / 0.28];
-  }
-  const moon = u >= 0.5;
-  const p = (moon ? u - 0.5 : u) / 0.5;
-  return { s, a, b, f, moon, p, day: smooth(-0.22, 0.3, s) };
-}
-
 export function RiverSky({ seed = 11 }: { seed?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // a scene that moves beside text needs a way to stop it (WCAG 2.2.2); the choice is remembered on this device
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  const controlRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("sky-paused") === "1") {
+        pausedRef.current = true;
+        setPaused(true);
+      }
+    } catch {}
+  }, []);
+  const toggle = () => {
+    const next = !pausedRef.current;
+    pausedRef.current = next;
+    setPaused(next);
+    try {
+      localStorage.setItem("sky-paused", next ? "1" : "0");
+    } catch {}
+    if (!next) controlRef.current?.();
+  };
 
   useEffect(() => {
     const cv = ref.current;
@@ -699,13 +486,22 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
     let gx2 = new Float32Array(0);
     let hzx = new Float32Array(0);
     let ovr = new Uint32Array(0);
+    let mist = new Float32Array(0);
     let img: ImageData | null = null;
     let out = new Uint32Array(0);
     let raf = 0;
     let visible = true;
     let last = 0;
     let dark = host.dataset.dark === "1";
-    const t0 = performance.now();
+    let firstFrame = true;
+    let turnTimer = 0;
+    // the scene's own clock: it only runs while the scene does, so coming back after scrolling away (or a pause)
+    // picks up where it left off
+    let acc = 0;
+    let runFrom = -1;
+    const clock = (now: number) => acc + (runFrom >= 0 ? now - runFrom : 0);
+    let lastW = -1;
+    let lastH = -1;
 
     const layout = () => {
       const st = getComputedStyle(host);
@@ -747,6 +543,12 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         gt,
         ft,
         textW,
+        textTop: text
+          ? Math.floor((text.getBoundingClientRect().top - hr.top) / P)
+          : 0,
+        textBottom: text
+          ? Math.ceil((text.getBoundingClientRect().bottom - hr.top) / P)
+          : Math.round(hz * 0.6),
         arc: num("--sky-arc", 0.72),
         plinths,
         top: Math.ceil(num("--hdr", 72) / P) + 1,
@@ -762,6 +564,7 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       gx2 = new Float32Array(W);
       hzx = new Float32Array(W);
       ovr = new Uint32Array(W * H);
+      mist = new Float32Array(W * H);
       img = new ImageData(W * P, H * P);
       out = new Uint32Array(img.data.buffer);
       host.dataset.drawn = "";
@@ -772,7 +575,7 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       if (!geo || !S || !img) return;
       if (!force && now - last < 66) return;
       last = now;
-      const t = still.matches ? 0 : (now - t0) / 1000;
+      const t = still.matches ? 0 : clock(now) / 1000;
       const u =
         pinned !== null
           ? pinned
@@ -783,6 +586,7 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       const d = Lt.day;
       const night = 1 - d;
       const { W, H, P, hz, gt, arc } = geo;
+      const G = geo;
       const { kind, shade, tex, rows, edge } = S;
 
       const la = LEVELS[Lt.a];
@@ -792,14 +596,25 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         LV[k] = la[k] + (lb[k] - la[k]) * Lt.f;
       blendRamp(MAIN_R[Lt.a], MAIN_R[Lt.b], Lt.f, rampMain);
       blendRamp(STONE_R[Lt.a], STONE_R[Lt.b], Lt.f, rampStone);
-      // text and header follow how dark the sky behind them is, with hysteresis
-      const shadeT = DARKNESS[Lt.a] + (DARKNESS[Lt.b] - DARKNESS[Lt.a]) * Lt.f;
-      const nowDark = dark ? shadeT > 0.42 : shadeT > 0.58;
-      if (nowDark !== dark) {
+      // text and header: white when it reads better than ink over the sky actually behind the text (worst row for
+      // each), with a margin either way so it never flickers. The first frame sets it with no fade; later turns get
+      // data-turning for the length of the colour change, so the slow fade never slows the header's hover.
+      const ratio = lightTextRatio(u);
+      const nowDark = dark ? ratio > 0.88 : ratio > 1.14;
+      if (nowDark !== dark || firstFrame) {
+        if (nowDark !== dark && !firstFrame) {
+          host.dataset.turning = "";
+          window.clearTimeout(turnTimer);
+          turnTimer = window.setTimeout(
+            () => delete host.dataset.turning,
+            1300,
+          );
+        }
         dark = nowDark;
         if (dark) host.dataset.dark = "1";
         else delete host.dataset.dark;
       }
+      firstFrame = false;
 
       // where the light is
       const ox = W * (0.8 + 0.075 * Math.cos(Math.PI * Lt.p));
@@ -830,12 +645,14 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       const reflDark = LV.refl;
 
       ovr.fill(0);
+      mist.fill(0);
       // sky, with the glows
       const g1 = Lt.moon ? 1.6 * night : 4.5; // a tight bloom hugging the disc
       const g2 = Lt.moon ? 2.2 * night : 2.4 + 1.6 * (1 - el); // a wide soft one, larger as the sun gets low
       const r1 = sr * 1.7;
       const r2 = Lt.moon ? sr * 4.5 : sr * (5 + 3 * (1 - el));
       // the glows are gaussians, so each splits into a row factor and a column factor: one exp per row and per column
+      const glowCap = LV.sun - 1.5;
       for (let x = 0; x < W; x++) {
         const dx = x - ox;
         gx1[x] = Math.exp(-(dx * dx) / (r1 * r1));
@@ -851,9 +668,12 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         const hy = (hz - y) / (hz * 0.2);
         const a3 = haze * 4.5 * Math.exp(-hy * hy);
         const row = y * W;
-        for (let x = 0; x < W; x++)
-          lum[row + x] =
-            base + tex[row + x] + a1 * gx1[x] + a2 * gx2[x] + a3 * hzx[x];
+        for (let x = 0; x < W; x++) {
+          let v = base + tex[row + x] + a1 * gx1[x] + a2 * gx2[x] + a3 * hzx[x];
+          // glows ease off under the sun's own level, so the sky never flattens to white: the disc stays brightest
+          if (v > glowCap) v = glowCap + (v - glowCap) * 0.25;
+          lum[row + x] = v;
+        }
       }
       // stars
       for (const s of S.stars) {
@@ -906,8 +726,20 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
             if (x < 0 || x >= W) continue;
             // tapered ends
             const end = Math.min(k, len - 1 - k);
+            // where a stroke crosses the text or the header it fades almost away, easing over 3 cells, so it never
+            // reads as a strikethrough
+            const inText = Math.min(
+              G.textW + 3 - x,
+              G.textBottom + 3 - y,
+              y - G.textTop + 3,
+            );
+            const inHead = G.top + 3 - y;
+            const veil = 1 - 0.82 * clamp(Math.max(inText, inHead) / 3);
             const b =
-              boost * (end < 2 ? 0.55 : 1) * (under ? 0.7 : j === 0 ? 1.15 : 1);
+              boost *
+              (end < 2 ? 0.55 : 1) *
+              (under ? 0.7 : j === 0 ? 1.15 : 1) *
+              veil;
             lum[y * W + x] += b;
           }
         });
@@ -971,7 +803,7 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       }
       // country boats: a dark hull, a light sail, a broken reflection
       for (const b of S.boats) {
-        const s2 = W + 40;
+        const s2 = b.xMax + 20 - b.len;
         const x = Math.round(((((b.x + t * b.speed) % s2) + s2) % s2) - 20);
         const y = b.y + (Math.sin(t * 1.1 + b.ph) > 0.35 ? 1 : 0);
         const dir = b.speed > 0 ? 1 : -1;
@@ -1018,7 +850,8 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
             ((t * (2.4 + k) + k * W * 0.45) % (W + 30)) - 15,
           );
           const by = Math.round(
-            hz * (0.22 + k * 0.12) + Math.sin(t * 0.7 + k) * 1.5,
+            Math.max(G.textBottom + 3, hz * (0.76 + k * 0.07)) +
+              Math.sin(t * 0.7 + k) * 1.2,
           );
           const up = Math.floor(t * 3 + k) % 2 === 0;
           for (const [px, py] of [
@@ -1052,7 +885,7 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
           if (y < 0) continue;
           const i = y * W + x;
           const k = smooth(geo.ft - 1, e, y) ** 1.2;
-          lum[i] = lerp(lum[i], 20, k);
+          mist[i] = k;
           if (k > 0.35) ovr[i] = 0;
         }
       }
@@ -1071,8 +904,13 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
           const lo = v | 0;
           const f = o ? 0 : v - lo;
           const R = kind[i] === GHAT ? rampStone : rampMain;
-          const cLo = o || R[lo];
-          const cHi = f > 0.03 && lo < 20 ? R[lo + 1] : cLo;
+          let cLo = o || R[lo];
+          let cHi = f > 0.03 && lo < 20 ? R[lo + 1] : cLo;
+          const m = mist[i];
+          if (m > 0) {
+            cLo = toWhite(cLo, m);
+            cHi = toWhite(cHi, m);
+          }
           if (P === 4) {
             // whole cells start on the 4 x 4 grid, so the thresholds are TH in order
             let r = py0 * CW + px0;
@@ -1104,21 +942,33 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       }
     };
 
+    const running = () =>
+      visible && !document.hidden && !still.matches && !pausedRef.current;
     const loop = (now: number) => {
       draw(now);
-      raf =
-        visible && !document.hidden && !still.matches
-          ? requestAnimationFrame(loop)
-          : 0;
+      if (running()) raf = requestAnimationFrame(loop);
+      else {
+        raf = 0;
+        if (runFrom >= 0) acc += now - runFrom;
+        runFrom = -1;
+      }
     };
     const start = () => {
-      if (!raf && visible && !document.hidden && !still.matches)
+      if (!raf && running()) {
+        if (runFrom < 0) runFrom = performance.now();
         raf = requestAnimationFrame(loop);
+      }
     };
+    controlRef.current = start;
 
-    layout();
-    start();
-    const ro = new ResizeObserver(() => layout());
+    // the observer's first callback builds the scene; later ones only when the size really changed
+    const ro = new ResizeObserver(() => {
+      if (host.clientWidth === lastW && host.clientHeight === lastH) return;
+      lastW = host.clientWidth;
+      lastH = host.clientHeight;
+      layout();
+      start();
+    });
     ro.observe(host);
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
@@ -1134,6 +984,8 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
     still.addEventListener("change", onMotion);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(turnTimer);
+      controlRef.current = null;
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);
@@ -1141,5 +993,18 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
     };
   }, [seed]);
 
-  return <canvas ref={ref} className="px-sky-cv" aria-hidden />;
+  return (
+    <>
+      <canvas ref={ref} className="px-sky-cv" aria-hidden />
+      <button
+        type="button"
+        className="px-sky-pause"
+        aria-pressed={paused}
+        aria-label="Pause the river"
+        onClick={toggle}
+      >
+        {paused ? "Play" : "Pause"}
+      </button>
+    </>
+  );
 }

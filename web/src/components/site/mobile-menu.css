@@ -16,6 +16,13 @@
   .px-nav .px-mm-btn[aria-expanded="true"] {
     border-color: var(--px-ink);
   }
+  /* the panel is white at every hour: it takes the page's own ink back, even when the bar over a dark sky is light */
+  .px-header .px-mm {
+    --px-ink: #111114;
+    --px-ink-3: #6b6c74;
+    --px-blue: #2f5bea;
+    color: var(--px-ink);
+  }
   .px-mm:not([hidden]) {
     position: absolute;
     top: 100%;

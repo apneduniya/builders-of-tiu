@@ -523,7 +523,7 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
 .px-sky-text .px-kick,
 .px-sky-text .px-lede,
 .px-sky-text .px-claimlink {
-  color: #183a52;
+  color: var(--px-ink);
 }
 .px-sky-text .px-kick {
   margin-bottom: 16px;
@@ -570,7 +570,7 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
 }
 .px-figs {
   position: absolute;
-  right: 0;
+  right: 24px;
   /* on the first step's tread: three cells under the ghat's top edge */
   bottom: calc(var(--sky-fade) + var(--sky-ghat) - var(--sky-px) * 3px);
   display: grid;
@@ -673,23 +673,34 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
     #fff
   );
 }
-.px-sky-text h1,
-.px-sky-text :is(.px-kick, .px-lede, .px-claimlink),
-.px-sky-text .px-num,
-.px-figs .blk,
-.px-header :is(.px-brand, .px-nav > a.l, .px-find, kbd, .px-mm-btn) {
+.px-sky-text :is(h1, .px-kick, .px-lede) {
+  text-shadow: 0 1px 3px rgb(20 20 50 / 0);
+}
+/* the slow colour change plays only while the sky turns (data-turning, set by the scene for that moment), so the
+   header's own hover keeps its quick timing and the first frame arrives without a fade */
+.px-sky[data-turning] .px-sky-text
+  :is(h1, .px-kick, .px-lede, .px-claimlink, .px-num),
+body:has(.px-sky[data-turning])
+  .px-header
+  :is(.px-brand, .px-nav > a.l, .px-find, kbd, .px-mm-btn) {
   transition:
     color 1.2s ease,
     background-color 1.2s ease,
     border-color 1.2s ease,
-    box-shadow 1.2s ease;
+    box-shadow 1.2s ease,
+    text-shadow 1.2s ease;
 }
 .px-sky[data-dark] .px-sky-text h1,
 .px-sky[data-dark] .px-sky-text .px-num {
   color: #fff;
 }
 .px-sky[data-dark] .px-sky-text :is(.px-kick, .px-lede, .px-claimlink) {
-  color: rgb(255 255 255 / 0.84);
+  color: rgb(255 255 255 / 0.92);
+}
+/* focus stays visible on the dark sky: the dark-surface blue */
+.px-sky[data-dark],
+body:has(.px-sky[data-dark]) .px-header {
+  --px-blue: #5b82ff;
 }
 /* the sky behind the text is never quite dark when the switch happens: a soft dark edge keeps light text readable */
 .px-sky[data-dark] .px-sky-text :is(h1, .px-kick, .px-lede) {
@@ -719,9 +730,31 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 }
 @media (prefers-reduced-motion: reduce) {
   .px-sky-text *,
-  .px-figs .blk,
   .px-header * {
     transition: none;
+  }
+  .px-sky-pause {
+    display: none;
+  }
+}
+/* a quiet pause for the moving scene, over the mist at the bottom left, on the page's gutter */
+.px-sky-pause {
+  position: absolute;
+  left: max(24px, calc((100% - 1160px) / 2));
+  bottom: 14px;
+  z-index: 1;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--px-ink-3);
+  font: 500 12.5px var(--px-sans);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .px-sky-pause:hover {
+    background: var(--px-wash);
+    color: var(--px-ink);
   }
 }
 
@@ -2683,7 +2716,7 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     --hdr: 64px;
     --sky-px: 3;
     --sky-horizon: 350px;
-    --sky-ghat: 60px;
+    --sky-ghat: 30px;
     --sky-fade: 44px;
     --sky-arc: 0.26;
     height: 620px;
@@ -2698,8 +2731,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     font-size: 15.5px;
   }
   .px-figs {
-    left: 0;
-    right: 0;
+    left: 15px;
+    right: 15px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
   }
@@ -2815,4 +2848,65 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+
+/* the whole figure is the link: the plinth too, not only the photo and plate */
+.px-figs li {
+  position: relative;
+}
+.px-figs a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+/* the score's unit: read aloud everywhere, shown on phones where the board's BQ heading sits below the fold */
+.px-figs .plq .u {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .px-figs .plq .u {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    margin-right: 3px;
+    color: rgb(255 255 255 / 0.7);
+    font-family: var(--px-sans);
+  }
+  .px-sky-pause {
+    left: 12px;
+    bottom: 8px;
+  }
+}
+
+/* between phones and laptops the full header has to fit one row (the hero scene starts under a header of --hdr):
+   no wrapping, tighter links, a shorter search field without its key hint */
+@media (min-width: 641px) and (max-width: 900px) {
+  .px-brand,
+  .px-nav > a.l {
+    white-space: nowrap;
+  }
+  .px-nav > a.l {
+    padding: 8px 9px;
+  }
+  .px-find {
+    width: 168px;
+  }
+  .px-find kbd {
+    display: none;
+  }
+}
+@media (min-width: 641px) and (max-width: 720px) {
+  .px-nav > a.l {
+    padding: 8px 6px;
+  }
+  .px-find {
+    width: 128px;
+  }
 }

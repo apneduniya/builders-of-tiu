@@ -27,6 +27,3 @@ export function pinnedMoment(): number | null {
   } catch {}
   return null;
 }
-
-/** For a pinned dusk or night, set the light-text state before first paint, so the hero never flashes ink on a dark sky. */
-export const PHASE_SCRIPT = `(function(){try{var q=new URLSearchParams(location.search).get("sky");if(q==="dusk"||q==="night")document.currentScript.parentElement.dataset.dark="1"}catch(e){}})()`;
