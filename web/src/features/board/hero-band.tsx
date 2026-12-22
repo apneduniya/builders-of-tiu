@@ -1,0 +1,71 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { RiverSky } from "@/components/pixel/river-sky";
+import { Avatar } from "@/components/site/avatar";
+import { bq1, displayName } from "@/lib/format";
+import type { Row } from "@/lib/types";
+
+/**
+ * The board's opening, full width and behind the header: the river at Kolkata, drawn and moving (`RiverSky`). Title and
+ * subtitle sit on the sky at the left; the top three stand small on stone plinths on the ghat at the right; the scene ends
+ * in a pixel edge that dissolves into the page. The markup is in rank order (screen readers and Tab go 1, 2, 3); CSS
+ * stands them 2, 1, 3.
+ */
+export function HeroBand({
+  kicker,
+  title,
+  lede,
+  after,
+  top,
+  label,
+}: {
+  kicker: ReactNode;
+  title: ReactNode;
+  lede: ReactNode;
+  after?: ReactNode;
+  top: Row[];
+  label: string;
+}) {
+  return (
+    <section className="px-sky">
+      <RiverSky />
+      <div className="px-wrap px-sky-in">
+        <div className="px-sky-text">
+          <p className="px-kick">{kicker}</p>
+          <h1>{title}</h1>
+          <p className="px-lede">{lede}</p>
+          {after}
+        </div>
+        {top.length >= 3 && (
+          <ol className="px-figs" aria-label={label}>
+            {top.slice(0, 3).map((r, i) => (
+              <li key={r.id} data-place={i + 1}>
+                <Link prefetch={false} href={`/u/${r.id}`}>
+                  <Avatar
+                    id={r.id}
+                    name={r.name}
+                    has={r.avatar}
+                    size={i === 0 ? 48 : 40}
+                    className="px-pav"
+                    priority
+                  />
+                  <span className="nm">{displayName(r.name)}</span>
+                  <span className="bq">
+                    <span className="px-sr">rank {r.rank}, BQ </span>
+                    {bq1(r.bq)}
+                  </span>
+                </Link>
+                <span className="blk" aria-hidden />
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** A number inside a sentence: set as data (Geist Mono), never as decoration. */
+export const Num = ({ children }: { children: ReactNode }) => (
+  <b className="px-num">{children}</b>
+);

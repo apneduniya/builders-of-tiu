@@ -14,7 +14,7 @@ test("board renders ranked rows, podium and tabs with no errors", async ({
   const errors = errorsOf(page);
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    /Who’s building at TIU/,
+    /Where TIU ships/,
   );
   await expect(
     page.getByRole("navigation", { name: "Boards" }).getByRole("link"),
@@ -31,8 +31,8 @@ test("board renders ranked rows, podium and tabs with no errors", async ({
       .locator("> li.px-band")
       .first(),
   ).toContainText("Top");
-  // the top three stand on the podium
-  await expect(page.locator(".px-podium li")).toHaveCount(3);
+  // the top three stand on the ghat steps in the hero band
+  await expect(page.locator(".px-figs li")).toHaveCount(3);
   // the side panels (on phones they follow the list)
   await expect(page.locator("#week-title")).toBeAttached();
   await expect(page.locator("#levels-title")).toBeAttached();

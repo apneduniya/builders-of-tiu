@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { FeedCard } from "@/features/activity/feed-card";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
@@ -13,30 +13,53 @@ import {
 } from "./board";
 import { BoardHead, rowsWithBands } from "./board-row";
 import { BoardTabs } from "./board-tabs";
-import { HeroPodium } from "./hero-podium";
+import { HeroBand, Num } from "./hero-band";
 import { LevelsCard, WeekCard } from "./side-panels";
 
-// Layout: design/prototypes/strategy/STRATEGY.md (board). The intro sits left (search lives in the header), the top three stand on
-// the right, and the board starts inside the first screen. Phone order: intro, podium, tabs, rows, rail.
+// Layout: design/prototypes/strategy/STRATEGY.md (board) and design/prototypes/hero (Dec 2026, direction B). A short band of
+// sky: title and subtitle on the left, the top three on the ghat steps at the right; the board starts inside the first screen.
+// Titles are a short statement with a full stop; the subtitle says who is ranked and on what, with live numbers set as data.
 const COPY: Record<
   BoardId,
-  { h1: string; lede: string; podium: string | null; claim: string | null }
+  {
+    title: ReactNode;
+    lede: (n: number) => ReactNode;
+    podium: string;
+    claim: string | null;
+  }
 > = {
   github: {
-    h1: "Who\u2019s building at TIU",
-    lede: "Techno India University students, ranked on what they ship on GitHub. Every score shows what it\u2019s made of.",
+    title: <>Where TIU ships.</>,
+    lede: (n) => (
+      <>
+        <Num>{n}</Num> Techno India University students, ranked on real work:
+        projects people use, merged pull requests and steady weeks.
+      </>
+    ),
     podium: "Top three on GitHub",
     claim: "to set your year and link LeetCode.",
   },
   leetcode: {
-    h1: "TIU on LeetCode",
-    lede: "students whose LeetCode and GitHub point to each other, ranked on problems, contests and rating. Its own board, never mixed with GitHub.",
+    title: <>TIU on LeetCode.</>,
+    lede: (n) => (
+      <>
+        <Num>{n}</Num> students whose LeetCode and GitHub point to each other,
+        ranked on problems, contests and rating.
+      </>
+    ),
     podium: "Top three on LeetCode",
     claim: "to set your year and department.",
   },
 };
 
-export function BoardPage({ board }: { board: BoardId }) {
+export function BoardPage({
+  board,
+  hero,
+}: {
+  board: BoardId;
+  /** Replaces the default hero (used by the hero prototypes at /proto/hero). */
+  hero?: ReactNode;
+}) {
   const s = snapshot();
   const updated = new Date(s.generatedAt).toLocaleString("en-IN", {
     day: "numeric",
@@ -76,31 +99,35 @@ export function BoardPage({ board }: { board: BoardId }) {
 
   return (
     <>
-      <section
-        className={c.podium ? "px-wrap px-hero" : "px-wrap px-hero solo"}
-      >
-        <div className="px-intro">
-          <p className="px-kick">
-            <i aria-hidden />
-            Updated {updated}
-            {board === "github" && (
-              <span className="long">
-                {` · ${s.board.totals.activeThisWeek} pushed code this week`}
-              </span>
-            )}
-          </p>
-          <h1>{c.h1}</h1>
-          <p className="px-lede">{`${n} ${c.lede}`}</p>
-          {CLAIMS && c.claim && (
-            <p className="px-claimlink" data-claim-card>
-              On the board? Open your profile and press <b>Claim</b> {c.claim}
-            </p>
-          )}
-        </div>
-        {c.podium && data.length >= 3 && (
-          <HeroPodium top={data.slice(0, 3)} label={c.podium} />
-        )}
-      </section>
+      {hero ?? (
+        <HeroBand
+          kicker={
+            <>
+              <i aria-hidden />
+              Updated {updated}
+              {board === "github" && (
+                <span className="long">
+                  {" · "}
+                  <Num>{s.board.totals.activeThisWeek}</Num> pushed code this
+                  week
+                </span>
+              )}
+            </>
+          }
+          title={c.title}
+          lede={c.lede(n)}
+          after={
+            CLAIMS &&
+            c.claim && (
+              <p className="px-claimlink" data-claim-card>
+                On the board? Open your profile and press <b>Claim</b> {c.claim}
+              </p>
+            )
+          }
+          top={data.slice(0, 3)}
+          label={c.podium}
+        />
+      )}
       <section className="px-wrap" aria-labelledby="board-title">
         <h2 id="board-title" className="px-sr">
           {`${board} board`}

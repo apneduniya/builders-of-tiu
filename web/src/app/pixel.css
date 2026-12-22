@@ -395,62 +395,91 @@ fieldset.px-tabs {
   color: var(--px-ink);
   font-weight: 550;
 }
-/* podium: three blocks on ghat steps, drawn scene behind */
-.px-podium {
+/* hero: the river scene, full width and behind the header (see components/pixel/river-sky.tsx). The scene reads its
+   geometry from these variables: one scene pixel in CSS px, the horizon from the top, the ghat and the dissolving edge
+   from the bottom. The figures stand on the ghat, so their offset follows the same numbers. */
+.px-sky {
+  --hdr: 75px;
+  --sky-px: 4;
+  --sky-horizon: 344px;
+  --sky-ghat: 52px;
+  --sky-fade: 44px;
+  --sky-sun-x: 0.8;
   position: relative;
   overflow: clip;
-  height: 340px;
-  border-radius: var(--px-r-xl);
-  background: #29a9f2;
+  height: 540px;
+  margin-top: calc(-1 * var(--hdr));
+  padding-top: var(--hdr);
+  /* shown until the scene draws (and without script): the sky, then the river */
+  background: linear-gradient(
+    #7cc8f0,
+    #d8f1fc calc(var(--sky-horizon) - 2px),
+    #79c3e9 var(--sky-horizon),
+    #4598cc calc(100% - var(--sky-fade) - var(--sky-ghat)),
+    #e0d4bc calc(100% - var(--sky-fade) - var(--sky-ghat)),
+    #e0d4bc calc(100% - var(--sky-fade)),
+    transparent
+  );
 }
-.px-podium-t {
+.px-sky-cv {
   position: absolute;
-  top: 14px;
-  left: 16px;
-  margin: 0;
-  padding: 5px 9px;
-  border-radius: 8px;
-  background: #fff;
-  font: 500 13px / 1 var(--px-pixel);
-  color: var(--px-ink);
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+  /* its own layer: a redraw repaints the canvas only, never the text and figures above it */
+  will-change: transform;
 }
-.px-podium ol {
-  position: absolute;
-  inset: auto 0 18px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  align-items: end;
-  gap: 12px;
-  margin: 0;
-  padding: 0 28px;
-  list-style: none;
+body:has(.px-sky) .px-header {
+  background: transparent;
 }
-.px-podium li {
-  grid-row: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
+body:has(.px-sky) .px-header .px-find {
+  background: rgb(255 255 255 / 0.62);
 }
-.px-podium li[data-place="1"] {
-  grid-column: 2;
+body:has(.px-sky) .px-header .px-nav > a.l:hover,
+body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
+  background: rgb(255 255 255 / 0.62);
 }
-.px-podium li[data-place="2"] {
-  grid-column: 1;
-}
-.px-podium li[data-place="3"] {
-  grid-column: 3;
-}
-.px-podium a {
+.px-sky-in {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  max-width: 100%;
-  margin-bottom: 8px;
+  height: 100%;
+}
+.px-sky-text {
+  max-width: 560px;
+  padding-top: 52px;
   color: var(--px-ink);
-  text-decoration: none;
+}
+.px-sky h1 {
+  margin: 0;
+  font: 550 clamp(44px, 5vw, 68px) / 1 var(--px-sans);
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+.px-sky-text .px-kick,
+.px-sky-text .px-lede,
+.px-sky-text .px-claimlink {
+  color: #183a52;
+}
+.px-sky-text .px-kick {
+  margin-bottom: 16px;
+}
+.px-sky-text .px-kick .long {
+  color: inherit;
+}
+.px-sky-text .px-kick i {
+  box-shadow: 0 0 0 2px #fff;
+}
+.px-sky-text .px-lede {
+  max-width: 29em;
+  margin-top: 16px;
+  font-size: 17px;
+}
+/* numbers inside a sentence are data */
+.px-num {
+  color: var(--px-ink);
+  font: 500 0.94em var(--px-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 /* photos in a square ink frame with notched (pixel) corners */
 .px-pav {
@@ -474,52 +503,83 @@ fieldset.px-tabs {
   );
   border-radius: 0;
 }
-.px-podium .nm {
+.px-figs {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--sky-fade) + var(--sky-ghat) - 18px);
+  display: grid;
+  grid-template-columns: repeat(3, 124px);
+  align-items: end;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.px-figs li {
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.px-figs li[data-place="1"] {
+  grid-column: 2;
+}
+.px-figs li[data-place="2"] {
+  grid-column: 1;
+}
+.px-figs li[data-place="3"] {
+  grid-column: 3;
+}
+.px-figs a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  margin-bottom: 6px;
+  color: var(--px-ink);
+  text-decoration: none;
+}
+.px-figs .nm {
   max-width: 100%;
   overflow: hidden;
-  padding: 3px 8px;
+  padding: 2px 7px;
   background: #fff;
   box-shadow: 0 0 0 2px var(--px-ink);
-  font: 550 13.5px / 1.2 var(--px-sans);
+  font: 550 13px / 1.2 var(--px-sans);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.px-podium .bq {
-  margin-top: 2px;
+.px-figs .bq {
   padding: 1px 7px;
   background: var(--px-ink);
   color: #fff;
-  font: 500 12px / 1.4 var(--px-mono);
+  font: 500 11.5px / 1.4 var(--px-mono);
 }
 @media (hover: hover) {
-  .px-podium a:hover .nm {
+  .px-figs a:hover .nm {
     text-decoration: underline;
     text-underline-offset: 2px;
   }
 }
 /* stone plinths: lighter top face, darker right side, hard pixel edges in cool greys */
-.px-podium .blk {
-  display: grid;
-  place-items: start center;
+.px-figs .blk {
   width: 100%;
-  padding-top: 14px;
   border: 3px solid var(--px-ink);
   background: #d5d9e1;
   box-shadow:
-    inset 0 9px 0 #eef0f4,
-    inset -9px 0 0 #b3b9c5,
-    inset 0 -6px 0 #b3b9c5;
-  font: 600 26px / 1 var(--px-pixel);
-  color: var(--px-ink);
+    inset 0 7px 0 #eef0f4,
+    inset -7px 0 0 #b3b9c5;
 }
-.px-podium [data-place="1"] .blk {
-  height: 104px;
+.px-figs [data-place="1"] .blk {
+  height: 46px;
 }
-.px-podium [data-place="2"] .blk {
-  height: 78px;
+.px-figs [data-place="2"] .blk {
+  height: 34px;
 }
-.px-podium [data-place="3"] .blk {
-  height: 58px;
+.px-figs [data-place="3"] .blk {
+  height: 24px;
 }
 
 /* board */
@@ -635,7 +695,7 @@ fieldset.px-tabs {
   padding-bottom: 8px;
   border-bottom: 1px solid var(--px-line);
   background: #fff;
-  font: 500 12px var(--px-sans);
+  font: 500 12px / 16px var(--px-sans);
   color: var(--px-ink-3);
 }
 .px-head .st {
@@ -907,6 +967,12 @@ fieldset.px-tabs {
 .px-rail {
   display: grid;
   gap: 32px;
+}
+/* Beside the board, the rail's first ink rule lies on the ink rule under the first group's label:
+   tabs (44px) + column head (22 + 16 + 8 + 1px) + first group header (12 + 18 + 8px, then its 1px rule, which this
+   rule covers). Stacked on narrow screens, it starts flush. */
+.px-bgrid > .px-rail {
+  margin-top: calc(44px + 47px + 38px);
 }
 .px-rail > .stick {
   position: sticky;
@@ -2054,6 +2120,9 @@ fieldset.px-tabs {
   .px-bq30 {
     grid-template-columns: 1fr;
   }
+  .px-bgrid > .px-rail {
+    margin-top: 0;
+  }
   .px-pgrid {
     grid-template-columns: 1fr;
     grid-template-areas: "top" "main" "bot";
@@ -2273,9 +2342,6 @@ fieldset.px-tabs {
     grid-template-columns: 1fr;
     gap: 32px;
   }
-  .px-podium {
-    max-width: 560px;
-  }
   .px-bgrid {
     gap: 48px;
   }
@@ -2293,22 +2359,6 @@ fieldset.px-tabs {
   .px-lede {
     font-size: 15.5px;
   }
-  .px-podium {
-    height: 268px;
-  }
-  .px-podium [data-place="1"] .blk {
-    height: 72px;
-  }
-  .px-podium [data-place="2"] .blk {
-    height: 54px;
-  }
-  .px-podium [data-place="3"] .blk {
-    height: 40px;
-  }
-  .px-podium .blk {
-    padding-top: 10px;
-    font-size: 20px;
-  }
   .px-kick .long,
   .px-bqnote .long,
   .px-claimlink {
@@ -2320,12 +2370,33 @@ fieldset.px-tabs {
   .px-tabs .px-spr {
     display: none;
   }
-  .px-podium ol {
-    padding: 0 12px;
+  .px-sky {
+    --hdr: 64px;
+    --sky-px: 3;
+    --sky-horizon: 350px;
+    --sky-ghat: 42px;
+    --sky-fade: 36px;
+    --sky-sun-x: 0.8;
+    --sky-sun-y: 0.8;
+    height: 560px;
+  }
+  .px-sky-text {
+    padding-top: 20px;
+  }
+  .px-sky h1 {
+    font-size: 42px;
+  }
+  .px-sky-text .px-lede {
+    font-size: 15.5px;
+  }
+  .px-figs {
+    left: 0;
+    right: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
   }
-  .px-podium .nm {
-    font-size: 12.5px;
+  .px-figs .nm {
+    font-size: 12px;
   }
   .px-bgrid {
     margin-top: 36px;

@@ -8,7 +8,7 @@ import { NavLinks } from "./nav-links";
 
 export function SiteHeader() {
   return (
-    <header className="relative z-40 bg-white">
+    <header className="px-header relative z-40 bg-white">
       <div className="px-bar">
         <Link href="/" className="px-brand" aria-label="Builders of TIU, home">
           <PixelMark name="logo" size={24} />
