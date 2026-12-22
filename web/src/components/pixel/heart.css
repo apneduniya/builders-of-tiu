@@ -1,0 +1,14 @@
+/* The footer's heart (heart.tsx): 16 cells of 2 CSS px. The drawing is 12 cells wide inside them, so the margins take the
+   empty ones back and centre what is drawn: it sits in a line like a word. It hops out of its box. */
+.px-heart {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -6px -4px -2px;
+  overflow: visible;
+  color: #f12b93;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}

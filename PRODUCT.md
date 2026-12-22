@@ -27,7 +27,7 @@ The only board scoped to one college that ranks GitHub on what counts (merged PR
 - Data refreshes once a day; nothing is live.
 
 ## Capabilities and Constraints
-- Boards: GitHub, LeetCode, Graduates (listed, never ranked). No combined rank.
+- Boards: GitHub and LeetCode. Everyone is ranked, graduates included. No combined rank.
 - Filters: year, department, level; movement over 7 days, 30 days, this year.
 - Profile page per person, "find yourself" search, methodology page, Wrapped share card.
 - Links shown: GitHub, LeetCode, LinkedIn only. Never X or Instagram.

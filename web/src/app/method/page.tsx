@@ -3,7 +3,11 @@ import { join } from "node:path";
 import type { Metadata } from "next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { LevelEmblem } from "@/components/pixel/emblem";
+import { PartIcon } from "@/components/pixel/part-icon";
+import type { PartKey } from "@/components/pixel/parts-data";
 import { snapshot } from "@/lib/data";
+import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 
 export const metadata: Metadata = {
   title: "How ranking works",
@@ -13,63 +17,27 @@ export const metadata: Metadata = {
 
 // docs/SCORING.md is the single source: the page renders it, so the site and the rules can't drift apart.
 // Raw HTML in the markdown is not rendered (react-markdown default).
+function text(node: unknown): string {
+  if (!node || typeof node !== "object") return "";
+  const n = node as { value?: string; children?: unknown[] };
+  return (n.value ?? "") + (n.children ?? []).map(text).join("");
+}
 function Md({ children }: { children: string }) {
   return (
     <Markdown
       remarkPlugins={[remarkGfm]}
       components={{
-        h2: ({ children }) => (
-          <h2
-            id={slug(children)}
-            className="mt-12 scroll-mt-24 text-2xl font-semibold tracking-[-0.03em] first:mt-0"
-          >
-            {children}
-          </h2>
-        ),
-        h3: ({ children }) => (
-          <h3 className="mt-8 text-base font-semibold">{children}</h3>
-        ),
-        p: ({ children }) => (
-          <p className="mt-3 leading-7 text-muted-foreground">{children}</p>
-        ),
-        ul: ({ children }) => (
-          <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-7 text-muted-foreground marker:text-line-2">
-            {children}
-          </ul>
-        ),
-        ol: ({ children }) => (
-          <ol className="mt-3 list-decimal space-y-1.5 pl-9 leading-7 text-muted-foreground marker:font-mono marker:text-faint">
-            {children}
-          </ol>
-        ),
-        strong: ({ children }) => (
-          <strong className="font-medium text-foreground">{children}</strong>
-        ),
+        h2: ({ children }) => <h2 id={slug(children)}>{children}</h2>,
         em: ({ children }) => (
-          <em className="not-italic text-faint">{children}</em>
-        ),
-        table: ({ children }) => (
-          <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card">
-            <table className="w-full text-sm">{children}</table>
-          </div>
-        ),
-        th: ({ children }) => (
-          <th className="border-b border-border bg-muted/60 px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
+          <em style={{ fontStyle: "normal", color: "var(--px-ink-3)" }}>
             {children}
-          </th>
+          </em>
         ),
-        td: ({ children }) => (
-          <td className="border-b border-border px-4 py-3 align-top last:text-right last:font-mono last:tabular-nums [tr:last-child_&]:border-b-0">
+        // "Part / What counts / Cap" tables stack on phones; the small points table stays a table
+        table: ({ children, node }) => (
+          <table className={/^\s*part/i.test(text(node)) ? "parts" : undefined}>
             {children}
-          </td>
-        ),
-        a: ({ children, href }) => (
-          <a
-            href={href}
-            className="underline decoration-line-2 underline-offset-4 hover:decoration-foreground"
-          >
-            {children}
-          </a>
+          </table>
         ),
       }}
     >
@@ -93,6 +61,58 @@ function scoring() {
     : { body: text.slice(0, at), changelog: text.slice(at) };
 }
 
+type Version = { v: string; date: string; title: string; rest: string };
+/** "- v0.4 (18 Dec 2026): what changed. Why." to its parts: the first clause is the headline, the rest its notes. */
+function versions(changelog: string): Version[] {
+  const up = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  return changelog
+    .split("\n")
+    .filter((l) => l.startsWith("- "))
+    .map((l) => {
+      const m = l.match(/^- (v[\d.]+) \((.+?)\): (.+)$/);
+      // a line this can't read must fail the build, not vanish from the page
+      if (!m) throw new Error(`docs/SCORING.md changelog line: ${l}`);
+      const [, v, date, note] = m;
+      const cut = note.search(/[.:;] /);
+      return cut < 0
+        ? { v, date, title: up(note.replace(/\.$/, "")), rest: "" }
+        : {
+            v,
+            date,
+            title: up(note.slice(0, cut)),
+            rest: up(note.slice(cut + 2)),
+          };
+    });
+}
+
+/** Answers restate docs/SCORING.md and the listing rules on this page; change them together. */
+const FAQ: [string, string][] = [
+  [
+    "I commit every day. Why isn’t my score higher?",
+    "Commits aren’t added up. A week with real public work counts once, however much you commit in it. Automated commits, repeats and edits of two lines or fewer don’t count towards it. Merged pull requests and projects you keep working on move the score more.",
+  ],
+  [
+    "Do private repos count?",
+    "A little. Nobody can check them, so a week with only private activity counts a quarter of a public one, and only under Consistency.",
+  ],
+  [
+    "Why did an old project lose points?",
+    "A project counts in full while you keep committing to it. After 12 months without your own commits it counts half, and after 24 a quarter. A new commit of your own on the default branch brings it back.",
+  ],
+  [
+    "I study at TIU. Why am I not on the board?",
+    "We find people by what their public GitHub profile says. Name Techno India University there in your own words, or join a TIU organisation on GitHub.",
+  ],
+  [
+    "Are graduates ranked too?",
+    "Yes, on the same board and by the same rules as everyone else.",
+  ],
+  [
+    "What’s the quickest way up?",
+    "Your profile shows every part of your score, what it earned and its cap, so you can see where there’s room.",
+  ],
+];
+
 const slug = (s: unknown) =>
   String(s)
     .toLowerCase()
@@ -101,31 +121,90 @@ const slug = (s: unknown) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+const CAPS: [string, number, PartKey][] = [
+  ["Projects", 28, "projects"],
+  ["Outside PRs", 24, "outside"],
+  ["Consistency", 16, "consistency"],
+  ["Impact", 16, "impact"],
+  ["Breadth", 6, "breadth"],
+  ["Shipping", 6, "shipping"],
+  ["Tenure", 4, "tenure"],
+];
+
 export default function Method() {
   const s = snapshot();
   const { body, changelog } = scoring();
+  const toc = [
+    ["principles", "Principles"],
+    ["bq-builder-quotient", "BQ"],
+    ["github", "GitHub score"],
+    ["leetcode", "LeetCode score"],
+    ["boards-and-ranks", "Boards and ranks"],
+    ["levels", "Levels"],
+    ["data", "Where the data comes from"],
+    ["questions", "Common questions"],
+    ["changelog", "Changelog"],
+  ];
   return (
-    <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-      <div className="grid gap-10 pt-12 lg:grid-cols-[1fr_17rem] lg:gap-16 sm:pt-16">
-        <article className="min-w-0 max-w-[72ch]">
-          <h1 className="text-[clamp(2rem,4.5vw,3rem)] leading-[1.05] font-semibold tracking-[-0.045em]">
-            How ranking works
-          </h1>
-          <p className="mt-4 text-lg text-pretty text-muted-foreground">
-            Scoring version {s.scoringVersion}. Every rule below is applied the
-            same way to everyone, from public data only. When a rule changes,
-            the version goes up and the change is logged at the end.
-          </p>
-          <div className="mt-10">
-            <Md>{body}</Md>
+    <div className="px-wrap">
+      {/* the title sits above the grid, so "On this page" starts on the first section's rule, as rails do elsewhere */}
+      <header className="px-mdt px-mhead">
+        <h1>How ranking works</h1>
+        <p>
+          Every rule below is applied the same way to everyone, from public data
+          only. When a rule changes, the version goes up and the change is
+          logged at the end.
+        </p>
+        <p className="ver">
+          Scoring v{s.scoringVersion} ·{" "}
+          <a href="#changelog">changelog at the end</a>
+        </p>
+      </header>
+      <div className="px-mdoc">
+        <article className="px-mdt min-w-0">
+          <div className="px-bq30">
+            <section className="px-sec">
+              <h2>BQ in 30 seconds</h2>
+              <p>
+                Your GitHub score is out of 100 points, read on a 10-point
+                scale. Seven parts, each capped, so no single thing carries you.
+              </p>
+              <figure className="px-fig">
+                {CAPS.map(([k, m, sp]) => (
+                  <div key={k} className="px-capbar">
+                    <span>
+                      <PartIcon part={sp} size={18} />
+                      {k}
+                    </span>
+                    <i style={{ width: `${(m / 28) * 100}%` }} />
+                    <span>{m}</span>
+                  </div>
+                ))}
+              </figure>
+            </section>
+            <section className="px-sec">
+              <h2>Five levels</h2>
+              <p>
+                LeetCode is a separate board with its own score. The two are
+                never blended.
+              </p>
+              <figure className="px-fig">
+                {LEVEL_ORDER.map((l) => (
+                  <div key={l} className="px-lvrow">
+                    <LevelEmblem level={l} />
+                    <div>
+                      <b>{LEVEL_NAME[l]}</b>
+                      <small>{LEVEL_BAND[l]}</small>
+                    </div>
+                    <em />
+                  </div>
+                ))}
+              </figure>
+            </section>
           </div>
-          <h2
-            id="data"
-            className="mt-12 scroll-mt-24 text-2xl font-semibold tracking-[-0.03em]"
-          >
-            Where the data comes from
-          </h2>
-          <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-7 text-muted-foreground marker:text-line-2">
+          <Md>{body}</Md>
+          <h2 id="data">Where the data comes from</h2>
+          <ul>
             <li>
               Public GitHub profiles and repositories, through GitHub&apos;s
               API.
@@ -147,75 +226,57 @@ export default function Method() {
               that time.
             </li>
           </ul>
-          <Md>{changelog}</Md>
-          <h2
-            id="credits"
-            className="mt-12 scroll-mt-24 text-2xl font-semibold tracking-[-0.03em]"
-          >
-            Credits
-          </h2>
-          <p className="mt-3 leading-7 text-muted-foreground">
+          <h2 id="questions">Common questions</h2>
+          <div className="px-faq">
+            {FAQ.map(([q, a]) => (
+              <details key={q}>
+                <summary>
+                  {q}
+                  <i aria-hidden />
+                </summary>
+                <div>
+                  <p>{a}</p>
+                </div>
+              </details>
+            ))}
+          </div>
+          <h2 id="changelog">Changelog</h2>
+          {versions(changelog).map((e) => (
+            <article key={e.v} className="px-ver">
+              <header>
+                <b>{e.v}</b>
+                <time>{e.date}</time>
+              </header>
+              <div>
+                <h3>{e.title}</h3>
+                {e.rest && <p>{e.rest}</p>}
+              </div>
+            </article>
+          ))}
+          <h2 id="credits">Credits</h2>
+          <p>
             Built by{" "}
             <a
-              className="underline decoration-line-2 underline-offset-4 hover:decoration-foreground"
               href="https://github.com/apneduniya"
+              target="_blank"
+              rel="noopener noreferrer"
             >
               Adarsh Gupta
             </a>
-            . Built with{" "}
-            <a
-              className="underline decoration-line-2 underline-offset-4"
-              href="https://ui.shadcn.com"
-            >
-              shadcn/ui
-            </a>
-            , a stat tile after{" "}
-            <a
-              className="underline decoration-line-2 underline-offset-4"
-              href="https://pixelui.dev"
-            >
-              Pixel UI
-            </a>
-            , the rank chart from{" "}
-            <a
-              className="underline decoration-line-2 underline-offset-4"
-              href="https://detentui.com"
-            >
-              Detent
-            </a>
-            ; icons from{" "}
-            <a
-              className="underline decoration-line-2 underline-offset-4"
-              href="https://reicon.dev"
-            >
-              Reicon
-            </a>{" "}
-            and Simple Icons; type is Geist.
+            . Type is General Sans, Bricolage Grotesque, Pixelify Sans and Geist
+            Mono. Pixel icons are from Pixelarticons by Gerrit Halfmann (MIT),
+            with the GitHub and LeetCode marks drawn on the same grid. The level
+            emblems and the river scene are drawn for this site.
           </p>
         </article>
-        <aside className="hidden lg:block">
-          <nav aria-label="On this page" className="sticky top-24 text-sm">
-            <p className="text-xs font-medium text-faint">On this page</p>
-            <ul className="mt-3 space-y-2 text-muted-foreground">
-              {[
-                ["principles", "Principles"],
-                ["bq-builder-quotient", "BQ"],
-                ["github", "GitHub score"],
-                ["leetcode", "LeetCode score"],
-                ["boards-and-ranks", "Boards and ranks"],
-                ["levels", "Levels"],
-                ["data", "Where the data comes from"],
-                ["changelog", "Changelog"],
-              ].map(([id, label]) => (
-                <li key={id}>
-                  <a href={`#${id}`} className="hover:text-foreground">
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </aside>
+        <nav aria-label="On this page" className="px-toc">
+          <p>On this page</p>
+          {toc.map(([id, label]) => (
+            <a key={id} href={`#${id}`}>
+              {label}
+            </a>
+          ))}
+        </nav>
       </div>
     </div>
   );

@@ -1,0 +1,365 @@
+"""Hover animations for the colour pixel icons (mock, 22 Dec 2026).
+
+After lucide-animated: one short motion per hover, and the motion says what the icon is. Pixel
+version: every frame is a whole redrawn map (sprite frames), so nothing ever sits between cells
+or rotates off the grid. Frames are made by moving or recolouring parts of the existing maps.
+Run: python3 -I anim.py  (writes anim.html next to this file)
+"""
+
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import brand  # noqa: E402
+import emit_ts  # noqa: E402
+import gen  # noqa: E402
+
+
+# ---- grid helpers -------------------------------------------------------------------------
+def grid(rows):
+    return [list(r) for r in rows]
+
+
+def rows_of(g):
+    return ["".join(r) for r in g]
+
+
+def move(rows, pick, dx, dy, fill="."):
+    """Move the cells for which pick(x, y, ch) is true by (dx, dy); vacated cells get fill(x, y)."""
+    g = grid(rows)
+    h, w = len(g), len(g[0])
+    moved = [(x, y, g[y][x]) for y in range(h) for x in range(w) if pick(x, y, g[y][x])]
+    for x, y, _ in moved:
+        g[y][x] = fill(x, y) if callable(fill) else fill
+    for x, y, ch in moved:
+        if 0 <= x + dx < w and 0 <= y + dy < h:
+            g[y + dy][x + dx] = ch
+    return rows_of(g)
+
+
+def recolour(rows, pick, to):
+    g = grid(rows)
+    for y, r in enumerate(g):
+        for x, ch in enumerate(r):
+            if pick(x, y, ch):
+                g[y][x] = to(ch) if callable(to) else to
+    return rows_of(g)
+
+
+# ---- animations ---------------------------------------------------------------------------
+# Each entry: (palette, base rows, frames, ms per frame, grid size). Frames play once, in order,
+# then the base drawing returns.
+
+
+def logo():
+    pal, rows = brand.MARKS["logo"]
+    # bars (cols 0-2 green, 4-6 clay, 8-10 gold) rise from the baseline one cell at a time, left first
+    tops = {0: 4, 4: 2, 8: 0}  # top row of each bar
+    frames = []
+    for t in range(1, 9):
+        def cut(x, y, ch, t=t):
+            for x0, top in tops.items():
+                if x0 <= x <= x0 + 2 and y < 8:
+                    grown = max(0, t - (x0 // 4)) * 2  # two rows a frame, each bar one frame behind
+                    return y < 8 - grown
+            return False
+        f = recolour(rows, cut, ".")
+        if f != rows:
+            frames.append(f)
+    return pal, rows, frames, 45, 12
+
+
+def github():
+    pal, rows = brand.MARKS["github"]
+    # the cat hops: one cell up, two, one, down (the svg lets it leave its box)
+    return pal, rows, [(rows, 0, -1), (rows, 0, -2), (rows, 0, -2), (rows, 0, -1)], 60, 12
+
+
+def leetcode():
+    pal, rows = brand.MARKS["leetcode"]
+    # the orange bracket closes in on the grey dash, and the dash steps right: a line of code "runs"
+    top = lambda x, y, c: c in "HOD" and y < 5  # noqa: E731
+    bot = lambda x, y, c: c in "HOD" and y > 6  # noqa: E731
+    squeeze = move(move(rows, top, 0, 1), bot, 0, -1)
+    dash = lambda x, y, c: c in "LG"  # noqa: E731
+    run = move(squeeze, dash, 1, 0)
+    return pal, rows, [squeeze, run, run, squeeze], 70, 12
+
+
+def linkedin():
+    pal, rows = brand.MARKS["linkedin"]
+    # the "in" hops inside its tile
+    up = move(rows, lambda x, y, c: c == "W", 0, -1, fill="B")
+    return pal, rows, [up, up, rows, up], 70, 12
+
+
+def globe():
+    pal, rows = brand.MARKS["globe"]
+    inside = lambda x, y: rows[y][x] not in ".O"  # noqa: E731
+    land = {(x, y): c for y, r in enumerate(rows) for x, c in enumerate(r) if c in "Gg"}
+
+    def sea(x, y):
+        c = rows[y][x]
+        if c not in "Gg":
+            return c
+        return "H" if y <= 2 and x <= 3 else ("D" if x >= 10 else "S")
+
+    frames = []
+    for k in range(1, 10):  # land turns west to east, one column a frame, a full turn of 10 columns
+        g = [[sea(x, y) if inside(x, y) else rows[y][x] for x in range(12)] for y in range(12)]
+        for (x, y), c in land.items():
+            nx = 1 + ((x - 1 + k) % 10)
+            if inside(nx, y):
+                g[y][nx] = "g" if rows[y][nx] == "D" else c
+        frames.append(rows_of(g))
+    return pal, rows, frames, 50, 12
+
+
+def crown(sm=True):
+    pal, rows = emit_ts.SM["top"] if sm else (gen.EMBLEMS["top"]["pal"], gen.EMBLEMS["top"]["map"])
+    # a glint sweeps across the gold, top left to bottom right: a white diagonal with a pale gold
+    # one trailing it (the gold's own highlight alone was too faint to read)
+    pal = {**pal, "w": "#FFFFFF"}
+    frames = []
+    for k in range(2, 30, 3):
+        f = recolour(rows, lambda x, y, c, k=k: c in "HLMD" and x + y == k, "w")
+        frames.append(recolour(f, lambda x, y, c, k=k: c in "LMD" and x + y == k - 1, "H"))
+    return pal, rows, frames, 40, 16
+
+
+def flame(sm=True):
+    pal, rows = gen.EMBLEMS["strong"]["pal"], gen.EMBLEMS["strong"]["map"]
+    # the tip and upper body sway right, then left, while the core flares up a row
+    sway = lambda d: move(rows, lambda x, y, c: c != "." and y <= 6, d, 0)  # noqa: E731
+    flare = recolour(rows, lambda x, y, c: c == "Y" and y >= 7, "C")
+    return pal, rows, [sway(1), flare, sway(-1), flare], 80, 16
+
+
+def bricks(sm=True):
+    pal, rows = emit_ts.SM["builder"] if sm else (gen.CLAY, gen.EMBLEMS["builder"]["map"])
+    # the top brick is lifted off and set back down: the builder lays the last brick
+    top = lambda x, y, c: c != "." and 2 <= y <= 5  # noqa: E731
+    return pal, rows, [move(rows, top, 0, -2), move(rows, top, 0, -2), move(rows, top, 0, -1), rows,
+                       move(rows, top, 0, -1)], 60, 16
+
+
+def sprout(sm=True):
+    pal, rows = gen.EMBLEMS["starting"]["pal"], gen.EMBLEMS["starting"]["map"]
+    # the leaves push up a cell (the stem stretches), then settle: it grows
+    grow = move(rows, lambda x, y, c: c != "." and y <= 7, 0, -1)
+    grow = [r if i != 7 else rows[7] for i, r in enumerate(grow)]  # keep the stem joined
+    return pal, rows, [grow, grow, rows, grow], 80, 16
+
+
+def egg(sm=True):
+    pal, rows = emit_ts.SM["newcomer"] if sm else (gen.SHELL, gen.EMBLEMS["newcomer"]["map"])
+    # it wobbles: the top half leans left, right, left, while the base stays put
+    lean = lambda d: move(rows, lambda x, y, c: c != "." and y <= 6, d, 0)  # noqa: E731
+    return pal, rows, [lean(-1), lean(1), lean(-1), rows, lean(1)], 70, 16
+
+
+ANIMS = {
+    "logo": logo, "github": github, "leetcode": leetcode, "linkedin": linkedin, "globe": globe,
+    # level emblems: the 16px drawing (sm), as used in the level filter
+    "top": crown, "strong": flame, "builder": bricks, "starting": sprout, "newcomer": egg,
+}
+
+
+def paths(pal, rows):
+    n = len(rows)
+    by = {}
+    for y, row in enumerate(rows):
+        x = 0
+        while x < n:
+            ch = row[x]
+            if ch == ".":
+                x += 1
+                continue
+            end = x
+            while end < n and row[end] == ch:
+                end += 1
+            by.setdefault(pal[ch], []).append(f"M{x} {y}h{end - x}v1h-{end - x}z")
+            x = end
+    return "".join(f'<path fill="{f}" d="{"".join(d)}"/>' for f, d in by.items()).replace(
+        "currentColor", "#111114")
+
+
+def frame(f):
+    """A frame is a map, or (map, dx, dy) to draw it shifted by whole cells."""
+    return f if isinstance(f, tuple) else (f, 0, 0)
+
+
+def frame_g(pal, f, attrs):
+    rows, dx, dy = frame(f)
+    t = f' transform="translate({dx} {dy})"' if dx or dy else ""
+    return f'<g {attrs}{t}>{paths(pal, rows)}</g>'
+
+
+def anim_svg(key, size):
+    pal, rows, frames, ms, n = ANIMS[key]()
+    body = f'<g class="b">{paths(pal, rows)}</g>' + "".join(
+        frame_g(pal, f, f'class="f" style="--i:{i}"') for i, f in enumerate(frames))
+    return (f'<svg class="px-anim" viewBox="0 0 {n} {n}" width="{size}" height="{size}" '
+            f'shape-rendering="crispEdges" style="--ms:{ms}ms;--n:{len(frames)}" aria-hidden="true">{body}</svg>')
+
+
+def strip(key, scale=4):
+    """Every frame side by side, for checking the drawing (base first)."""
+    pal, rows, frames, ms, n = ANIMS[key]()
+    s = n * scale
+    cells = [f'<svg viewBox="0 0 {n} {n}" width="{s}" height="{s}" shape-rendering="crispEdges" overflow="visible">'
+             f'{frame_g(pal, f, "")}</svg>' for f in [rows, *frames]]
+    return f'<div class="strip"><span>{key} · {len(frames)}×{ms}ms</span>{"".join(cells)}</div>'
+
+
+CSS = """
+:root{--ink:#111114;--mute:#6b6b73;--line:#e6e4df;--wash:#f6f5f2}
+body{margin:0;padding:20px;font:13px/1.4 ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:#fff}
+h2{font-size:13px;margin:22px 0 10px;font-weight:600}
+p{margin:0 0 6px;color:var(--mute);max-width:640px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;
+  color:inherit;text-decoration:none;background:#fff}
+.chip:hover{background:var(--wash)}
+.chip.big{padding:12px 16px;font-weight:600}
+.strip{display:flex;align-items:center;gap:6px;margin:4px 0}
+.strip span{width:170px;flex:none;color:var(--mute);font:11px ui-monospace,monospace}
+.strip svg{background:var(--wash);border-radius:4px;image-rendering:pixelated}
+svg{display:block;flex:none}
+.px-anim{overflow:visible}
+
+/* the animation: frames are hidden; on hover of the link each shows for one slot, base hides meanwhile */
+.px-anim .f{visibility:hidden}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  :is(a,button,label):hover .px-anim .b{animation:px-off calc(var(--ms)*var(--n)) step-end}
+  :is(a,button,label):hover .px-anim .f{animation:px-on var(--ms) calc(var(--ms)*var(--i)) step-end}
+}
+@keyframes px-on{0%,100%{visibility:visible}}
+@keyframes px-off{0%,100%{visibility:hidden}}
+"""
+
+
+PIXEL = os.path.join(HERE, "../../web/src/components/pixel")
+MARK_KEYS = ("logo", "github", "leetcode", "linkedin", "globe")
+EMBLEM_KEYS = ("top", "strong", "builder", "starting", "newcomer")
+
+
+def write_ts():
+    """Three files, so a page only ships the frames it uses: anim-marks.ts (12-cell brand marks and
+    the logo), anim-emblems.ts (the 16px level emblems, for the level filter) and
+    anim-emblems-lg.ts (the full emblem drawings, for the big level pill on the profile). Each icon is the
+    ms per frame and its frames as [dx, dy, layers]; fills match the static data (CSS variables for
+    outlines and brand inks), so dark mode carries over."""
+    for fname, const, keys, what, kw in (
+        ("anim-marks.ts", "MARK_ANIM", MARK_KEYS, "brand marks and the logo (12-cell grid)", {}),
+        ("anim-emblems.ts", "EMBLEM_ANIM", EMBLEM_KEYS, "16px level emblems (16-cell grid)", {}),
+        ("anim-emblems-lg.ts", "EMBLEM_ANIM_LG", EMBLEM_KEYS,
+         "full level emblems, 32px and up (16-cell grid)", {"sm": False}),
+    ):
+        lines = [
+            f"// Hover animations for the {what}: sprite frames that play once,",
+            "// generated by design/emblems/anim.py. Do not edit by hand. Each frame is [dx, dy, layers].",
+            'import type { Anim } from "./frames";',
+            "",
+            f"export const {const} = {{",
+        ]
+        for k in keys:
+            pal, _rows, frames, ms, n = ANIMS[k](**kw)
+            to_layers = brand.layers if n == 12 else emit_ts.paths
+            lines.append(f"  {k}: {{ ms: {ms}, frames: [")
+            for f in frames:
+                rows, dx, dy = frame(f)
+                body = ", ".join(f'["{fl}", "{d}"]' for fl, d in to_layers(pal, rows))
+                lines.append(f"    [{dx}, {dy}, [{body}]],")
+            lines.append("  ] },")
+        lines.append("} as const satisfies Record<string, Anim>;")
+        out = os.path.join(PIXEL, fname)
+        open(out, "w").write("\n".join(lines) + "\n")
+        subprocess.run(["npx", "biome", "format", "--write", os.path.abspath(out)],
+                       cwd=os.path.join(HERE, "../../web"), check=True, capture_output=True)
+        print("wrote", fname)
+
+
+# ---- loops --------------------------------------------------------------------------------
+# Some motions are what the thing always does (fire burns, gold catches light, the world turns, an
+# egg about to hatch twitches), so they loop: the level emblems wherever they are, the globe only
+# on profile links. Actions (laying a brick, a hop) play
+# once on hover. key: (ms per frame, cycle ms). A cycle longer than the frames is a rest: shine,
+# wait, shine. The base drawing shows in slot 0 and through the rest.
+LOOPS = {
+    "strong": (110, None),   # fire never stops: frames back to back, a little slower than on hover
+    "globe": (150, None),    # one turn in 1.5s, steady
+    "top": (40, 3000),       # a glint, then 2.5s of plain gold
+    "newcomer": (70, 3700),  # a wobble, then a still egg; 3.7s so it never syncs with the crown
+}
+
+
+def write_loop_css():
+    """anim-loop.css: per looping icon, one keyframes for the frames (each frame shows for one
+    slot, offset by its delay) and one for the base (hidden while the frames play)."""
+    out = ["/* Endless loops for hero spots, generated by design/emblems/anim.py. Do not edit by hand.",
+           "   Only on svgs marked .px-loop: every flame, crown and egg emblem, and the profile globe;",
+           "   nothing under reduced motion. */",
+           "@media (prefers-reduced-motion: no-preference) {"]
+    keys = []
+    for k, (ms, cycle) in LOOPS.items():
+        n = len(ANIMS[k]()[2])
+        cycle = cycle or ms * (n + 1)
+        assert cycle >= ms * (n + 1), k
+        on = base_off = round(ms / cycle * 100, 4)
+        base_on = round(ms * (n + 1) / cycle * 100, 4)
+        out += [
+            f'  .px-loop[data-anim="{k}"] .px-fb {{ animation: px-lb-{k} {cycle}ms step-end infinite; }}',
+            f'  .px-loop[data-anim="{k}"] .px-ff {{ animation: px-lf-{k} {cycle}ms step-end '
+            f'calc({ms}ms * (var(--i) + 1)) infinite; }}',
+        ]
+        keys.append((k, on, base_off, base_on))
+    out.append("}")
+    for k, on, base_off, base_on in keys:
+        out += [f"@keyframes px-lf-{k} {{ 0% {{ visibility: visible; }} {on}%, 100% {{ visibility: hidden; }} }}",
+                f"@keyframes px-lb-{k} {{ 0% {{ visibility: visible; }} {base_off}% {{ visibility: hidden; }} "
+                + (f"{base_on}%, 100% {{ visibility: visible; }} }}" if base_on < 100 else "100% { visibility: hidden; } }")]
+    path = os.path.join(PIXEL, "anim-loop.css")
+    open(path, "w").write("\n".join(out) + "\n")
+    ts = os.path.join(PIXEL, "anim-loop.ts")
+    timing = ", ".join(f'{k}: {{ ms: {ANIMS[k]()[3]}, n: {len(ANIMS[k]()[2])} }}' for k in EMBLEM_KEYS)
+    open(ts, "w").write(
+        "// Which icons loop (see anim-loop.css) and the 16px emblems' frame timing, generated by\n"
+        "// design/emblems/anim.py. Emblem frames themselves live in the sprite (EmblemFrameSprite).\n"
+        + "export const LOOPS: ReadonlySet<string> = new Set(" + json.dumps(list(LOOPS)) + ");\n"
+        + f"export const EMBLEM_TIMING = {{ {timing} }} as const;\n")
+    for f in (path, ts):
+        subprocess.run(["npx", "biome", "format", "--write", os.path.abspath(f)],
+                       cwd=os.path.join(HERE, "../../web"), check=True, capture_output=True)
+    print("wrote anim-loop.css, anim-loop.ts")
+
+
+def main():
+    write_ts()
+    write_loop_css()
+    links = [("github", "apneduniya"), ("leetcode", "apneduniya"), ("linkedin", "LinkedIn"),
+             ("globe", "boogles.dev")]
+    levels = [("top", "Top"), ("strong", "Strong"), ("builder", "Builder"), ("starting", "Starting"),
+              ("newcomer", "Newcomer")]
+    html = [
+        "<!doctype html><meta charset=utf-8><title>Icon motion</title><style>", CSS, "</style>",
+        "<h2>Logo (header link, 24px)</h2><div class=row>",
+        f'<a class="chip big" href="#">{anim_svg("logo", 24)}Builders of TIU</a></div>',
+        "<h2>Profile links (18px)</h2><div class=row>",
+        *[f'<a class=chip href="#">{anim_svg(k, 18)}{t}</a>' for k, t in links],
+        "</div><h2>Level filter (16px) and at 32px</h2><div class=row>",
+        *[f'<label class=chip>{anim_svg(k, 16)}{t}</label>' for k, t in levels],
+        "</div><div class=row style=margin-top:8px>",
+        *[f'<label class=chip>{anim_svg(k, 32)}{t}</label>' for k, t in levels],
+        "</div><h2>Frames (base first)</h2>",
+        *[strip(k) for k in ANIMS],
+    ]
+    open(os.path.join(HERE, "anim.html"), "w").write("".join(html))
+    print("wrote anim.html")
+
+
+if __name__ == "__main__":
+    main()

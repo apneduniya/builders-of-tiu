@@ -37,7 +37,7 @@ async function signInOwner(page: Page, request: APIRequestContext) {
   await page.goto("me/");
   await expect(
     page
-      .getByRole("heading", { name: /^(About you|Manage your profile)$/ })
+      .getByRole("heading", { name: /^(About you|Manage your profile)$/i })
       .first(),
   ).toBeVisible();
   if (
@@ -46,7 +46,7 @@ async function signInOwner(page: Page, request: APIRequestContext) {
     await page.getByRole("button", { name: "Sign in with GitHub" }).click();
     await expect(
       page
-        .getByRole("heading", { name: /^(About you|Claim your profile)$/ })
+        .getByRole("heading", { name: /^(About you|Claim your profile)$/i })
         .first(),
     ).toBeVisible();
     if (await page.getByLabel("I'm 18 or older").isVisible()) {

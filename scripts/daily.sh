@@ -16,16 +16,21 @@ fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU daily refresh fa
 echo "=== $(date -Is) start"
 
 cd "$ROOT/pipeline"
+# packages a merge may have added; if the registry is down, carry on with what is installed
+bun install --frozen-lockfile || echo "pipeline packages: install failed, using what is there"
 # claimed profiles first, so discover and fetch see verified LeetCode accounts and join requests
 bun src/claims-sync.ts || fail "read claims"
 bun src/private-work.ts || echo "private work: skipped after an error"
 bun src/discover.ts || fail "discover"
 bun src/fetch.ts || fail "fetch"
 bun src/build.ts || fail "build snapshot"
+# pictures, stacks and links on project cards; yesterday's are fine if a site or GitHub misbehaves
+timeout 1500 bash ../web/scripts/heavy.sh bun src/projects.ts || echo "project pictures: skipped after an error"
 
 cd "$ROOT/web"
 SITE_URL=https://tiu.boogles.dev bun run dist || fail "site build"
-bunx playwright test --project=desktop --reporter=line || fail "browser tests"
+# own port: 4318 is every session's default, and a parallel run there kills this one's static server
+E2E_PORT=4391 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
 bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
 

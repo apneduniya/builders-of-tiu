@@ -1,0 +1,159 @@
+// Synthetic snapshot + activity feed for CI and quick local e2e: fake students, run through the real
+// scoring, schema and feed code, so the site builds without the private daily data (data/ is git-ignored).
+// Deterministic for a given day. Usage: bun src/fixture.ts <out-dir> [count]
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { buildSnapshot, publicFeed } from "./build";
+import type { PersonRaw } from "./fetch";
+import type { Manual } from "./manual";
+import type { GitHubUser, PullRequest, Repo } from "./sources/github";
+import type { LeetCodeData } from "./sources/leetcode";
+
+const DAY = 86_400_000;
+
+// mulberry32: small seeded RNG so every run of a given day gives the same people
+function rng(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+const FIRST = ["Arjun", "Riya", "Sayan", "Priya", "Rohit", "Ananya", "Debjit", "Ishita", "Kunal", "Megha", "Sourav", "Tanya", "Abhi", "Neha", "Rahul", "Pooja"];
+const LAST = ["Sample", "Example", "Fixture", "Testcase", "Mockley", "Placeholder", "Dummy", "Stubb"];
+const LANGS = ["TypeScript", "Python", "Go", "Rust", "Java", "C++", "Kotlin", "Dart"];
+const WORDS = ["tracker", "notes", "planner", "chat", "metro", "budget", "quiz", "weather", "parser", "bot", "canvas", "timer"];
+const UPSTREAM = ["opensource-lab/toolkit", "civic-tools/maps", "dev-utils/cli", "docs-org/handbook", "ml-kit/models"];
+const YEARS = ["1st year", "2nd year", "3rd year", "4th year"];
+const DEPTS = ["CSE", "ECE", "IT", "BCA", "MCA"];
+
+export function fixture(count = 120, now = Date.now()) {
+  if (count > FIRST.length * LAST.length) throw new Error(`at most ${FIRST.length * LAST.length} people`);
+  const day0 = Math.floor(now / DAY);
+  const r = rng(day0);
+  const pick = <T>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)]!;
+  const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
+  const iso = (msAgo: number) => new Date(now - msAgo).toISOString();
+  const manual: Manual = { leetcode: {}, year: {}, dept: {} };
+  const people: PersonRaw[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const n = String(i + 1).padStart(3, "0");
+    // unique names (16 × 8 = 128): tests find a row by its name
+    const name = `${FIRST[i % FIRST.length]} ${LAST[Math.floor(i / FIRST.length) % LAST.length]}`;
+    // skill drives everything, so the board spans every level from Newcomer to Top
+    const skill = Math.pow(1 - i / count, 1.4);
+    const lcOnly = i % 9 === 8;
+    const login = `student-${n}`;
+    const key = lcOnly ? `lc:coder-${n}` : login;
+    manual.year![key] = pick(YEARS);
+    manual.dept![key] = pick(DEPTS);
+
+    const p: PersonRaw = { key, sources: lcOnly ? ["confirmed:fixture"] : ["fixture"], leetcode: [] };
+
+    if (!lcOnly) {
+      const repos: Repo[] = Array.from({ length: int(0, Math.round(1 + skill * 9)) }, (_, k) => {
+        const lang = pick(LANGS);
+        const created = int(5, 600) * DAY;
+        return {
+          name: `${pick(WORDS)}-${k}`,
+          isFork: false,
+          isPrivate: false,
+          isArchived: false,
+          isTemplate: false,
+          stargazerCount: Math.round(r() * skill * 60),
+          forkCount: Math.round(r() * skill * 8),
+          createdAt: iso(created),
+          pushedAt: iso(Math.max(0, created - int(3, 60) * DAY)),
+          homepageUrl: r() < 0.3 + skill * 0.4 ? `https://${login}.github.io/${k}` : null,
+          diskUsage: int(40, 4000),
+          description: `A ${pick(WORDS)} for campus life`,
+          primaryLanguage: { name: lang },
+          languages: { edges: [{ size: int(6_000, 80_000), node: { name: lang } }] },
+          defaultBranchRef: { target: { history: { totalCount: int(5, Math.round(10 + skill * 200)), nodes: [{ committedDate: iso(int(1, 200) * DAY) }] } } },
+        };
+      });
+      const prs: PullRequest[] = Array.from({ length: Math.round(r() * skill * 14) }, (_, k) => {
+        const repo = pick(UPSTREAM);
+        return {
+          additions: int(10, 400),
+          deletions: int(0, 80),
+          title: `Add ${pick(WORDS)} support to the ${pick(WORDS)} module`,
+          createdAt: iso((int(1, 300) + 2) * DAY),
+          mergedAt: iso(k < 2 ? int(0, 20) * DAY + int(0, 20) * 3_600_000 : int(1, 300) * DAY),
+          url: `https://github.com/${repo}/pull/${int(10, 9000)}`,
+          mergedBy: { login: "maintainer" },
+          repository: { nameWithOwner: repo, stargazerCount: int(50, 5000), isPrivate: false, owner: { login: repo.split("/")[0]!, createdAt: "2018-01-01T00:00:00Z" } },
+        };
+      });
+      const start = now - 364 * DAY;
+      const weeks = Array.from({ length: 52 }, (_, w) => ({
+        contributionDays: Array.from({ length: 7 }, (_, d) => ({
+          contributionCount: r() < skill * 0.8 ? int(1, 12) : 0,
+          date: new Date(start + (w * 7 + d) * DAY).toISOString().slice(0, 10),
+        })),
+      }));
+      const user: GitHubUser = {
+        id: `U_fixture_${n}`,
+        login,
+        name,
+        bio: `${pick(DEPTS)} @ Techno India University`,
+        company: null,
+        location: "Kolkata",
+        websiteUrl: null,
+        createdAt: iso(int(60, 1500) * DAY),
+        followers: { totalCount: int(0, 200) },
+        socialAccounts: { nodes: [] },
+        repositories: { totalCount: repos.length, nodes: repos },
+        contributionsCollection: {
+          restrictedContributionsCount: 0,
+          contributionCalendar: { totalContributions: weeks.flatMap((w) => w.contributionDays).reduce((s, d) => s + d.contributionCount, 0), weeks },
+        },
+        organizations: { nodes: [] },
+      };
+      p.github = { user, prs, prTotal: prs.length, readmeLinks: { leetcode: [], linkedin: [] }, fetchedAt: iso(0) };
+    }
+
+    if (lcOnly || r() < 0.6) {
+      const username = lcOnly ? `coder-${n}` : `${login}-lc`;
+      const contests = r() < skill ? int(1, 30) : 0;
+      const data: LeetCodeData = {
+        user: {
+          username,
+          profile: { realName: name, school: "Techno India University", countryName: "India", ranking: int(10_000, 3_000_000), userAvatar: null },
+          githubUrl: lcOnly ? null : `https://github.com/${login}`,
+          linkedinUrl: null,
+          submitStatsGlobal: {
+            acSubmissionNum: [
+              { difficulty: "Easy", count: Math.round(r() * skill * 300) },
+              { difficulty: "Medium", count: Math.round(r() * skill * 400) },
+              { difficulty: "Hard", count: Math.round(r() * skill * 90) },
+            ],
+          },
+        },
+        contest: contests ? { rating: 1300 + skill * 1100 * r() + 200, attendedContestsCount: contests, topPercentage: null } : null,
+        recentAcTimestamps: Array.from({ length: int(0, 20) }, () => Math.floor((now - int(0, 60) * DAY) / 1000)),
+      };
+      p.leetcode.push({ username, foundIn: lcOnly ? "seed" : "manual", data, fetchedAt: iso(0) });
+      if (!lcOnly) manual.leetcode![key] = username;
+    }
+    people.push(p);
+  }
+
+  const { snapshot } = buildSnapshot(people, manual, [], now);
+  const feed = publicFeed(people, snapshot, null, now);
+  return { snapshot, feed };
+}
+
+if (import.meta.main) {
+  const out = process.argv[2];
+  if (!out) throw new Error("usage: bun src/fixture.ts <out-dir> [count]");
+  const { snapshot, feed } = fixture(Number(process.argv[3] ?? 120));
+  mkdirSync(out, { recursive: true });
+  await Bun.write(join(out, "snapshot.json"), JSON.stringify(snapshot));
+  await Bun.write(join(out, "activity.json"), JSON.stringify(feed));
+  const levels = snapshot.people.reduce<Record<string, number>>((m, p) => ((m[p.gh?.level ?? "–"] = (m[p.gh?.level ?? "–"] ?? 0) + 1), m), {});
+  console.log(`fixture: ${snapshot.people.length} people, ${feed.events.length} feed events, GitHub levels ${JSON.stringify(levels)} → ${out}`);
+}

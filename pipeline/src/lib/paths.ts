@@ -6,6 +6,8 @@ const root = join(import.meta.dir, "..", "..", "..", "data");
 export const paths = {
   root,
   avatars: join(import.meta.dir, "..", "..", "..", "web", "public", "avatars"),
+  favicons: join(import.meta.dir, "..", "..", "..", "web", "public", "favicons"), // live links in the feed (favicons.ts)
+  projectShots: join(import.meta.dir, "..", "..", "..", "web", "public", "projects"), // pictures on project cards (projects.ts)
   private: join(root, "private"),
   cache: join(root, "cache"),
   public: join(root, "public"),
@@ -16,6 +18,8 @@ export const paths = {
   suppress: join(root, "private", "suppress.yaml"),
   people: join(root, "private", "people.json"),
   snapshot: join(root, "public", "snapshot.json"),
+  activity: join(root, "public", "activity.json"), // the activity feed (feed.ts)
+  projects: join(root, "public", "projects.json"), // what project cards show (projects.ts)
   claims: join(root, "private", "claims.json"), // exported from the site database by scripts/claims.sh
 };
 

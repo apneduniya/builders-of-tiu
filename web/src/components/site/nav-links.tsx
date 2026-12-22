@@ -2,37 +2,29 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
 
-/** Marks the section you're in. The static export serves paths with a trailing slash, so compare without it. */
+const LINKS = [
+  ["/", "Board"],
+  ["/activity", "Activity"],
+  ["/method", "How ranking works"],
+] as const;
+// the three boards are one place in the header
+const BOARDS = new Set(["/", "/leetcode"]);
+
+/** Marks the page you're on. The static export serves paths with a trailing slash, so compare without it. */
 export function NavLinks() {
   const path = (usePathname() ?? "/").replace(/\/$/, "") || "/";
-  const onBoard = path === "/" || path === "/leetcode" || path === "/graduates";
-  const onMethod = path === "/method";
-  const item = (on: boolean) =>
-    cn(
-      "transition-colors hover:text-foreground",
-      on && "font-medium text-foreground",
+  return LINKS.map(([href, label]) => {
+    const here = href === "/" ? BOARDS.has(path) : path === href;
+    return (
+      <Link
+        key={href}
+        href={href}
+        className="l"
+        aria-current={here ? "page" : undefined}
+      >
+        {label}
+      </Link>
     );
-  return (
-    <nav
-      aria-label="Main"
-      className="hidden items-center gap-6 text-sm text-muted-foreground md:flex"
-    >
-      <Link
-        href="/"
-        className={item(onBoard)}
-        aria-current={onBoard ? "page" : undefined}
-      >
-        Board
-      </Link>
-      <Link
-        href="/method"
-        className={item(onMethod)}
-        aria-current={onMethod ? "page" : undefined}
-      >
-        How ranking works
-      </Link>
-    </nav>
-  );
+  });
 }

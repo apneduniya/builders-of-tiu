@@ -8,48 +8,98 @@ const errorsOf = (page: import("@playwright/test").Page) => {
   return errors;
 };
 
-test("board renders ranked rows, podium and tabs with no errors", async ({
+test("board renders ranked rows, podium and tabs with no errors @smoke @phone", async ({
   page,
 }) => {
   const errors = errorsOf(page);
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Who's building at TIU",
+    /Where TIU ships/,
   );
   await expect(
     page.getByRole("navigation", { name: "Boards" }).getByRole("link"),
-  ).toHaveCount(3);
+  ).toHaveCount(2); // GitHub and LeetCode (the Graduates tab was dropped on 22 Dec 2026)
   await expect(
-    page.getByRole("list", { name: "Ranked students" }).locator("> li"),
+    page
+      .getByRole("list", { name: "ranked students" })
+      .locator("> li[data-id]"),
   ).toHaveCount(50);
-  await expect(page.locator("#podium-title")).toBeVisible();
+  // level dividers sit inside the list, one per level present in the first 50
+  await expect(
+    page
+      .getByRole("list", { name: "ranked students" })
+      .locator("> li.px-band")
+      .first(),
+  ).toContainText("Top");
+  // the top three stand on the ghat steps in the hero band
+  await expect(page.locator(".px-figs li")).toHaveCount(3);
+  // the side panels (on phones they follow the list)
+  await expect(page.locator("#week-title")).toBeAttached();
+  await expect(page.locator("#levels-title")).toBeAttached();
   expect(errors).toEqual([]);
 });
 
-test("styles are intact: responsive rows and no stray 'You' badges", async ({
+test("styles are intact: responsive rows and no stray 'You' badges @smoke @phone", async ({
   page,
   isMobile,
 }) => {
   // guards against a broken stylesheet (e.g. Tailwind scanning build output), which tests on behaviour alone miss
   await page.goto("./");
   const first = page
-    .getByRole("list", { name: "Ranked students" })
-    .locator("> li")
+    .getByRole("list", { name: "ranked students" })
+    .locator("> li[data-id]")
     .first();
-  await expect(first.locator("[data-you]")).toBeHidden();
-  // the level badge is hidden on phones and shown from sm up: only true when the responsive CSS loaded
-  await expect(
-    first.getByText(/^(Top|Strong|Builder|Getting started|Newcomer)$/),
-  ).toBeVisible({
-    visible: !isMobile,
-  });
-  const border = await first.evaluate(
-    (el) => getComputedStyle(el).borderBottomWidth,
-  );
-  expect(Number.parseFloat(border)).toBeGreaterThan(0);
+  await expect(first.locator(".px-you")).toBeHidden();
+  // the last-7-days strip shows on desktop and gives way to the "why" line on phones: only true when the
+  // responsive CSS loaded
+  await expect(first.locator(".px-wk7")).toBeVisible({ visible: !isMobile });
+  await expect(first.locator(".px-why")).toBeVisible();
+  const line = await first
+    .locator(".px-row")
+    .evaluate((el) => getComputedStyle(el).borderBottomColor);
+  expect(line).toBe("rgb(231, 231, 235)");
 });
 
-test("the site makes no third-party requests (privacy: ADR 0005)", async ({
+test("layout holds from small phones to wide screens: no sideways scroll, square photos, whole podium names @phone", async ({
+  page,
+}) => {
+  test.slow(); // five pages at six widths
+  await page.goto("./");
+  const profile = await page
+    .locator(".px-row a.px-nm")
+    .first()
+    .getAttribute("href");
+  for (const path of [
+    "./",
+    "./leetcode/",
+    "./activity/",
+    "./method/",
+    profile,
+  ]) {
+    if (path !== "./") await page.goto(path ?? "./");
+    for (const width of [320, 390, 641, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const faults = await page.evaluate(() => {
+        const out: string[] = [];
+        const root = document.documentElement;
+        if (root.scrollWidth > root.clientWidth) out.push("sideways scroll");
+        for (const el of document.querySelectorAll(
+          ".px-av, .px-pav, .px-face",
+        )) {
+          const { width: w, height: h } = el.getBoundingClientRect();
+          if (Math.abs(w - h) > 0.5) out.push(`photo ${w}x${h}`);
+        }
+        for (const el of document.querySelectorAll(".px-figs .nm"))
+          if (el.scrollWidth > el.clientWidth + 1)
+            out.push(`cut name ${el.textContent}`);
+        return out;
+      });
+      expect(faults, `${path} at ${width}px`).toEqual([]);
+    }
+  }
+});
+
+test("the site makes no third-party requests (privacy: ADR 0005) @smoke", async ({
   page,
 }) => {
   const foreign: string[] = [];
@@ -74,8 +124,8 @@ test("level filter narrows the board and lives in the URL", async ({
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/level=strong/);
   const rows = page
-    .getByRole("list", { name: "Ranked students" })
-    .locator("> li");
+    .getByRole("list", { name: "ranked students" })
+    .locator("> li[data-id]");
   // the filter popover closes on Escape; the list updates through CSS
   await expect(page.locator("#board-filter")).toBeHidden();
   const visible = rows.filter({ visible: true });
@@ -87,23 +137,33 @@ test("level filter narrows the board and lives in the URL", async ({
   ).toBeVisible();
 });
 
-test("find yourself: search opens with / and goes to a profile", async ({
+test("find yourself: search opens with / and goes to a profile @phone", async ({
   page,
   isMobile,
 }) => {
   await page.goto("./");
-  if (isMobile)
-    await page.getByRole("button", { name: /Find yourself/ }).click();
-  else await page.keyboard.press("/");
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
+  // The shortcut and the button only work once the page has hydrated; on a loaded machine a
+  // press can land before that, so retry until the palette is actually open.
+  await expect(async () => {
+    if (isMobile)
+      await page.getByRole("button", { name: /Find a student/ }).click();
+    else await page.keyboard.press("/");
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  // the list arrives with the search index, fetched on first open
   const first = dialog.getByRole("option").first();
-  await expect(first).toBeVisible();
-  const name =
-    (await first.locator("span span").first().textContent())?.trim() ?? "";
-  await dialog.getByRole("combobox").fill(name);
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/u\/[a-z0-9-]+\/?$/);
+  await expect(first).toBeVisible({ timeout: 15_000 });
+  const name = (await first.locator(".nm").textContent())?.trim() ?? "";
+  const input = dialog.getByRole("combobox");
+  await input.fill(name);
+  // Wait for the list to filter and select a match before Enter; under load the keypress
+  // could otherwise land on the pre-filter selection or before cmdk re-renders.
+  await expect(dialog.getByRole("option", { selected: true })).toContainText(
+    name,
+  );
+  await input.press("Enter");
+  await expect(page).toHaveURL(/\/u\/[a-z0-9-]+\/?$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 });
 
@@ -112,15 +172,17 @@ test("'This is me' (or the signed-in owner) pins the person on the board", async
 }) => {
   await page.goto("./");
   const firstRow = page
-    .getByRole("list", { name: "Ranked students" })
-    .locator("> li")
+    .getByRole("list", { name: "ranked students" })
+    .locator("> li[data-id]")
     .nth(5)
     .getByRole("link")
     .first();
-  const name = (await firstRow.textContent())?.trim() ?? "";
+  const name = (await firstRow.locator("b").first().textContent())
+    ?.replace(/You$/, "")
+    .trim();
   await firstRow.click();
   await expect(page).toHaveURL(/\/u\/[a-z0-9-]+\/?$/);
-  const claim = page.getByRole("link", { name: "Claim profile" });
+  const claim = page.getByRole("link", { name: "Claim profile", exact: true });
   const meButton = page.getByRole("button", { name: "This is me" });
   await expect(claim.or(meButton)).toBeVisible();
   if (await claim.isVisible()) {
@@ -142,9 +204,39 @@ test("'This is me' (or the signed-in owner) pins the person on the board", async
     ).toHaveAttribute("aria-pressed", "true");
   }
   await page.goto("./");
+  // the row marked as yours, and the toolbar chip that goes to it
+  const mine = page.locator(`[data-board-list] > li[data-name="${name}"]`);
+  await expect(mine.locator(".px-you")).toBeVisible();
+  const chip = page.getByRole("button", { name: "go to your row" });
+  await expect(chip).toContainText("#6");
+  await chip.click();
+  await expect(mine.locator(".px-nm")).toBeFocused();
+  await expect(mine).toBeInViewport();
+});
+
+test("the 'You' chip: draws the rest of the board to reach a far row, and opens the profile when a filter hides it", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const rows: { id: string; level: string; rank: number }[] = await (
+    await page.request.get("./rows/github")
+  ).json();
+  const far = rows[59];
+  await page.evaluate((id) => localStorage.setItem("standings:me", id), far.id);
+  await page.reload();
+  const row = page.locator(`[data-board-list] > li[data-id="${far.id}"]`);
+  await expect(row).toHaveCount(0);
+  await page
+    .getByRole("button", { name: `You #${far.rank} go to your row` })
+    .click();
+  await expect(row).toBeInViewport();
+  await expect(row.locator(".px-nm")).toBeFocused();
+
+  const other = rows.find((r) => r.level !== far.level)!.level;
+  await page.goto(`./?level=${other}`);
   await expect(
-    page.getByRole("link", { name: new RegExp(`You, ${name.split(" ")[0]}`) }),
-  ).toBeVisible();
+    page.getByRole("link", { name: "open your profile" }),
+  ).toHaveAttribute("href", new RegExp(`/u/${far.id}/?$`));
 });
 
 test("methodology renders the published scoring rules", async ({ page }) => {
@@ -157,8 +249,158 @@ test("methodology renders the published scoring rules", async ({ page }) => {
   ).toHaveCount(1);
 });
 
-for (const path of ["./", "leetcode/", "graduates/", "method/"]) {
-  test(`no serious accessibility violations on ${path}`, async ({ page }) => {
+test("activity feed: grouped by day, the side card links to it, chips filter by kind", async ({
+  page,
+}) => {
+  const errors = errorsOf(page);
+  await page.goto("./");
+  const card = page.locator("section[aria-labelledby=feed-title]");
+  const empty = (await card.count()) === 0; // a snapshot without a feed shows no card
+  await page.goto("activity/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "What TIU is building",
+  );
+  if (empty) return;
+  const rows = page.locator("#feed-list .px-fd-row");
+  expect(await rows.count()).toBeGreaterThan(0);
+  // every row names a person and links to their profile
+  await expect(rows.first().locator("a.px-fd-who")).toHaveAttribute(
+    "href",
+    /\/u\//,
+  );
+  // pick the first kind chip: only that kind stays visible, and the URL says so
+  const chip = page.locator(".px-fd-chips button").nth(1);
+  await chip.click();
+  await expect(page).toHaveURL(/kind=/);
+  const kind = new URL(page.url()).searchParams.get("kind")!;
+  const visible = page.locator("#feed-list .px-fd-row:visible");
+  expect(await visible.count()).toBeGreaterThan(0);
+  for (const k of await visible.evaluateAll((els) =>
+    els.map((e) => e.getAttribute("data-kind")),
+  ))
+    expect(k).toBe(kind);
+  expect(errors).toEqual([]);
+});
+
+test("phones get a menu with every page; Escape closes it @phone", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("./");
+  const button = page.getByRole("button", { name: "Menu" });
+  if (!isMobile) {
+    await expect(button).toBeHidden();
+    return;
+  }
+  await button.click();
+  await expect(
+    page.getByRole("button", { name: "Close menu" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  for (const name of ["GitHub", "LeetCode", "Activity", "How ranking works"])
+    await expect(
+      page.locator(".px-mm").getByRole("link", { name }),
+    ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".px-mm")).toBeHidden();
+  await button.click();
+  await page.locator(".px-mm").getByRole("link", { name: "Activity" }).click();
+  await expect(page).toHaveURL(/activity/);
+  await expect(page.locator(".px-mm")).toBeHidden();
+});
+
+test("feed links say what they are and open elsewhere", async ({ page }) => {
+  await page.goto("activity/");
+  const links = page.locator("#feed-list .px-fd-ln");
+  if ((await links.count()) === 0) return;
+  const first = links.first();
+  await expect(first).toHaveAttribute("target", "_blank");
+  await expect(first).toHaveAttribute("rel", /noopener/);
+  await expect(first.locator(".px-fd-mk")).toBeVisible();
+  // marks are the site's own favicon, mirrored here, or a drawn mark: never a request to another site
+  for (const src of await page
+    .locator(".px-fd-mk img")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("src") ?? "")))
+    expect(src).toMatch(/^\/(.*\/)?favicons\//);
+});
+
+test("the run: its words stay below the white mist, whichever stylesheet loads last", async ({
+  page,
+}) => {
+  await page.goto("./");
+  // the page grid's own padding, loaded after the run's styles
+  await page.addStyleTag({ content: ".px-wrap { padding: 0 24px }" });
+  for (const width of [320, 390, 640, 641, 1024, 1440, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    const gap = await page.locator(".px-run").evaluate((run) => {
+      const title = run.querySelector("h2") as HTMLElement;
+      const mist = Number.parseFloat(
+        getComputedStyle(run).getPropertyValue("--run-mist"),
+      );
+      return (
+        title.getBoundingClientRect().top -
+        run.getBoundingClientRect().top -
+        mist
+      );
+    });
+    expect(gap, `${width}px wide`).toBeGreaterThan(0);
+  }
+});
+
+test("the run: Play starts it, Space stays in the game, Escape pauses, a crash offers another go", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const run = page.locator(".px-run");
+  await run.scrollIntoViewIfNeeded();
+  await expect(run).toHaveAttribute("data-drawn", "");
+  await run.getByRole("button", { name: "Play" }).click();
+  await expect(run).toHaveAttribute("data-state", "play");
+  const before = await page.evaluate(() => scrollY);
+  await page.keyboard.press("Space");
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+  await page.keyboard.press("Escape");
+  await expect(run).toHaveAttribute("data-state", "pause");
+  await run.getByRole("button", { name: "Keep running" }).click();
+  // nobody jumps, so the first cups end it
+  const again = run.getByRole("button", { name: "Run again" });
+  await expect(again).toBeFocused({ timeout: 15_000 });
+});
+
+test("RSS lists the feed, and each item opens the event's own page", async ({
+  page,
+  request,
+}) => {
+  const res = await request.get("activity.xml");
+  expect(res.ok()).toBe(true);
+  const xml = await res.text();
+  expect(xml).toContain("<rss");
+  const link = xml.match(/<item>[\s\S]*?<link>([^<]+)<\/link>/)?.[1];
+  if (!link) return; // no events in this snapshot
+  const path = new URL(link).pathname.replace(/^\//, "");
+  expect(path).toMatch(/^u\/[^/]+\/e\/[^/]+\/$/);
+  const errors = errorsOf(page);
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    /\/e\/[^/]+\/opengraph-image/,
+  );
+  const a11y = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+    .analyze();
+  expect(
+    a11y.violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => v.id),
+  ).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+for (const path of ["./", "leetcode/", "method/", "activity/"]) {
+  test(`no serious accessibility violations on ${path}${path === "./" ? " @smoke @phone" : ""}`, async ({
+    page,
+  }) => {
     await page.goto(path);
     const res = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
@@ -173,3 +415,90 @@ for (const path of ["./", "leetcode/", "graduates/", "method/"]) {
     ).toEqual([]);
   });
 }
+
+test("every kind of page has a share image of its own", async ({
+  page,
+  request,
+}) => {
+  await page.goto("./");
+  const profile = await page
+    .locator("[data-board-list] a[href*='/u/']")
+    .first()
+    .getAttribute("href");
+  const id = profile?.match(/\/u\/([^/]+)/)?.[1];
+  expect(id).toBeTruthy();
+  const seen = new Set<string>();
+  for (const path of [
+    "",
+    "leetcode/",
+    "activity/",
+    "method/",
+    "me/",
+    "claim/join/",
+    "claim/result/",
+    `claim/${id}/`,
+    `u/${id}/`,
+  ]) {
+    const html = await (await request.get(path)).text();
+    const url = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+    expect(url, path).toBeTruthy();
+    const { pathname } = new URL(url!);
+    expect(pathname).toBe(`/${path}opengraph-image`);
+    const png = await (await request.get(pathname)).body();
+    expect(png.subarray(1, 4).toString(), path).toBe("PNG");
+    seen.add(png.toString("base64"));
+  }
+  expect(seen.size).toBe(9);
+});
+
+test("the river and the run share one hour, both ways", async ({ page }) => {
+  type Shared = Window & { __skyHour?: number };
+  const hour = () => page.evaluate(() => (window as Shared).__skyHour ?? -1);
+  await page.goto("./");
+  const hero = page.locator(".px-sky");
+  const run = page.locator(".px-run");
+  await expect(hero).toHaveAttribute("data-drawn", "");
+  await expect.poll(hour).toBeGreaterThan(0);
+  // midnight, as a run would leave it
+  await page.evaluate(() => {
+    (window as Shared).__skyHour = 0.7;
+    window.dispatchEvent(new Event("sky-hour"));
+  });
+  await expect(hero).toHaveAttribute("data-dark", "1");
+  await run.scrollIntoViewIfNeeded();
+  await expect(run).toHaveAttribute("data-dark", "");
+  // a run turns the day on from there, and the hero comes back in that light
+  const before = await hour();
+  await run.getByRole("button", { name: "Play" }).click();
+  await expect.poll(hour).toBeGreaterThan(before + 0.005);
+  const after = await hour();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(hero).toHaveAttribute("data-dark", "1");
+  expect(await hour()).toBeGreaterThanOrEqual(after);
+  expect(await hour()).toBeLessThan(after + 0.1);
+});
+
+test("the cat wakes when poked, and finds its way back to bed after being dropped", async ({
+  page,
+}) => {
+  test.slow(); // it takes its time
+  const errors = errorsOf(page);
+  await page.goto("./");
+  const cat = page.getByRole("button", { name: "Wake the cat" });
+  const asleep = cat.locator("canvas[hidden]");
+  const says = page.locator(".px-cat-says[data-on]");
+  await cat.scrollIntoViewIfNeeded();
+  await expect(asleep).toBeAttached();
+  await cat.press("Enter");
+  await expect(says).toHaveText(/hello|up/i);
+  const at = await cat.boundingBox();
+  if (!at) throw new Error("no cat");
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(500, 200, { steps: 5 });
+  await expect(cat).toHaveAttribute("data-held", "");
+  await page.mouse.up();
+  await expect(says).toHaveText("That hurt.");
+  await expect(asleep).toBeAttached({ timeout: 45_000 });
+  expect(errors).toEqual([]);
+});

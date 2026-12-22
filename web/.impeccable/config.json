@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/app/pixel.css"
+        ],
+        "createdAt": "2026-12-22T01:31:33.724Z",
+        "reason": "DESIGN.md (Current system, One accent): blue marks 'you' with a row tint plus a 3px left bar; L845 is that documented 'you' row marker, predates this session"
+      }
+    ]
+  }
+}

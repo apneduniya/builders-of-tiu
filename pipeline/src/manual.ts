@@ -5,6 +5,5 @@ export type Manual = {
   leetcode?: Record<string, string>; // github login -> leetcode username, confirmed
   year?: Record<string, string>;
   dept?: Record<string, string>;
-  status?: Record<string, "student" | "graduate">; // overrides detection
   class_of?: Record<string, number>;
 };

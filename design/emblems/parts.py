@@ -1,0 +1,229 @@
+"""Score-part icons in colour, on the 12-cell glyph grid (12-unit viewBox), shown at 18 and 24px.
+
+Each part is a small filled object; its colour says something real, never decoration:
+  projects   folder        manila (a folder of work)
+  outside    merge         GitHub's merged-PR purple
+  consistency calendar     a week of GitHub contribution greens
+  impact     star          GitHub-star gold (the crown's ramp)
+  breadth    stacked tiles three language colours (GitHub's JavaScript, Python, HTML)
+  shipping   parcel        cardboard with tape and a label: shipped
+  tenure     clock         brass rim, cream face
+  solved     check badge   LeetCode easy teal
+  rating     three bars    LeetCode easy, medium, hard
+  contests   trophy        gold
+  recency    bolt          LeetCode medium amber
+Edges use the darkest tone of the object's own colour, light from the top left (as the emblems).
+Near-black and white fills read CSS variables so a dark theme can swap them.
+Run: python3 -I parts.py  (writes web/src/components/pixel/parts-data.ts and parts.html)
+"""
+
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from brand import layers  # noqa: E402
+
+OUT = os.path.join(HERE, "../../web/src/components/pixel/parts-data.ts")
+
+GOLD = {"O": "#7A4A00", "D": "#C98A00", "M": "#FFB700", "L": "#FFD84D", "H": "#FFF3A0"}
+PAPER = "var(--pt-paper, #FFFFFF)"
+INK = "var(--pt-ink, #1F2328)"
+
+
+def tiles():
+    """Three overlapping language tiles, back to front."""
+    g = [["."] * 12 for _ in range(12)]
+    for x0, (o, l, m) in ((0, "aAb"), (3, "cCd"), (6, "eEf")):
+        for y in range(x0, x0 + 6):
+            for x in range(x0, x0 + 6):
+                edge = x in (x0, x0 + 5) or y in (x0, x0 + 5)
+                g[y][x] = o if edge else (l if y == x0 + 1 or x == x0 + 1 else m)
+    return ["".join(r) for r in g]
+
+
+PARTS = {
+    "projects": ({"O": "#7A4E0E", "D": "#D99A2B", "M": "#F2BE4F", "L": "#FFDC8A"}, [
+        "............",
+        "............",
+        ".OOOO.......",
+        "OLLLLOOOOOO.",
+        "OLLLLLLLLLLO",
+        "OOOOOOOOOOOO",
+        "OLLLLLLLLLLO",
+        "OMMMMMMMMMMO",
+        "OMMMMMMMMMDO",
+        "OMMMMMMMMMDO",
+        "ODDDDDDDDDDO",
+        "OOOOOOOOOOOO",
+    ]),
+    "outside": ({"O": "#3E1F7A", "D": "#6639BA", "M": "#8250DF", "L": "#C297FF"}, [
+        "OOOO........",
+        "OLMO........",
+        "OMDO........",
+        "OOOO........",
+        ".LMMM...OOOO",
+        ".LM.MMM.OLMO",
+        ".LM...MMOMDO",
+        ".LM.....OOOO",
+        "OOOO........",
+        "OLMO........",
+        "OMDO........",
+        "OOOO........",
+    ]),
+    "consistency": ({"O": "var(--pt-frame, #3B4048)", "R": "#30A14E", "W": PAPER,
+                     "a": "#9BE9A8", "b": "#40C463", "c": "#216E39", "d": "#30A14E"}, [
+        "..O.....O...",
+        ".OOOOOOOOOO.",
+        ".ORRRRRRRRO.",
+        ".OWWWWWWWWO.",
+        ".OaaWbbWccO.",
+        ".OaaWbbWccO.",
+        ".OWWWWWWWWO.",
+        ".OccWaaWddO.",
+        ".OccWaaWddO.",
+        ".OWWWWWWWWO.",
+        ".OOOOOOOOOO.",
+        "............",
+    ]),
+    "impact": (GOLD, [
+        ".....OO.....",
+        ".....OO.....",
+        "....OHLO....",
+        "....OLMO....",
+        "OOOOOLMMOOOO",
+        "OHLLLLMMMMDO",
+        ".OLLMMMMMDO.",
+        "..OMMMMMDO..",
+        "..OMMMDDMO..",
+        ".OMMDOODMDO.",
+        ".OMDO..ODDO.",
+        ".OOO....OOO.",
+    ]),
+    "breadth": ({"a": "#8A7D10", "A": "#FFF59A", "b": "#F1E05A",
+                 "c": "#1B3D5C", "C": "#6FA3D2", "d": "#3572A5",
+                 "e": "#7A2410", "E": "#F28A6B", "f": "#E34C26"}, tiles()),
+    "shipping": ({"O": "#5C3A1A", "D": "#A56A2C", "M": "#C98A45", "L": "#E0AE6E",
+                  "T": "#F2DDB0", "W": PAPER}, [
+        "............",
+        "OOOOOOOOOOOO",
+        "OLLLLTTLLLLO",
+        "OMMMMTTMMMMO",
+        "OOOOOOOOOOOO",
+        "OMMMMTTMMMDO",
+        "OMMMMTTMMMDO",
+        "OMMMMTTMMMDO",
+        "OMMMMMMMMMDO",
+        "OMWWWMMMMMDO",
+        "ODDDDDDDDDDO",
+        "OOOOOOOOOOOO",
+    ]),
+    "tenure": ({"O": "#7A4A00", "L": "#FAF7F0", "D": "#D9D1C0", "K": INK}, [
+        "...OOOOOO...",
+        "..OLLLLLLO..",
+        ".OLLLKLLLLO.",
+        "OLLLLKLLLLDO",
+        "OLLLLKLLLLDO",
+        "OLLLLKKKLLDO",
+        "OLLLLLLLLLDO",
+        "OLLLLLLLLLDO",
+        ".OLLLLLLLDO.",
+        "..ODDDDDDO..",
+        "...OOOOOO...",
+        "............",
+    ]),
+    "solved": ({"O": "#0A5554", "D": "#0E7C7B", "M": "#1CBBBA", "L": "#6FE0DF", "W": "#FFFFFF"}, [
+        "...OOOOOO...",
+        "..OLLMMMMO..",
+        ".OLMMMMMMMO.",
+        "OLMMMMMMMWDO",
+        "OMMMMMMMWWDO",
+        "OMWMMMMWWMDO",
+        "OMWWMMWWMMDO",
+        "OMMWWWWMMMDO",
+        ".OMMWWMMMDO.",
+        "..ODMMMMDO..",
+        "...OOOOOO...",
+        "............",
+    ]),
+    "rating": ({"t": "#0A5554", "1": "#6FE0DF", "2": "#1CBBBA",
+                "y": "#7A5200", "3": "#FFD866", "4": "#FFB700",
+                "r": "#7A1410", "5": "#FF8A8A", "6": "#F63737"}, [
+        "........rrrr",
+        "........r56r",
+        "........r56r",
+        "....yyyyr56r",
+        "....y34yr56r",
+        "....y34yr56r",
+        "tttty34yr56r",
+        "t12ty34yr56r",
+        "t12ty34yr56r",
+        "t12ty34yr56r",
+        "ttttyyyyrrrr",
+        "............",
+    ]),
+    "contests": (GOLD, [
+        "..OOOOOOOO..",
+        "OOOHLLLMMOOO",
+        "O.OLLLMMMO.O",
+        "O.OLLMMMDO.O",
+        ".OOLMMMMDOO.",
+        "...OMMMDO...",
+        "....OMDO....",
+        "....OMDO....",
+        "....OMDO....",
+        "...OOOOOO...",
+        "...OLMMDO...",
+        "..OOOOOOOO..",
+    ]),
+    "recency": ({"O": "#7A4A00", "D": "#D99000", "M": "#FFB700", "L": "#FFE08A"}, [
+        "......OOOO..",
+        ".....OLLMO..",
+        "....OLLMO...",
+        "...OLLMO....",
+        "..OLMMOOOO..",
+        ".OLMMMMMMO..",
+        ".OOOOMMMO...",
+        "....OMMO....",
+        "...OMMO.....",
+        "..OMDO......",
+        "..ODO.......",
+        "..OO........",
+    ]),
+}
+
+
+def main():
+    lines = [
+        "// Score-part icons in colour on the 12-cell glyph grid (12-unit viewBox), generated by",
+        "// design/emblems/parts.py. Do not edit by hand. --pt-paper/--pt-ink/--pt-frame swap in a dark theme.",
+        "type Layer = readonly [fill: string, d: string];",
+        "export const PARTS = {",
+    ]
+    for k, (pal, rows) in PARTS.items():
+        for ch in set("".join(rows)) - {"."}:
+            assert ch in pal, (k, ch)
+        lines.append(f"  {k}: [")
+        for f, d in layers(pal, rows):
+            lines.append(f'    ["{f}", "{d}"],')
+        lines.append("  ],")
+    lines.append("} as const satisfies Record<string, readonly Layer[]>;")
+    lines.append("export type PartKey = keyof typeof PARTS;")
+    open(OUT, "w").write("\n".join(lines) + "\n")
+    subprocess.run(["npx", "biome", "format", "--write", os.path.abspath(OUT)],
+                   cwd=os.path.join(HERE, "../../web"), check=True, capture_output=True)
+
+    def svg(k, size):
+        pal, rows = PARTS[k]
+        p = "".join(f'<path fill="{f}" d="{d}"/>' for f, d in layers(pal, rows))
+        return f'<svg viewBox="0 0 12 12" width="{size}" height="{size}" shape-rendering="crispEdges">{p}</svg>'
+    cells = "".join(f'<div>{svg(k, 18)}{svg(k, 24)}{svg(k, 72)}<span>{k}</span></div>' for k in PARTS)
+    html = ('<body style="margin:0;padding:16px;font:11px sans-serif;display:flex;gap:18px;flex-wrap:wrap;background:#fff">'
+            + cells + '<style>div{display:flex;flex-direction:column;gap:6px;align-items:center}</style></body>')
+    open(os.path.join(HERE, "parts.html"), "w").write(html)
+    print("wrote parts-data.ts")
+
+
+if __name__ == "__main__":
+    main()

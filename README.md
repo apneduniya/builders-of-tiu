@@ -10,7 +10,7 @@ Ranks Techno India University students by their public GitHub and LeetCode work,
 ## Run it
 ```sh
 cd pipeline && bun install && bun run all      # discover → fetch → build snapshot (+ photos into web/public/avatars)
-cd ../web && bun install && bun run check       # typecheck, lint, unit tests, build, Playwright + axe e2e
+cd ../web && bun install && bun run check:fast  # typecheck, lint, unit tests (what to run when: TESTING.md)
 python3 -m http.server 4317 --directory out     # preview at http://127.0.0.1:4317
 ```
 Deploy (live at https://tiu.boogles.dev, Cloudflare Pages project `builders-of-tiu`):

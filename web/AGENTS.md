@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Testing
+
+Read `../TESTING.md` before running checks. Run the smallest check that proves the change (`bun run check:fast`, `bun run e2e:smoke`); CI runs the full browser suite. Never run `bun run check` or the full `e2e` by default on the VPS.

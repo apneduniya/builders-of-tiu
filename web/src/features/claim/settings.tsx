@@ -12,8 +12,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Github, Globe, Linkedin } from "reicon-react";
+import { SceneCard } from "@/components/pixel/scene-card";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
-import { LeetCodeIcon } from "@/components/site/brand-icons";
 import { Button } from "@/components/ui/button";
 import { sessionChanged } from "@/hooks/use-session";
 import {
@@ -117,21 +118,19 @@ export function Settings() {
     );
   if (s.kind === "signed-out")
     return (
-      <div className="mx-auto w-full max-w-[472px] px-4 pt-14 pb-16">
-        <h1 className="text-[1.625rem] leading-[1.1] font-semibold tracking-[-0.035em] sm:text-[1.8125rem]">
-          Manage your profile
-        </h1>
-        <p className="mt-2.5 text-base text-muted-foreground">
-          Sign in with the GitHub account on your profile. If you haven't
+      <SceneCard scene="river" seed={3}>
+        <h1>Manage your profile</h1>
+        <p className="lead">
+          Sign in with the GitHub account on your profile. If you haven&apos;t
           claimed it yet, find yourself on the board and press Claim profile.
         </p>
-        <form action="/api/auth/start" method="get" className="mt-6">
+        <form action="/api/auth/start" method="get" style={{ marginTop: 26 }}>
           <input type="hidden" name="mode" value="signin" />
           <button type="submit" className={primaryButton}>
-            <Github size={16} aria-hidden /> Sign in with GitHub
+            <PixelSprite name="github" size={18} /> Sign in with GitHub
           </button>
         </form>
-      </div>
+      </SceneCard>
     );
   return (
     <Ready me={s.me} person={s.person} onChange={(me) => setS({ ...s, me })} />
@@ -223,7 +222,7 @@ function Ready({
             size={40}
           />
           <div className="min-w-0">
-            <h1 className="text-[1.4375rem] leading-[1.1] font-semibold tracking-[-0.03em]">
+            <h1 className="font-heading text-[1.4375rem] leading-[1.1] font-semibold tracking-[-0.03em]">
               Your profile
             </h1>
             <p className="mt-0.5 text-xs text-faint">
@@ -259,7 +258,7 @@ function Ready({
             </a>
           ))}
         </nav>
-        <h1 className="hidden text-[1.8125rem] leading-[1.1] font-semibold tracking-[-0.035em] lg:block">
+        <h1 className="hidden font-heading text-[1.8125rem] leading-[1.1] font-semibold tracking-[-0.035em] lg:block">
           Your profile
         </h1>
         <Banner />
@@ -394,7 +393,7 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
   const [dept, setDept] = useState(me.dept ?? "");
   const { busy, result, save } = useSave(onChange);
   const id = useId();
-  const y = classOf ? yearFromClass(Number(classOf)) : null;
+  const y = classOf ? yearFromClass(Number(classOf)) : null; // null once the class has finished
   return (
     <Section
       id="about"
@@ -403,7 +402,7 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
       footer={
         <SaveBar
           form={`${id}-about`}
-          note="Graduates are listed, never ranked."
+          note="Your year moves up each July on its own."
           busy={busy}
           result={result}
         />
@@ -439,11 +438,11 @@ function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
             ))}
           </Select>
           <span id={`${id}-year`} className="mt-1.5 block text-xs text-faint">
-            {!y
+            {!classOf
               ? "Sets your year on the board."
-              : y.status === "graduate"
-                ? "Shows you as a graduate: listed, not ranked."
-                : `Shows as ${y.year} year, and moves up each July on its own.`}
+              : y
+                ? `Shows as ${y} year.`
+                : "Your class has finished, so no year is shown."}
           </span>
         </div>
         <div>
@@ -536,7 +535,7 @@ function LinksSection({
     >
       <div className="mt-3">
         <LinkRow
-          icon={<LeetCodeIcon size={15} />}
+          icon={<PixelSprite name="leetcode" size={18} />}
           action={
             me.leetcode ? (
               <>

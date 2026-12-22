@@ -55,9 +55,8 @@ export function applyClaims(file: ClaimsFile | null, manual: Manual, suppress: s
     out.claimed.set(c.github_id, { linkedin: cleanLinkedIn(c.linkedin) });
     if (c.class_of) {
       const y = yearFromClass(c.class_of, now);
-      (m.status ??= {})[key] = y.status;
       (m.class_of ??= {})[key] = c.class_of;
-      if (y.year) (m.year ??= {})[key] = y.year;
+      if (y) (m.year ??= {})[key] = y;
       else delete m.year?.[key];
     }
     if (c.dept && (DEPARTMENTS as readonly string[]).includes(c.dept)) (m.dept ??= {})[key] = c.dept;

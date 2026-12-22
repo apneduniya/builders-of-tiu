@@ -1,28 +1,27 @@
 import Link from "next/link";
+import { PixelMark } from "@/components/pixel/mark";
 import { AccountLink } from "@/features/claim/account-link";
 import { SearchCommand } from "@/features/search/search-command";
-import { Logo } from "./logo";
+import { CLAIMS } from "@/lib/claims";
+import { MobileMenu } from "./mobile-menu";
 import { NavLinks } from "./nav-links";
-import { ThemeToggle } from "./theme-toggle";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-card/85 backdrop-blur-md supports-[backdrop-filter]:bg-card/75">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 sm:px-6">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 font-semibold tracking-tight"
-          aria-label="Builders of TIU, home"
-        >
-          <Logo />
-          <span className="hidden sm:inline">Builders of TIU</span>
+    <header className="px-header relative z-40 bg-white">
+      <div className="px-bar">
+        <Link href="/" className="px-brand" aria-label="Builders of TIU, home">
+          <PixelMark name="logo" size={36} />
+          Builders of TIU
         </Link>
-        <NavLinks />
-        <div className="ml-auto flex flex-1 items-center justify-end gap-1 sm:flex-none">
-          <SearchCommand />
-          <ThemeToggle />
-          <AccountLink />
-        </div>
+        <nav aria-label="Main" className="px-nav">
+          <NavLinks />
+          <div className="px-hrail">
+            <SearchCommand />
+            {CLAIMS && <AccountLink />}
+            <MobileMenu />
+          </div>
+        </nav>
       </div>
     </header>
   );

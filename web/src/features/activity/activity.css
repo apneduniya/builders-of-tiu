@@ -1,0 +1,464 @@
+/* Activity feed (docs/specs/recent-activity.md): the "Lately at TIU" side card and /activity.
+   Rows after Layers' compact list: a 36px photo beside two lines (name with the date at the right, then what they
+   did), then the links to the work. Hairlines between rows, an ink rule over each day, no boxes, no motion. */
+
+.px-fd {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.px-rcard > .px-fd {
+  margin-top: 10px;
+}
+.px-fd-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--px-line);
+}
+.px-fd-row:first-child {
+  border-top: 0;
+}
+.px-fd-av {
+  display: block;
+  margin-top: 2px;
+}
+/* 36px: the height of the name and action lines together, so the photo frames them */
+.px-fd-av .px-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+/* on the person's own profile: no photo column */
+.px-fd-row.self {
+  grid-template-columns: minmax(0, 1fr);
+}
+.px-fd-row.self .px-fd-line {
+  min-width: 0;
+  font-size: 14px;
+}
+/* name, and the date on the same baseline at the right (side card) */
+.px-fd-top {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+/* the name truncates; the emblem after it never does, so it stays beside the last visible letter */
+.px-fd-top .px-fd-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.px-fd-nm {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.px-fd-body {
+  min-width: 0;
+}
+.px-fd-line {
+  margin: 0;
+  color: var(--px-ink-2);
+  font-size: 13.5px;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+}
+.px-fd-who {
+  color: var(--px-ink);
+  font-weight: 550;
+  text-decoration: none;
+}
+.px-fd-obj {
+  color: var(--px-ink);
+  font-weight: 550;
+}
+/* the level's emblem sits inside the word, on its baseline */
+.px-fd-lv {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: bottom;
+}
+@media (hover: hover) {
+  a.px-fd-who:hover .px-fd-nm {
+    text-decoration: underline;
+    text-decoration-color: var(--px-line-2);
+    text-underline-offset: 3px;
+  }
+}
+
+/* links to the work, after thatsmeadarsh.com: a mark for what it is, the label underlined, an arrow for "elsewhere" */
+.px-fd-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-top: 4px;
+}
+.px-fd-ln {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 24px; /* WCAG 2.2 target size */
+  color: var(--px-ink-2);
+  font-size: 13px;
+  text-decoration: none;
+}
+.px-fd-mk {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--px-ink);
+}
+.px-fd-mk img {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+.px-fd-lt {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-decoration: underline;
+  text-decoration-color: var(--px-line-2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.px-fd-ext {
+  flex: none;
+  color: var(--px-ink-3);
+}
+@media (hover: hover) {
+  .px-fd-ln:hover {
+    color: var(--px-ink);
+  }
+  .px-fd-ln:hover .px-fd-lt {
+    text-decoration-color: currentColor;
+  }
+  .px-fd-ln:hover .px-fd-ext {
+    color: var(--px-ink);
+  }
+}
+.px-fd-text {
+  margin: 2px 0 0;
+  color: var(--px-ink-3);
+  font-size: 13px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* the side card is 300px: the sentence may wrap once (the subject is the point, so it isn't cut to one line),
+   then clamps; the full sentence is the row's title */
+.px-fd.compact .px-fd-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: normal;
+}
+.px-fd.compact .px-fd-text {
+  -webkit-line-clamp: 1;
+}
+
+.px-fd-date {
+  flex: none;
+  color: var(--px-ink-3);
+  font: 500 12.5px / 1.6 var(--px-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* /activity */
+.px-fd-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
+  gap: var(--px-col-gap);
+  align-items: start;
+  padding-top: 24px;
+  padding-bottom: 64px;
+}
+.px-fd-chips {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+.px-fd-chips .px-chip {
+  transition: none; /* the pressed state and the rows change in the same frame */
+}
+.px-fd-n {
+  font: 400 12.5px var(--px-mono);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+.px-fd-day {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 0 24px;
+  border-top: 1px solid var(--px-ink);
+}
+.px-fd-day + .px-fd-day {
+  margin-top: 4px;
+}
+.px-fd-day h3 {
+  margin: 0;
+  padding-top: 11px;
+  color: var(--px-ink-2);
+  font: 500 13px / 1.45 var(--px-sans);
+  font-variant-numeric: tabular-nums;
+}
+.px-fd-empty {
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--px-ink);
+  color: var(--px-ink-2);
+  font-size: 14.5px;
+}
+.px-fd-rules {
+  margin: 10px 0 0;
+  padding: 0 0 0 1.1em;
+  list-style: disc outside;
+  color: var(--px-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.px-fd-rules li + li {
+  margin-top: 6px;
+}
+
+/* the chosen kind (feed-filter.tsx) hides the other rows, and days left empty; one rule per kind in kinds.ts */
+.px-fd-days[data-filter="pr"] .px-fd-row:not([data-kind="pr"]),
+.px-fd-days[data-filter="shipped"] .px-fd-row:not([data-kind="shipped"]),
+.px-fd-days[data-filter="started"] .px-fd-row:not([data-kind="started"]),
+.px-fd-days[data-filter="level"] .px-fd-row:not([data-kind="level"]),
+.px-fd-days[data-filter="leetcode"] .px-fd-row:not([data-kind="leetcode"]),
+.px-fd-days[data-filter="stars"] .px-fd-row:not([data-kind="stars"]),
+.px-fd-days[data-filter="claimed"] .px-fd-row:not([data-kind="claimed"]),
+.px-fd-days[data-filter="pr"] .px-fd-day:not(:has([data-kind="pr"])),
+.px-fd-days[data-filter="shipped"] .px-fd-day:not(:has([data-kind="shipped"])),
+.px-fd-days[data-filter="started"] .px-fd-day:not(:has([data-kind="started"])),
+.px-fd-days[data-filter="level"] .px-fd-day:not(:has([data-kind="level"])),
+.px-fd-days[data-filter="leetcode"]
+  .px-fd-day:not(:has([data-kind="leetcode"])),
+.px-fd-days[data-filter="stars"] .px-fd-day:not(:has([data-kind="stars"])),
+.px-fd-days[data-filter="claimed"] .px-fd-day:not(:has([data-kind="claimed"])) {
+  display: none;
+}
+/* the first row left visible in a day loses its top hairline, like an unfiltered day */
+.px-fd-days[data-filter] .px-fd-row {
+  border-top: 0;
+}
+.px-fd-days[data-filter="pr"] [data-kind="pr"] ~ [data-kind="pr"],
+.px-fd-days[data-filter="shipped"]
+  [data-kind="shipped"]
+  ~ [data-kind="shipped"],
+.px-fd-days[data-filter="started"]
+  [data-kind="started"]
+  ~ [data-kind="started"],
+.px-fd-days[data-filter="level"] [data-kind="level"] ~ [data-kind="level"],
+.px-fd-days[data-filter="leetcode"]
+  [data-kind="leetcode"]
+  ~ [data-kind="leetcode"],
+.px-fd-days[data-filter="stars"] [data-kind="stars"] ~ [data-kind="stars"],
+.px-fd-days[data-filter="claimed"]
+  [data-kind="claimed"]
+  ~ [data-kind="claimed"] {
+  border-top: 1px solid var(--px-line);
+}
+
+/* the rail travels with the feed, so the right column isn't empty below the fold */
+@media (min-width: 1024px) {
+  /* its first ink rule lies on the first day's rule, under the filter chips (36px + 24px), as on the board */
+  .px-fd-page > .px-rail {
+    position: sticky;
+    top: 56px;
+    margin-top: calc(36px + 24px);
+  }
+}
+@media (max-width: 1023px) {
+  .px-fd-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .px-fd-day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .px-fd-day h3 {
+    padding: 11px 0 2px;
+  }
+}
+
+/* two short paragraphs in one rail card */
+.px-fd-page .px-rcard > p + p:not(.px-more-l) {
+  margin-top: 8px;
+}
+
+/* the second thing on the top line (the date, or Share) sits at the right edge; Share follows the date */
+.px-fd-top > :nth-child(2) {
+  margin-left: auto;
+}
+
+/* share one event (share-event.tsx): a quiet icon at the row's right; says "Link copied" after a copy */
+.px-fd-share {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  min-width: 24px;
+  height: 24px;
+  margin: -2px 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--px-ink-3);
+  font: 500 12.5px var(--px-sans);
+  cursor: pointer;
+}
+.px-fd-share-t:empty {
+  display: none;
+}
+.px-fd-share[data-state] {
+  color: var(--px-ink);
+}
+@media (hover: hover) {
+  .px-fd-share:hover {
+    background: var(--px-wash);
+    color: var(--px-ink);
+  }
+}
+
+/* one event's own page (app/u/[id]/e/[eid]): a shared link lands here */
+.px-ev {
+  max-width: 760px; /* from 981px, the main column's width (pixel.css) */
+  padding-top: 56px;
+  padding-bottom: 32px;
+}
+.px-ev-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--px-ink);
+  text-decoration: none;
+}
+.px-ev-who .px-av {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+.px-ev-who b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 550;
+  font-size: 17px;
+}
+.px-ev-who small {
+  display: block;
+  color: var(--px-ink-3);
+  font-size: 13.5px;
+}
+@media (hover: hover) {
+  .px-ev-who:hover small {
+    color: var(--px-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--px-line-2);
+    text-underline-offset: 3px;
+  }
+}
+.px-ev-h {
+  margin: 28px 0 0;
+  color: var(--px-ink-2);
+  font: 500 clamp(30px, 4.4vw, 48px) / 1.1 var(--px-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.px-ev-h .px-fd-obj {
+  font-weight: 600;
+}
+.px-ev-h .px-fd-lv {
+  gap: 0.2em;
+  vertical-align: baseline;
+}
+.px-ev-text {
+  margin: 14px 0 0;
+  color: var(--px-ink-2);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.px-ev .px-fd-links {
+  gap: 4px 20px;
+  margin-top: 20px;
+}
+.px-ev .px-fd-ln {
+  font-size: 15px;
+  min-height: 32px;
+}
+.px-ev-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--px-ink);
+  color: var(--px-ink-3);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.px-ev-more {
+  margin: 40px 0 0;
+  font-size: 14.5px;
+}
+.px-ev-more a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--px-ink);
+}
+
+/* the sleeping cat (components/pixel/sleeping-cat) lies on the card's top rule, toward the rail's right edge */
+.px-rcard.has-cat {
+  position: relative;
+}
+.px-rcard.has-cat > .px-cat {
+  right: 26px;
+}
+/* stacked under the board, the card needs headroom for the cat */
+@media (max-width: 980px) {
+  .px-rcard.has-cat {
+    margin-top: 64px;
+  }
+}
+
+/* fingers: the name takes taps a little beyond its letters, without reaching the links under it */
+@media (pointer: coarse) {
+  .px-fd-who {
+    position: relative;
+  }
+  .px-fd-who::after {
+    content: "";
+    position: absolute;
+    inset: -8px -4px -4px;
+  }
+}

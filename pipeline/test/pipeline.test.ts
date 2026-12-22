@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { assertNoPII, buildSnapshot } from "../src/build";
 import type { PersonRaw } from "../src/fetch";
-import { findLeetCodeUsernames, findLinkedIn, linkGitHubLeetCode, portfolioUrl, studentStatus, tiuFromText } from "../src/link";
+import { findLeetCodeUsernames, findLinkedIn, linkGitHubLeetCode, portfolioUrl, classFromText, tiuFromText } from "../src/link";
 import { bq, githubScore, isMeaningfulPR, isProject, leetcodeScore, level } from "../src/score";
 import { streaks, why } from "../src/stats";
 import type { GitHubUser, Repo } from "../src/sources/github";
@@ -189,12 +189,12 @@ describe("snapshot", () => {
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("carol", "TIU Kolkata")], {}, [], NOW).snapshot;
     expect(s.people.map((p) => p.gh?.rank).sort()).toEqual([1, 2]);
   });
-  test("graduates are listed but never ranked", () => {
+  test("past classes are ranked like everyone else", () => {
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("dan", "Techno India University, class of 2023")], {}, [], NOW).snapshot;
     const dan = s.people.find((p) => p.github === "dan")!;
-    expect(dan.status).toBe("graduate");
-    expect(dan.gh!.rank).toBeNull();
-    expect(s.people.find((p) => p.github === "alice")!.gh!.rank).toBe(1);
+    expect(dan.classOf).toBe(2023);
+    expect(dan.gh!.rank).not.toBeNull();
+    expect(s.people.map((p) => p.gh?.rank).sort()).toEqual([1, 2]);
   });
   test("a confirmed seed publishes someone whose profile doesn't say TIU; a plain seed doesn't", () => {
     const ev = { ...raw("erin", null), sources: ["seed:list", "confirmed:list"] };
@@ -210,9 +210,9 @@ describe("snapshot", () => {
     expect(withSite("alice.dev")).toBe("https://alice.dev");
     expect(withSite("https://x.com/alice")).toBeNull();
   });
-  test("manual status overrides detection", () => {
-    const s = buildSnapshot([raw("dan", "Techno India University, class of 2023")], { status: { dan: "student" } }, [], NOW).snapshot;
-    expect(s.people[0]!.gh!.rank).toBe(1);
+  test("a hand-set class overrides detection", () => {
+    const s = buildSnapshot([raw("dan", "Techno India University, class of 2023")], { class_of: { dan: 2028 } }, [], NOW).snapshot;
+    expect(s.people[0]!.classOf).toBe(2028);
   });
 });
 
@@ -294,37 +294,18 @@ describe("portfolio url", () => {
   });
 });
 
-describe("student status", () => {
-  const DEC_2026 = Date.parse("2026-12-18T00:00:00Z");
-  const st = (bio: string) => studentStatus([bio], undefined, DEC_2026);
-  test("class of in the past = graduate, future = student", () => {
-    expect(st("B.Tech CSE, TIU 2019-2023").status).toBe("graduate");
-    expect(st("B.Tech CSE @ TIU (2024-2028)")).toMatchObject({ status: "student", classOf: 2028 });
-    expect(st("batch of 2027").classOf).toBe(2027);
+describe("graduating class", () => {
+  const cls = (bio: string) => classFromText([bio]).classOf;
+  test("year ranges and 'class of'", () => {
+    expect(cls("B.Tech CSE, TIU 2019-2023")).toBe(2023);
+    expect(cls("B.Tech CSE @ TIU (2024-2028)")).toBe(2028);
+    expect(cls("batch of 2027")).toBe(2027);
   });
   test("short years: TIU'30 and CSE'26", () => {
-    expect(st("B.Tech CSE - Techno India University’30 | Exploring Full-Stack")).toMatchObject({ status: "student", classOf: 2030 });
-    expect(st("Techno India University B.tech,CSE'26").status).toBe("graduate");
+    expect(cls("B.Tech CSE - Techno India University’30 | Exploring Full-Stack")).toBe(2030);
+    expect(cls("Techno India University B.tech,CSE'26")).toBe(2026);
   });
-  test("the current year's class counts as graduated only from July", () => {
-    expect(studentStatus(["B.Tech CSE, TIU 2022-2026"], undefined, Date.parse("2026-03-01")).status).toBe("student");
-    expect(studentStatus(["B.Tech CSE, TIU 2022-2026"], undefined, Date.parse("2026-08-01")).status).toBe("graduate");
-  });
-  test("present-tense words beat years", () => {
-    expect(st("Currently studying at Techno India University with B.Sc IT (2021-2024)").status).toBe("student");
-    expect(st("I am Sarwan Siraj, I am studying at Techno India University").status).toBe("student");
-    expect(st("2nd year student at TIU").status).toBe("student");
-  });
-  test("graduate words win; school years in a README don't count", () => {
-    expect(st("TIU alumnus, SDE at Flipkart").status).toBe("graduate");
-    expect(st("Higher secondary 2018-2020. Building things.").status).toBe("unknown");
-  });
-  test("a branch at TIU is not a job; a bare 'student' is present tense", () => {
-    expect(st("Electrical engineer at techno India University").status).toBe("unknown");
-    expect(st("Techno India University B.tech,CSE'26 Computer Science student").status).toBe("student");
-    expect(st("SDE at Flipkart").status).toBe("graduate");
-  });
-  test("account age is never used", () => {
-    expect(studentStatus(["Techno India University"], "2019-05-01T00:00:00Z", DEC_2026).status).toBe("unknown");
+  test("school years in a README don't count", () => {
+    expect(cls("Higher secondary 2018-2020. Building things.")).toBeNull();
   });
 });

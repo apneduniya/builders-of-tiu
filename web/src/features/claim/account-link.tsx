@@ -3,6 +3,7 @@
 import { CircleUserRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { useSessionId } from "@/hooks/use-session";
 import { asset } from "@/lib/base";
 import { CLAIMS } from "@/lib/claims";
@@ -11,12 +12,21 @@ import { CLAIMS } from "@/lib/claims";
 export function AccountLink() {
   const me = useSessionId();
   const [broken, setBroken] = useState(false);
-  if (!CLAIMS || !me) return null;
+  if (!CLAIMS) return null;
+  if (!me)
+    return (
+      <Link href="/me" className="px-chip acct" aria-label="Manage profile">
+        <span className="lg">Manage profile</span>
+        <span className="sm">
+          <PixelSprite name="user" size={18} />
+        </span>
+      </Link>
+    );
   return (
     <Link
       href="/me"
       aria-label="Your profile settings"
-      className="ml-1 grid size-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="ml-1 grid size-10 place-items-center rounded-full"
     >
       {broken ? (
         <CircleUserRound
@@ -32,7 +42,7 @@ export function AccountLink() {
           width={28}
           height={28}
           onError={() => setBroken(true)}
-          className="size-7 rounded-full ring-1 ring-black/5 dark:ring-white/10"
+          className="size-7 rounded-full"
         />
       )}
     </Link>

@@ -5,12 +5,14 @@ import { defineConfig, devices } from "@playwright/test";
 // Build first with NEXT_PUBLIC_CLAIMS=1. Run: bunx playwright test -c playwright.claims.config.ts
 const chrome =
   process.env.CHROME ||
-  execSync(
-    "ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | tail -1",
-    { shell: "/bin/bash" },
-  )
-    .toString()
-    .trim();
+  (process.env.CI
+    ? ""
+    : execSync(
+        "ls -d ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell 2>/dev/null | tail -1",
+        { shell: "/bin/bash" },
+      )
+        .toString()
+        .trim());
 
 export default defineConfig({
   testDir: "e2e-claims",

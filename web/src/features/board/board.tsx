@@ -8,17 +8,18 @@ import {
   useQueryState,
 } from "nuqs";
 import { useEffect, useState } from "react";
-import { ArrowRight2, CloseCircle, Filter } from "reicon-react";
+import { LevelEmblem } from "@/components/pixel/emblem";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
-import { Button } from "@/components/ui/button";
+import { CountTo } from "@/components/site/count-to";
+import { SlideThumb } from "@/components/site/slide-thumb";
 import { useMe } from "@/hooks/use-me";
 import { asset } from "@/lib/base";
 import { FIRST } from "@/lib/board";
-import { gapText } from "@/lib/format";
-import { LEVEL_LABEL, LEVEL_ORDER } from "@/lib/levels";
+import { LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { BoardRow } from "./board-row";
+import { rowsWithBands } from "./board-row";
 import type { Range } from "./movement";
 
 // The first 50 rows are server-rendered HTML. Filters, range and "you" act on them through CSS and data
@@ -43,6 +44,24 @@ const allRows = (board: BoardId) => {
     cache.set(board, p);
   }
   return p;
+};
+
+// Asks MoreRows to draw the rest of the board, then go to this row.
+const GO = "board:go";
+const rowOf = (id: string) =>
+  document.querySelector<HTMLElement>(
+    `[data-board-list] > li[data-id="${CSS.escape(id)}"]`,
+  );
+/** Brings a row to the middle of the screen and moves focus to it. Glides when it is close; a far row is a cut,
+ *  because hundreds of rows flying past tell you nothing. */
+const goToRow = (li: HTMLElement) => {
+  const far = Math.abs(li.getBoundingClientRect().top) > window.innerHeight * 2;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  li.querySelector<HTMLElement>(".px-nm")?.focus({ preventScroll: true });
+  li.scrollIntoView({
+    block: "center",
+    behavior: far || still ? "instant" : "smooth",
+  });
 };
 
 const useFilters = () => {
@@ -82,6 +101,11 @@ const matches = (
   (!levels.length || levels.includes(r.level)) &&
   (!years.length || years.includes(r.year ?? "")) &&
   (!depts.length || depts.includes(r.dept ?? ""));
+const countLevels = (list: Row[]) => {
+  const c: Partial<Record<Level, number>> = {};
+  for (const r of list) c[r.level] = (c[r.level] ?? 0) + 1;
+  return c;
+};
 const sel = (attr: string, values: string[]) =>
   values.map((v) => `[data-${attr}="${CSS.escape(v)}"]`).join(",");
 
@@ -101,27 +125,99 @@ function Options({
   onToggle: (v: string) => void;
 }) {
   return (
-    <fieldset className="flex flex-col gap-0.5 py-1.5">
-      <legend className="px-2 pb-1 text-xs font-medium text-muted-foreground">
-        {title}
-      </legend>
+    <fieldset className="m-0 border-0 p-0 py-1">
+      <legend>{title}</legend>
       {options.map((v) => (
-        <label
-          key={v}
-          className="flex h-9 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm hover:bg-muted has-[:focus-visible]:bg-muted"
-        >
+        <label key={v}>
           <input
             type="checkbox"
             name={name}
             value={v}
             checked={chosen.includes(v)}
             onChange={() => onToggle(v)}
-            className="size-4 accent-foreground"
           />
+          {name === "level" && <LevelEmblem level={v as Level} animate />}
           {label(v)}
         </label>
       ))}
     </fieldset>
+  );
+}
+
+/** Where you are on this board: marks your row and puts a chip in the toolbar that goes to it. It ends up in
+ *  screenshots, so it says your place and never a gap. "Me" is stored only in this browser. */
+function YouChip({
+  board,
+  levels,
+  years,
+  depts,
+}: {
+  board: BoardId;
+  levels: string[];
+  years: string[];
+  depts: string[];
+}) {
+  const me = useMe();
+  const [row, setRow] = useState<Row | null>(null);
+  useEffect(() => {
+    if (!me) return setRow(null);
+    let live = true;
+    allRows(board).then(
+      (all) => {
+        if (!live) return;
+        const mine = all.find((r) => r.id === me);
+        setRow(mine?.rank ? mine : null);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [me, board]);
+  if (!row) return null;
+  const id = CSS.escape(row.id);
+  const face = (
+    <>
+      <Avatar
+        id={row.id}
+        name={row.name}
+        has={row.avatar}
+        size={24}
+        fluid
+        className="px-av"
+      />
+      <span className="px-you">You</span>{" "}
+      <span className="rk">#{row.rank}</span>
+    </>
+  );
+  return (
+    <>
+      <style>{`[data-board-list] > li[data-id="${id}"] .px-row{--px-day0:#fff;background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}`}</style>
+      {matches(row, levels, years, depts) ? (
+        <button
+          type="button"
+          className="px-chip px-youchip"
+          onClick={() => {
+            const li = rowOf(row.id);
+            if (li) goToRow(li);
+            else window.dispatchEvent(new CustomEvent(GO, { detail: row.id }));
+          }}
+        >
+          {face}
+          <span className="px-sr">go to your row</span>
+        </button>
+      ) : (
+        // a filter hides your row, so there is nowhere to go on this page
+        <Link
+          prefetch={false}
+          href={`/u/${row.id}`}
+          className="px-chip px-youchip"
+        >
+          {face}
+          <span className="px-sr">open your profile</span>
+        </Link>
+      )}
+    </>
   );
 }
 
@@ -200,7 +296,7 @@ export function BoardToolbar({
   };
   const chips = [
     ...f.levels.map((v) => ({
-      label: LEVEL_LABEL[v as Level] ?? v,
+      label: LEVEL_NAME[v as Level] ?? v,
       off: () => toggle(f.levels, f.setLevels, v),
     })),
     ...f.years.map((v) => ({
@@ -212,7 +308,7 @@ export function BoardToolbar({
       off: () => toggle(f.depts, f.setDepts, v),
     })),
   ];
-  const showRange = hasHistory && board !== "graduates";
+  const showRange = hasHistory;
 
   return (
     <>
@@ -220,27 +316,28 @@ export function BoardToolbar({
       {active > 0 && shown === 0 && (
         <style>{"#board-empty{display:flex}"}</style>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          className={cn("rounded-full", active && "border-foreground/40")}
+      <div className="tools">
+        <YouChip
+          board={board}
+          levels={f.levels}
+          years={f.years}
+          depts={f.depts}
+        />
+        <button
+          type="button"
+          className={cn("px-chip", active > 0 && "on")}
           popoverTarget="board-filter"
         >
-          <Filter size={14} aria-hidden />
+          <PixelSprite name="filter" />
           Filter{active ? ` · ${active}` : ""}
-        </Button>
-        <div
-          id="board-filter"
-          popover="auto"
-          className="fixed m-0 w-60 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
-        >
+        </button>
+        <div id="board-filter" popover="auto" className="px-pop">
           <Options
             title="Level"
             name="level"
             options={LEVEL_ORDER}
             chosen={f.levels}
-            label={(v) => LEVEL_LABEL[v as Level]}
+            label={(v) => LEVEL_NAME[v as Level]}
             onToggle={(v) => toggle(f.levels, f.setLevels, v)}
           />
           {yearOptions.length > 1 && (
@@ -269,20 +366,20 @@ export function BoardToolbar({
             key={c.label}
             type="button"
             onClick={c.off}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground px-3 text-xs font-medium text-background"
+            className="px-chip on"
             aria-label={`Remove filter ${c.label}`}
           >
             {c.label}
-            <CloseCircle size={14} aria-hidden />
+            <PixelSprite name="close" />
           </button>
         ))}
         {showRange && (
-          <fieldset className="ml-auto inline-flex rounded-lg border border-input p-0.5 text-xs">
-            <legend className="sr-only">Movement over</legend>
+          <fieldset className="px-tabs m-0 border-0">
+            <legend className="px-sr">movement over</legend>
             {RANGES.map((r) => (
               <label
                 key={r}
-                className="cursor-pointer rounded-md px-3 py-1.5 text-muted-foreground has-[:checked]:bg-foreground has-[:checked]:text-background has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+                className="relative cursor-pointer rounded-[9px] px-3 py-1.5 text-[13px] has-[:focus-visible]:outline-2"
               >
                 <input
                   type="radio"
@@ -295,22 +392,19 @@ export function BoardToolbar({
                 {RANGE_LABEL[r]}
               </label>
             ))}
+            <SlideThumb group="range" active={f.range} />
           </fieldset>
         )}
-        <p
-          className={cn(
-            "text-xs text-muted-foreground",
-            !showRange && "ml-auto",
-          )}
-          aria-live="polite"
-        >
-          {active
-            ? shown == null
-              ? "Filtering…"
-              : `${shown} of ${total} shown`
-            : board === "graduates"
-              ? "Listed by score, never ranked"
-              : "Ranked by score"}
+        <p className="px-status" aria-live="polite">
+          {active ? (
+            shown == null ? (
+              "Filtering…"
+            ) : (
+              <span>
+                <CountTo value={shown} from={total} /> of {total} shown
+              </span>
+            )
+          ) : null}
         </p>
       </div>
     </>
@@ -318,18 +412,13 @@ export function BoardToolbar({
 }
 
 /** What the HTML ships with: the same toolbar, idle until the URL is read. */
-export function BoardToolbarStatic({ board }: { board: BoardId }) {
+export function BoardToolbarStatic() {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" size="sm" className="rounded-full" disabled>
-        <Filter size={14} aria-hidden />
+    <div className="tools">
+      <button type="button" className="px-chip" disabled>
+        <PixelSprite name="filter" />
         Filter
-      </Button>
-      <p className="ml-auto text-xs text-muted-foreground">
-        {board === "graduates"
-          ? "Listed by score, never ranked"
-          : "Ranked by score"}
-      </p>
+      </button>
     </div>
   );
 }
@@ -339,54 +428,68 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
   const f = useFilters();
   const filtered = f.levels.length + f.years.length + f.depts.length > 0;
   const [open, setOpen] = useState(false);
-  const [rest, setRest] = useState<Row[] | null>(null);
+  const [all, setAll] = useState<Row[] | null>(null);
+  const rest = all ? all.slice(FIRST) : null;
   const [failed, setFailed] = useState(false);
   const want = open || filtered;
+  const [goal, setGoal] = useState<string | null>(null);
   useEffect(() => {
-    if (!want || rest || total <= FIRST) return;
+    const go = (e: Event) => {
+      setOpen(true);
+      setGoal((e as CustomEvent<string>).detail);
+    };
+    window.addEventListener(GO, go);
+    return () => window.removeEventListener(GO, go);
+  }, []);
+  useEffect(() => {
+    if (!goal || !all) return;
+    const li = rowOf(goal);
+    if (li) goToRow(li);
+    setGoal(null);
+  }, [goal, all]);
+  useEffect(() => {
+    if (!want || all || total <= FIRST) return;
     allRows(board).then(
-      (all) => setRest(all.slice(FIRST)),
+      (rows) => setAll(rows),
       () => setFailed(true),
     );
-  }, [want, rest, board, total]);
+  }, [want, all, board, total]);
 
   if (total <= FIRST) return null;
   if (want && rest)
     return (
-      <ol
-        data-board-list
-        aria-label="More ranked students"
-        className="border-t border-border"
-      >
-        {rest.map((r, i) => (
-          <BoardRow key={r.id} row={r} board={board} index={FIRST + i} />
-        ))}
+      <ol data-board-list aria-label="more ranked students" className="px-lb">
+        {rowsWithBands(
+          rest,
+          board,
+          FIRST,
+          countLevels(all ?? []),
+          all?.[FIRST - 1]?.level ?? null,
+          total,
+        )}
       </ol>
     );
   if (want)
     return (
-      <p className="border-t border-border px-6 py-6 text-center text-sm text-muted-foreground">
+      <p className="px-more px-status">
         {failed
           ? "Couldn't load the rest of the board. Check your connection and try again."
           : "Loading the rest…"}
       </p>
     );
   return (
-    <div className="flex items-center justify-between border-t border-border px-4 py-4 sm:px-6">
-      <span className="text-sm text-muted-foreground">
-        Showing{" "}
-        <span className="font-mono text-foreground tabular-nums">{FIRST}</span>{" "}
-        of{" "}
-        <span className="font-mono text-foreground tabular-nums">{total}</span>
+    <div className="px-more">
+      <span className="px-status">
+        Showing {FIRST} of {total}
       </span>
-      <Button
-        variant="outline"
-        size="sm"
+      <button
+        type="button"
+        className="px-btn"
         onClick={() => setOpen(true)}
         onPointerEnter={() => void allRows(board).catch(() => undefined)}
       >
         Show all {total}
-      </Button>
+      </button>
     </div>
   );
 }
@@ -394,9 +497,9 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
 export function ClearFilters() {
   const f = useFilters();
   return (
-    <Button
-      variant="outline"
-      size="sm"
+    <button
+      type="button"
+      className="px-btn"
       onClick={() => {
         f.setLevels(null);
         f.setYears(null);
@@ -404,60 +507,6 @@ export function ClearFilters() {
       }}
     >
       Clear filters
-    </Button>
-  );
-}
-
-/** Your row, highlighted, and a pinned bar with the gap to the next place. "Me" is stored only in this browser. */
-export function MeBar({ board }: { board: BoardId }) {
-  const me = useMe();
-  const [info, setInfo] = useState<{ row: Row; ahead: Row | null } | null>(
-    null,
-  );
-  useEffect(() => {
-    if (!me || board === "graduates") return setInfo(null);
-    let live = true;
-    allRows(board).then(
-      (all) => {
-        if (!live) return;
-        const row = all.find((r) => r.id === me);
-        setInfo(
-          row?.rank
-            ? { row, ahead: all.find((r) => r.rank === row.rank! - 1) ?? null }
-            : null,
-        );
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [me, board]);
-  if (!info) return null;
-  const { row, ahead } = info;
-  const id = CSS.escape(row.id);
-  return (
-    <>
-      <style>{`[data-board-list] > li[data-id="${id}"]{background:var(--brand-soft)}[data-board-list] > li[data-id="${id}"] [data-rank-num]{color:var(--brand);font-weight:600}[data-board-list] > li[data-id="${id}"] [data-you]{display:inline-block}[data-board-list] > li[data-id="${id}"] .text-faint{color:var(--muted-foreground)}`}</style>
-      <Link
-        prefetch={false}
-        href={`/u/${row.id}`}
-        className="fixed inset-x-3 bottom-3 z-30 flex items-center gap-3 rounded-2xl bg-foreground px-4 py-3 text-background shadow-[0_10px_30px_rgba(0,0,0,0.18)] sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-80"
-      >
-        <span className="font-mono text-lg tabular-nums">#{row.rank}</span>
-        <Avatar id={row.id} name={row.name} has={row.avatar} size={32} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">
-            You, {row.name.split(" ")[0]}
-          </span>
-          <span className="block truncate text-xs opacity-70">
-            {ahead
-              ? `${gapText(ahead.bq, row.bq, ahead.score, row.score)} behind #${ahead.rank}`
-              : "Top of the board"}
-          </span>
-        </span>
-        <ArrowRight2 size={16} aria-hidden className="opacity-70" />
-      </Link>
-    </>
+    </button>
   );
 }

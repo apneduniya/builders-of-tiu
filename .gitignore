@@ -5,6 +5,8 @@ data/cache/
 *.log
 data/public/
 web/public/avatars/
+web/public/favicons/
+web/public/projects/
 data/history/
 .impeccable/review/
 .impeccable/mocks/
@@ -19,3 +21,8 @@ web/dist/
 design/refs/
 design/prototypes/
 design/MOODBOARD.html
+# General Sans (ITF Free Font License): self-hosting is allowed, redistributing the files is not, so they are
+# downloaded from Fontshare at build time (web/scripts/fonts.mjs) and never committed.
+web/src/app/fonts/
+web/src/features/og/fonts/
+__pycache__/

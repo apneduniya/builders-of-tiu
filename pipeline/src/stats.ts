@@ -92,13 +92,18 @@ export function topRepos(u: GitHubUser, n = 3, now = Date.now()) {
 // Which part to name when several are equally full: the more telling signal first.
 const PRIORITY = ["outside", "rating", "impact", "shipping", "projects", "solved", "consistency", "contests", "breadth", "recency", "tenure"];
 const num = (d: string) => Number((d.match(/\d[\d,]*/)?.[0] ?? "0").replace(/,/g, ""));
-const PHRASE: Record<string, (d: string) => string> = {
+type P = { key: string; points: number; max: number; detail: string };
+const PHRASE: Record<string, (d: string, parts: P[]) => string> = {
   outside: (d) => `${count(num(d), "PR")} merged into other repos`,
   projects: (d) => `${count(num(d), "project")} that count`,
   consistency: (d) => (d.startsWith("built") ? `Built in public ${num(d)} of 52 weeks` : `Active ${num(d)} of 52 weeks`),
   impact: (d) => `${count(num(d), "star")} on own repos`,
   breadth: (d) => `Real code in ${count(num(d), "language")}`,
-  shipping: (d) => `${count(num(d), "project")} shipped with a live link`,
+  // shipped projects are a subset of the counted ones; say so, since the board shows the project count beside it
+  shipping: (d, parts) => {
+    const all = num(parts.find((p) => p.key === "projects")?.detail ?? "");
+    return all > num(d) ? `${num(d)} of ${all} projects are live` : `${count(num(d), "project")}, all live`;
+  },
   tenure: () => "On GitHub for years",
   solved: (d) => {
     const [e = 0, m = 0, h = 0] = (d.match(/\d+/g) ?? []).map(Number);
@@ -116,5 +121,5 @@ export function why(parts: { key: string; points: number; max: number; detail: s
     .filter((p) => p.points > 0 && p.key !== "tenure" && !exclude.includes(p.key))
     .sort((a, b) => Math.round((b.points / b.max) * 10) - Math.round((a.points / a.max) * 10) || rank(a.key) - rank(b.key))[0];
   if (!best) return "Just getting started";
-  return (PHRASE[best.key] ?? ((d: string) => d.charAt(0).toUpperCase() + d.slice(1)))(best.detail);
+  return (PHRASE[best.key] ?? ((d: string) => d.charAt(0).toUpperCase() + d.slice(1)))(best.detail, parts);
 }

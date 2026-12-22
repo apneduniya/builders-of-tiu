@@ -1,0 +1,391 @@
+/* The run: the board's closing scene (run-band.tsx). Like the hero, the drawing reads its geometry from these variables, and
+   its text follows the light through data-dark. It comes out of the page's white at the top and ends at the ghat's
+   edge, which lies on the footer's wall (components/site/wall.ts). */
+.px-run {
+  --run-px: 4;
+  --run-horizon: 316px;
+  --run-ground: 484px;
+  --run-mist: 64px;
+  position: relative;
+  height: 520px;
+  margin-top: 72px;
+  overflow: clip;
+  /* until the scene is drawn */
+  background: linear-gradient(
+    #fff,
+    #7fbce9 var(--run-mist),
+    #a6d6f4 calc(var(--run-horizon) - 2px),
+    #8cc8ee var(--run-horizon),
+    #4f9fd6 calc(var(--run-ground) - 2px),
+    #c4ad88 var(--run-ground),
+    #a89069
+  );
+}
+.px-run-cv {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  will-change: transform;
+}
+.px-run-stage {
+  position: relative;
+  height: 100%;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.px-run[data-state="play"] .px-run-stage {
+  touch-action: none;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* scoped under .px-run on purpose: this element is also a .px-wrap, whose padding shorthand (pixel.css) would win a tie
+   whenever that stylesheet loads last, and lift the words into the white mist */
+.px-run .px-run-in {
+  position: relative;
+  padding-top: 88px;
+}
+.px-run-text {
+  max-width: 460px;
+}
+.px-run h2 {
+  margin: 0;
+  color: var(--px-ink);
+  font: 600 48px / 1 var(--px-display);
+  letter-spacing: -0.035em;
+}
+.px-run h2 .n {
+  font-variant-numeric: tabular-nums;
+}
+.px-run-text p {
+  max-width: 27em;
+  margin: 12px 0 0;
+  color: #0e2a3e;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.px-run-text p .n {
+  color: var(--px-ink);
+  font: 500 0.94em var(--px-mono);
+}
+.px-run-act {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+/* the button is cut on the scene's grid, after dusk.bot: corners stepped in by one scene pixel and a darker lip along the
+   foot. The shape is drawn behind the label, so the focus ring around it is never clipped. */
+.px-run-btn {
+  --n: calc(var(--run-px) * 1px);
+  --face: #222226;
+  --lip: #0b0b0d;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 24px var(--n) 20px;
+  color: #fff;
+  font: 550 17px / 1 var(--px-sans);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:is(.px-run-btn, .px-run-tool, .px-run-how kbd)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    var(--face) calc(100% - var(--n)),
+    var(--lip) calc(100% - var(--n))
+  );
+  clip-path: polygon(
+    var(--n) 0,
+    calc(100% - var(--n)) 0,
+    calc(100% - var(--n)) var(--n),
+    100% var(--n),
+    100% calc(100% - var(--n)),
+    calc(100% - var(--n)) calc(100% - var(--n)),
+    calc(100% - var(--n)) 100%,
+    var(--n) 100%,
+    var(--n) calc(100% - var(--n)),
+    0 calc(100% - var(--n)),
+    0 var(--n),
+    var(--n) var(--n)
+  );
+}
+@media (hover: hover) {
+  .px-run-btn:hover {
+    --face: #34343b;
+  }
+}
+/* the focus ring follows the stepped outline; the transparent outline is what forced-colours mode shows */
+:is(.px-run-btn, .px-run-tool):focus-visible {
+  outline: 2px solid transparent;
+}
+:is(.px-run-btn, .px-run-tool):focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: calc(-2 * var(--n));
+  background: var(--px-blue);
+  pointer-events: none;
+  clip-path: polygon(
+    evenodd,
+    calc(1 * var(--n)) 0,
+    calc(100% - 1 * var(--n)) 0,
+    calc(100% - 1 * var(--n)) calc(1 * var(--n)),
+    100% calc(1 * var(--n)),
+    100% calc(100% - 1 * var(--n)),
+    calc(100% - 1 * var(--n)) calc(100% - 1 * var(--n)),
+    calc(100% - 1 * var(--n)) 100%,
+    calc(1 * var(--n)) 100%,
+    calc(1 * var(--n)) calc(100% - 1 * var(--n)),
+    0 calc(100% - 1 * var(--n)),
+    0 calc(1 * var(--n)),
+    calc(1 * var(--n)) calc(1 * var(--n)),
+    calc(1 * var(--n)) 0,
+    calc(2 * var(--n)) calc(1 * var(--n)),
+    calc(100% - 2 * var(--n)) calc(1 * var(--n)),
+    calc(100% - 2 * var(--n)) calc(2 * var(--n)),
+    calc(100% - 1 * var(--n)) calc(2 * var(--n)),
+    calc(100% - 1 * var(--n)) calc(100% - 2 * var(--n)),
+    calc(100% - 2 * var(--n)) calc(100% - 2 * var(--n)),
+    calc(100% - 2 * var(--n)) calc(100% - 1 * var(--n)),
+    calc(2 * var(--n)) calc(100% - 1 * var(--n)),
+    calc(2 * var(--n)) calc(100% - 2 * var(--n)),
+    calc(1 * var(--n)) calc(100% - 2 * var(--n)),
+    calc(1 * var(--n)) calc(2 * var(--n)),
+    calc(2 * var(--n)) calc(2 * var(--n)),
+    calc(2 * var(--n)) calc(1 * var(--n))
+  );
+}
+.px-run[data-dark] :is(.px-run-btn, .px-run-tool):focus-visible::after {
+  background: #fff;
+}
+/* pressed: the face goes down onto its lip; Sound stays down while it is on */
+:is(.px-run-btn, .px-run-tool):active {
+  translate: 0 2px;
+}
+:is(.px-run-btn, .px-run-tool):active::before,
+.px-run-tool[aria-pressed="true"]::before {
+  background: var(--face);
+}
+.px-run-how {
+  color: #0e2a3e;
+  font-size: 14px;
+}
+/* small keys in the buttons' shape, at half a scene pixel */
+.px-run-how kbd {
+  --n: 2px;
+  --face: rgb(255 255 255 / 0.72);
+  --lip: rgb(158 190 216 / 0.9);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  margin: 0 2px;
+  padding: 0 7px var(--n);
+  color: var(--px-ink);
+  font: 500 12px / 1 var(--px-sans);
+  vertical-align: middle;
+}
+.px-run-how .touch {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .px-run-how .keys {
+    display: none;
+  }
+  .px-run-how .touch {
+    display: inline;
+  }
+}
+.px-run-hud {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.px-run :is(.px-run-hud, .px-run-text)[hidden] {
+  display: none;
+}
+/* the score: the day leads, at the size of the band's titles; what it is made of sits small under it */
+.px-run-score p {
+  margin: 0;
+  color: #0e2a3e;
+}
+.px-run-score .day {
+  color: var(--px-ink);
+  font: 600 48px / 1 var(--px-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+.px-run-score .day b {
+  font-weight: inherit;
+}
+.px-run-score .row {
+  max-width: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-top: 14px;
+  font-size: 15px;
+}
+.px-run-score .row > span {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.px-run-score .row b {
+  color: var(--px-ink);
+  font: 500 17px / 1 var(--px-mono);
+  font-variant-numeric: tabular-nums;
+}
+.px-run-score .row .spare {
+  display: none;
+}
+.px-run-score[data-spare] .row .spare {
+  display: inline-flex;
+}
+/* how close this run is to the best one, in whole scene pixels; gold once it is passed */
+.px-run-score .best i {
+  flex: none;
+  width: 96px;
+  height: calc(var(--run-px) * 2px);
+  margin-left: 4px;
+  background:
+    linear-gradient(var(--px-ink), var(--px-ink)) no-repeat 0 0 /
+    round(down, calc(var(--p, 0) * 96px), calc(var(--run-px) * 1px)) 100%,
+    rgb(255 255 255 / 0.55);
+}
+.px-run-score .new,
+.px-run-score[data-record] .was {
+  display: none;
+}
+.px-run-score[data-record] .new {
+  display: inline;
+  color: var(--px-ink);
+  font-weight: 500;
+}
+.px-run-score[data-record] .best i {
+  background: #fcc42c;
+}
+.px-run-hud > div:last-child {
+  display: flex;
+  gap: 8px;
+}
+.px-run-tool {
+  --n: calc(var(--run-px) * 1px);
+  --face: rgb(255 255 255 / 0.72);
+  --lip: rgb(158 190 216 / 0.9);
+  position: relative;
+  isolation: isolate;
+  min-height: 40px;
+  padding: 0 14px var(--n);
+  color: var(--px-ink);
+  font: 500 14px / 1 var(--px-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .px-run-tool:hover {
+    --face: rgb(255 255 255 / 0.9);
+  }
+}
+
+/* after sunset */
+.px-run :is(h2, p, b, .px-run-how) {
+  transition: color 0.6s;
+}
+.px-run[data-dark]
+  :is(
+    h2,
+    .px-run-text p .n,
+    .px-run-score b,
+    .px-run-score .day,
+    .px-run-score .new
+  ) {
+  color: #fff;
+}
+.px-run[data-dark] .px-run-score:not([data-record]) .best i {
+  background:
+    linear-gradient(#fff, #fff) no-repeat 0 0 /
+    round(down, calc(var(--p, 0) * 96px), calc(var(--run-px) * 1px)) 100%,
+    rgb(255 255 255 / 0.25);
+}
+.px-run[data-dark] :is(.px-run-text p, .px-run-score .row, .px-run-how) {
+  color: #dfe5f5;
+}
+.px-run[data-dark] .px-run-tool {
+  --face: rgb(255 255 255 / 0.82);
+  --lip: rgb(140 150 184 / 0.9);
+}
+.px-run[data-dark] .px-run-btn {
+  --face: #fff;
+  --lip: #b4bbd0;
+  color: var(--px-ink);
+}
+@media (hover: hover) {
+  .px-run[data-dark] .px-run-btn:hover {
+    --face: #e6e9f3;
+  }
+}
+
+/* the footer carries the same picture on down */
+body:has(.px-run) .px-foot {
+  margin-top: 0;
+}
+
+@media (max-width: 640px) {
+  .px-run {
+    --run-px: 3;
+    --run-horizon: 344px;
+    --run-ground: 474px;
+    --run-mist: 48px;
+    height: 501px;
+    margin-top: 56px;
+  }
+  .px-run .px-run-in {
+    padding-top: 68px;
+  }
+  .px-run h2 {
+    font-size: 38px;
+  }
+  .px-run-text p {
+    font-size: 15.5px;
+  }
+  .px-run-act {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .px-run-score .day {
+    font-size: 38px;
+  }
+  .px-run-score .row {
+    margin-top: 12px;
+  }
+  /* the buttons sit beside the day only; the line under it has the full width */
+  .px-run-hud {
+    position: relative;
+  }
+  .px-run-hud > div:last-child {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .px-run-tool {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-run * {
+    transition: none;
+  }
+}

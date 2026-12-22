@@ -1,49 +1,59 @@
 import Link from "next/link";
+import { Heart } from "@/components/pixel/heart";
+import { PixelMark } from "@/components/pixel/mark";
 import { CLAIMS } from "@/lib/claims";
-import { snapshot } from "@/lib/data";
+import { people, person } from "@/lib/data";
+import { Avatar } from "./avatar";
+import { WallView } from "./wall-view";
+
+const MAKER = "apneduniya";
 
 export function SiteFooter() {
-  const s = snapshot();
-  const updated = new Date(s.generatedAt).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
+  const maker = person(MAKER);
   return (
-    <footer className="mt-24 border-t border-border">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p>
-          Public GitHub and LeetCode data, updated {updated} IST.{" "}
-          <Link
-            href="/method"
-            className="underline decoration-line-2 underline-offset-4 hover:text-foreground"
-          >
-            Scoring v{s.scoringVersion}
-          </Link>{" "}
-          is open.
-        </p>
-        <p className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {CLAIMS && (
-            <Link
-              href="/me"
-              className="underline decoration-line-2 underline-offset-4 hover:text-foreground"
-            >
-              Manage your profile
+    <footer className="px-foot">
+      <WallView n={people().length}>
+        <nav aria-label="Footer" className="px-foot-in">
+          <div>
+            <Link href="/" className="px-brand">
+              <PixelMark name="logo" size={36} />
+              Builders of TIU
             </Link>
-          )}
-          <span>
-            Built by{" "}
+            <p>TIU students, ranked on what they ship.</p>
+          </div>
+          <div>
+            <h2>Boards</h2>
+            <Link href="/">GitHub</Link>
+            <Link href="/leetcode">LeetCode</Link>
+            <Link href="/activity">Activity</Link>
+          </div>
+          <div>
+            <h2>About</h2>
+            <Link href="/method">How ranking works</Link>
+            {CLAIMS && <Link href="/me">Manage your profile</Link>}
             <a
-              href="https://github.com/apneduniya"
-              className="font-medium text-foreground underline decoration-line-2 underline-offset-4 hover:decoration-foreground"
+              href="https://github.com/apneduniya/builders-of-tiu"
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              Adarsh Gupta
+              Source code
             </a>
-          </span>
+          </div>
+        </nav>
+        <p className="px-foot-by">
+          <span>Built with</span> <Heart /> <span>by</span>{" "}
+          <a
+            href="https://thatsmeadarsh.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {maker?.avatar && (
+              <Avatar id={MAKER} name={maker.name} has size={24} />
+            )}
+            <span>Adarsh Gupta</span>
+          </a>
         </p>
-      </div>
+      </WallView>
     </footer>
   );
 }

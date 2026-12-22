@@ -1,68 +1,89 @@
 import type { Part } from "./types";
 
 // How to move a part, in plain words, and how reachable it is for a student (0 = can't be moved, e.g. account age).
-const HINT: Record<string, { ease: number; text: string }> = {
+const HINT: Record<string, { ease: number; step: string; text: string }> = {
   outside: {
     ease: 1,
-    text: "Get pull requests merged into other people's repos. Each one adds 2 or more points, more for popular repos.",
+    step: "Get a pull request merged into someone else's repo",
+    text: "Each one adds 2 or more points, more for popular repos.",
   },
   projects: {
     ease: 0.9,
-    text: "Build projects that pass the filter: 5+ commits of your own, worked on over more than one day. Each adds 4 points while you keep committing to it; after a year without your commits it counts half.",
+    step: "Build a project that counts",
+    text: "That means 5+ commits of your own, across more than one day. Each adds 4 points while you keep committing to it; after a year without your commits it counts half.",
   },
   shipping: {
     ease: 0.9,
-    text: "Put a live link on your projects' GitHub pages. Each shipped project you still work on adds 2 points.",
+    step: "Put a live link on your projects' GitHub pages",
+    text: "Each shipped project you still work on adds 2 points.",
   },
   consistency: {
     ease: 0.8,
-    text: "Build in public more weeks. Each week with a real public commit, PR or review counts in full.",
+    step: "Build in public more weeks",
+    text: "Each week with a real public commit, PR or review counts in full.",
   },
   breadth: {
     ease: 0.6,
-    text: "Write real code in another language. Each one adds 1.5 points.",
+    step: "Write real code in another language",
+    text: "Each one adds 1.5 points.",
   },
   impact: {
     ease: 0.4,
-    text: "Stars and forks on your own repos add up to 16 points. Share what you build.",
+    step: "Share what you build",
+    text: "Stars and forks on your own repos add up to 16 points.",
   },
-  tenure: { ease: 0, text: "" },
+  tenure: { ease: 0, step: "", text: "" },
   recency: {
     ease: 1,
-    text: "Solve anything this quarter. Being active in the last 90 days is worth 5 points.",
+    step: "Solve anything this quarter",
+    text: "Being active in the last 90 days is worth 5 points.",
   },
   solved: {
     ease: 0.8,
-    text: "Solve more mediums and hards. A hard counts six times an easy.",
+    step: "Solve more mediums and hards",
+    text: "A hard counts six times an easy.",
   },
   contests: {
     ease: 0.7,
-    text: "Join weekly contests. Each one adds half a point, up to 10.",
+    step: "Join weekly contests",
+    text: "Each one adds half a point, up to 10.",
   },
   rating: {
     ease: 0.6,
-    text: "Contest rating above 1,400 earns points, at full weight after 3 contests.",
+    step: "Raise your contest rating",
+    text: "A rating above 1,400 earns points, at full weight after 3 contests.",
   },
 };
+const PRIVATE_WEEKS = {
+  step: "Push some of your weekly work to a public repo",
+  text: "Many of your active weeks are private-only, which count at 25%.",
+};
 
-export function fastestWayUp(
-  parts: Part[],
-): { label: string; gain: number; text: string } | null {
-  let best: { label: string; gain: number; text: string; w: number } | null =
-    null;
+export type Tip = {
+  part: Part;
+  /** points still open in that part */
+  gain: number;
+  /** what to do, as a heading */
+  step: string;
+  /** what it is worth, or what counts */
+  text: string;
+};
+
+/** The part with the most reachable room, and the one thing to do about it. */
+export function fastestWayUp(parts: Part[]): Tip | null {
+  let best: (Tip & { w: number }) | null = null;
   for (const p of parts) {
     const h = HINT[p.key];
     if (!h || h.ease === 0) continue;
     const room = p.max - p.points;
-    const privateHeavy =
-      p.key === "consistency" && /only private/.test(p.detail);
     if (room < 0.5) continue;
     const w = room * h.ease;
-    const text = privateHeavy
-      ? "Many of your active weeks are private-only, which count at 25%. Push some real work to a public repo those weeks."
-      : h.text;
-    if (!best || w > best.w)
-      best = { label: p.label, gain: Math.round(room * 10) / 10, text, w };
+    if (best && w <= best.w) continue;
+    const { step, text } =
+      p.key === "consistency" && /only private/.test(p.detail)
+        ? PRIVATE_WEEKS
+        : h;
+    best = { part: p, gain: Math.round(room * 10) / 10, step, text, w };
   }
-  return best && { label: best.label, gain: best.gain, text: best.text };
+  return best;
 }

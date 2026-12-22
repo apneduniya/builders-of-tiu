@@ -1,6 +1,7 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { type Week, weekOf } from "@/features/board/week";
 import type { BoardId, Person, Row, SearchEntry, Snapshot } from "./types";
 
 // Read once per build. The pipeline validated this file against the shared zod schema before writing it.
@@ -41,7 +42,14 @@ function toRow(p: Person, board: "gh" | "lc"): Row | null {
     bq: b.bq,
     level: b.level,
     move: b.move,
-    why: b.whyRow,
+    // snapshots before 20 Dec 2026 say "N projects shipped with a live link" beside a larger Projects count
+    why: b.whyRow.replace(
+      /^(\d+) projects? shipped with a live link$/,
+      (_, n) =>
+        board === "gh" && p.gh!.stats.projects > Number(n)
+          ? `${n} of ${p.gh!.stats.projects} projects are live`
+          : `${n} live with a link`,
+    ),
     parts: b.parts.map(({ key, label, points, max }) => ({
       key,
       label,
@@ -59,18 +67,24 @@ function toRow(p: Person, board: "gh" | "lc"): Row | null {
 
 export function rows(board: BoardId): Row[] {
   const all = people();
-  if (board === "graduates") {
-    return all
-      .filter((p) => p.status === "graduate")
-      .map((p) => toRow(p, p.gh ? "gh" : "lc"))
-      .filter((r): r is Row => !!r)
-      .sort((a, b) => b.score - a.score);
-  }
   const key = board === "github" ? "gh" : "lc";
   return all
-    .filter((p) => p.status !== "graduate" && p[key]?.rank != null)
+    .filter((p) => p[key]?.rank != null)
     .map((p) => toRow(p, key)!)
     .sort((a, b) => a.rank! - b.rank!);
+}
+
+/** The snapshot's last 7 days across everyone on GitHub, and how many were active the week before. */
+export function thisWeek(): Week {
+  const stats = people().flatMap((p) => (p.gh ? [p.gh.stats] : []));
+  const first = stats[0];
+  const end = first
+    ? Date.parse(first.calendarStart) + (first.calendar.length - 1) * 864e5
+    : Date.parse(snapshot().generatedAt);
+  return weekOf(
+    stats.map((s) => s.daily),
+    new Date(end).toISOString().slice(0, 10),
+  );
 }
 
 export function searchIndex(): SearchEntry[] {
@@ -82,7 +96,9 @@ export function searchIndex(): SearchEntry[] {
     avatar: p.avatar,
     gh: p.gh?.rank ?? null,
     lc: p.lc?.rank ?? null,
-    graduate: p.status === "graduate",
+    bq: (p.gh ?? p.lc)?.bq ?? null,
+    level: (p.gh ?? p.lc)?.level ?? null,
+    year: p.year,
   }));
 }
 

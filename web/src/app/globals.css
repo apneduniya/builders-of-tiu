@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "../components/detent/detent.css";
+@import "./pixel.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -10,7 +11,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-heading: var(--font-bricolage);
   --color-surface-2: var(--surface-2);
   --color-faint: var(--faint);
   --color-hairline: var(--hairline-color);
@@ -871,4 +872,37 @@
 #board-filter,
 [popover][data-anchored] {
   inset: auto;
+}
+
+/* Pixel redesign (Dec 2026): light only for now; shadcn tokens mapped onto the pixel palette so dialogs,
+   inputs and menus match. Dark mode is not designed yet. */
+:root,
+.dark {
+  --font-geist-sans: var(--font-general);
+  --background: #ffffff;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --foreground: #131316;
+  --card-foreground: #131316;
+  --popover-foreground: #131316;
+  --muted: #f5f5f3;
+  --muted-foreground: #44444d;
+  --faint: #55555f;
+  --surface-2: #f5f5f3;
+  --border: #e9e9e6;
+  --line-2: #d9d9d5;
+  --hairline-color: #e9e9e6;
+  --input: #e1e1dd;
+  --ring: #131316;
+  --primary: #131316;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f3;
+  --secondary-foreground: #131316;
+  --accent: #ebebe8;
+  --accent-foreground: #131316;
+  --brand: #131316;
+  --brand-foreground: #ffffff;
+  --brand-soft: #f5f5f3;
+  --radius: 0.875rem;
+  color-scheme: light;
 }

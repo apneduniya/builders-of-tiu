@@ -26,7 +26,8 @@ bun src/build.ts || fail "build snapshot"
 
 cd "$ROOT/web"
 SITE_URL=https://tiu.boogles.dev bun run dist || fail "site build"
-bunx playwright test --project=desktop --reporter=line || fail "browser tests"
+# own port, apart from the daily job (4391) and sessions (4318)
+E2E_PORT=4392 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
 bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
 echo "=== $(date -Is) done"

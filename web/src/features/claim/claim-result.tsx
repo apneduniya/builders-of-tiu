@@ -47,6 +47,7 @@ export function ClaimResult() {
           )}
           <a
             href="https://github.com/logout"
+            target="_blank"
             rel="noopener noreferrer"
             className={secondaryButton}
           >
@@ -114,7 +115,7 @@ function Shell({
       <span className="mb-4 grid size-10 place-items-center rounded-lg bg-muted">
         {icon}
       </span>
-      <h1 className="text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">
+      <h1 className="font-heading text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">
         {title}
       </h1>
       {children}
