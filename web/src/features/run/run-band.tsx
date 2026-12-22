@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type Ref, useCallback, useEffect, useRef, useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import type { Run, RunState } from "./run-game";
 import "./run.css";
@@ -13,6 +13,51 @@ const readBest = () => {
     return 0;
   }
 };
+
+/** What a run is made of: commits picked up, and the best run with a bar towards it. The same line during a run, where the
+ * numbers are written through refs, and in its result. */
+function Tally({
+  bits,
+  best,
+  out,
+  square,
+}: {
+  bits: number;
+  best: number;
+  out?: Ref<HTMLElement>;
+  square?: Ref<SVGSVGElement>;
+}) {
+  return (
+    <p className="row">
+      <span>
+        <svg
+          viewBox="0 0 5 5"
+          width={15}
+          height={15}
+          shapeRendering="crispEdges"
+          aria-hidden
+          ref={square}
+        >
+          <path fill="#35b558" d="M0 0h5v5h-5z" />
+          <path fill="#8df0a4" d="M0 0h4v1h-3v3h-1z" />
+          <path fill="#1c7a38" d="M4 0h1v5h-5v-1h4z" />
+        </svg>
+        <b ref={out}>{bits}</b>
+        <span className="px-sr"> commits</span>
+      </span>
+      {best > 0 && (
+        <span className="best">
+          <PixelSprite name="trophy" size={18} />
+          <span className="was">
+            Best <b>{best}</b>
+          </span>
+          <span className="new">New best</span>
+          <i aria-hidden />
+        </span>
+      )}
+    </p>
+  );
+}
 
 /**
  * How the board ends: the hero's river again, with the activity card's cat asleep on the ghat and a small runner to play
@@ -215,7 +260,7 @@ export function RunBand() {
       >
         <p className="px-sr" aria-live="polite">
           {view === "over" &&
-            `Run over on day ${end.day}, with ${end.bits} commits.`}
+            `Run over on day ${end.day}, with ${end.bits} ${end.bits === 1 ? "commit" : "commits"}. ${end.record ? "A new best" : `Your best is day ${end.best}`}.`}
         </p>
         <div className="px-wrap px-run-in">
           <div className="px-run-text" data-run-edge hidden={view === "play"}>
@@ -224,19 +269,18 @@ export function RunBand() {
                 <h2 id="run-title">
                   Day <span className="n">{end.day}</span>.
                 </h2>
-                <p>
-                  {end.record
-                    ? "Your longest streak yet"
-                    : "The streak ends here"}
-                  , with <b className="n">{end.bits}</b>{" "}
-                  {end.bits === 1 ? "commit" : "commits"}.
-                  {end.best > end.day && (
-                    <>
-                      {" "}
-                      Your best is day <b className="n">{end.best}</b>.
-                    </>
-                  )}
-                </p>
+                <div
+                  className="px-run-score"
+                  data-record={end.record || undefined}
+                  style={
+                    { "--p": end.day / (end.best || 1) } as React.CSSProperties
+                  }
+                >
+                  <Tally
+                    bits={end.bits}
+                    best={end.record || end.best > end.day ? end.best : 0}
+                  />
+                </div>
               </>
             ) : view === "pause" ? (
               <>
@@ -277,7 +321,21 @@ export function RunBand() {
               </button>
               <span className="px-run-how">
                 <span className="keys">
-                  <kbd>Space</kbd> to jump, <kbd>↓</kbd> to duck
+                  <kbd>Space</kbd> to jump,{" "}
+                  <kbd>
+                    <svg
+                      viewBox="0 0 7 6"
+                      width={14}
+                      height={12}
+                      fill="currentColor"
+                      shapeRendering="crispEdges"
+                      role="img"
+                      aria-label="Down arrow"
+                    >
+                      <path d="M3 0h1v6h-1zM0 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1z" />
+                    </svg>
+                  </kbd>{" "}
+                  to duck
                 </span>
                 <span className="touch">Tap to jump, swipe down to duck</span>
               </span>
@@ -289,34 +347,7 @@ export function RunBand() {
               <p className="day">
                 Day <b ref={dayOut}>1</b>
               </p>
-              <p className="row">
-                <span>
-                  <svg
-                    viewBox="0 0 5 5"
-                    width={15}
-                    height={15}
-                    shapeRendering="crispEdges"
-                    aria-hidden
-                    ref={square}
-                  >
-                    <path fill="#35b558" d="M0 0h5v5h-5z" />
-                    <path fill="#8df0a4" d="M0 0h4v1h-3v3h-1z" />
-                    <path fill="#1c7a38" d="M4 0h1v5h-5v-1h4z" />
-                  </svg>
-                  <b ref={bitsOut}>0</b>
-                  <span className="px-sr"> commits</span>
-                </span>
-                {best > 0 && (
-                  <span className="best">
-                    <PixelSprite name="trophy" size={18} />
-                    <span className="was">
-                      Best <b>{best}</b>
-                    </span>
-                    <span className="new">New best</span>
-                    <i aria-hidden />
-                  </span>
-                )}
-              </p>
+              <Tally bits={0} best={best} out={bitsOut} square={square} />
             </div>
             <div>
               <button

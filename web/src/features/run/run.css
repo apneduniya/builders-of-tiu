@@ -94,7 +94,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-:is(.px-run-btn, .px-run-tool)::before {
+:is(.px-run-btn, .px-run-tool, .px-run-how kbd)::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -123,6 +123,49 @@
     --face: #34343b;
   }
 }
+/* the focus ring follows the stepped outline; the transparent outline is what forced-colours mode shows */
+:is(.px-run-btn, .px-run-tool):focus-visible {
+  outline: 2px solid transparent;
+}
+:is(.px-run-btn, .px-run-tool):focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: calc(-2 * var(--n));
+  background: var(--px-blue);
+  pointer-events: none;
+  clip-path: polygon(
+    evenodd,
+    calc(1 * var(--n)) 0,
+    calc(100% - 1 * var(--n)) 0,
+    calc(100% - 1 * var(--n)) calc(1 * var(--n)),
+    100% calc(1 * var(--n)),
+    100% calc(100% - 1 * var(--n)),
+    calc(100% - 1 * var(--n)) calc(100% - 1 * var(--n)),
+    calc(100% - 1 * var(--n)) 100%,
+    calc(1 * var(--n)) 100%,
+    calc(1 * var(--n)) calc(100% - 1 * var(--n)),
+    0 calc(100% - 1 * var(--n)),
+    0 calc(1 * var(--n)),
+    calc(1 * var(--n)) calc(1 * var(--n)),
+    calc(1 * var(--n)) 0,
+    calc(2 * var(--n)) calc(1 * var(--n)),
+    calc(100% - 2 * var(--n)) calc(1 * var(--n)),
+    calc(100% - 2 * var(--n)) calc(2 * var(--n)),
+    calc(100% - 1 * var(--n)) calc(2 * var(--n)),
+    calc(100% - 1 * var(--n)) calc(100% - 2 * var(--n)),
+    calc(100% - 2 * var(--n)) calc(100% - 2 * var(--n)),
+    calc(100% - 2 * var(--n)) calc(100% - 1 * var(--n)),
+    calc(2 * var(--n)) calc(100% - 1 * var(--n)),
+    calc(2 * var(--n)) calc(100% - 2 * var(--n)),
+    calc(1 * var(--n)) calc(100% - 2 * var(--n)),
+    calc(1 * var(--n)) calc(2 * var(--n)),
+    calc(2 * var(--n)) calc(2 * var(--n)),
+    calc(2 * var(--n)) calc(1 * var(--n))
+  );
+}
+.px-run[data-dark] :is(.px-run-btn, .px-run-tool):focus-visible::after {
+  background: #fff;
+}
 /* pressed: the face goes down onto its lip; Sound stays down while it is on */
 :is(.px-run-btn, .px-run-tool):active {
   translate: 0 2px;
@@ -135,12 +178,21 @@
   color: #0e2a3e;
   font-size: 14px;
 }
+/* small keys in the buttons' shape, at half a scene pixel */
 .px-run-how kbd {
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: rgb(255 255 255 / 0.62);
+  --n: 2px;
+  --face: rgb(255 255 255 / 0.72);
+  --lip: rgb(158 190 216 / 0.9);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  margin: 0 2px;
+  padding: 0 7px var(--n);
   color: var(--px-ink);
-  font: 500 12px var(--px-sans);
+  font: 500 12px / 1 var(--px-sans);
+  vertical-align: middle;
 }
 .px-run-how .touch {
   display: none;
@@ -177,6 +229,7 @@
   font-weight: inherit;
 }
 .px-run-score .row {
+  max-width: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -249,7 +302,7 @@
   :is(
     h2,
     .px-run-text p .n,
-    .px-run-hud b,
+    .px-run-score b,
     .px-run-score .day,
     .px-run-score .new
   ) {
