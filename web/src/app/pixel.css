@@ -1535,6 +1535,31 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-wkd .px-cap {
   text-wrap: balance;
 }
+/* two by two, so the numbers share a baseline and so do their labels */
+.px-rcard > p.px-wkq {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 4px 10px;
+  max-width: 420px; /* the chart's */
+  margin-top: 10px;
+}
+.px-wkq b {
+  font: 600 32px / 1 var(--px-mono);
+  letter-spacing: -0.04em;
+  color: var(--px-ink);
+}
+.px-wkq b ~ :is(.text-up, .text-down, .text-faint) {
+  justify-self: end;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.px-wkq small {
+  justify-self: end;
+  font: 500 12.5px var(--px-sans);
+  color: var(--px-ink-3);
+}
 .px-wkd {
   position: relative;
   max-width: 420px;
