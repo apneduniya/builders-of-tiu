@@ -1401,7 +1401,6 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     opacity: 0;
   }
 }
-/* the pinned "you" bar: your board row on ink, in the row's column order */
 /* Problems solved: a pile of squares by difficulty, then its key. Pointing at a difficulty, in either, picks it out. */
 .px-lcs {
   max-width: 300px;
@@ -1456,6 +1455,7 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     opacity: 0.3;
   }
 }
+/* the pinned "you" bar: your board row on ink, in the row's column order */
 .px-youbar {
   position: fixed;
   inset-inline: 16px;
