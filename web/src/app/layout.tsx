@@ -2,9 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Pixelify_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import { EmblemFrameSprite } from "@/components/pixel/emblem-sprite";
+import { AwayTitle } from "@/components/site/away-title";
 import { SiteFooter } from "@/components/site/footer";
 import { Grab } from "@/components/site/grab";
 import { SiteHeader } from "@/components/site/header";
+import { HoverPrefetch } from "@/components/site/hover-prefetch";
 import { Providers } from "@/components/site/providers";
 import { IconSprite } from "@/components/site/sprite";
 import "./globals.css";
@@ -66,6 +68,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <SiteFooter />
+          <HoverPrefetch />
+          <AwayTitle />
         </Providers>
       </body>
     </html>

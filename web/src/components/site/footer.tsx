@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PixelMark } from "@/components/pixel/mark";
 import { CLAIMS } from "@/lib/claims";
 import { snapshot } from "@/lib/data";
+import { ClockLine } from "./clock-line";
 
 export function SiteFooter() {
   const s = snapshot();
@@ -44,6 +45,7 @@ export function SiteFooter() {
         Public GitHub and LeetCode data, updated {updated} IST.{" "}
         <Link href="/method#changelog">Scoring v{s.scoringVersion}</Link> is
         open.
+        <ClockLine />
       </p>
     </footer>
   );

@@ -1,0 +1,62 @@
+/* A sleeping pixel cat (sleeping-cat.tsx), as on dusk.bot's free plan: same sprite, size, z's and hover pop.
+   It faces right; its paws rest on the parent's top edge. The parent sets left or right. */
+.px-cat {
+  position: absolute;
+  bottom: 100%;
+  z-index: 2;
+  width: 104px;
+  margin: 0;
+}
+.px-cat img {
+  display: block;
+  width: 100%;
+  height: auto;
+  scale: -1 1;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@media (hover: hover) {
+  .px-cat:hover img {
+    transform: scale(1.06) rotate(-2deg);
+  }
+}
+.px-zz {
+  position: absolute;
+  left: 70%;
+  top: -6%;
+  font: 600 15px / 1 var(--px-pixel);
+  color: #55555f;
+  opacity: 0;
+  animation: px-zz 3.6s ease-out infinite;
+}
+.px-zz:nth-of-type(2) {
+  animation-delay: 1.2s;
+  font-size: 12px;
+}
+.px-zz:nth-of-type(3) {
+  animation-delay: 2.4s;
+  font-size: 18px;
+}
+@keyframes px-zz {
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: -16px -30px;
+  }
+}
+@media (max-width: 520px) {
+  .px-zz {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-zz {
+    display: none;
+  }
+  .px-cat img {
+    transition: none;
+  }
+}
