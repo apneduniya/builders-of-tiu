@@ -211,7 +211,7 @@ function plinth(px: Put, p: Plinth, pal: Pal, B: Brick) {
   // the place, cut into a medal plaque set in the brick (5 by 7 cells, in a ring of mortar)
   // after dark the plate sits darker so the lit number reads against it, like a backlit sign
   const [mLit, mFace, mShade, mCut] = (MEDAL[p.place] ?? MEDAL[3]).map((c) =>
-    dim(c, B.light * (1 - 0.4 * B.glow)),
+    dim(c, B.light * (1 - 0.5 * B.glow)),
   );
   const tw = 5;
   const th = 7;
@@ -225,16 +225,22 @@ function plinth(px: Put, p: Plinth, pal: Pal, B: Brick) {
     rect(tx + tw - 1, ty + 1, 1, th - 1, mShade);
     rect(tx, ty + th - 1, tw, 1, mShade);
     const d = DIGITS[p.place] ?? [];
-    // after dark the number shines in its medal's colour, and a dithered ring of its light falls on the mortar around
+    // after dark the number shines in its medal's colour, its light fills the mortar ring around and
+    // falls, dithered, on the brick beyond
     const g = B.glow;
     const glow = GLOW[p.place] ?? GLOW[3];
     if (g > 0)
-      for (let j = -1; j <= th; j++)
-        for (let i = -1; i <= tw; i++) {
-          const ring = i === -1 || i === tw || j === -1 || j === th;
-          if (!ring || (i + j) % 2) continue;
+      for (let j = -2; j <= th + 1; j++)
+        for (let i = -2; i <= tw + 1; i++) {
+          // how far outside the plate: 1 is the mortar ring (all lit), 2 the brick beyond (every other cell)
+          const out = Math.max(-i, i - tw + 1, -j, j - th + 1, 0);
+          if (!out || (out === 2 && (i + j) % 2)) continue;
           const [r, gg, b] = px.get(tx + i, ty + j);
-          px.set(tx + i, ty + j, mix(hex([r, gg, b]), glow, 0.3 * g));
+          px.set(
+            tx + i,
+            ty + j,
+            mix(hex([r, gg, b]), glow, (out === 1 ? 0.5 : 0.3) * g),
+          );
         }
     d.forEach((row, j) => {
       [...row].forEach((bit, i) => {
