@@ -13,14 +13,15 @@ import type { Row } from "@/lib/types";
  * stands them 2, 1, 3.
  */
 export function HeroBand({
-  kicker,
+  status,
   title,
   lede,
   after,
   top,
   label,
 }: {
-  kicker: ReactNode;
+  /** when the board was last updated; sits under the subtitle, so the title leads */
+  status: ReactNode;
   title: ReactNode;
   lede: ReactNode;
   after?: ReactNode;
@@ -37,9 +38,9 @@ export function HeroBand({
       <RiverSky />
       <div className="px-wrap px-sky-in">
         <div className="px-sky-text">
-          <p className="px-kick">{kicker}</p>
           <h1>{title}</h1>
           <p className="px-lede">{lede}</p>
+          <p className="px-kick">{status}</p>
           {after}
         </div>
         {top.length >= 3 && (

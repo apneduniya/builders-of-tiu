@@ -8,11 +8,17 @@ import sharp from "sharp";
 const font = (file: string) =>
   readFile(join(process.cwd(), "src/features/og/fonts", file));
 
+// Bricolage Grotesque (SIL OFL, licence beside it) may be committed: static cuts at the display optical size.
+const asset = (file: string) =>
+  readFile(join(process.cwd(), "src/features/og/assets", file));
+
 export async function ogFonts() {
-  const [regular, medium, semibold] = await Promise.all([
+  const [regular, medium, semibold, display, displayBold] = await Promise.all([
     font("GeneralSans-Regular.otf"),
     font("GeneralSans-Medium.otf"),
     font("GeneralSans-Semibold.otf"),
+    asset("BricolageGrotesque-Medium.ttf"),
+    asset("BricolageGrotesque-SemiBold.ttf"),
   ]);
   return [
     {
@@ -30,6 +36,18 @@ export async function ogFonts() {
     {
       name: "General Sans",
       data: semibold,
+      weight: 600 as const,
+      style: "normal" as const,
+    },
+    {
+      name: "Bricolage Grotesque",
+      data: display,
+      weight: 500 as const,
+      style: "normal" as const,
+    },
+    {
+      name: "Bricolage Grotesque",
+      data: displayBold,
       weight: 600 as const,
       style: "normal" as const,
     },

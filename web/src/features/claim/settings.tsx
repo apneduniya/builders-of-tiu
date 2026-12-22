@@ -222,7 +222,7 @@ function Ready({
             size={40}
           />
           <div className="min-w-0">
-            <h1 className="text-[1.4375rem] leading-[1.1] font-semibold tracking-[-0.03em]">
+            <h1 className="font-heading text-[1.4375rem] leading-[1.1] font-semibold tracking-[-0.03em]">
               Your profile
             </h1>
             <p className="mt-0.5 text-xs text-faint">
@@ -258,7 +258,7 @@ function Ready({
             </a>
           ))}
         </nav>
-        <h1 className="hidden text-[1.8125rem] leading-[1.1] font-semibold tracking-[-0.035em] lg:block">
+        <h1 className="hidden font-heading text-[1.8125rem] leading-[1.1] font-semibold tracking-[-0.035em] lg:block">
           Your profile
         </h1>
         <Banner />

@@ -86,8 +86,9 @@ export default async function Image({
             <div
               style={{
                 display: "flex",
+                fontFamily: "Bricolage Grotesque",
                 fontSize: 34,
-                fontWeight: 500,
+                fontWeight: 600,
                 letterSpacing: -1,
               }}
             >
@@ -126,9 +127,10 @@ export default async function Image({
             <div
               style={{
                 display: "flex",
+                fontFamily: "Bricolage Grotesque",
                 fontSize: 168,
-                fontWeight: 400,
-                letterSpacing: -12,
+                fontWeight: 600,
+                letterSpacing: -5,
                 lineHeight: 0.8,
               }}
             >
@@ -175,7 +177,13 @@ export default async function Image({
               ? `best at ${best.label.toLowerCase()} · ${best.points} of ${best.max}`
               : "just getting started"}
           </div>
-          <div style={{ display: "flex", fontWeight: 600 }}>
+          <div
+            style={{
+              display: "flex",
+              fontFamily: "Bricolage Grotesque",
+              fontWeight: 600,
+            }}
+          >
             builders of tiu
           </div>
         </div>

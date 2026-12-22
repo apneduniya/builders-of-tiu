@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Pixelify_Sans } from "next/font/google";
+import {
+  Bricolage_Grotesque,
+  Geist_Mono,
+  Pixelify_Sans,
+} from "next/font/google";
 import localFont from "next/font/local";
 import { EmblemFrameSprite } from "@/components/pixel/emblem-sprite";
 import { AwayTitle } from "@/components/site/away-title";
@@ -18,6 +22,12 @@ const general = localFont({
     { path: "./fonts/GeneralSans-500.woff2", weight: "500" },
     { path: "./fonts/GeneralSans-600.woff2", weight: "600" },
   ],
+});
+// headings and the wordmark (--px-display); everything else is General Sans
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  axes: ["opsz"],
 });
 const pixelify = Pixelify_Sans({
   variable: "--font-pixelify",
@@ -50,7 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en-IN"
       suppressHydrationWarning
-      className={`${general.variable} ${geistMono.variable} ${pixelify.variable} antialiased`}
+      className={`${general.variable} ${geistMono.variable} ${bricolage.variable} ${pixelify.variable} antialiased`}
     >
       <body className="px-page flex min-h-dvh flex-col">
         <IconSprite />

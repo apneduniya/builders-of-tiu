@@ -59,7 +59,7 @@ export function JoinForm() {
   if (s.kind === "expired")
     return (
       <div>
-        <h1 className="text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">
+        <h1 className="font-heading text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">
           Sign in again
         </h1>
         <p className="mt-2 text-base text-muted-foreground">
@@ -80,7 +80,7 @@ export function JoinForm() {
         <span className="mb-4 grid size-10 place-items-center rounded-lg bg-muted">
           <Check size={18} aria-hidden />
         </span>
-        <h1 className="text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">
+        <h1 className="font-heading text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">
           We'll check and add you
         </h1>
         <p className="mt-2 text-base text-muted-foreground">
@@ -130,7 +130,7 @@ export function JoinForm() {
 
   return (
     <div>
-      <h1 className="text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">
+      <h1 className="font-heading text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">
         You're not on the board yet
       </h1>
       <p className="mt-2 text-base text-muted-foreground">

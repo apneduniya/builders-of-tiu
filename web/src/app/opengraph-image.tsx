@@ -49,9 +49,10 @@ export default async function Image() {
         <div
           style={{
             display: "flex",
+            fontFamily: "Bricolage Grotesque",
             fontSize: 92,
-            fontWeight: 400,
-            letterSpacing: -5,
+            fontWeight: 600,
+            letterSpacing: -2.2,
             lineHeight: 1,
           }}
         >
@@ -103,6 +104,7 @@ export default async function Image() {
           <div
             style={{
               display: "flex",
+              fontFamily: "Bricolage Grotesque",
               fontSize: 30,
               fontWeight: 600,
               marginLeft: 12,
