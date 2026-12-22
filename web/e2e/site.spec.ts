@@ -63,7 +63,7 @@ test("styles are intact: responsive rows and no stray 'You' badges @smoke @phone
 test("layout holds from small phones to wide screens: no sideways scroll, square photos, whole podium names @phone", async ({
   page,
 }) => {
-  test.slow(); // five pages at seven widths
+  test.slow(); // five pages at eight widths
   await page.goto("./");
   const profile = await page
     .locator(".px-row a.px-nm")
@@ -77,7 +77,7 @@ test("layout holds from small phones to wide screens: no sideways scroll, square
     profile,
   ]) {
     if (path !== "./") await page.goto(path ?? "./");
-    for (const width of [320, 375, 390, 641, 768, 1024, 1440]) {
+    for (const width of [320, 375, 390, 641, 768, 901, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const faults = await page.evaluate(() => {
         const out: string[] = [];
@@ -89,6 +89,19 @@ test("layout holds from small phones to wide screens: no sideways scroll, square
           const { width: w, height: h } = el.getBoundingClientRect();
           if (Math.abs(w - h) > 0.5) out.push(`photo ${w}x${h}`);
         }
+        // the search button's word, and what stands beside it (the "/" key or the button's own end)
+        const find = document.querySelector(".px-find");
+        const word = [...(find?.querySelectorAll(".t > span") ?? [])].find(
+          (e) => getComputedStyle(e).display !== "none",
+        );
+        const label = find?.querySelector(".t");
+        if (!find || !word || !label) out.push("no search button");
+        else if (
+          label.clientWidth > 1 && // 1px: the smallest phones show the icon alone
+          word.getBoundingClientRect().right >
+            label.getBoundingClientRect().right + 0.5
+        )
+          out.push("search label cut off");
         for (const el of document.querySelectorAll(".px-figs .nm"))
           if (el.scrollWidth > el.clientWidth + 1)
             out.push(`cut name ${el.textContent}`);

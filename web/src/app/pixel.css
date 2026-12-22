@@ -3071,6 +3071,18 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-find .px-spr {
   color: #111114;
 }
+/* with the account button beside it, the key and the button give up some padding so the label is read in full */
+@media (min-width: 901px) {
+  .px-hrail:has(> a) {
+    gap: 8px;
+  }
+  .px-hrail:has(> a) .px-find kbd {
+    width: 30px;
+  }
+  .px-hrail > .acct:not(.px-mm-btn) {
+    padding-inline: 11px;
+  }
+}
 .px-find .t {
   flex: 1;
   min-width: 0;
@@ -3823,6 +3835,20 @@ body:has(.px-sky[data-dark]) .px-header {
   }
   .px-find kbd {
     display: none;
+  }
+}
+/* there, search and the account button share a rail half as wide: both take their phone form */
+@media (min-width: 641px) and (max-width: 900px) {
+  .px-hrail:has(> a) .lg {
+    display: none;
+  }
+  .px-hrail:has(> a) .sm {
+    display: inline-flex;
+  }
+  .px-hrail > .acct:not(.px-mm-btn) {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
   }
 }
 @media (min-width: 641px) and (max-width: 720px) {
