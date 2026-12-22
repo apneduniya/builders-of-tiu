@@ -95,3 +95,96 @@
     visibility: hidden;
   }
 }
+
+/* Awake (cat-life.ts): the same cat on a canvas, inside the button people touch. It moves along the card's top edge, or
+   anywhere on the screen once it has been picked up. */
+.px-cat-life {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+}
+.px-cat-body,
+.px-cat-says {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 40; /* over the page, under menus and dialogs */
+}
+.px-cat-life[data-away] > * {
+  position: fixed;
+}
+.px-cat-body {
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.px-cat-body:focus-visible {
+  outline-offset: 8px; /* around the cat, not through it */
+}
+.px-cat-body[data-held] {
+  cursor: grabbing;
+}
+/* 44 by 42 cells, its feet on the button's bottom edge */
+.px-cat-body canvas {
+  position: absolute;
+  bottom: -32px;
+  left: calc(50% - 88px);
+  width: 176px;
+  max-width: none;
+  height: 168px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.px-cat-body canvas[hidden] {
+  display: none;
+}
+/* what it says: corners stepped by one cell, edge in the cat's own outline */
+.px-cat-says {
+  width: max-content;
+  max-width: 220px;
+  margin: 0;
+  padding: 4px 8px;
+  background: #fff;
+  box-shadow:
+    0 -4px 0 #66708f,
+    0 4px 0 #66708f,
+    -4px 0 0 #66708f,
+    4px 0 0 #66708f;
+  color: var(--px-ink);
+  font: 550 13.5px / 20px var(--px-sans);
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.12s var(--px-ease-out),
+    transform 0.16s var(--px-ease-out);
+  pointer-events: none;
+}
+.px-cat-says[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.px-cat-says::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(var(--at, 50%) - 4px);
+  width: 8px;
+  height: 4px;
+  background: #fff;
+  box-shadow:
+    -4px 0 0 #66708f,
+    4px 0 0 #66708f,
+    0 4px 0 #66708f;
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-cat-says {
+    transform: none;
+    transition: opacity 0.12s;
+  }
+}

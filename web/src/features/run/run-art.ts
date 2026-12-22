@@ -1,63 +1,11 @@
 import { ASLEEP, BACK, CHEST } from "@/components/pixel/cat-asleep";
+import { CAT, LEGS, UPPER } from "@/components/pixel/cat-side";
 
 // The runner's sprites, as maps on the scene's own grid (one letter = one scene cell). Filled shapes with light from the
 // top left and edges in the object's own darkest tone, like the emblems. The cat is white, so it reads by
 // day and by night; the one asleep on the activity card is the same cat.
 export type Sprite = { rows: string[]; pal: Record<string, string> };
 
-const CAT = {
-  w: "#ffffff",
-  s: "#dde3f0", // belly and undersides
-  g: "#b9c2d8", // soft grey stripes
-  e: "#97a3c0", // far legs, and the line between head and body
-  i: "#ffc2c4", // ears and cheeks
-  p: "#ee7f95", // nose
-  k: "#262b3d", // eyes
-};
-
-// 27 wide: a wide face, a round body, short legs. The upper body is
-// shared; the legs change per frame.
-const UPPER = [
-  "...............w......w....",
-  "..............ww.....ww....",
-  "..............wiw...wiw....",
-  ".ww..........ewwwggggwwww..",
-  "www..........ewwwwggwwwwww.",
-  "wws.........ewwwwwwwwwwwwww",
-  "ww...wwggwwgewwwkkwwwwkkwww",
-  "www.wwwggwwgewwwkkwwwwkkwww",
-  ".wwwwwwggwwgewwiiwwppwwiiww",
-  "..wwwwwwwwwwwewwwwwwwwwwww.",
-  "...wwwwwwwwwwwesswwwwwwss..",
-  "...wwwwwwwwwwwwwwww........",
-  "...wwsssssssswwwwww........",
-];
-const LEGS = {
-  // gathered: all four under the body
-  a: [
-    ".....wwwee..eewww..........",
-    "......wwwe..ewww...........",
-    ".......ww....ww............",
-  ],
-  // pushing off: hind legs back
-  b: [
-    "..wwwe.......eewww.........",
-    ".www..........eewww........",
-    ".ww..............ww........",
-  ],
-  // stretched in the air
-  c: [
-    ".wwww..........wwwww.......",
-    "wwee............eewww......",
-    "...........................",
-  ],
-  // landing on the front legs
-  d: [
-    "...www.ee....eewww.........",
-    "...ww...e....e..ww.........",
-    "...ww............ww........",
-  ],
-};
 const run = (legs: string[]): Sprite => ({
   rows: [...UPPER, ...legs],
   pal: CAT,

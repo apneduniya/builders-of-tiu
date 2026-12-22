@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import { ASLEEP, BACK, CHEST } from "./cat-asleep";
+import { ASLEEP, BACK, CHEST, HANG, TIP } from "./cat-asleep";
+import { CatWakes } from "./cat-wakes";
 import "./sleeping-cat.css";
 
 // The runner's white cat (features/run/run-art.ts), asleep on a ledge: chin on its paws, one paw and the tail hanging
@@ -17,17 +18,7 @@ const INK: Record<string, string> = {
 };
 /** the row the ledge runs under; what follows hangs over it */
 const LEDGE = ASLEEP.length;
-const CAT = [
-  ...ASLEEP,
-  "..wwws...................wwws.",
-  "..wwws...................wwws.",
-  "...ws....................ggws.",
-];
-const TIP = [
-  "........................wwws..",
-  ".......................wwws...",
-  ".......................www....",
-];
+const CAT = [...ASLEEP, ...HANG];
 type At = (x: number, y: number) => string | undefined;
 const W = CAT[0].length;
 const ALL = [...CAT, ...TIP];
@@ -66,30 +57,34 @@ const tip = (x: number, y: number) => y >= CAT.length && x > 18;
 const back = (x: number, y: number) => x >= BACK && y <= CHEST + 1;
 const Z = "M0 0h4v1h-4zM2 1h1v1h-1zM1 2h1v1h-1zM0 3h4v1h-4z";
 
-/** Lies on its parent's top edge: the parent sets `position: relative` and where along that edge (sleeping-cat.css). */
+/** Lies on its parent's top edge: the parent sets `position: relative` and where along that edge (sleeping-cat.css).
+ * It wakes when touched (cat-life.ts). */
 export function SleepingCat({ className }: { className?: string }) {
   return (
-    <figure className={cn("px-cat", className)} aria-hidden="true">
-      <svg
-        viewBox={`-1 -2 ${W + 2} ${ALL.length + 3}`}
-        style={{ "--under": ALL.length + 1 - LEDGE } as React.CSSProperties}
-        shapeRendering="crispEdges"
-        focusable="false"
-      >
-        <Paths at={cell} keep={(x, y) => !tip(x, y) && !back(x, y)} />
-        <g className="in">
-          <Paths at={cell} keep={back} />
-        </g>
-        <g className="out">
-          <Paths at={breath} keep={back} />
-        </g>
-        <g className="tip">
-          <Paths at={cell} keep={tip} />
-        </g>
-        {[0, 1, 2].map((i) => (
-          <path key={i} className="z" d={Z} />
-        ))}
-      </svg>
-    </figure>
+    <>
+      <figure className={cn("px-cat", className)} aria-hidden="true">
+        <svg
+          viewBox={`-1 -2 ${W + 2} ${ALL.length + 3}`}
+          style={{ "--under": ALL.length + 1 - LEDGE } as React.CSSProperties}
+          shapeRendering="crispEdges"
+          focusable="false"
+        >
+          <Paths at={cell} keep={(x, y) => !tip(x, y) && !back(x, y)} />
+          <g className="in">
+            <Paths at={cell} keep={back} />
+          </g>
+          <g className="out">
+            <Paths at={breath} keep={back} />
+          </g>
+          <g className="tip">
+            <Paths at={cell} keep={tip} />
+          </g>
+          {[0, 1, 2].map((i) => (
+            <path key={i} className="z" d={Z} />
+          ))}
+        </svg>
+      </figure>
+      <CatWakes />
+    </>
   );
 }

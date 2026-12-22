@@ -18,3 +18,15 @@ export const ASLEEP = [
 /** the back's first column and the last row that rises with a breath */
 export const BACK = 15;
 export const CHEST = 8;
+/** what hangs over the edge it sleeps on: a paw and its tail */
+export const HANG = [
+  "..wwws...................wwws.",
+  "..wwws...................wwws.",
+  "...ws....................ggws.",
+];
+/** the end of the tail, drawn apart because it flicks */
+export const TIP = [
+  "........................wwws..",
+  ".......................wwws...",
+  ".......................www....",
+];

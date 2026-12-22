@@ -477,3 +477,28 @@ test("the river and the run share one hour, both ways", async ({ page }) => {
   expect(await hour()).toBeGreaterThanOrEqual(after);
   expect(await hour()).toBeLessThan(after + 0.1);
 });
+
+test("the cat wakes when poked, and finds its way back to bed after being dropped", async ({
+  page,
+}) => {
+  test.slow(); // it takes its time
+  const errors = errorsOf(page);
+  await page.goto("./");
+  const cat = page.getByRole("button", { name: "Wake the cat" });
+  const asleep = cat.locator("canvas[hidden]");
+  const says = page.locator(".px-cat-says[data-on]");
+  await cat.scrollIntoViewIfNeeded();
+  await expect(asleep).toBeAttached();
+  await cat.press("Enter");
+  await expect(says).toHaveText(/hello|up/i);
+  const at = await cat.boundingBox();
+  if (!at) throw new Error("no cat");
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(500, 200, { steps: 5 });
+  await expect(cat).toHaveAttribute("data-held", "");
+  await page.mouse.up();
+  await expect(says).toHaveText("That hurt.");
+  await expect(asleep).toBeAttached({ timeout: 45_000 });
+  expect(errors).toEqual([]);
+});
