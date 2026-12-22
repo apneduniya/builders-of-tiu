@@ -16,3 +16,8 @@ On 22 Dec, 572 people were ranked on GitHub. Half had nothing new in 12 weeks, 1
 - **Claimed people only, by default:** 3 people today. Add a "Claimed" option to the switch at about 50 claims.
 - **Weekly board by default:** most of the score can't move in a week, so it would rank raw volume, against ADR 0006, and empty out during exams.
 - **Counting only public, filtered commits as active:** drops 44 more people, several of them strong, who seem to work mostly in private repos. A trivial commit can keep a rank, but it can't raise one.
+
+## Amendment, 23 Dec 2026 (Adarsh)
+- **3 weeks of 12.** One contribution in 12 weeks still left 293 people on the board, because about 280 were added the same day. A GitHub rank now needs contributions in at least 3 different weeks of the last 12. That leaves about 160. LeetCode stays at 90 days.
+- **Cost, accepted:** 11 Top or Strong people rest until they are active again, and someone who just started waits until their third active week.
+- **Movement** compares both days among the people ranked on both. Before, the past day was counted among a few and today among everyone, so each person added would have shown as a fall for all the others.

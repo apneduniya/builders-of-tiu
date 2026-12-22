@@ -34,18 +34,17 @@ export async function scrub(dir: string, history: History, ids: Set<string>) {
   }
 }
 
-/** Past ranks counted again among only the people ranked today, so someone leaving the board (resting, removed) moves
- *  nobody up, and days from before 23 Dec 2026, when everyone listed held a rank, compare with today's shorter board. */
+/** Past ranks on today's scale. A past day and today are compared among the same people, those ranked on both, so someone
+ *  joining or leaving the board moves nobody; the places gained or lost there are then counted from today's real rank. */
 export function amongRanked(history: History, ranks: DayRanks): History {
-  const place = (day: DayRanks, board: 0 | 1) =>
-    new Map(
-      Object.keys(day)
-        .filter((id) => day[id]![board] != null && ranks[id]?.[board] != null)
-        .sort((a, b) => day[a]![board]! - day[b]![board]!)
-        .map((id, i) => [id, i + 1]),
-    );
+  const place = (of: DayRanks, ids: string[], board: 0 | 1) => new Map([...ids].sort((a, b) => of[a]![board]! - of[b]![board]!).map((id, i) => [id, i]));
+  const onTodaysScale = (day: DayRanks, board: 0 | 1) => {
+    const both = Object.keys(day).filter((id) => day[id]![board] != null && ranks[id]?.[board] != null);
+    const [then, now] = [place(day, both, board), place(ranks, both, board)];
+    return new Map(both.map((id) => [id, ranks[id]![board]! + then.get(id)! - now.get(id)!]));
+  };
   return history.map(({ date, ranks: day }) => {
-    const [gh, lc] = [place(day, 0), place(day, 1)];
+    const [gh, lc] = [onTodaysScale(day, 0), onTodaysScale(day, 1)];
     return { date, ranks: Object.fromEntries(Object.keys(day).map((id) => [id, [gh.get(id) ?? null, lc.get(id) ?? null]])) };
   });
 }

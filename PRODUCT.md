@@ -27,7 +27,7 @@ The only board scoped to one college that ranks GitHub on what counts (merged PR
 - Data refreshes once a day; nothing is live.
 
 ## Capabilities and Constraints
-- Boards: GitHub and LeetCode. Everyone active in the last 12 weeks is ranked, graduates included; the rest are "resting", shown under "Everyone" (23 Dec 2026, ADR 0010). No combined rank.
+- Boards: GitHub and LeetCode. Everyone who built in at least 3 of the last 12 weeks is ranked, graduates included; the rest are "resting", shown under "Everyone" (23 Dec 2026, ADR 0010). No combined rank.
 - Filters: year, department, level; Active or Everyone. Movement arrows compare with 7 days ago.
 - Profile page per person, "find yourself" search, methodology page, Wrapped share card.
 - Links shown: GitHub, LeetCode, LinkedIn only. Never X or Instagram.
