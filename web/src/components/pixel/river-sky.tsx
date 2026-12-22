@@ -603,6 +603,8 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       const P = num("--sky-px", 4);
       const W = Math.ceil(cw / P);
       const H = Math.ceil(ch / P);
+      // hidden or not laid out yet: wait for the ResizeObserver to call again with a real size
+      if (!(W > 0 && H > 0)) return;
       const hz = Math.round(num("--sky-horizon", ch * 0.6) / P);
       const ft = H - Math.round(num("--sky-fade", 40) / P);
       const gt = ft - Math.round(num("--sky-ghat", 48) / P);
