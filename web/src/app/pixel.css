@@ -3039,10 +3039,10 @@ html[data-view="all"] .px-behind {
   margin: 10px 0;
 }
 
-/* method */
+/* method: the contents on the left, the article on the right, both under the title */
 .px-mdoc {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
+  grid-template-columns: var(--px-rail-w) minmax(0, 1fr);
   gap: var(--px-col-gap);
   align-items: start;
   margin-top: 28px;
@@ -3138,9 +3138,27 @@ html[data-view="all"] .px-behind {
 }
 .px-bq30 {
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
   gap: var(--px-col-gap);
   margin: 28px 0 8px;
+}
+.px-bq30 > .px-sec {
+  scroll-margin-top: 24px;
+}
+/* the five levels stand in a row, so the article stays one column */
+@media (min-width: 641px) {
+  .px-bq30 .px-fig:has(> .px-lvrow) {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .px-bq30 .px-lvrow {
+    grid-template-columns: auto;
+    justify-items: start;
+    gap: 8px;
+    border-top: 0;
+  }
+  .px-bq30 .px-lvrow em {
+    display: none;
+  }
 }
 .px-mdt .px-bq30 h2 {
   margin: 0 0 4px;
@@ -3299,30 +3317,70 @@ html[data-view="all"] .px-behind {
     margin: 0;
   }
 }
+/* the contents are a way around the article, not part of it: a hairline and quiet links, never the ink rule and
+   heading that start a section. Rows are one height, so the marker finds its place by counting. */
 .px-toc {
+  --row: 36px;
   position: sticky;
   top: 24px;
   display: grid;
-  gap: 2px;
+  grid-auto-rows: var(--row);
+  justify-items: start;
+  padding-top: 8px; /* the first link beside the first heading */
+  box-shadow: inset 1px 0 var(--px-line);
 }
-/* a rail block like the others: the ink rule over its heading, not under it */
-.px-toc p {
-  margin: 0 0 6px;
-  padding-top: 14px;
-  border-top: 1px solid var(--px-ink);
-  font: 600 14px var(--px-sans);
-  color: var(--px-ink);
+.px-toc::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 16px;
+  width: 2px;
+  height: calc(var(--row) - 16px);
+  background: var(--px-ink);
+  translate: 0 calc(var(--at) * var(--row));
 }
 .px-toc a {
-  padding: 6px 0;
+  display: flex;
+  align-items: center;
+  padding-left: 16px;
   color: var(--px-ink-3);
   text-decoration: none;
+  white-space: nowrap;
   font-size: 14.5px;
+}
+.px-toc a[aria-current] {
+  color: var(--px-ink);
 }
 @media (hover: hover) {
   .px-toc a:hover {
     color: var(--px-ink);
   }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .px-toc::before {
+    transition: translate 0.24s var(--px-ease-out);
+  }
+  .px-toc a {
+    transition: color var(--px-t);
+  }
+}
+/* narrow screens: one row above the article */
+.px-tocm {
+  display: none;
+}
+.px-tocm details {
+  border-top: 1px solid var(--px-line);
+}
+/* no closing motion: the jump that follows a tap needs the page at its final height */
+.px-tocm.px-faq details::details-content {
+  transition: none;
+}
+.px-tocm a {
+  display: block;
+  padding: 10px 0;
+  color: var(--px-ink-2);
+  text-decoration: none;
+  font-size: 15.5px;
 }
 
 /* forms on a pixel scene (sign in, claim, results) */
@@ -3855,8 +3913,7 @@ html[data-view="all"] .px-behind {
   }
 }
 @media (max-width: 980px) {
-  .px-bgrid,
-  .px-bq30 {
+  .px-bgrid {
     grid-template-columns: 1fr;
   }
   /* with the rail stacked, there's no grid line to meet: back to even splits */
@@ -3888,7 +3945,10 @@ html[data-view="all"] .px-behind {
     grid-template-columns: 1fr;
   }
   .px-toc {
-    position: static;
+    display: none;
+  }
+  .px-tocm {
+    display: block;
   }
 }
 @media (max-width: 640px) {
