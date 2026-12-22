@@ -43,6 +43,7 @@ export function BaselineChart({
   format = (n) => n.toLocaleString("en-US"),
   label = "Metric",
   look = "ink",
+  say,
   onStart,
   ref,
 }: {
@@ -51,6 +52,12 @@ export function BaselineChart({
   format?: (n: number) => string;
   label?: string;
   look?: "ink" | "plain";
+  /** our addition: the sentence over the chart in the caller's words; `word` takes the up or down colour */
+  say?: (
+    from: Reading,
+    to: Reading,
+    at: { back: boolean; now: boolean },
+  ) => { lead: string; word: string; rest: string };
   onStart?: (i: number) => void;
   ref?: Ref<BaselineHandle>;
 }) {
@@ -176,9 +183,12 @@ export function BaselineChart({
         : "flat";
   const back = end < from;
   const than = gain < 0 ? `${format(-gain)} lower` : `${format(gain)} higher`;
-  const said = back
-    ? `${data[end].label} was ${than} than ${data[from].label}`
-    : `Since ${data[from].label}, ${word} by ${data[end].label}`;
+  const text = say?.(data[from], data[end], { back, now: end === last }) ?? {
+    lead: back ? `${data[end].label} was ` : `Since ${data[from].label}, `,
+    word: back ? than : word,
+    rest: `${back ? ` than ${data[from].label}` : ` by ${data[end].label}`}, or ${pct}%.`,
+  };
+  const said = text.lead + text.word + text.rest;
   const filter = (name: string) =>
     look === "ink" ? `url(#${id}${name})` : undefined;
   const room = Math.max(1, Math.ceil((last + 1) / (w / 92 || 1)));
@@ -247,10 +257,8 @@ export function BaselineChart({
         aria-live="polite"
         className="min-h-[2lh] text-[clamp(22px,4.6cqi,30px)] leading-[1.24] tracking-[-0.03em] text-ink @[560px]:min-h-0"
       >
-        <span
-          key={`${back}|${data[from].label}|${data[end].label}|${pct}|${back ? than : word}`}
-        >
-          {back ? `${data[end].label} was ` : `Since ${data[from].label}, `}
+        <span key={said}>
+          {text.lead}
           <span
             className={
               gain >= 0
@@ -258,12 +266,9 @@ export function BaselineChart({
                 : "text-[var(--bl-word-down)]"
             }
           >
-            {back ? than : word}
+            {text.word}
           </span>
-          <span className="text-ink-3">
-            {back ? ` than ${data[from].label}` : ` by ${data[end].label}`}, or{" "}
-            {pct}%.
-          </span>
+          <span className="text-ink-3">{text.rest}</span>
         </span>
       </p>
       <div

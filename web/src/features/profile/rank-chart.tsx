@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { rankHeadline } from "./rank-headline";
 
 // Detent's chart (and motion) load only on profiles that have enough history to draw.
 const BaselineChart = dynamic(
@@ -25,11 +26,6 @@ export function RankChart({ points }: { points: [string, number][] }) {
     value: -r,
   }));
   return (
-    <BaselineChart
-      data={data}
-      label="Rank"
-      look="plain"
-      format={(n) => `#${Math.abs(Math.round(n))}`}
-    />
+    <BaselineChart data={data} label="Rank" look="plain" say={rankHeadline} />
   );
 }
