@@ -23,6 +23,9 @@ export default defineConfig({
   workers: CI ? undefined : Number(process.env.E2E_WORKERS ?? 1),
   retries: CI ? 1 : 0,
   forbidOnly: CI,
+  // the VPS draws the hero without a GPU: what takes 2 to 3 s there when it is quiet can pass 5 s when it is busy, and
+  // a missed wait stops the daily deploy. CI keeps Playwright's 5 s.
+  expect: { timeout: CI ? 5_000 : 15_000 },
   reporter: CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
   use: {
     baseURL: `http://127.0.0.1:${PORT}${process.env.BASE_PATH ?? ""}/`,
