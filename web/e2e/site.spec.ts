@@ -97,7 +97,7 @@ test("layout holds from small phones to wide screens: no sideways scroll, square
         const label = find?.querySelector(".t");
         if (!find || !word || !label) out.push("no search button");
         else if (
-          label.clientWidth > 1 && // 1px: the smallest phones show the icon alone
+          getComputedStyle(label).position !== "absolute" && // the smallest phones show the icon alone
           word.getBoundingClientRect().right >
             label.getBoundingClientRect().right + 0.5
         )
