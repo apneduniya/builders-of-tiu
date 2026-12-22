@@ -255,7 +255,7 @@ A greyscale product palette with one rationed blue and two borrowed platform pal
 
 ### Primary
 - **Signal Blue** (`signal-blue`, `signal-blue-dark` in dark): the only accent. Used for the "You" badge and the text of your rank, the #1 podium photo ring and #1 score, the #1 rank on a profile, the tall middle bar of the logo mark (the #1 bar), and the keyboard focus ring. Never on a chart, a heading, a link or decoration.
-- **Signal Blue Wash** (`signal-blue-wash`, `signal-blue-wash-dark`): the background of your own row on the board. Nothing else.
+- **Signal Blue Wash** (`signal-blue-wash`, `signal-blue-wash-dark`): the background of your own row on the board, and of the "This is me" button that claims it. Nothing else.
 
 ### Secondary (borrowed platform palettes, data only)
 - **GitHub greens** (`gh-0` to `gh-4`, with dark variants matching GitHub's dark theme): contribution grids (row "last 5 weeks", profile calendar), the "Active this week" trend line. Buckets are quartiles of the person's own active days, like GitHub.
@@ -347,7 +347,8 @@ Bars are built from segments separated by 1px (score strip, difficulty) or 3px (
 ### Buttons
 - **Shape:** gently rounded (9.6px at the small size used everywhere, 28px tall).
 - **Outline (default action):** page-colour fill, hairline border, ink text, 13px medium; hover fills quiet surface. Used for Filter (as a pill), "Show all", "Clear filters", Share.
-- **Ink:** solid ink with white text, for a confirmed state ("This is you").
+- **Ink:** solid ink with white text, for a page's main action.
+- **You ("This is me"):** the board's blue, because pressing it is what turns your row blue: wash with deep blue text while it is an offer, solid blue with a tick once picked. Share beside it stays outline, so the pair has one lead. Both use the 18px pixel glyphs, which hop on hover, never an outline icon set.
 - **Icon (theme toggle):** 36px square, 12px radius, secondary ink, quiet fill on hover.
 - **Focus:** 2px signal-blue outline, 2px offset, everywhere.
 

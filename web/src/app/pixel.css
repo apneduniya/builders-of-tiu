@@ -139,6 +139,28 @@
     background: #2b2c33;
   }
 }
+/* "This is me": the board's blue for "you", a wash while it is an offer, solid once picked */
+.px-btn.me {
+  border-color: #cbd7fb;
+  background: var(--px-blue-wash);
+  color: #2449c4;
+}
+.px-btn.me:active {
+  background: #d5dffc;
+}
+.px-btn.me[aria-pressed="true"] {
+  border-color: var(--px-blue);
+  background: var(--px-blue);
+  color: #fff;
+}
+@media (hover: hover) {
+  .px-btn.me:hover {
+    background: #e1e9fd;
+  }
+  .px-btn.me[aria-pressed="true"]:hover {
+    background: #2449c4;
+  }
+}
 .px-btn.wide {
   width: 100%;
   min-height: 50px;
@@ -1483,6 +1505,14 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   flex-wrap: wrap;
   gap: 8px;
   align-self: start;
+}
+/* an icon carries less weight than a word, so its side needs less room to look centred */
+.px-acts .px-btn {
+  padding: 0 18px 0 14px;
+}
+/* room for "Copied", so the button beside it stays put */
+.px-acts .px-btn.share {
+  min-width: 112px;
 }
 /* level, BQ and rank in one ruled strip. Level and BQ split the main column; the rank cell's divider sits in the
    middle of the column gap, so its 20px padding puts "Rank" on the rail's left edge. */

@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Share } from "reicon-react";
+import { PixelSprite } from "@/components/pixel/sprite";
 
 export function ShareButton({ title, text }: { title: string; text: string }) {
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   return (
     <button
       type="button"
-      className="px-btn"
+      className="px-btn share"
       onClick={async () => {
         const url = window.location.href;
         if (navigator.share) {
@@ -29,10 +29,14 @@ export function ShareButton({ title, text }: { title: string; text: string }) {
         setTimeout(() => setCopied(null), 1800);
       }}
     >
-      <Share size={15} aria-hidden />
+      <PixelSprite
+        name={copied === "ok" ? "check" : "share"}
+        size={18}
+        animate
+      />
       <span aria-live="polite">
         {copied === "ok"
-          ? "Link copied"
+          ? "Copied"
           : copied === "failed"
             ? "Couldn't copy"
             : "Share"}
