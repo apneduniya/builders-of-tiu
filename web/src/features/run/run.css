@@ -155,26 +155,70 @@
 }
 .px-run-hud {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
 }
 .px-run :is(.px-run-hud, .px-run-text)[hidden] {
   display: none;
 }
-.px-run-hud p {
-  display: flex;
-  gap: 24px;
+/* the score: the day leads, at the size of the band's titles; what it is made of sits small under it */
+.px-run-score p {
   margin: 0;
   color: #0e2a3e;
+}
+.px-run-score .day {
+  color: var(--px-ink);
+  font: 550 48px / 1 var(--px-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+}
+.px-run-score .day b {
+  font-weight: inherit;
+}
+.px-run-score .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-top: 14px;
   font-size: 15px;
 }
-.px-run-hud b {
+.px-run-score .row > span {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.px-run-score .row b {
   color: var(--px-ink);
-  font: 500 17px var(--px-mono);
+  font: 500 17px / 1 var(--px-mono);
   font-variant-numeric: tabular-nums;
 }
-.px-run-hud > div {
+/* how close this run is to the best one, in whole scene pixels; gold once it is passed */
+.px-run-score .best i {
+  flex: none;
+  width: 96px;
+  height: calc(var(--run-px) * 2px);
+  margin-left: 4px;
+  background:
+    linear-gradient(var(--px-ink), var(--px-ink)) no-repeat 0 0 /
+    round(down, calc(var(--p, 0) * 96px), calc(var(--run-px) * 1px)) 100%,
+    rgb(255 255 255 / 0.55);
+}
+.px-run-score .new,
+.px-run-score[data-record] .was {
+  display: none;
+}
+.px-run-score[data-record] .new {
+  display: inline;
+  color: var(--px-ink);
+  font-weight: 500;
+}
+.px-run-score[data-record] .best i {
+  background: #fcc42c;
+}
+.px-run-hud > div:last-child {
   display: flex;
   gap: 8px;
 }
@@ -201,10 +245,23 @@
 .px-run :is(h2, p, b, .px-run-how) {
   transition: color 0.6s;
 }
-.px-run[data-dark] :is(h2, .px-run-text p .n, .px-run-hud b) {
+.px-run[data-dark]
+  :is(
+    h2,
+    .px-run-text p .n,
+    .px-run-hud b,
+    .px-run-score .day,
+    .px-run-score .new
+  ) {
   color: #fff;
 }
-.px-run[data-dark] :is(.px-run-text p, .px-run-hud p, .px-run-how) {
+.px-run[data-dark] .px-run-score:not([data-record]) .best i {
+  background:
+    linear-gradient(#fff, #fff) no-repeat 0 0 /
+    round(down, calc(var(--p, 0) * 96px), calc(var(--run-px) * 1px)) 100%,
+    rgb(255 255 255 / 0.25);
+}
+.px-run[data-dark] :is(.px-run-text p, .px-run-score .row, .px-run-how) {
   color: #dfe5f5;
 }
 .px-run[data-dark] .px-run-tool {
@@ -254,13 +311,20 @@ body:has(.px-run[data-state="play"]) .px-youbar {
     flex-wrap: wrap;
     gap: 12px;
   }
-  .px-run-hud {
-    align-items: flex-start;
+  .px-run-score .day {
+    font-size: 38px;
   }
-  .px-run-hud p {
-    flex-wrap: wrap;
-    gap: 4px 14px;
-    font-size: 14px;
+  .px-run-score .row {
+    margin-top: 12px;
+  }
+  /* the buttons sit beside the day only; the line under it has the full width */
+  .px-run-hud {
+    position: relative;
+  }
+  .px-run-hud > div:last-child {
+    position: absolute;
+    top: 0;
+    right: 0;
   }
   .px-run-tool {
     min-height: 44px;

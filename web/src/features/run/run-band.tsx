@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PixelSprite } from "@/components/pixel/sprite";
 import type { Run, RunState } from "./run-game";
 import "./run.css";
 
@@ -25,6 +26,9 @@ export function RunBand() {
   const again = useRef<HTMLButtonElement>(null);
   const dayOut = useRef<HTMLElement>(null);
   const bitsOut = useRef<HTMLElement>(null);
+  const score = useRef<HTMLDivElement>(null);
+  const square = useRef<SVGSVGElement>(null);
+  const target = useRef(0);
   const run = useRef<Run | null>(null);
   const wanted = useRef(false);
   const state = useRef<RunState>("idle");
@@ -46,6 +50,9 @@ export function RunBand() {
     }
     if (dayOut.current) dayOut.current.textContent = "1";
     if (bitsOut.current) bitsOut.current.textContent = "0";
+    target.current = readBest();
+    score.current?.style.setProperty("--p", "0");
+    score.current?.removeAttribute("data-record");
     go("play");
     run.current.start(Math.floor(Math.random() * 1e9));
     stage.current?.focus({ preventScroll: true });
@@ -79,7 +86,25 @@ export function RunBand() {
         run.current = createRun(cv, el, {
           onCount(day, bits) {
             if (dayOut.current) dayOut.current.textContent = String(day);
-            if (bitsOut.current) bitsOut.current.textContent = String(bits);
+            const out = bitsOut.current;
+            if (out && out.textContent !== String(bits)) {
+              out.textContent = String(bits);
+              // the square hops as one is picked up
+              for (const a of square.current?.getAnimations() ?? []) a.cancel();
+              if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+                square.current?.animate(
+                  { translate: ["0 0", "0 -6px", "0 -3px", "0 0"] },
+                  { duration: 200, easing: "steps(4)" },
+                );
+            }
+            const el = score.current;
+            if (el && target.current) {
+              el.style.setProperty(
+                "--p",
+                String(Math.min(1, day / target.current)),
+              );
+              el.toggleAttribute("data-record", day > target.current);
+            }
           },
           onOver(day, bits) {
             const before = readBest();
@@ -259,19 +284,40 @@ export function RunBand() {
             </div>
           </div>
           <div className="px-run-hud" hidden={view !== "play"}>
-            <p>
-              <span>
+            <div className="px-run-score" ref={score}>
+              {/* the same size and place as the result's title, so the day stays put when a run ends */}
+              <p className="day">
                 Day <b ref={dayOut}>1</b>
-              </span>
-              <span>
-                Commits <b ref={bitsOut}>0</b>
-              </span>
-              {best > 0 && (
+              </p>
+              <p className="row">
                 <span>
-                  Best <b>{best}</b>
+                  <svg
+                    viewBox="0 0 5 5"
+                    width={15}
+                    height={15}
+                    shapeRendering="crispEdges"
+                    aria-hidden
+                    ref={square}
+                  >
+                    <path fill="#35b558" d="M0 0h5v5h-5z" />
+                    <path fill="#8df0a4" d="M0 0h4v1h-3v3h-1z" />
+                    <path fill="#1c7a38" d="M4 0h1v5h-5v-1h4z" />
+                  </svg>
+                  <b ref={bitsOut}>0</b>
+                  <span className="px-sr"> commits</span>
                 </span>
-              )}
-            </p>
+                {best > 0 && (
+                  <span className="best">
+                    <PixelSprite name="trophy" size={18} />
+                    <span className="was">
+                      Best <b>{best}</b>
+                    </span>
+                    <span className="new">New best</span>
+                    <i aria-hidden />
+                  </span>
+                )}
+              </p>
+            </div>
             <div>
               <button
                 type="button"
