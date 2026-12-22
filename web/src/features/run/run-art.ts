@@ -346,7 +346,24 @@ export const GLYPHS: Record<string, string[]> = {
   "2": ["xx.", "..x", ".x.", "x..", "xxx"],
   "3": ["xx.", "..x", ".x.", "..x", "xx."],
   "4": ["x.x", "x.x", "xxx", "..x", "..x"],
+  "6": ["xxx", "x..", "xxx", "x.x", "xxx"],
   "8": ["xxx", "x.x", "xxx", "x.x", "xxx"],
+  x: ["...", "x.x", ".x.", "x.x", "..."],
+};
+
+/** "watch this one": over a crow coming in low, or a taxi about to move */
+export const MARK: Sprite = {
+  rows: [
+    ".kkkkk.",
+    "kwwrwwk",
+    "kwwrwwk",
+    "kwwrwwk",
+    "kwwwwwk",
+    "kwwrwwk",
+    ".kkwkk.",
+    "...k...",
+  ],
+  pal: { k: "#23242e", w: "#ffffff", r: "#c93a2c" },
 };
 
 /** one day of contributions; the four are GitHub's greens, light to deep */

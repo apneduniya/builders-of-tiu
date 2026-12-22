@@ -2,11 +2,13 @@ import { describe, expect, test } from "bun:test";
 import {
   crowHeight,
   day,
+  FULL,
   type Input,
   newWorld,
   PARCEL_Y,
   step,
   type World,
+  ZOOM,
 } from "./run-world";
 
 const DT = 1 / 120;
@@ -34,7 +36,7 @@ function lives(w: World, act: Input, hold: number, view: number, ahead = 1.5) {
 }
 
 /** a player who sees a second and a half ahead, reacts every 50 ms, and does nothing unless it has to */
-function play(seed: number, view: number, seconds: number) {
+function play(seed: number, view: number, seconds: number, zoomies = false) {
   const w = newWorld(seed);
   let act = IDLE;
   let until = 0;
@@ -59,8 +61,9 @@ function play(seed: number, view: number, seconds: number) {
             until = w.t + hold;
           }
         }
-        // nothing clears it yet and there is still time: wait for the moment
-        if (best < 1.2 && wait > 0.1) {
+        // nothing clears it yet and there is still time: wait for the moment. A jump lands within 0.8 s; what comes
+        // after that is the next decision
+        if (best < 0.95 && wait > 0.1) {
           act = IDLE;
           until = 0;
         }
@@ -71,7 +74,10 @@ function play(seed: number, view: number, seconds: number) {
     pressed = false;
     // a course has to be fair without help
     w.spare = false;
-    w.safe = 0;
+    if (!zoomies) {
+      w.week = 0;
+      w.safe = 0;
+    }
     w.happened.length = 0;
   }
   return w;
@@ -97,6 +103,12 @@ describe("the run", () => {
           t: 90,
         });
       }, 30_000);
+
+  for (let seed = 1; seed <= 6; seed++)
+    test(`course ${seed} can be picked up again after the zoomies`, () => {
+      const w = play(seed, 118, 90, true);
+      expect(Math.round(w.t)).toBe(90);
+    }, 30_000);
 
   test("the cat can land on a taxi and a crow passes over a duck", () => {
     const w = newWorld(1);
@@ -192,5 +204,91 @@ describe("the run", () => {
     w.things = [{ kind: "bit", x: 25, y: 3, vx: 0, got: false }];
     for (let i = 0; i < 120; i++) step(w, IDLE, DT, 300);
     expect(w.bits).toBe(1);
+  });
+
+  test("every commit is a day on the streak", () => {
+    const w = newWorld(1);
+    const before = day(w);
+    w.bits += 5;
+    expect(day(w)).toBe(before + 5);
+  });
+
+  test("a full week starts the zoomies: things smash, commits double, and it ends safely", () => {
+    const w = newWorld(1);
+    Object.assign(w, { next: 1e9, week: FULL, pace: 62, speed: 62 });
+    w.things = [thing("tram", 60), thing("bit", 150, 3)];
+    for (let i = 0; i < 300; i++) step(w, IDLE, DT, 300);
+    expect(w.dead).toBe(false);
+    expect(w.happened.map((h) => h.what)).toEqual(["zoom", "bash", "bit"]);
+    expect(w.bits).toBe(4);
+    expect(w.week).toBe(0);
+    while (w.zoom > 0) step(w, IDLE, DT, 300);
+    expect(w.t).toBeCloseTo(ZOOM, 1);
+    expect(w.safe).toBeGreaterThan(1);
+  });
+
+  test("a low crow has to be jumped, and says so in time", () => {
+    for (const [act, dead] of [
+      ["duck", true],
+      ["jump", false],
+    ] as const) {
+      const w = newWorld(1);
+      Object.assign(w, { next: 1e9, pace: 90, speed: 90 });
+      w.things = [{ ...thing("crow", 190), vx: -30, low: true }];
+      let warned = 0;
+      for (let i = 0; i < 300 && !w.dead; i++) {
+        const near = w.things[0] && w.things[0].x - w.x < 46;
+        step(
+          w,
+          {
+            jump: act === "jump" && near && w.onGround && w.air === 0,
+            held: true,
+            duck: act === "duck",
+          },
+          DT,
+          118,
+        );
+        if (w.happened.some((h) => h.what === "caw")) warned += DT;
+      }
+      expect(w.dead).toBe(dead);
+      if (dead) expect(warned).toBeGreaterThan(0.65);
+    }
+  });
+
+  test("a taxi with a driver honks before it moves, and comes at the cat or brakes", () => {
+    const met: number[] = [];
+    for (const driver of ["go", "brake"] as const) {
+      const w = newWorld(1);
+      Object.assign(w, { next: 1e9, pace: 90, speed: 90 });
+      w.things = [{ ...thing("taxi", 200), driver }];
+      let warned = 0;
+      while (!w.dead) {
+        step(w, IDLE, DT, 118);
+        const honked = w.happened.some((h) => h.what === "honk");
+        if (honked) warned += DT;
+        else expect(w.things[0].x).toBe(200);
+      }
+      expect(warned).toBeGreaterThan(0.75);
+      met.push(w.things[0].x);
+    }
+    expect(met[0]).toBeLessThan(met[1] - 8);
+    expect(met[0]).toBeGreaterThan(200 - 28);
+  });
+
+  test("the course comes in waves: some stretches are dense and some have nothing to hit", () => {
+    const w = newWorld(3);
+    const at: number[] = [];
+    const seen = new Set<World["things"][number]>();
+    while (w.t < 60) {
+      step(w, IDLE, DT, 300);
+      w.dead = false;
+      for (const o of w.things)
+        if (!seen.has(o) && ["cups", "bricks", "taxi", "tram"].includes(o.kind))
+          at.push(o.x);
+      for (const o of w.things) seen.add(o);
+    }
+    const gaps = at.slice(1).map((x, i) => x - at[i]);
+    expect(Math.max(...gaps)).toBeGreaterThan(190);
+    expect(Math.min(...gaps)).toBeLessThan(75);
   });
 });

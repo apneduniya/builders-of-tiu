@@ -14,6 +14,8 @@ const readBest = () => {
   }
 };
 
+const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
 /** What a run is made of: commits picked up, and the best run with a bar towards it. The same line during a run, where the
  * numbers are written through refs, and in its result. */
 function Tally({
@@ -21,11 +23,14 @@ function Tally({
   best,
   out,
   square,
+  week,
 }: {
   bits: number;
   best: number;
   out?: Ref<HTMLElement>;
   square?: Ref<SVGSVGElement>;
+  /** during a run: the week that fills up to the zoomies */
+  week?: Ref<HTMLSpanElement>;
 }) {
   return (
     <p className="row">
@@ -45,6 +50,13 @@ function Tally({
         <b ref={out}>{bits}</b>
         <span className="px-sr"> commits</span>
       </span>
+      {week && (
+        <span className="week" ref={week} aria-hidden>
+          {DAYS.map((d) => (
+            <i key={d} />
+          ))}
+        </span>
+      )}
       {/* shown while a fish is held (data-spare) */}
       <span className="spare">
         <svg
@@ -78,6 +90,15 @@ function Tally({
   );
 }
 
+/** fills the first `n` squares */
+function showWeek(el: HTMLElement | null, n: number, zoom: boolean) {
+  if (!el) return;
+  el.toggleAttribute("data-zoom", zoom);
+  [...el.children].forEach((c, i) => {
+    c.toggleAttribute("data-on", i < n);
+  });
+}
+
 /**
  * How the board ends: the hero's river again, with the activity card's cat asleep on the ghat and a small runner to play
  * (DESIGN.md, "The run"). The words are server-rendered; the game (run-game.ts) loads when the band is near the screen.
@@ -92,6 +113,7 @@ export function RunBand() {
   const bitsOut = useRef<HTMLElement>(null);
   const score = useRef<HTMLDivElement>(null);
   const square = useRef<SVGSVGElement>(null);
+  const week = useRef<HTMLSpanElement>(null);
   const target = useRef(0);
   const run = useRef<Run | null>(null);
   const wanted = useRef(false);
@@ -118,6 +140,7 @@ export function RunBand() {
     score.current?.style.setProperty("--p", "0");
     score.current?.removeAttribute("data-record");
     score.current?.removeAttribute("data-spare");
+    showWeek(week.current, 0, false);
     go("play");
     run.current.start(Math.floor(Math.random() * 1e9));
     stage.current?.focus({ preventScroll: true });
@@ -149,7 +172,8 @@ export function RunBand() {
         const { createRun } = await import("./run-game");
         if (gone) return;
         run.current = createRun(cv, el, {
-          onCount(day, bits, spare) {
+          onCount({ day, bits, spare, week: filled, zoom }) {
+            showWeek(week.current, filled, zoom);
             if (dayOut.current) dayOut.current.textContent = String(day);
             const out = bitsOut.current;
             if (out && out.textContent !== String(bits)) {
@@ -312,8 +336,8 @@ export function RunBand() {
               <>
                 <h2 id="run-title">Keep the streak.</h2>
                 <p>
-                  Wake the cat. Land on tea cups and crows, ride the tram, knock
-                  parcels open from below.
+                  Every commit adds a day. Fill the week and the cat gets the
+                  zoomies. Bounces fill it fastest.
                 </p>
               </>
             )}
@@ -359,7 +383,13 @@ export function RunBand() {
               <p className="day">
                 Day <b ref={dayOut}>1</b>
               </p>
-              <Tally bits={0} best={best} out={bitsOut} square={square} />
+              <Tally
+                bits={0}
+                best={best}
+                out={bitsOut}
+                square={square}
+                week={week}
+              />
             </div>
             <div>
               <button
