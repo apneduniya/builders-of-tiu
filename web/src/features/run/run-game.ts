@@ -1,6 +1,6 @@
 // Draws the run and feeds it the player's hands. Loaded only when the band comes near the screen (run-band.tsx). The rules
 // are in run-world.ts, the backdrop in run-scene.ts. The world moves in whole CSS pixels and each sprite sits on them.
-import { DARKNESS, lerp, lightAt, smooth } from "@/components/pixel/river-sky";
+import { DARKNESS, lerp, lightAt, smooth } from "@/components/pixel/sky-model";
 import { type Phase, pinnedMoment } from "@/components/pixel/sky-phase";
 import * as art from "./run-art";
 import { bake, buildScene, type Geo, type Scene, veil } from "./run-scene";

@@ -2,7 +2,6 @@
 // colour before first paint: the ramps and levels for each time of day, where the sun is at any moment of the loop,
 // and whether the sky behind the hero text wants light or ink text. No DOM here, so the server can use it too.
 import type { Phase } from "./sky-phase";
-import { PINNED } from "./sky-phase";
 
 // ---- colour: boat.dev's way of drawing (levels on a ramp, dithered), in our own light ----
 // Each time of day has its own ramp of 21 shades from its darkest to the page's white: Kolkata's sky blue by day,
@@ -338,25 +337,3 @@ export function lightTextRatio(u: number) {
   }
   return white / ink;
 }
-
-/** the stretches of the loop where the hero text is white */
-export const DARK_SPANS: [number, number][] = (() => {
-  const out: [number, number][] = [];
-  let from = -1;
-  for (let i = 0; i <= 1000; i++) {
-    const u = i / 1000;
-    const dark = lightTextRatio(u) > 1;
-    if (dark && from < 0) from = u;
-    if ((!dark || i === 1000) && from >= 0) {
-      out.push([from, u]);
-      from = -1;
-    }
-  }
-  return out;
-})();
-
-/**
- * Runs before first paint inside the hero: for a pinned moment (`?sky=night` or `?sky=0.75`), sets data-dark when that
- * moment wants white text, from the same table the canvas uses, so the text never flashes the wrong colour.
- */
-export const PHASE_SCRIPT = `(function(){try{var q=new URLSearchParams(location.search).get("sky");if(!q)return;var P=${JSON.stringify(PINNED)},S=${JSON.stringify(DARK_SPANS.map(([a, b]) => [Math.round(a * 1000) / 1000, Math.round(b * 1000) / 1000]))};var u=q in P?P[q]:((Number(q)%1)+1)%1;if(isNaN(u))return;for(var i=0;i<S.length;i++)if(u>=S[i][0]&&u<=S[i][1]){document.currentScript.parentElement.dataset.dark="1";return}}catch(e){}})()`;
