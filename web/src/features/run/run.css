@@ -94,7 +94,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.px-run-btn::before {
+:is(.px-run-btn, .px-run-tool)::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -123,11 +123,12 @@
     --face: #34343b;
   }
 }
-/* pressed: the face goes down onto its lip */
-.px-run-btn:active {
+/* pressed: the face goes down onto its lip; Sound stays down while it is on */
+:is(.px-run-btn, .px-run-tool):active {
   translate: 0 2px;
 }
-.px-run-btn:active::before {
+:is(.px-run-btn, .px-run-tool):active::before,
+.px-run-tool[aria-pressed="true"]::before {
   background: var(--face);
 }
 .px-run-how {
@@ -178,18 +179,21 @@
   gap: 8px;
 }
 .px-run-tool {
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.62);
+  --n: calc(var(--run-px) * 1px);
+  --face: rgb(255 255 255 / 0.72);
+  --lip: rgb(158 190 216 / 0.9);
+  position: relative;
+  isolation: isolate;
+  min-height: 40px;
+  padding: 0 14px var(--n);
   color: var(--px-ink);
-  font: 500 14px var(--px-sans);
+  font: 500 14px / 1 var(--px-sans);
   white-space: nowrap;
   cursor: pointer;
 }
 @media (hover: hover) {
   .px-run-tool:hover {
-    background: rgb(255 255 255 / 0.85);
+    --face: rgb(255 255 255 / 0.9);
   }
 }
 
@@ -202,6 +206,10 @@
 }
 .px-run[data-dark] :is(.px-run-text p, .px-run-hud p, .px-run-how) {
   color: #dfe5f5;
+}
+.px-run[data-dark] .px-run-tool {
+  --face: rgb(255 255 255 / 0.82);
+  --lip: rgb(140 150 184 / 0.9);
 }
 .px-run[data-dark] .px-run-btn {
   --face: #fff;

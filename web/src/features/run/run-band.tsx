@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
 import type { Run, RunState } from "./run-game";
 import "./run.css";
 
@@ -276,7 +275,7 @@ export function RunBand() {
             <div>
               <button
                 type="button"
-                className={cn("px-run-tool", sound && "on")}
+                className="px-run-tool"
                 aria-pressed={sound}
                 onClick={() => {
                   run.current?.setSound(!sound);
