@@ -50,6 +50,7 @@ Next.js + Tailwind v4 + shadcn registries + motion. Recharts for most charts. EC
 Some picks were adapted or replaced once real measurements and the design review came in:
 - **Kept as installed:** shadcn Button, Dialog and Command (cmdk) for search, loaded only when search opens; Detent Baseline chart for rank over time, loaded only on profiles with 3+ weeks of history; Reicon icons; Simple Icons LeetCode mark.
 - **Adapted (same anatomy, server-rendered, no animation library):** Pixel UI stat tile; the GitHub-style calendar and row activity grid are drawn as one SVG path per colour instead of Pixel's per-cell heatmap (the page was 4,500+ DOM nodes and pulled in Motion for one draw-in).
+- **Adapted later (22 Dec 2026):** HextaUI Timeline (MIT, `ui-sdk-timeline`) for "Recently" on the profile: same parts, drawn on the server in our styles, without its beta client package.
 - **Replaced by native HTML:** HextaUI/shadcn toggle group and dropdown filter became a native popover with checkboxes and a radio group (no Radix on the board pages).
 - **Dropped:** Luxe animated tabs (each board is its own page, so a sliding pill never animates), React Bits animated list, Pixel avatar/sparkline/segmented bar/radial progress, EvilCharts heatmap, HextaUI number flow. Nothing on the page needed them.
 - **Still to try when history exists:** Detent metric explainer (needs score history to say what changed).

@@ -227,36 +227,9 @@ export function Action({ e }: { e: FeedItem }) {
  * One event: photo beside the name (with the date on the same line in the side card) and what they did, then on
  * /activity the project description, then the links to the work.
  */
-export function FeedRow({
-  e,
-  date = true,
-  self = false,
-}: {
-  e: FeedItem;
-  date?: boolean;
-  self?: boolean;
-}) {
+export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
   // a PR's title is its link label, so it isn't repeated as a description
   const text = e.kind === "pr" ? null : e.text;
-  // on the person's own profile: no photo or name, just what they did with the date, then the links
-  if (self)
-    return (
-      <li className="px-fd-row self" data-kind={e.kind}>
-        <div className="px-fd-body">
-          <div className="px-fd-top">
-            <span className="px-fd-line">
-              <Action e={e} />
-            </span>
-            <time className="px-fd-date" dateTime={e.date}>
-              {shortDay(e.date)}
-            </time>
-            <ShareEvent person={e.person} id={e.id} text={sentence(e, false)} />
-          </div>
-          {text && <div className="px-fd-text">{text}</div>}
-          <Links e={e} />
-        </div>
-      </li>
-    );
   return (
     <li
       className="px-fd-row"

@@ -31,14 +31,6 @@
   height: 36px;
   border-radius: 10px;
 }
-/* on the person's own profile: no photo column */
-.px-fd-row.self {
-  grid-template-columns: minmax(0, 1fr);
-}
-.px-fd-row.self .px-fd-line {
-  min-width: 0;
-  font-size: 14px;
-}
 /* name, and the date on the same baseline at the right (side card) */
 .px-fd-top {
   display: flex;
