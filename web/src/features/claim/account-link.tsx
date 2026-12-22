@@ -42,7 +42,7 @@ export function AccountLink() {
           width={28}
           height={28}
           onError={() => setBroken(true)}
-          className="size-7 rounded-full ring-1 ring-black/5 dark:ring-white/10"
+          className="size-7 rounded-full"
         />
       )}
     </Link>

@@ -41,7 +41,7 @@ export function Avatar({
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         className={cn(
-          "shrink-0 rounded-full bg-muted object-cover ring-1 ring-black/5 dark:ring-white/10",
+          "shrink-0 rounded-full bg-muted object-cover",
           className,
         )}
         style={box}
