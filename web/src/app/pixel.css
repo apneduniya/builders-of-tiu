@@ -1782,6 +1782,331 @@ body:has(.px-sky[data-dark]) .px-header {
   letter-spacing: 0;
   color: var(--px-ink-3);
 }
+/* the profile's four facts (glance.tsx): label, value, one row of cells, a few plain words. Every cell of the strip has
+   the same four lines at the same heights, so it reads across in one look. */
+.px-stats.px-glance {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.px-stats.px-glance > div {
+  gap: 0;
+  padding: 16px 20px 20px;
+}
+.px-stats.px-glance > div:first-child {
+  padding-left: 0;
+}
+.px-stats.px-glance > div:last-child {
+  padding-right: 0;
+}
+.px-glance > div > :nth-child(2) {
+  height: 44px;
+  margin: 10px 0 16px;
+}
+.px-glance .cells {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+.px-glance .cells i {
+  flex: 1 1 0;
+  height: 12px;
+  background: linear-gradient(
+    90deg,
+    var(--lv) var(--f, 0%),
+    var(--px-wash-2) var(--f, 0%)
+  );
+}
+.px-glance .cells.lc i {
+  flex-basis: 0;
+}
+/* what they did, in words, with the view switch at the end of the line */
+.px-did {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding-top: 20px;
+}
+.px-did ul {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  color: var(--px-ink-2);
+}
+.px-did li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.px-did li .px-spr {
+  flex: none;
+}
+.px-did b {
+  font-weight: 600;
+  color: var(--px-ink);
+}
+.px-view {
+  flex: none;
+  margin-left: auto;
+}
+.px-view label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  color: var(--px-ink-3);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.px-view label:has(:checked) {
+  color: var(--px-ink);
+}
+.px-view label:has(:focus-visible) {
+  outline: 2px solid var(--px-blue);
+}
+.px-mine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--px-blue);
+  background: var(--px-blue-wash);
+  color: var(--px-ink);
+}
+.px-mine .px-spr {
+  flex: none;
+}
+.px-mine b {
+  font-weight: 600;
+}
+/* the short profile, then everything else; view.ts sets data-view before the first paint */
+.px-simple {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+  margin-top: 40px;
+}
+.px-simple .px-projs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* the last thing in the simple view (behind.tsx): a card each, because each is a button, with a drawing of this
+   person's data over its name. The three drawings come out the same width (206px, about 130px below 1000px), so the
+   space around them matches from card to card */
+.px-behind {
+  --pt: 26px;
+  --pt-gap: 4px;
+  --bar: 6px;
+  --bar-gap: 2px;
+  --face: 34px;
+  --face-gap: 9px;
+}
+.px-behind ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 20px; /* the project covers' columns */
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.px-behind button {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  border: 1px solid var(--px-line-2);
+  border-radius: var(--px-r-l);
+  background: none;
+  color: var(--px-ink);
+  font: 550 16px / 1.3 var(--px-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.px-behind .lb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+.px-behind .lb .px-spr {
+  flex: none;
+  color: var(--px-ink-3);
+}
+@media (hover: hover) {
+  .px-behind button:hover {
+    background: var(--px-wash);
+  }
+  .px-behind button:hover .px-spr {
+    color: var(--px-ink);
+  }
+}
+.px-behind .art,
+.px-behind .art > span {
+  display: flex;
+  height: 40px;
+}
+.px-behind .pts {
+  gap: var(--pt-gap);
+}
+.px-behind .pts i {
+  width: var(--pt);
+  background: linear-gradient(
+    0deg,
+    var(--lv) var(--f),
+    var(--px-wash-2) var(--f)
+  );
+}
+/* faces in rank order, this person's ringed in ink; the ring takes no room, so the row starts on the card's edge */
+.px-behind .fcs {
+  align-items: center;
+  gap: var(--face-gap);
+}
+.px-behind .fcs > span {
+  border-radius: 9px;
+  line-height: 0;
+}
+.px-behind .fcs > span > * {
+  width: var(--face);
+  height: var(--face);
+  border-radius: 9px;
+}
+.px-behind .fcs > span[data-me] {
+  outline: 2px solid var(--px-ink);
+  outline-offset: 1px;
+}
+.px-behind :is(.rks, .wks) {
+  align-items: flex-end;
+  gap: var(--bar-gap);
+}
+.px-behind :is(.rks, .wks) i {
+  width: var(--bar);
+  background: var(--lv);
+}
+.px-behind .wks i {
+  background: var(--gh-3);
+}
+.px-behind .wks i[data-off] {
+  background: var(--px-wash-2);
+}
+@media (max-width: 999px) {
+  .px-behind {
+    --pt: 15px;
+    --bar: 4px;
+    --bar-gap: 1px;
+    --face: 22px;
+    --face-gap: 5px;
+  }
+  .px-behind ul {
+    gap: 12px;
+  }
+  .px-behind button {
+    padding: 20px;
+    font-size: 15px;
+  }
+  .px-behind .lb {
+    gap: 8px;
+  }
+}
+/* a timeline (components/site/timeline.tsx, after HextaUI): the line is squares, like everything else drawn here */
+.px-tl {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.px-tl > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 14px;
+  padding-bottom: 24px;
+}
+.px-tl > li:last-child {
+  padding-bottom: 0;
+}
+.px-tl > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 40px;
+  bottom: 4px;
+  left: 17px;
+  width: 3px;
+  background: repeating-linear-gradient(
+    var(--px-line-2) 0 3px,
+    transparent 3px 7px
+  );
+}
+.px-tl .mk {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--px-line-2);
+  border-radius: 10px;
+  background: #fff;
+}
+.px-tl .ti {
+  min-width: 0;
+  color: var(--px-ink-2);
+  font-size: 16px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+/* a repo's name moves to the next line whole */
+.px-tl .ti b:not(.px-fd-lv) {
+  display: inline-block;
+  max-width: 100%;
+}
+.px-tl .px-fd-share {
+  margin-left: -6px;
+}
+.px-tl .de {
+  grid-column: 2 / -1;
+  min-width: 0;
+}
+.px-tl > li[data-start] .ti {
+  color: var(--px-ink-3);
+  font-size: 14px;
+}
+.px-full {
+  display: none;
+}
+.px-full h2 {
+  scroll-margin-top: 24px;
+}
+html[data-view="all"] .px-full {
+  display: block;
+  margin-top: 48px;
+}
+html[data-view="all"] .px-behind {
+  display: none;
+}
+.px-full > .px-stand {
+  border-top: 1px solid var(--px-ink);
+}
+.px-full > .px-step {
+  margin-top: 26px;
+}
+.px-full .px-year + .px-meta {
+  margin-top: 20px;
+}
 .px-note {
   margin: 10px 0 0;
   color: var(--px-ink-2);
@@ -1927,19 +2252,29 @@ body:has(.px-sky[data-dark]) .px-header {
   background: currentColor;
 }
 /* each level in its emblem's own colour; its emblem, name and count stand over it, so colour never works alone */
-.px-field [data-lv="newcomer"] {
+.px-field [data-lv="newcomer"],
+.px-glance[data-lv="newcomer"],
+.px-behind[data-lv="newcomer"] {
   --lv: #cbbfa6;
 }
-.px-field [data-lv="starting"] {
+.px-field [data-lv="starting"],
+.px-glance[data-lv="starting"],
+.px-behind[data-lv="starting"] {
   --lv: #40c463;
 }
-.px-field [data-lv="builder"] {
+.px-field [data-lv="builder"],
+.px-glance[data-lv="builder"],
+.px-behind[data-lv="builder"] {
   --lv: #9c3f27;
 }
-.px-field [data-lv="strong"] {
+.px-field [data-lv="strong"],
+.px-glance[data-lv="strong"],
+.px-behind[data-lv="strong"] {
   --lv: #ff7a1a;
 }
-.px-field [data-lv="top"] {
+.px-field [data-lv="top"],
+.px-glance[data-lv="top"],
+.px-behind[data-lv="top"] {
   --lv: #ffc61a;
 }
 /* the marks: a square (--x, --y, in squares from its level's start and the axis), its stepped pointer, 12px with its
@@ -2475,7 +2810,9 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-snk-bar {
   position: relative;
   height: calc(var(--p) * 0.75);
-  margin-top: calc(var(--p) * 2.125);
+  /* one square below the days; most of its own height is lent by the gap under it, so the section doesn't end in a
+     hole while the bar is still empty */
+  margin: calc(var(--p) * 1.25) 0 calc(var(--p) * -1.25);
 }
 .px-snk-bar i {
   position: absolute;
@@ -2483,13 +2820,7 @@ body:has(.px-sky[data-dark]) .px-header {
   transform: scaleX(0);
   transform-origin: 0 0;
 }
-.px-cal-l {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 16px;
-  margin: 10px 0 0;
-}
-.px-cal-l .half {
+.px-cal-half {
   display: none;
 }
 /* what the year adds up to (year-figures.tsx): three figures, each over a drawing of what it counts. Three 260px
@@ -3644,8 +3975,115 @@ body:has(.px-sky[data-dark]) .px-header {
   .px-cal i:nth-child(-n + 182) {
     display: none;
   }
-  .px-cal-l .half {
+  .px-cal-year {
+    display: none;
+  }
+  .px-cal-half {
     display: inline;
+  }
+  /* two by two; with three facts, the last takes the line */
+  .px-stats.px-glance {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+  .px-stats.px-glance > div {
+    grid-column: auto;
+    padding: 14px 0 16px 14px;
+    border: 0;
+  }
+  .px-stats.px-glance > div:nth-child(odd) {
+    padding: 14px 14px 16px 0;
+    border-right: 1px solid var(--px-line);
+  }
+  .px-stats.px-glance > div:nth-child(n + 3) {
+    border-top: 1px solid var(--px-line);
+  }
+  .px-stats.px-glance > div:nth-child(3):last-child {
+    grid-column: 1 / -1;
+    padding-right: 0;
+    border-right: 0;
+  }
+  .px-glance > div > :nth-child(2) {
+    height: 34px;
+    margin: 8px 0 12px;
+  }
+  .px-stats.px-glance .px-lv.big {
+    gap: 8px;
+    height: 34px;
+    font-size: 20px;
+  }
+  .px-did ul {
+    flex: 1 0 100%;
+    flex-direction: column;
+  }
+  .px-view {
+    width: 100%;
+  }
+  .px-view label {
+    flex: 1;
+    height: 40px;
+  }
+  .px-simple {
+    gap: 36px;
+    margin-top: 32px;
+  }
+  /* a project is a line: its picture beside its words, so three fit in one screen */
+  .px-simple .px-projs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .px-simple .px-proj {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 14px;
+  }
+  .px-simple .px-proj .shot {
+    grid-row: 1 / 3;
+    align-self: start;
+    border-radius: var(--px-r-m);
+  }
+  .px-simple .px-proj .head {
+    margin-top: 0;
+  }
+  .px-simple .px-proj .tile {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+  }
+  .px-simple .px-proj .tile img {
+    width: 26px;
+    height: 26px;
+  }
+  .px-simple .px-proj .play {
+    width: 36px;
+    height: 36px;
+  }
+  .px-simple .px-proj .open {
+    flex-wrap: wrap;
+  }
+  /* a card each, one under the other: the name, then its drawing at the right */
+  .px-behind ul {
+    grid-auto-flow: row;
+    margin-top: 16px;
+  }
+  .px-behind button {
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+  }
+  .px-behind .lb .px-spr {
+    display: none;
+  }
+  .px-behind .art {
+    flex: none;
+  }
+  .px-tl > li {
+    column-gap: 12px;
+  }
+  .px-tl .ti {
+    font-size: 15px;
   }
   /* one under the other, each drawing as wide as the calendar */
   .px-year {
