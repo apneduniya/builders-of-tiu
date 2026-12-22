@@ -1206,11 +1206,22 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
    tabs (44px) + column head (22 + 16 + 8 + 1px) + first group header (12 + 18 + 8px, then its 1px rule, which this
    rule covers). Stacked on narrow screens, it starts flush. */
 .px-bgrid > .px-rail {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
   margin-top: calc(44px + 47px + 38px);
 }
-.px-rail > .stick {
-  position: sticky;
-  top: 56px;
+/* The rail is as tall as the list, and its last cards follow you down it as one group, their first ink rule on the
+   pinned column head's rule. One group, because a pinned card with another below it gets scrolled over. */
+.px-stick {
+  display: grid;
+  gap: 32px;
+}
+@media (min-width: 981px) and (min-height: 620px) {
+  .px-stick {
+    position: sticky;
+    top: 46px;
+  }
 }
 .px-rcard {
   padding: 0;
@@ -1269,7 +1280,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   background: #fff;
   color: var(--px-ink);
 }
-.px-rail > section {
+.px-rail > section,
+.px-stick > section {
   padding-top: 14px;
   border-top: 1px solid var(--px-ink);
 }

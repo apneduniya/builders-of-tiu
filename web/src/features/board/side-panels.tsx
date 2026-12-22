@@ -16,7 +16,7 @@ export function LevelsCard({
   total: number;
 }) {
   return (
-    <section className="px-rcard stick" aria-labelledby="levels-title">
+    <section className="px-rcard" aria-labelledby="levels-title">
       <h2 id="levels-title">Where the {total} stand</h2>
       <p>Five levels. Everyone starts at Newcomer.</p>
       <div>

@@ -191,16 +191,18 @@ export function BoardPage({
             {board === "leetcode" && (
               <SolvedCard split={solved} students={counts.leetcode} />
             )}
-            <LevelsCard counts={levelCounts} total={n} />
-            {board === "leetcode" && (
-              <section className="px-rcard">
-                <h2>Not here?</h2>
-                <p>
-                  Put your GitHub username on your LeetCode profile, or claim
-                  your profile and link LeetCode with a one-time code.
-                </p>
-              </section>
-            )}
+            <div className="px-stick">
+              <LevelsCard counts={levelCounts} total={n} />
+              {board === "leetcode" && (
+                <section className="px-rcard">
+                  <h2>Not here?</h2>
+                  <p>
+                    Put your GitHub username on your LeetCode profile, or claim
+                    your profile and link LeetCode with a one-time code.
+                  </p>
+                </section>
+              )}
+            </div>
           </aside>
         </div>
       </section>
