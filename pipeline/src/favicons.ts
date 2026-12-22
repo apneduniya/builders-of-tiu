@@ -35,7 +35,7 @@ export function privateAddress(ip: string): boolean {
   return v === "::" || v === "::1" || /^f[cd]/.test(v) || /^fe[89ab]/.test(v) || v.startsWith("ff");
 }
 
-async function publicHost(url: URL): Promise<boolean> {
+export async function publicHost(url: URL): Promise<boolean> {
   if (url.protocol !== "https:" || url.port || url.username || url.password) return false;
   if (isIP(url.hostname)) return !privateAddress(url.hostname);
   if (!url.hostname.includes(".") || /\.(local|internal|lan|home|ts\.net)$/i.test(url.hostname)) return false;
@@ -48,7 +48,7 @@ async function publicHost(url: URL): Promise<boolean> {
 }
 
 /** GET with redirects followed by hand (each hop checked), a size cap and a timeout. */
-async function safeGet(start: string, max: number): Promise<{ url: URL; type: string; body: Buffer } | null> {
+export async function safeGet(start: string, max: number): Promise<{ url: URL; type: string; body: Buffer } | null> {
   let url = new URL(start);
   for (let hop = 0; hop < 4; hop++) {
     if (!(await publicHost(url))) return null;

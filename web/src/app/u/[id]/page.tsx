@@ -13,6 +13,7 @@ import { ClaimedLabel } from "@/features/claim/claimed-label";
 import { ProfileActions } from "@/features/claim/profile-actions";
 import { AroundMark } from "@/features/profile/around-mark";
 import { CalendarSnake } from "@/features/profile/calendar-snake";
+import { byPicture, ProjectCard } from "@/features/profile/project-card";
 import { RankChart } from "@/features/profile/rank-chart";
 import { ShareButton } from "@/features/profile/share-button";
 import { shades } from "@/features/profile/snake-path";
@@ -649,53 +650,20 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                 <div className="px-sechead">
                   <h2 id="repos-title">Projects</h2>
                   <span className="px-meta">
-                    {g.stats.projects
-                      ? `${g.stats.projects} count as projects · top ${g.repos.length}, counted first`
-                      : `None count yet · showing the top ${g.repos.length}`}
-                  </span>
-                </div>
-                <div className="px-repos">
-                  {g.repos.map((r) => (
                     <a
-                      key={r.name}
-                      className="px-repo"
-                      href={`https://github.com/${p.github}/${r.name}`}
-                      rel="noopener noreferrer"
+                      href={`https://github.com/${p.github}?tab=repositories`}
+                      rel="noopener noreferrer nofollow"
                       target="_blank"
                     >
-                      <span
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          gap: 8,
-                        }}
-                      >
-                        <b>{r.name}</b>
-                        <span
-                          className="px-meta"
-                          style={{ whiteSpace: "nowrap" }}
-                        >
-                          ★ {r.stars}
-                        </span>
-                      </span>
-                      <p>{r.description ?? "No description"}</p>
-                      <span className="meta">
-                        {r.lang && <span>{r.lang}</span>}
-                        <span
-                          style={{
-                            color: r.counts ? "var(--px-ink)" : undefined,
-                          }}
-                        >
-                          {r.counts
-                            ? r.homepage
-                              ? "Counts · live link"
-                              : "Counts toward the score"
-                            : plain(r.note)}
-                        </span>
-                      </span>
+                      All repositories on GitHub
                     </a>
-                  ))}
+                  </span>
                 </div>
+                <ul className="px-projs">
+                  {byPicture(p.github!, g.repos).map((r) => (
+                    <ProjectCard key={r.name} owner={p.github!} repo={r} />
+                  ))}
+                </ul>
               </section>
             )}
           </div>

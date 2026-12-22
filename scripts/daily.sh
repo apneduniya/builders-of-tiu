@@ -22,6 +22,8 @@ bun src/private-work.ts || echo "private work: skipped after an error"
 bun src/discover.ts || fail "discover"
 bun src/fetch.ts || fail "fetch"
 bun src/build.ts || fail "build snapshot"
+# pictures, stacks and links on project cards; yesterday's are fine if a site or GitHub misbehaves
+timeout 1500 bash ../web/scripts/heavy.sh bun src/projects.ts || echo "project pictures: skipped after an error"
 
 cd "$ROOT/web"
 SITE_URL=https://tiu.boogles.dev bun run dist || fail "site build"

@@ -178,6 +178,11 @@
   background: var(--px-ink);
   color: #fff;
 }
+@media (hover: hover) {
+  a.px-chip.on:hover {
+    background: #2b2c33;
+  }
+}
 .px-chip .px-spr {
   width: 18px;
   height: 18px;
@@ -1795,50 +1800,168 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 .px-cal-l .half {
   display: none;
 }
-.px-repos {
+/* projects: a gallery, three across. The cover is the only framed thing; the words sit on its edges with no box
+   round them, because only the buttons (and a video's cover) are links. */
+.px-projs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--px-gut);
-  margin-top: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 32px 20px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.px-repo {
+.px-proj {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 18px;
-  border: 1px solid var(--px-line);
+  min-width: 0;
+}
+.px-proj .shot {
+  position: relative;
+  display: block;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
   border-radius: var(--px-r-l);
+  background: var(--px-wash);
+}
+/* a hairline over the picture, so a white page still has an edge */
+.px-proj .shot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(17, 17, 20, 0.1);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.px-proj .shot > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.px-proj .play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: auto;
+  border-radius: 50%;
+  background: #fff;
   color: var(--px-ink);
-  text-decoration: none;
-  transition: border-color 0.15s;
+  box-shadow: 0 0 0 1px rgba(17, 17, 20, 0.14);
+  transition: scale var(--px-t-press) var(--px-ease-out);
 }
 @media (hover: hover) {
-  .px-repo:hover {
-    border-color: var(--px-ink-3);
+  .px-proj .shot:hover .play {
+    scale: 1.06;
   }
 }
-.px-repo b {
-  font-weight: 550;
-  font-size: 16px;
-  overflow-wrap: anywhere;
+/* no picture: what it is built with, over hills in the language's colour (project-cover.tsx) */
+.px-proj .cover {
+  background: color-mix(in srgb, var(--tint) 9%, #fff);
 }
-.px-repo p {
+.px-proj .cover svg:not(.px-spr) {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  margin-left: -304px;
+}
+.px-proj .cover .far {
+  fill: color-mix(in srgb, var(--tint) 30%, #fff);
+}
+.px-proj .cover .near {
+  fill: color-mix(in srgb, var(--tint) 62%, #fff);
+}
+.px-proj .tile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: auto;
+  border: 1px solid rgba(17, 17, 20, 0.1);
+  border-radius: 16px;
+  background: #fff;
+}
+.px-proj .tile img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.px-proj .about {
+  margin-bottom: 14px;
+}
+.px-proj .head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+.px-proj h3 {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  color: var(--px-text);
-  font-size: 14px;
-  -webkit-line-clamp: 3;
+  font: 550 17px / 1.3 var(--px-sans);
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
-.px-repo .meta {
+.px-proj .about p {
+  display: -webkit-box;
+  margin: 4px 0 0;
+  overflow: hidden;
+  color: var(--px-text);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.px-proj .stack {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  margin-top: auto;
-  font: 500 12.5px var(--px-sans);
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font: 500 13px / 20px var(--px-sans);
+  color: var(--px-ink-2);
+}
+.px-proj .stack li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.px-proj .stack img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+.px-proj .stars {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font: 500 13px var(--px-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--px-ink-3);
+}
+/* the buttons of a line of cards share one line, however long the words above */
+.px-proj .open {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.px-proj .open .px-chip {
+  gap: 6px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.px-proj .open .px-spr[width="12"] {
+  width: 12px;
+  height: 12px;
 }
 .px-lcbar {
   display: flex;
@@ -2753,8 +2876,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     display: none;
   }
   .px-facts,
-  .px-repos {
-    grid-template-columns: 1fr;
+  .px-proj .open .px-chip {
+    min-height: 40px;
   }
   .px-snk > * {
     --p: calc(100cqw / (var(--weeks) - 26.25));

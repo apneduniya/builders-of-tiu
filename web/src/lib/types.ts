@@ -1,5 +1,5 @@
 // Client-safe shapes derived from the public snapshot (types only; the schema lives in the pipeline).
-import type { Level, Move } from "@pipeline/schema";
+import type { Level, Move, Person } from "@pipeline/schema";
 
 export type {
   GitHubBoard,
@@ -11,6 +11,9 @@ export type {
   Snapshot,
 } from "@pipeline/schema";
 export type BoardId = "github" | "leetcode";
+
+/** A project on a profile. */
+export type Repo = NonNullable<Person["gh"]>["repos"][number];
 
 /** One row on a board: only what the list needs, so the page stays small. */
 export type Row = {
