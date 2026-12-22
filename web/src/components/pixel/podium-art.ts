@@ -131,6 +131,9 @@ type Put = {
   set(x: number, y: number, c: string): void;
   get(x: number, y: number): [number, number, number, number];
   dim(x: number, y: number, k: number): void;
+  /** light of colour c falling on (x, y) with strength k in 0..1: brightens what is there, or shows as haze over clear
+   * space. Optional: a host without it gets the lit numbers and no haze. */
+  glow?(x: number, y: number, c: [number, number, number], k: number): void;
 };
 
 function rng(seed: number) {
@@ -158,10 +161,34 @@ export function drawPlinths(
       if (i < 3) px.dim(p.x + p.w + i, foot - 2, B.shadow + 0.08);
     }
   }
-  for (const p of plinths) plinth(px, p, pal, B);
+  const plates = plinths.map((p) => plinth(px, p, pal, B));
+  // after dark, a soft haze of each place's light around its plaque, drawn last so it also falls on a neighbour, and
+  // painted into this keyframe so it fades with the scene's light like the numbers do
+  if (B.glow > 0 && px.glow)
+    plates.forEach((pl, n) => {
+      if (!pl) return;
+      const c = rgbOf(GLOW[plinths[n].place] ?? GLOW[3]);
+      const R = 11;
+      for (let y = Math.floor(pl.cy - R); y <= pl.cy + R; y++)
+        for (let x = Math.floor(pl.cx - R); x <= pl.cx + R; x++) {
+          // the plate itself stays crisp
+          if (x >= pl.tx && x < pl.tx + 5 && y >= pl.ty && y < pl.ty + 7)
+            continue;
+          const d = Math.hypot(x + 0.5 - pl.cx, (y + 0.5 - pl.cy) * 1.1) / R;
+          if (d >= 1) continue;
+          px.glow?.(
+            x,
+            y,
+            c as [number, number, number],
+            0.85 * B.glow * (1 - d) ** 1.6,
+          );
+        }
+    });
 }
 
-function plinth(px: Put, p: Plinth, pal: Pal, B: Brick) {
+type Plate = { tx: number; ty: number; cx: number; cy: number };
+
+function plinth(px: Put, p: Plinth, pal: Pal, B: Brick): Plate | null {
   const r = rng(p.place * 131 + 7);
   const { x, y, w, h } = p;
   const rect = (x0: number, y0: number, ww: number, hh: number, c: string) => {
@@ -225,7 +252,7 @@ function plinth(px: Put, p: Plinth, pal: Pal, B: Brick) {
     rect(tx + tw - 1, ty + 1, 1, th - 1, mShade);
     rect(tx, ty + th - 1, tw, 1, mShade);
     const d = DIGITS[p.place] ?? [];
-    // after dark the number shines in its medal's colour; the soft haze around it is CSS (.px-figs .blk::after)
+    // after dark the number shines in its medal's colour (the haze around it is drawn in drawPlinths)
     const g = B.glow;
     const glow = GLOW[p.place] ?? GLOW[3];
     d.forEach((row, j) => {
@@ -238,5 +265,7 @@ function plinth(px: Put, p: Plinth, pal: Pal, B: Brick) {
           );
       });
     });
+    return { tx, ty, cx: tx + tw / 2, cy: ty + th / 2 };
   }
+  return null;
 }

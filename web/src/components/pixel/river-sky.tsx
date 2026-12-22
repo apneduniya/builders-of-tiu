@@ -14,7 +14,7 @@
 // mist that fades up to the page's white with a broad, uneven edge.
 //
 // About 20 frames a second on its own layer; it pauses off screen and in a hidden tab, and under reduced motion one still
-// daytime frame is drawn. The host gets data-drawn once painted and data-dark after dark (the podium's night glow).
+// daytime frame is drawn. The host gets data-drawn once painted and data-dark after dark.
 import { useEffect, useRef } from "react";
 import { drawPlinths, type Plinth } from "./podium-art";
 import { PALETTES } from "./sky-palette";
@@ -399,6 +399,21 @@ function buildScene(g: Geo, seed: number) {
           return [px[i], px[i + 1], px[i + 2], px[i + 3]];
         },
         dim: () => {},
+        // the places' light after dark: brightens the brick (screen), and lies over clear space as a soft haze
+        glow: (sx, sy, c, k) => {
+          if (sx < 0 || sy < 0 || sx >= W || sy >= H || k <= 0) return;
+          const i = (sy * W + sx) * 4;
+          const a = px[i + 3] / 255;
+          if (a === 1) {
+            for (let j = 0; j < 3; j++)
+              px[i + j] += ((255 - px[i + j]) * k * c[j]) / 255;
+            return;
+          }
+          const out = k + a * (1 - k);
+          for (let j = 0; j < 3; j++)
+            px[i + j] = (c[j] * k + px[i + j] * a * (1 - k)) / out;
+          px[i + 3] = out * 255;
+        },
       },
       g.plinths,
       PALETTES[ph],
