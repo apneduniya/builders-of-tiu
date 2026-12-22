@@ -150,6 +150,8 @@ type Geo = {
   textW: number;
   arc: number;
   plinths: Plinth[];
+  /** first row below the header */
+  top: number;
 };
 /** a light that switches on as night falls (th: how dark it has to be) */
 type Light = { x: number; y: number; th: number; phase: number; red?: boolean };
@@ -190,7 +192,7 @@ function drawBank(
     if (r() < 0.35) bg.rect(x + (w >> 1), hz - h - 2, 1, 2, pal.tower);
     for (let wy = hz - h + 2; wy < hz - 2; wy += 2)
       for (let wx = x + 1; wx < x + w - 1; wx += 2)
-        if (r() < 0.3) {
+        if (r() < 0.08) {
           bg.set(wx, wy, pal.tower);
           lights.push({ x: wx, y: wy, th: 0, phase: 0 });
         }
@@ -247,8 +249,6 @@ function drawBank(
       spire(x + 2, 6, 2);
       spire(x + 10, 6, 2);
       lights.push({ x: x + 6, y: hz - 2, th: 0, phase: 0 });
-      lights.push({ x: x + 2, y: hz - 2, th: 0, phase: 0 });
-      lights.push({ x: x + 10, y: hz - 2, th: 0, phase: 0 });
       x += w + 2;
       continue;
     }
@@ -261,7 +261,7 @@ function drawBank(
     bg.rect(x - (r() < 0.5 ? 0 : 1), hz - h - 1, w + 1, 1, pal.houseSide); // parapet
     if (r() < 0.2) bg.rect(x + 1, hz - h - 3, 2, 2, pal.houseSide); // a water tank
     for (let wy = hz - h + 2; wy < hz - 1; wy += 2)
-      for (let wx = x + 1; wx < x + w - 1; wx += 2) win(wx, wy, r() < 0.6);
+      for (let wx = x + 1; wx < x + w - 1; wx += 2) win(wx, wy, r() < 0.2);
     x += w + 1 + Math.floor(r() * 5);
   }
   // tree clumps in front of the houses: rounded crowns
@@ -341,10 +341,10 @@ function drawBridge(bg: Raster, g: Geo, pal: Pal) {
     lights.push({ x: tx, y: T - 3, th: 0.25, phase: 0, red: true });
   }
   // lamps along the deck and the top chord come on in a cascade from the near bank
-  const n = Math.ceil((bx1 - bx0) / 3);
-  for (let i = 0, x = bx0; x < bx1; x += 3, i++)
+  const n = Math.ceil((bx1 - bx0) / 6);
+  for (let i = 0, x = bx0 + 3; x < bx1; x += 6, i++)
     lights.push({ x, y: deck - 1, th: 0.32 + (i / n) * 0.2, phase: x * 0.37 });
-  for (let x = bx0 + 2; x < bx1; x += 6)
+  for (let x = bx0 + 6; x < bx1; x += 12)
     lights.push({
       x,
       y: Math.round(chord(x)) - 1,
@@ -529,6 +529,8 @@ function buildShared(g: Geo, seed: number, key: ReturnType<typeof buildKey>) {
     const ph = sr() * 6.28;
     const c = sr() < 0.25 ? "#c9d6ff" : "#ffffff";
     if (x < g.textW && y > hz * 0.18 && sr() < 0.85) continue;
+    // none behind the header, where they would show through the search field and the menu
+    if (y < g.top) continue;
     if (key.land.px[(y * W + x) * 4 + 3] === 0)
       stars.push({ x, y, th, phase: ph, c });
   }
@@ -588,20 +590,31 @@ function buildShared(g: Geo, seed: number, key: ReturnType<typeof buildKey>) {
   return { lights, stars, clouds, boats, glints, path };
 }
 
-/** a soft dithered disc, for halos and the low-sun haze; rx/ry are radii in scene pixels */
-function glowSprite(rx: number, ry: number, color: string, power = 1.6) {
-  const w = Math.ceil(rx) * 2 + 1;
-  const h = Math.ceil(ry) * 2 + 1;
-  const ras = new Raster(w, h);
-  ras.clearAll();
-  const c = rgb(color);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const d = Math.hypot((x - w / 2) / rx, (y - h / 2) / ry);
-      const k = (1 - d) ** power;
-      if (d < 1 && k > bayer(x, y)) ras.set(x, y, c, 0);
-    }
-  return ras.canvas();
+/**
+ * A smooth bloom of light (boat.dev's soft glow): a radial falloff in alpha, stretched to an ellipse. Drawn into the
+ * low-resolution canvas it becomes soft, even bands of whole cells, never the crawling dots of a dither that moves.
+ */
+function bloom(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  rgbStr: string,
+  alpha: number,
+) {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, `rgba(${rgbStr},${alpha})`);
+  g.addColorStop(0.25, `rgba(${rgbStr},${alpha * 0.55})`);
+  g.addColorStop(0.6, `rgba(${rgbStr},${alpha * 0.18})`);
+  g.addColorStop(1, `rgba(${rgbStr},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+  ctx.restore();
 }
 
 // ---- the light: where the sun or the moon is at time u (0 sunrise, 0.25 noon, 0.5 sunset, 0.75 midnight) ----
@@ -647,7 +660,6 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
     let geo: Geo | null = null;
     let keys: Record<Phase, ReturnType<typeof buildKey>> | null = null;
     let shared: ReturnType<typeof buildShared> | null = null;
-    let glows: Record<string, HTMLCanvasElement> = {};
     let raf = 0;
     let visible = true;
     let last = 0;
@@ -695,6 +707,7 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         textW,
         arc: num("--sky-arc", 0.72),
         plinths,
+        top: Math.ceil(num("--hdr", 72) / P) + 1,
       };
       cv.width = W;
       cv.height = H;
@@ -704,13 +717,6 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       for (const k of KEYS) built[k] = buildKey(geo, PALETTES[k], seed, k);
       keys = built;
       shared = buildShared(geo, seed, built.night);
-      const sr = Math.max(3, Math.round(Math.min(hz * 0.045, 6)));
-      glows = {
-        sun: glowSprite(sr * 3, sr * 2.8, "#fff6dc"),
-        sunLow: glowSprite(sr * 4.2, sr * 3.6, "#ffd9a6", 1.3),
-        haze: glowSprite(W * 0.34, hz * 0.32, "#ffd09a", 1.05),
-        moon: glowSprite(sr * 3.6, sr * 3.3, "#4f66ad", 1.5),
-      };
       host.dataset.drawn = "";
       draw(performance.now(), true);
     };
@@ -777,20 +783,26 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       ctx.clip();
       if (!L.moon) {
         const low = 1 - smooth(0.05, 0.45, el);
-        const gs = low > 0.5 ? glows.sunLow : glows.sun;
-        ctx.globalAlpha = 0.9;
-        ctx.drawImage(gs, ox - gs.width / 2, oy - gs.height / 2);
-        ctx.globalAlpha = 1;
+        // a wide soft bloom and a tight bright one; warmer and larger as the sun gets low
+        const warm = low > 0.5 ? "255,206,150" : "255,248,226";
+        bloom(
+          ctx,
+          ox,
+          oy,
+          sr * (8 + low * 6),
+          sr * (8 + low * 6),
+          warm,
+          0.32 + low * 0.2,
+        );
+        bloom(ctx, ox, oy, sr * 3, sr * 3, "255,252,236", 0.75);
         ctx.fillStyle = low > 0.5 ? "#ffe2a6" : "#fffbea";
         for (let y = -sr; y <= sr; y++) {
           const hw = Math.round(Math.sqrt(sr * sr - y * y));
           ctx.fillRect(ox - hw, oy + y, hw * 2 + 1, 1);
         }
       } else {
-        const g = glows.moon;
-        ctx.globalAlpha = 0.6 * L.night;
-        ctx.drawImage(g, ox - g.width / 2, oy - g.height / 2);
-        ctx.globalAlpha = 1;
+        bloom(ctx, ox, oy, sr * 7, sr * 7, "170,190,255", 0.22 * L.night);
+        bloom(ctx, ox, oy, sr * 2.6, sr * 2.6, "220,228,255", 0.35 * L.night);
         ctx.fillStyle = "#f6f2dc";
         for (let y = -sr; y <= sr; y++)
           for (let x = -sr; x <= sr; x++) {
@@ -826,22 +838,22 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       if (!L.moon) {
         const low = 1 - smooth(0.04, 0.5, Math.sin(Math.PI * L.p));
         if (low > 0) {
-          const hzS = glows.haze;
           ctx.save();
           ctx.beginPath();
-          ctx.rect(0, 0, W, hz + 2);
+          ctx.rect(0, 0, W, gt);
           ctx.clip();
-          ctx.globalAlpha = low * 0.75;
-          ctx.drawImage(hzS, ox - hzS.width / 2, hz - hzS.height / 2);
-          ctx.globalAlpha = low * 0.9;
-          const core = glows.sunLow;
-          ctx.drawImage(
-            core,
-            ox - core.width / 2,
-            Math.min(hz, oy) - core.height / 2,
+          // the haze spreads along the horizon and lies on the water below it
+          bloom(ctx, ox, hz, W * 0.42, hz * 0.3, "255,200,140", low * 0.5);
+          bloom(
+            ctx,
+            ox,
+            Math.min(hz, oy),
+            sr * 6,
+            sr * 5,
+            "255,226,170",
+            low * 0.55,
           );
           ctx.restore();
-          ctx.globalAlpha = 1;
         }
       }
 
