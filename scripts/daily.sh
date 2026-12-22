@@ -25,7 +25,8 @@ bun src/build.ts || fail "build snapshot"
 
 cd "$ROOT/web"
 SITE_URL=https://tiu.boogles.dev bun run dist || fail "site build"
-bunx playwright test --project=desktop --reporter=line || fail "browser tests"
+# own port: 4318 is every session's default, and a parallel run there kills this one's static server
+E2E_PORT=4391 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
 bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
 
