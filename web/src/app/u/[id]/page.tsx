@@ -18,6 +18,7 @@ import { byPicture, ProjectCard } from "@/features/profile/project-card";
 import { RankChart } from "@/features/profile/rank-chart";
 import { ShareButton } from "@/features/profile/share-button";
 import { shades } from "@/features/profile/snake-path";
+import { YearFigures } from "@/features/profile/year-figures";
 import { fastestWayUp } from "@/lib/advice";
 import { CLAIMS } from "@/lib/claims";
 import { people, person, rows, snapshot } from "@/lib/data";
@@ -553,23 +554,19 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
               <section className="px-sec" aria-labelledby="activity-title">
                 <div className="px-sechead">
                   <h2 id="activity-title">Activity</h2>
-                  <span className="px-meta">
-                    {nf.format(g.stats.contributions)} contributions · active in{" "}
-                    {g.stats.activeWeeks} of 52 weeks · longest streak{" "}
-                    {g.stats.longestStreak}{" "}
-                    {g.stats.longestStreak === 1 ? "day" : "days"}
-                  </span>
+                  <span className="px-meta">Last 52 weeks</span>
                 </div>
+                <YearFigures {...g.stats} />
                 <figure className="px-fig">
                   <Calendar
                     start={g.stats.calendarStart}
                     days={g.stats.calendar}
                   />
-                  <p className="px-meta px-cal-l" style={{ marginTop: 10 }}>
-                    <span className="full">Last 52 weeks</span>
-                    <span className="half">Last 26 weeks</span>
-                    {g.stats.languages.length > 0 &&
-                      ` · writes ${g.stats.languages.join(", ")}`}
+                  <p className="px-meta px-cal-l">
+                    <span className="half">Calendar: latest 26 weeks</span>
+                    {g.stats.languages.length > 0 && (
+                      <span>Writes {g.stats.languages.join(", ")}</span>
+                    )}
                   </p>
                 </figure>
               </section>
