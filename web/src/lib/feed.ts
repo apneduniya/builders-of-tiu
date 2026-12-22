@@ -12,6 +12,7 @@ export type { FeedKind };
 export type FeedItem = FeedEvent & {
   name: string;
   avatar: boolean;
+  claimed: boolean;
   /** the level on their main board (GitHub, else LeetCode), shown beside the name */
   personLevel: Level | null;
   /** the board rank, to break ties between people on the same day */
@@ -47,6 +48,7 @@ function withPeople(events: FeedEvent[]): FeedItem[] {
             ...e,
             name: p.name,
             avatar: p.avatar,
+            claimed: p.claimed,
             personLevel: (p.gh ?? p.lc)?.level ?? null,
             rank: p.gh?.rank ?? null,
           },

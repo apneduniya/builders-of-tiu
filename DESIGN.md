@@ -366,7 +366,7 @@ Bars are built from segments separated by 1px (score strip, difficulty) or 3px (
 
 ### Chips
 - **Filter chips:** ink pill, white 12px medium text, close icon; one per active filter, tap to remove.
-- **Level badge:** a tinted grey label (ink at 12%, 7%, 5%, 3.5% by level, top level semibold) with the colour level emblem (16px, 32px on the big profile badge) and the level word. The word always carries the meaning; the emblem never stands alone without a label.
+- **Level badge:** a tinted grey label (ink at 12%, 7%, 5%, 3.5% by level, top level semibold) with the colour level emblem (16px, 32px on the big profile badge) and the level word. The word always carries the meaning, except after a person's name, where the emblem stands alone with the word as its label (see Claimed profiles).
 - **Column icons:** the activity and number columns carry their icon once, in the sticky header before the label (Adarsh, 22 Dec 2026), never on every row: the profile's score-part drawing for the same thing, in colour at 12px (the green calendar for the last 7 days, folder for projects, merge for outside PRs, tick for solved, bars for rating). BQ has none: it is the sum of all the parts, and the only plain label marks it as the result. Row numbers stay plain.
 
 ### Cards / Containers
@@ -405,7 +405,8 @@ After Pixel UI's stat tile, server-rendered: semibold secondary label, 29px mono
 
 ### Claimed profiles
 After Vercel's sign-in and account settings and GitHub's own consent screen (Doop canvas `5fjtHjpabR`, page "F · Claim your profile").
-- **Claimed tick (Adarsh, 23 Dec 2026: "a blue tick type thing we have on X"):** a signal-blue eight-lobed badge with a white tick, straight after the name: 16px on board rows, 14px in search, 0.7em in the profile heading. It means the owner signed in with GitHub, never anything about score. Its title says so. Replaces the ink "Claimed" label.
+- **Claimed tick (Adarsh, 23 Dec 2026: "a blue tick type thing we have on X"):** a signal-blue eight-lobed badge with a white tick, straight after the name: 16px in rows, 0.7em in the profile heading. It means the owner signed in with GitHub, never anything about score. Its title says so. Replaces the ink "Claimed" label.
+- **After a name (Adarsh, 23 Dec 2026):** name, claimed tick, level emblem, in that order, wherever a person's level is shown in a row: search, activity, an event's page and "around you" on a profile (`components/site/name-marks.tsx`). The level isn't also written under the name; the emblem carries the word as its label and tooltip. In search the emblems stay still, because the list holds everyone. Board rows show no emblem: the dividers already say the level.
 - **Resting (23 Dec 2026):** people with no rank. Only under "Everyone": a dash for the rank, a grey "Resting" tag after the name, a greyscale photo and quieter ink. Never red, never "inactive".
 - **Consent page:** one 440px column on the page ground: who is being claimed, a two-part card (what claiming unlocks / what GitHub shares, the second on a quiet band), the 18+ checkbox, one ink 40px button. The browser validates the checkbox; the button is never greyed.
 - **Settings:** a 240px side list on desktop (pills on phones) and 760px section cards. Each card ends in a quiet footer bar holding its note and the Save button; the danger card is last, with a red-tinted border and footer.
