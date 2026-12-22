@@ -67,32 +67,3 @@ export function ViewSwitch() {
     </fieldset>
   );
 }
-
-/** A tile at the end of the simple view: turns on All stats and goes to the section with the heading `to`. */
-export function ShowAll({
-  to,
-  children,
-}: {
-  to: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        choose("all");
-        const at = document.getElementById(to);
-        if (!at) return;
-        at.tabIndex = -1;
-        at.focus({ preventScroll: true });
-        at.scrollIntoView({
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? "auto"
-            : "smooth",
-        });
-      }}
-    >
-      {children}
-    </button>
-  );
-}
