@@ -244,11 +244,11 @@ const LEVELS: Record<Phase, Lv> = {
     steel: 0.7,
     steelD: 0.3,
     waterTop: 7.2,
-    waterLow: 1.6,
+    waterLow: 3.0,
     refl: 3.2,
     ghat: 11.2,
     cloud: 1.2,
-    sail: 9,
+    sail: 13.5,
     hull: 0.3,
     sun: 19.5,
   },
@@ -266,7 +266,6 @@ const LAMP_REFL = abgr(...hexRGB("#a8874f"));
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(
   (v) => (v + 0.5) / 16,
 );
-const bayer = (x: number, y: number) => BAYER[(y & 3) * 4 + (x & 3)];
 const TH = Float32Array.from(BAYER);
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (e0: number, e1: number, v: number) => {
@@ -806,7 +805,8 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       const ox = W * (0.8 + 0.075 * Math.cos(Math.PI * Lt.p));
       const oy = hz - Math.sin(Math.PI * Lt.p) * arc * hz + 2;
       const el = Math.sin(Math.PI * Lt.p);
-      const sr = Math.max(3, Math.round(Math.min(hz * 0.045, 6)));
+      // the disc: 4 cells across the radius on desktop, 3 on phones
+      const sr = Math.max(3, Math.round(Math.min(hz * 0.032, 4)));
       // the glow on the horizon is strongest as the sun crosses it, at the point where it rises or sets
       const hazeX = Lt.moon ? W * (u < 0.75 ? 0.725 : 0.875) : ox;
       const haze = 1 - smooth(0.0, 0.42, Math.abs(Lt.s));
@@ -831,10 +831,10 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
 
       ovr.fill(0);
       // sky, with the glows
-      const g1 = Lt.moon ? 0 : 8.5; // the sun's core bloom
-      const g2 = Lt.moon ? 3.2 * night : 3.6 + 2.5 * (1 - el); // the wide bloom
-      const r1 = sr * 2.6;
-      const r2 = Lt.moon ? sr * 6 : sr * (7 + 3 * (1 - el));
+      const g1 = Lt.moon ? 1.6 * night : 4.5; // a tight bloom hugging the disc
+      const g2 = Lt.moon ? 2.2 * night : 2.4 + 1.6 * (1 - el); // a wide soft one, larger as the sun gets low
+      const r1 = sr * 1.7;
+      const r2 = Lt.moon ? sr * 4.5 : sr * (5 + 3 * (1 - el));
       // the glows are gaussians, so each splits into a row factor and a column factor: one exp per row and per column
       for (let x = 0; x < W; x++) {
         const dx = x - ox;
@@ -865,15 +865,30 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         );
       }
       // the sun or the moon
+      // a full moon reads at this size where a crescent cut from a disc does not: a round disc with a brighter rim on
+      // its lit side and a few darker maria
+      const MARIA = [
+        [-1, -1],
+        [0, -1],
+        [-2, 0],
+        [-1, 0],
+        [1, 1],
+        [2, 1],
+        [0, 2],
+      ];
       for (let y = -sr; y <= sr; y++)
         for (let x = -sr; x <= sr; x++) {
-          if (x * x + y * y > sr * sr) continue;
-          if (Lt.moon && Math.hypot(x - sr * 0.55, y + sr * 0.35) < sr * 0.92)
-            continue;
+          if (x * x + y * y > sr * sr + 1) continue;
           const cx = Math.round(ox + x);
           const cy = Math.round(oy + y);
           if (cx < 0 || cy < 0 || cx >= W || cy >= hz) continue;
-          lum[cy * W + cx] = Lt.moon ? 19.5 : LV.sun;
+          let v = Lt.moon ? 18.6 : LV.sun;
+          if (Lt.moon) {
+            if (MARIA.some(([mx, my]) => mx === x && my === y)) v = 17.4;
+            else if (x * x + y * y >= (sr - 1) * (sr - 1) && x + y < 0)
+              v = 19.8;
+          }
+          lum[cy * W + cx] = v;
         }
       // clouds: long bands drifting left, a lit top stroke and a shaded underside
       const span = W + 80;
@@ -924,8 +939,8 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
             base + (ry.n((x + t * ry.speed) / ry.len) - 0.5) * ry.amp * 1.6;
           if (sy >= 0) {
             const sk = kind[sy * W + clamp(x + dx, 0, W - 1)];
-            if (sk !== SKY && sk !== WATER && fade * fade * 0.95 > bayer(x, y))
-              v -= reflDark * fade;
+            // the bank and bridge darken the water below them, fading with depth (smooth, no checkerboard)
+            if (sk !== SKY && sk !== WATER) v -= reflDark * fade * fade * 1.1;
           }
           // the sky's glow and the haze lie on the water too
           if (haze > 0) v += haze * 3 * hzx[x] * fade;
@@ -970,8 +985,9 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         for (let k = 0; k < b.len; k++) {
           put(x + k, y, LV.hull);
           if (k > 0 && k < b.len - 1) put(x + k, y + 1, LV.hull - 0.6);
-          if (k > 1 && k < b.len - 2 && k & 1)
-            put(x + k, y + 3, lum[(y + 3) * W + x + k] - 1.5);
+          // a bright wake along the waterline and the sail's faint reflection under it
+          if (k > 0 && k < b.len - 1 && y + 2 < H)
+            put(x + k, y + 2, lum[(y + 2) * W + x + k] + (k & 1 ? 2.4 : 1.4));
         }
         put(dir > 0 ? x + b.len : x - 1, y - 1, LV.hull);
         put(dir > 0 ? x - 1 : x + b.len, y - 1, LV.hull);
@@ -985,6 +1001,11 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
               y - sailH + k,
               sail - (j === w - 1 ? 1 : 0),
             );
+        }
+        for (let k = 1; k < Math.min(sailH, 4); k += 2) {
+          const ry = y + 3 + k;
+          const rx = dir > 0 ? mast + 1 : mast - 1;
+          if (ry < H) put(rx, ry, lum[ry * W + rx] + 1.6);
         }
         if (night > 0.5) {
           ovr[(y - 1) * W + (dir > 0 ? x + b.len - 1 : x)] = LAMP;
