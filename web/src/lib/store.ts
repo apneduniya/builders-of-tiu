@@ -1,0 +1,113 @@
+import { create } from "zustand";
+import { type PersistStorage, persist } from "zustand/middleware";
+
+// State that several distant parts of the page share. Server data is not here: that is lib/query.ts. Filters are not
+// here either: they live in the URL (nuqs), so a view can be shared.
+
+/** What this browser remembers. Nothing here leaves the device. */
+type Device = {
+  /** the profile picked with "This is me" */
+  picked: string | null;
+  /** the last few profiles opened from search, newest first */
+  recent: string[];
+};
+
+const ME = "standings:me";
+const RECENT = "standings:recent";
+
+const strings = (raw: string | null): string[] => {
+  try {
+    const v = JSON.parse(raw ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+// The same two keys the site has always used, so nobody loses their pick. Storage can be blocked, so every touch is
+// guarded; the state then lasts as long as the page.
+const storage: PersistStorage<Device> = {
+  getItem: () => {
+    try {
+      return {
+        state: {
+          picked: localStorage.getItem(ME),
+          recent: strings(localStorage.getItem(RECENT)),
+        },
+      };
+    } catch {
+      return null;
+    }
+  },
+  setItem: (_, { state }) => {
+    try {
+      if (state.picked) localStorage.setItem(ME, state.picked);
+      else localStorage.removeItem(ME);
+      localStorage.setItem(RECENT, JSON.stringify(state.recent));
+    } catch {}
+  },
+  removeItem: () => {
+    try {
+      localStorage.removeItem(ME);
+      localStorage.removeItem(RECENT);
+    } catch {}
+  },
+};
+
+export const useDevice = create<Device>()(
+  persist((): Device => ({ picked: null, recent: [] }), {
+    name: "standings",
+    storage,
+  }),
+);
+
+export const setPicked = (picked: string | null) =>
+  useDevice.setState({ picked });
+export const pushRecent = (id: string) =>
+  useDevice.setState((s) => ({
+    recent: [id, ...s.recent.filter((x) => x !== id)].slice(0, 4),
+  }));
+export const dropRecent = (id: string) =>
+  useDevice.setState((s) => ({ recent: s.recent.filter((x) => x !== id) }));
+
+/** What the page is doing right now; gone on reload. */
+type Page = {
+  /** the signed-in owner's profile id */
+  session: string | null;
+  searchOpen: boolean;
+  /** the board row to draw and go to */
+  goal: string | null;
+  /** a newer build of the site is live than the one this page came from */
+  outdated: boolean;
+};
+
+export const usePage = create<Page>()(() => ({
+  session: null,
+  searchOpen: false,
+  goal: null,
+  outdated: false,
+}));
+
+// The claim API sets a readable `bt_in` cookie with the owner's profile id (a public id, never a secret). The real
+// session is an HttpOnly cookie the page can't read.
+function readSession(): string | null {
+  const m = document.cookie.match(/(?:^|;\s*)bt_in=([^;]+)/);
+  try {
+    return m ? decodeURIComponent(m[1]!) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads the cookie again: after signing out or unclaiming here, or on return from another tab. */
+export const syncSession = () => usePage.setState({ session: readSession() });
+
+if (typeof window !== "undefined") {
+  // after create, so the first render still matches the static HTML and the real value follows straight after
+  syncSession();
+  // another tab picked "This is me", or opened someone from search
+  window.addEventListener("storage", (e) => {
+    if (e.key === null || e.key === ME || e.key === RECENT)
+      void useDevice.persist.rehydrate();
+  });
+}

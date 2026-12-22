@@ -1,21 +1,36 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
+import { searchQuery } from "@/lib/query";
+import { usePage } from "@/lib/store";
 
 // The palette (cmdk + dialog) and the index load only when someone reaches for search; the button costs almost nothing.
 const loadDialog = () => import("./search-dialog");
 type Dialog = Awaited<ReturnType<typeof loadDialog>>["default"];
 
+const setOpen = (searchOpen: boolean) => usePage.setState({ searchOpen });
+
 export function SearchCommand() {
-  const [open, setOpen] = useState(false);
+  const open = usePage((s) => s.searchOpen);
   const [Dialog, setDialog] = useState<Dialog | null>(null);
+  const client = useQueryClient();
+  const load = () => loadDialog().then((m) => setDialog(() => m.default));
   const warm = () => {
-    void loadDialog().then((m) => {
-      setDialog(() => m.default);
-      void m.loadIndex().catch(() => undefined);
-    });
+    void load().catch(() => undefined);
+    void client.prefetchQuery(searchQuery);
   };
+
+  // opened from here, a key, or a "Find a student" button elsewhere on the page
+  useEffect(() => {
+    if (!open || Dialog) return;
+    loadDialog().then(
+      (m) => setDialog(() => m.default),
+      // the code didn't load (offline): close, so the next press tries again
+      () => setOpen(false),
+    );
+  }, [open, Dialog]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -28,35 +43,18 @@ export function SearchCommand() {
         (e.key === "/" && !typing)
       ) {
         e.preventDefault();
-        void loadDialog().then((m) => {
-          setDialog(() => m.default);
-          setOpen((o) => !o);
-        });
+        setOpen(!usePage.getState().searchOpen);
       }
     };
-    const onOpen = () =>
-      void loadDialog().then((m) => {
-        setDialog(() => m.default);
-        setOpen(true);
-      });
     window.addEventListener("keydown", onKey);
-    window.addEventListener("tiu:search", onOpen);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("tiu:search", onOpen);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   return (
     <>
       <button
         type="button"
-        onClick={() =>
-          void loadDialog().then((m) => {
-            setDialog(() => m.default);
-            setOpen(true);
-          })
-        }
+        onClick={() => setOpen(true)}
         onPointerEnter={warm}
         onFocus={warm}
         aria-haspopup="dialog"

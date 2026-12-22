@@ -1,10 +1,12 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { Avatar } from "@/components/site/avatar";
-import { loadIndex } from "@/features/search/search-index";
-import type { BoardId, SearchEntry } from "@/lib/types";
+import { searchQuery } from "@/lib/query";
+import { usePage } from "@/lib/store";
+import type { BoardId } from "@/lib/types";
 import { COLS, type Field, nearest, OPEN, type Per } from "./field";
 
 type Hot = {
@@ -36,7 +38,11 @@ export function FieldHover({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [hot, setHot] = useState<Hot | null>(null);
-  const [index, setIndex] = useState<SearchEntry[] | null>(null);
+  const [asked, setAsked] = useState(false);
+  // squares are matched to names by position, so a list from a newer build than this page would name the wrong people
+  const outdated = usePage((s) => s.outdated);
+  const { data } = useQuery({ ...searchQuery, enabled: asked && !outdated });
+  const index = outdated ? undefined : data;
   // the same people in the same order as the squares: ranked on this board, ties in the snapshot's order
   const ranked = useMemo(() => {
     const key = board === "github" ? "gh" : "lc";
@@ -85,8 +91,7 @@ export function FieldHover({
       ref={ref}
       className="hov"
       onPointerEnter={(e) => {
-        if (e.pointerType === "mouse" && !index)
-          loadIndex().then(setIndex, () => {});
+        if (e.pointerType === "mouse") setAsked(true);
       }}
       onPointerMove={move}
       onPointerLeave={() => setHot(null)}

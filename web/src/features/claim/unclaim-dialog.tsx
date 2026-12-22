@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,28 +10,21 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { sessionChanged } from "@/hooks/use-session";
-import { api } from "./client";
+import { syncSession } from "@/lib/store";
+import { call } from "./client";
 import { HoldButton } from "./hold-button";
 
 // Spec dialog 5B: hold to confirm, so a stray tap can't unclaim.
 export function UnclaimDialog() {
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const unclaim = async () => {
-    setBusy(true);
-    setErr(null);
-    const r = await api("/api/me/unclaim", { method: "POST" }).catch(
-      () => null,
-    );
-    if (r?.ok) {
-      sessionChanged();
+  const unclaim = useMutation({
+    mutationFn: () => call("/api/me/unclaim", { method: "POST" }),
+    onSuccess: () => {
+      syncSession();
       window.location.assign("/");
-      return;
-    }
-    setBusy(false);
-    setErr(r?.data.message ?? "You look offline. Try again.");
-  };
+    },
+  });
+  // stays busy after success, while the home page loads
+  const busy = unclaim.isPending || unclaim.isSuccess;
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -53,9 +46,9 @@ export function UnclaimDialog() {
             you out. Your public GitHub data stays on the board, as it does for
             every TIU student.
           </DialogDescription>
-          {err && (
+          {unclaim.isError && (
             <p role="alert" className="mt-3 text-sm text-destructive">
-              {err}
+              {unclaim.error.message}
             </p>
           )}
         </div>
@@ -66,7 +59,7 @@ export function UnclaimDialog() {
             </Button>
           </DialogClose>
           <HoldButton
-            onConfirm={unclaim}
+            onConfirm={() => unclaim.mutate()}
             disabled={busy}
             className="rounded-lg"
           >

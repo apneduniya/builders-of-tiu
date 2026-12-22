@@ -3,7 +3,7 @@ import { SleepingCat } from "@/components/pixel/sleeping-cat";
 import { feedHighlights } from "@/lib/feed";
 import { FeedRow } from "./feed-row";
 
-/** "Lately at TIU": the board's side card. The newest work, one row per person; the rest is on /activity. */
+/** "Lately at TIU": the board's side card. The newest events, one row per person; the rest is on /activity. */
 export function FeedCard() {
   const items = feedHighlights(6);
   if (!items.length) return null;
@@ -11,7 +11,7 @@ export function FeedCard() {
     <section className="px-rcard has-cat" aria-labelledby="feed-title">
       <SleepingCat />
       <h2 id="feed-title">Lately at TIU</h2>
-      <p>New work, level ups and milestones, from the daily update.</p>
+      <p>New work, level ups, milestones and newly claimed profiles.</p>
       <ul className="px-fd compact">
         {items.map((e) => (
           <FeedRow key={e.id} e={e} />

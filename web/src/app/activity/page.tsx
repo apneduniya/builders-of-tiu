@@ -111,7 +111,8 @@ export default function Activity() {
             <section className="px-rcard">
               <h2>What makes the feed</h2>
               <p>
-                Only work that already counts on the board, from public repos:
+                Work that already counts on the board, from public repos, and
+                newly claimed profiles:
               </p>
               <ul className="px-fd-rules">
                 <li>
@@ -126,6 +127,10 @@ export default function Activity() {
                 <li>
                   Level ups and milestones: the first time someone reaches a
                   level, a LeetCode count or rating, or a star count
+                </li>
+                <li>
+                  Claimed profiles: the owner signed in with GitHub; shown
+                  within the hour
                 </li>
               </ul>
               <p className="px-more-l">

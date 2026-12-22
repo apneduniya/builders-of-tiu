@@ -1,0 +1,109 @@
+import { QueryClient, queryOptions } from "@tanstack/react-query";
+import { api, type Me } from "@/features/claim/client";
+import { asset } from "./base";
+import type { BoardId, Row, SearchEntry } from "./types";
+
+// Every request the browser makes goes through here. Two kinds of data, two rules:
+//
+// 1. Files made by the daily build (board rows, the search list). The page's HTML comes from the same build, so they
+//    must agree with it, not merely be new: they never go stale by themselves. When a newer build is live,
+//    components/site/freshness.tsx replaces the page and these together.
+// 2. The owner's own data (/api/me). Shown from memory, then checked again on return to the tab.
+//
+// networkMode "always": being offline is an error to show straight away, not a spinner that waits for a network.
+export const makeQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: {
+        networkMode: "always",
+        refetchOnReconnect: true,
+        retry: 1,
+        staleTime: Number.POSITIVE_INFINITY,
+        gcTime: Number.POSITIVE_INFINITY,
+      },
+      mutations: { networkMode: "always", retry: false },
+    },
+  });
+
+async function file<T>(path: string): Promise<T> {
+  const r = await fetch(asset(path));
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.json() as Promise<T>;
+}
+
+export const rowsQuery = (board: BoardId) =>
+  queryOptions({
+    queryKey: ["rows", board],
+    queryFn: () => file<Row[]>(`/rows/${board}`),
+  });
+
+/** Everyone on the boards, for search, the 404's guesses and the names on the profile drawing. */
+export const searchQuery = queryOptions({
+  queryKey: ["search-index"],
+  queryFn: () => file<SearchEntry[]>("/search-index.json"),
+});
+
+/** Which build is live. The page already knows its own, so nothing is asked until the tab has been open a while. */
+export const versionQuery = (own: string) =>
+  queryOptions({
+    queryKey: ["version"],
+    queryFn: async () => {
+      const r = await fetch(asset("/version.json"), { cache: "no-store" });
+      if (!r.ok) throw new Error(`version: ${r.status}`);
+      return ((await r.json()) as { version: string }).version;
+    },
+    initialData: own,
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000, // only while the tab is visible
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
+
+export type IndexPerson = {
+  name: string;
+  github: string | null;
+  website: string | null;
+  avatar: boolean;
+  rank: number | null;
+  claimed: boolean;
+  privateWeeks: number;
+  verifiedWeeks: number;
+};
+
+/** The public half of the settings page. It changes with the hourly publish, which settings tells people to wait for. */
+export const claimIndexQuery = queryOptions({
+  queryKey: ["claim-index"],
+  queryFn: () =>
+    file<{ people: Record<string, IndexPerson> }>("/claim-index.json"),
+  staleTime: 5 * 60_000,
+  refetchOnWindowFocus: true,
+});
+
+/** The signed-in owner's settings; null when signed out. */
+export const meQuery = queryOptions({
+  queryKey: ["me"],
+  queryFn: async ({ signal }) => {
+    const r = await api<Me>("/api/me", { signal });
+    if (r.status === 401) return null;
+    if (!r.ok) throw new Error(`me: ${r.status}`);
+    return r.data as Me;
+  },
+  staleTime: 0,
+  refetchOnWindowFocus: "always",
+});
+
+export type JoinStatus = { login: string; status: string | null };
+
+/** Who is asking to join; null when the sign-in pass has run out. Not checked on return, so a half-filled form stays. */
+export const joinQuery = queryOptions({
+  queryKey: ["join"],
+  queryFn: async ({ signal }) => {
+    const r = await api<JoinStatus>("/api/join", { signal });
+    if (r.status === 401) return null;
+    if (!r.ok) throw new Error(`join: ${r.status}`);
+    return r.data as JoinStatus;
+  },
+  staleTime: 0,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+});

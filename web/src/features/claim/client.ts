@@ -40,3 +40,27 @@ export async function api<T>(
   };
   return { ok: r.ok, status: r.status, data };
 }
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    /** 0: no answer at all */
+    readonly status: number,
+    readonly field?: string,
+  ) {
+    super(message);
+  }
+}
+
+/** `api`, but anything except success throws with words fit to show. For useMutation. */
+export async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const r = await api<T>(path, init).catch(() => null);
+  if (!r) throw new ApiError("You look offline. Try again.", 0);
+  if (!r.ok)
+    throw new ApiError(
+      r.data.message ?? "That didn't work. Try again.",
+      r.status,
+      r.data.field,
+    );
+  return r.data;
+}

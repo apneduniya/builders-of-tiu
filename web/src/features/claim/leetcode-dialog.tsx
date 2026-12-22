@@ -22,11 +22,11 @@ export function LeetCodeDialog({
   onChange,
 }: {
   me: Me;
-  onChange: (m: Me) => void;
+  onChange: (patch: Partial<Me>) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [handle, setHandle] = useState(me.challenge?.handle ?? "");
-  const [ch, setCh] = useState(me.challenge);
+  const ch = me.challenge;
   const [busy, setBusy] = useState<"code" | "check" | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [copied, setCopied] = useState(false);
@@ -41,8 +41,7 @@ export function LeetCodeDialog({
     ).catch(() => null);
     setBusy(null);
     if (r?.ok) {
-      setCh(r.data);
-      onChange({ ...me, challenge: r.data });
+      onChange({ challenge: r.data });
     } else
       setMsg({
         tone: "error",
@@ -60,7 +59,6 @@ export function LeetCodeDialog({
     setBusy(null);
     if (r?.ok && r.data.status === "verified") {
       onChange({
-        ...me,
         leetcode: r.data.leetcode!,
         leetcodeVerifiedAt: r.data.leetcodeVerifiedAt!,
         challenge: null,
@@ -71,13 +69,13 @@ export function LeetCodeDialog({
       });
       setTimeout(() => setOpen(false), 1400);
     } else if (r?.status === 202) {
-      onChange({ ...me, challenge: ch ? { ...ch, queued: true } : null });
+      onChange({ challenge: ch ? { ...ch, queued: true } : null });
       setMsg({
         tone: "info",
         text: r.data.message ?? "We'll check within the hour.",
       });
     } else {
-      if (r?.status === 410) setCh(null);
+      if (r?.status === 410) onChange({ challenge: null });
       setMsg({
         tone: "error",
         text: r?.data.message ?? "You look offline. Try again.",

@@ -1,10 +1,12 @@
 "use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { Github } from "reicon-react";
 import { classOptions, DEPARTMENTS } from "@/lib/claims";
+import { joinQuery } from "@/lib/query";
+import { ApiError, call } from "./client";
 import {
   checkboxClass,
   fieldLabel,
@@ -13,39 +15,30 @@ import {
   secondaryButton,
 } from "./parts";
 
-type State =
-  | { kind: "loading" }
-  | { kind: "expired" }
-  | { kind: "form"; login: string }
-  | { kind: "sent"; login: string };
-
 // Spec screen 3C: signed in with GitHub, not on the board yet.
 export function JoinForm() {
-  const [s, setS] = useState<State>({ kind: "loading" });
-  const [err, setErr] = useState<{ field?: string; message: string } | null>(
-    null,
-  );
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    fetch("/api/join", { credentials: "same-origin" })
-      .then(async (r) =>
-        r.ok
-          ? ((await r.json()) as { login: string; status: string | null })
-          : null,
-      )
-      .then((d) =>
-        setS(
-          !d
-            ? { kind: "expired" }
-            : d.status === "pending" || d.status === "approved"
-              ? { kind: "sent", login: d.login }
-              : { kind: "form", login: d.login },
-        ),
-      )
-      .catch(() => setS({ kind: "expired" }));
-  }, []);
+  const client = useQueryClient();
+  const { data: who, isPending, isFetching, refetch } = useQuery(joinQuery);
+  const join = useMutation({
+    mutationFn: (form: Record<string, unknown>) =>
+      call("/api/join", { method: "POST", body: JSON.stringify(form) }),
+    onSuccess: () =>
+      client.setQueryData(
+        joinQuery.queryKey,
+        (old) => old && { ...old, status: "pending" },
+      ),
+    onError: (e) => {
+      if (e instanceof ApiError && e.status === 401)
+        client.setQueryData(joinQuery.queryKey, null);
+    },
+  });
+  const busy = join.isPending;
+  const err = join.error && {
+    message: join.error.message,
+    field: join.error instanceof ApiError ? join.error.field : undefined,
+  };
 
-  if (s.kind === "loading")
+  if (isPending)
     return (
       <output className="flex items-center gap-2 text-sm text-muted-foreground">
         <LoaderCircle
@@ -56,7 +49,27 @@ export function JoinForm() {
         Checking it's you
       </output>
     );
-  if (s.kind === "expired")
+  // no answer isn't the same as signed out
+  if (who === undefined)
+    return (
+      <div>
+        <h1 className="font-heading text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">
+          We couldn't check it's you
+        </h1>
+        <p className="mt-2 text-base text-muted-foreground">
+          Check your connection and try again.
+        </p>
+        <button
+          type="button"
+          className={`${secondaryButton} mt-6 w-auto`}
+          disabled={isFetching}
+          onClick={() => refetch()}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  if (who === null)
     return (
       <div>
         <h1 className="font-heading text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">
@@ -74,7 +87,7 @@ export function JoinForm() {
         </form>
       </div>
     );
-  if (s.kind === "sent")
+  if (who.status === "pending" || who.status === "approved")
     return (
       <div>
         <span className="mb-4 grid size-10 place-items-center rounded-lg bg-muted">
@@ -84,8 +97,8 @@ export function JoinForm() {
           We'll check and add you
         </h1>
         <p className="mt-2 text-base text-muted-foreground">
-          @{s.login} is on the list. It usually takes a few days. Once you're on
-          the board, claim your profile to manage it.
+          @{who.login} is on the list. It usually takes a few days. Once you're
+          on the board, claim your profile to manage it.
         </p>
         <Link href="/" className={`${secondaryButton} mt-6 w-auto`}>
           Back to the board
@@ -93,39 +106,15 @@ export function JoinForm() {
       </div>
     );
 
-  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    setBusy(true);
-    setErr(null);
-    try {
-      const r = await fetch("/api/join", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          classOf: Number(f.get("classOf")),
-          dept: f.get("dept"),
-          tiu: f.get("tiu") === "on",
-          adult: f.get("adult") === "on",
-        }),
-      });
-      const d = (await r.json().catch(() => ({}))) as {
-        field?: string;
-        message?: string;
-      };
-      if (r.ok) setS({ kind: "sent", login: s.login });
-      else if (r.status === 401) setS({ kind: "expired" });
-      else
-        setErr({
-          field: d.field,
-          message: d.message ?? "That didn't work. Try again.",
-        });
-    } catch {
-      setErr({ message: "You look offline. Try again." });
-    } finally {
-      setBusy(false);
-    }
+    join.mutate({
+      classOf: Number(f.get("classOf")),
+      dept: f.get("dept"),
+      tiu: f.get("tiu") === "on",
+      adult: f.get("adult") === "on",
+    });
   };
 
   return (
@@ -138,7 +127,7 @@ export function JoinForm() {
         few days.
       </p>
       <p className="mt-5 flex items-center gap-2.5 rounded-lg border border-border px-3 py-2.5 text-sm">
-        <Github size={16} aria-hidden />@{s.login}
+        <Github size={16} aria-hidden />@{who.login}
         <span className="ml-auto text-xs text-faint">signed in</span>
       </p>
       <form onSubmit={submit} className="mt-4" noValidate={false}>

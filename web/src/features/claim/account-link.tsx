@@ -11,7 +11,8 @@ import { CLAIMS } from "@/lib/claims";
 /** Header avatar for a signed-in owner, linking to their settings. Nothing when signed out. */
 export function AccountLink() {
   const me = useSessionId();
-  const [broken, setBroken] = useState(false);
+  // whose photo failed, so signing in as someone else tries theirs
+  const [broken, setBroken] = useState<string | null>(null);
   if (!CLAIMS) return null;
   if (!me)
     return (
@@ -28,7 +29,7 @@ export function AccountLink() {
       aria-label="Your profile settings"
       className="ml-1 grid size-10 place-items-center rounded-full"
     >
-      {broken ? (
+      {broken === me ? (
         <CircleUserRound
           size={22}
           className="text-muted-foreground"
@@ -41,7 +42,7 @@ export function AccountLink() {
           alt=""
           width={28}
           height={28}
-          onError={() => setBroken(true)}
+          onError={() => setBroken(me)}
           className="size-7 rounded-full"
         />
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { Command, useCommandState } from "cmdk";
 import { useRouter } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
@@ -8,34 +9,10 @@ import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { NameMarks } from "@/components/site/name-marks";
 import { useMe } from "@/hooks/use-me";
+import { asset } from "@/lib/base";
+import { searchQuery } from "@/lib/query";
+import { dropRecent, pushRecent, useDevice, usePage } from "@/lib/store";
 import type { SearchEntry } from "@/lib/types";
-import { loadIndex } from "./search-index";
-
-export { loadIndex };
-
-// The last few profiles opened from search, kept only in this browser.
-const RECENT = "standings:recent";
-function readRecent(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(RECENT) ?? "[]");
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-function pushRecent(id: string) {
-  try {
-    const next = [id, ...readRecent().filter((x) => x !== id)].slice(0, 4);
-    localStorage.setItem(RECENT, JSON.stringify(next));
-  } catch {}
-}
-function dropRecent(id: string): string[] {
-  const next = readRecent().filter((x) => x !== id);
-  try {
-    localStorage.setItem(RECENT, JSON.stringify(next));
-  } catch {}
-  return next;
-}
 
 const terms = (q: string) =>
   q.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -156,10 +133,13 @@ export default function SearchDialog({
   open: boolean;
   setOpen: (v: boolean) => void;
 }) {
-  const [index, setIndex] = useState<SearchEntry[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  // asked again on opening if the last try failed
+  const { data: index, isError: failed } = useQuery({
+    ...searchQuery,
+    enabled: open,
+  });
   const [query, setQuery] = useState("");
-  const [recent, setRecent] = useState<string[]>([]);
+  const recent = useDevice((s) => s.recent);
   const me = useMe();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -167,19 +147,17 @@ export default function SearchDialog({
   useEffect(() => {
     if (!open) return;
     setQuery("");
-    setRecent(readRecent());
-    if (index) return;
-    setFailed(false);
-    loadIndex().then(setIndex, () => setFailed(true));
-  }, [open, index]);
+  }, [open]);
 
   const pick = (id: string) => {
     pushRecent(id);
     setOpen(false);
-    router.push(`/u/${id}`);
+    // a newer build is live (components/site/freshness.tsx): load the page from it
+    if (usePage.getState().outdated) window.location.assign(asset(`/u/${id}/`));
+    else router.push(`/u/${id}`);
   };
   const forget = (id: string) => {
-    setRecent(dropRecent(id));
+    dropRecent(id);
     // The button that had focus is gone; hand focus back to the field.
     input.current?.focus();
   };

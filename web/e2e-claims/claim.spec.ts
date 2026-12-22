@@ -189,6 +189,37 @@ test.describe
       );
     });
 
+    test("a change saved in another tab arrives, without wiping what is being typed here", async ({
+      page,
+      context,
+    }) => {
+      await page.locator("#links").getByLabel("LinkedIn").fill("half typed");
+      const second = await context.newPage();
+      await second.goto("me/");
+      const there = second.locator("#about");
+      await there.getByLabel("Department").selectOption("ECE");
+      await there.getByRole("button", { name: "Save" }).click();
+      await expect(there.getByText("Saved")).toBeVisible();
+      await page.evaluate(() =>
+        document.dispatchEvent(
+          new Event("visibilitychange", { bubbles: true }),
+        ),
+      );
+      await expect(page.locator("#about").getByLabel("Department")).toHaveValue(
+        "ECE",
+      );
+      await expect(page.locator("#links").getByLabel("LinkedIn")).toHaveValue(
+        "half typed",
+      );
+    });
+
+    test("a sign-out that didn't reach us says so", async ({ page }) => {
+      await page.route("**/api/auth/signout", (r) => r.abort());
+      await page.getByRole("button", { name: "Sign out" }).first().click();
+      await expect(page.getByText("You're still signed in.")).toBeVisible();
+      await expect(page).toHaveURL(/\/me\//);
+    });
+
     test("LinkedIn must be a profile link", async ({ page }) => {
       const links = page.locator("#links");
       await links

@@ -1,7 +1,8 @@
 "use client";
 
 import { PixelSprite } from "@/components/pixel/sprite";
-import { setMe, useMe } from "@/hooks/use-me";
+import { useMe } from "@/hooks/use-me";
+import { setPicked } from "@/lib/store";
 
 export function MeButton({ id }: { id: string }) {
   const me = useMe();
@@ -11,7 +12,7 @@ export function MeButton({ id }: { id: string }) {
     <button
       type="button"
       className="px-btn me"
-      onClick={() => setMe(on ? null : id)}
+      onClick={() => setPicked(on ? null : id)}
       aria-pressed={on}
     >
       <PixelSprite name={on ? "check" : "user"} size={18} animate />

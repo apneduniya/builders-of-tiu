@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-const errorsOf = (page: import("@playwright/test").Page) => {
+const errorsOf = (page: Page) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -422,6 +422,126 @@ test("activity feed: grouped by day, the side card links to it, chips filter by 
   ))
     expect(k).toBe(kind);
   expect(errors).toEqual([]);
+});
+
+test("the home card is the top of the activity page, claims included", async ({
+  page,
+}) => {
+  const read = (sel: string) =>
+    page.locator(sel).evaluateAll((els) =>
+      els.map((e) => ({
+        who: e.querySelector("a.px-fd-who")?.getAttribute("href") ?? "",
+        kind: e.getAttribute("data-kind"),
+      })),
+    );
+  await page.goto("activity/");
+  const all = await read("#feed-list .px-fd-row");
+  const seen = new Set<string>();
+  const top = all
+    .filter((e) => !seen.has(e.who) && seen.add(e.who))
+    .slice(0, 6);
+  await page.goto("./");
+  expect(await read("section[aria-labelledby=feed-title] .px-fd-row")).toEqual(
+    top,
+  );
+});
+
+// An open tab and the live site (components/site/freshness.tsx). `away` leaves the tab and comes back to it.
+const publish = (page: Page) =>
+  page.route("**/version.json", (r) => r.fulfill({ json: { version: "new" } }));
+const away = async (page: Page, ms: number) => {
+  const show = (state: string) =>
+    page.evaluate((s) => {
+      Object.defineProperty(document, "visibilityState", {
+        value: s,
+        configurable: true,
+      });
+      Object.defineProperty(document, "hidden", {
+        value: s === "hidden",
+        configurable: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+    }, state);
+  await show("hidden");
+  await page.clock.fastForward(ms);
+  await show("visible");
+};
+const leaveMark = (page: Page) =>
+  page.evaluate(() => {
+    (window as unknown as { kept?: boolean }).kept = true;
+  });
+const kept = (page: Page) =>
+  page.evaluate(() => (window as unknown as { kept?: boolean }).kept === true);
+
+test("coming back to a tab after a new publish reloads it, once", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("method/");
+  await leaveMark(page);
+  await away(page, 120_000); // nothing new: left alone
+  await page.waitForTimeout(500);
+  expect(await kept(page)).toBe(true);
+  await publish(page);
+  await away(page, 120_000);
+  await expect.poll(() => kept(page).catch(() => true)).toBe(false);
+  // the test's site never really changes, so this page is still "old": it must not go round in circles
+  await page.waitForLoadState("load");
+  await leaveMark(page);
+  await away(page, 120_000);
+  await page.waitForTimeout(500);
+  expect(await kept(page)).toBe(true);
+});
+
+test("a new publish never reloads under someone reading; their next link loads fresh", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("method/");
+  await publish(page);
+  await leaveMark(page);
+  let asked = false;
+  page.on("response", (r) => {
+    asked ||= r.url().endsWith("/version.json");
+  });
+  // the 5-minute timer starts once React is up, which can be after the load event
+  await expect
+    .poll(async () => {
+      await page.clock.fastForward(6 * 60_000);
+      return asked;
+    })
+    .toBe(true);
+  await page.waitForTimeout(500);
+  expect(await kept(page)).toBe(true);
+  await page.locator('header a[href$="/activity/"]').first().click();
+  await expect(page).toHaveURL(/\/activity\/$/);
+  await expect.poll(() => kept(page).catch(() => true)).toBe(false);
+});
+
+test("when the rest of the board can't load it says so, and Try again works", async ({
+  page,
+}) => {
+  await page.route("**/rows/github", (r) => r.abort());
+  await page.goto("./?show=everyone");
+  const again = page.getByRole("button", { name: "Try again" });
+  await expect(again).toBeVisible();
+  await page.unroute("**/rows/github");
+  await again.click();
+  await expect(page.getByRole("list", { name: "all students" })).toBeVisible();
+});
+
+test("a pick made in one tab shows in the other", async ({ page, context }) => {
+  await page.goto("./");
+  const id = (await page
+    .locator("[data-board-list] > li[data-id]")
+    .nth(4)
+    .getAttribute("data-id"))!;
+  const second = await context.newPage();
+  await second.goto("method/");
+  await second.evaluate((v) => localStorage.setItem("standings:me", v), id);
+  await expect(
+    page.locator(`[data-board-list] > li[data-id="${id}"] .px-you`),
+  ).toBeVisible();
 });
 
 test("phones get a menu with every page; Escape closes it @phone", async ({

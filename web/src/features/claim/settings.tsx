@@ -1,5 +1,6 @@
 "use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpRight,
   Check,
@@ -10,13 +11,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Github, Globe, Linkedin } from "reicon-react";
 import { SceneCard } from "@/components/pixel/scene-card";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { Button } from "@/components/ui/button";
-import { sessionChanged } from "@/hooks/use-session";
 import {
   APP_INSTALL_URL,
   classOptions,
@@ -24,8 +24,10 @@ import {
   yearFromClass,
 } from "@/lib/claims";
 import { siteLabel } from "@/lib/format";
+import { claimIndexQuery, type IndexPerson, meQuery } from "@/lib/query";
+import { syncSession } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { api, type Me } from "./client";
+import { ApiError, call, type Me } from "./client";
 import { LeetCodeDialog } from "./leetcode-dialog";
 import {
   fieldLabel,
@@ -36,22 +38,7 @@ import {
 } from "./parts";
 import { UnclaimDialog } from "./unclaim-dialog";
 
-type IndexPerson = {
-  name: string;
-  github: string | null;
-  website: string | null;
-  avatar: boolean;
-  rank: number | null;
-  claimed: boolean;
-  privateWeeks: number;
-  verifiedWeeks: number;
-};
-
-type Load =
-  | { kind: "loading" }
-  | { kind: "signed-out" }
-  | { kind: "error" }
-  | { kind: "ready"; me: Me; person: IndexPerson | null };
+type OnChange = (patch: Partial<Me>) => void;
 
 const SECTIONS = [
   ["about", "About you"],
@@ -61,36 +48,21 @@ const SECTIONS = [
 ] as const;
 
 export function Settings() {
-  const [s, setS] = useState<Load>({ kind: "loading" });
-  const load = useCallback(async () => {
-    try {
-      const [me, index] = await Promise.all([
-        api<Me>("/api/me"),
-        fetch("/claim-index.json").then((r) =>
-          r.ok
-            ? (r.json() as Promise<{ people: Record<string, IndexPerson> }>)
-            : null,
-        ),
-      ]);
-      if (me.status === 401) {
-        sessionChanged();
-        setS({ kind: "signed-out" });
-      } else if (!me.ok) setS({ kind: "error" });
-      else
-        setS({
-          kind: "ready",
-          me: me.data,
-          person: index?.people[me.data.personId] ?? null,
-        });
-    } catch {
-      setS({ kind: "error" });
-    }
-  }, []);
+  const client = useQueryClient();
+  const { data: me, isPending, isFetching, refetch } = useQuery(meQuery);
+  // only the name, photo and counts: settings still open when this file can't load
+  const index = useQuery(claimIndexQuery);
+  // signed out here, in another tab, or because the session ran out: the server cleared the cookie, so read it again
   useEffect(() => {
-    load();
-  }, [load]);
+    if (me === null) syncSession();
+  }, [me]);
+  // merged into what is there now, so two answers arriving together don't undo each other
+  const onChange = async (patch: Partial<Me>) => {
+    await client.cancelQueries({ queryKey: meQuery.queryKey });
+    client.setQueryData(meQuery.queryKey, (old) => old && { ...old, ...patch });
+  };
 
-  if (s.kind === "loading")
+  if (isPending || (me && index.isPending))
     return (
       <Center>
         <LoaderCircle
@@ -104,19 +76,25 @@ export function Settings() {
         </p>
       </Center>
     );
-  if (s.kind === "error")
+  // a failed check on return keeps the settings already on screen
+  if (me === undefined)
     return (
       <Center>
         <p className="font-semibold">We couldn't load your settings</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Check your connection and try again.
         </p>
-        <Button variant="outline" className="mt-5" onClick={load}>
+        <Button
+          variant="outline"
+          className="mt-5"
+          disabled={isFetching}
+          onClick={() => refetch()}
+        >
           Try again
         </Button>
       </Center>
     );
-  if (s.kind === "signed-out")
+  if (me === null)
     return (
       <SceneCard scene="river" seed={3}>
         <h1>Manage your profile</h1>
@@ -133,7 +111,11 @@ export function Settings() {
       </SceneCard>
     );
   return (
-    <Ready me={s.me} person={s.person} onChange={(me) => setS({ ...s, me })} />
+    <Ready
+      me={me}
+      person={index.data?.people[me.personId] ?? null}
+      onChange={onChange}
+    />
   );
 }
 
@@ -152,7 +134,7 @@ function Ready({
 }: {
   me: Me;
   person: IndexPerson | null;
-  onChange: (m: Me) => void;
+  onChange: OnChange;
 }) {
   const name = person?.name ?? me.login;
   const claimed = new Date(me.claimedAt).toLocaleDateString("en-IN", {
@@ -160,11 +142,14 @@ function Ready({
     month: "short",
     timeZone: "Asia/Kolkata",
   });
-  const signOut = async () => {
-    await api("/api/auth/signout", { method: "POST" }).catch(() => undefined);
-    sessionChanged();
-    window.location.assign("/");
-  };
+  const out = useMutation({
+    mutationFn: () => call("/api/auth/signout", { method: "POST" }),
+    onSuccess: () => {
+      syncSession();
+      window.location.assign("/");
+    },
+  });
+  const signOut = () => out.mutate();
   return (
     <div className="mx-auto grid max-w-[1200px] gap-6 px-4 pt-6 pb-10 sm:px-6 sm:pt-10 lg:grid-cols-[240px_minmax(0,760px)] lg:gap-12">
       {/* side: who, sections, profile, sign out (desktop) */}
@@ -262,6 +247,11 @@ function Ready({
           Your profile
         </h1>
         <Banner />
+        {out.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            You're still signed in. {out.error.message}
+          </p>
+        )}
 
         <AboutSection me={me} onChange={onChange} />
         <LinksSection me={me} person={person} onChange={onChange} />
@@ -349,48 +339,49 @@ function SaveBar({
   );
 }
 
-function useSave(onChange: (m: Me) => void) {
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{
-    ok: boolean;
-    message: string;
-    field?: string;
-  } | null>(null);
-  const save = async (patch: Record<string, unknown>) => {
-    setBusy(true);
-    setResult(null);
-    try {
-      const r = await api<Me>("/api/me", {
-        method: "PATCH",
-        body: JSON.stringify(patch),
-      });
-      if (r.ok) {
-        onChange(r.data);
-        setResult({ ok: true, message: "Saved" });
-        return true;
-      }
-      if (r.status === 401) {
-        sessionChanged();
-        window.location.reload();
-      }
-      setResult({
-        ok: false,
-        message: r.data.message ?? "That didn't save. Try again.",
-        field: r.data.field,
-      });
-    } catch {
-      setResult({ ok: false, message: "You look offline. Try again." });
-    } finally {
-      setBusy(false);
-    }
-    return false;
-  };
-  return { busy, result, save };
+function useSave(onChange: OnChange) {
+  const client = useQueryClient();
+  const m = useMutation({
+    mutationFn: (patch: Record<string, unknown>) =>
+      call<Me>("/api/me", { method: "PATCH", body: JSON.stringify(patch) }),
+    // only what was sent: the other sections may have an answer of their own on the way
+    onSuccess: (me, patch) =>
+      onChange(
+        Object.fromEntries(
+          Object.keys(patch).map((k) => [k, me[k as keyof Me]]),
+        ),
+      ),
+    onError: (e) => {
+      if (e instanceof ApiError && e.status === 401)
+        client.setQueryData(meQuery.queryKey, null);
+    },
+  });
+  const result = m.isSuccess
+    ? { ok: true, message: "Saved", field: undefined }
+    : m.error
+      ? {
+          ok: false,
+          message: m.error.message,
+          field: m.error instanceof ApiError ? m.error.field : undefined,
+        }
+      : null;
+  return { busy: m.isPending, result, save: m.mutate };
 }
 
-function AboutSection({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
-  const [classOf, setClassOf] = useState(me.classOf ? String(me.classOf) : "");
-  const [dept, setDept] = useState(me.dept ?? "");
+/** A field being edited. It follows the saved value (changed in another tab, say) until the owner types in it. */
+function useDraft(saved: string) {
+  const [draft, setDraft] = useState(saved);
+  const [base, setBase] = useState(saved);
+  if (saved !== base) {
+    setBase(saved);
+    if (draft === base) setDraft(saved);
+  }
+  return [draft, setDraft] as const;
+}
+
+function AboutSection({ me, onChange }: { me: Me; onChange: OnChange }) {
+  const [classOf, setClassOf] = useDraft(me.classOf ? String(me.classOf) : "");
+  const [dept, setDept] = useDraft(me.dept ?? "");
   const { busy, result, save } = useSave(onChange);
   const id = useId();
   const y = classOf ? yearFromClass(Number(classOf)) : null; // null once the class has finished
@@ -497,28 +488,18 @@ function LinksSection({
 }: {
   me: Me;
   person: IndexPerson | null;
-  onChange: (m: Me) => void;
+  onChange: OnChange;
 }) {
-  const [linkedin, setLinkedin] = useState(
+  const [linkedin, setLinkedin] = useDraft(
     me.linkedin?.replace(/^https:\/\/www\./, "") ?? "",
   );
   const { busy, result, save } = useSave(onChange);
-  const [lcBusy, setLcBusy] = useState(false);
   const id = useId();
-  const removeLc = async () => {
-    setLcBusy(true);
-    const r = await api("/api/me/leetcode/verify", { method: "DELETE" }).catch(
-      () => null,
-    );
-    setLcBusy(false);
-    if (r?.ok)
-      onChange({
-        ...me,
-        leetcode: null,
-        leetcodeVerifiedAt: null,
-        challenge: null,
-      });
-  };
+  const removeLc = useMutation({
+    mutationFn: () => call("/api/me/leetcode/verify", { method: "DELETE" }),
+    onSuccess: () =>
+      onChange({ leetcode: null, leetcodeVerifiedAt: null, challenge: null }),
+  });
   return (
     <Section
       id="links"
@@ -545,8 +526,8 @@ function LinksSection({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={removeLc}
-                  disabled={lcBusy}
+                  onClick={() => removeLc.mutate()}
+                  disabled={removeLc.isPending}
                 >
                   Remove
                 </Button>
@@ -564,6 +545,11 @@ function LinksSection({
                 ? `Checking ${me.challenge.handle} within the hour`
                 : "Not linked"}
           </p>
+          {removeLc.isError && (
+            <p role="alert" className="mt-1 text-xs text-destructive">
+              {removeLc.error.message}
+            </p>
+          )}
         </LinkRow>
         <LinkRow icon={<Linkedin size={15} aria-hidden />}>
           <form
@@ -624,7 +610,7 @@ function PrivateSection({
 }: {
   me: Me;
   person: IndexPerson | null;
-  onChange: (m: Me) => void;
+  onChange: OnChange;
 }) {
   const weeks = person?.privateWeeks ?? 0;
   const verified = person?.verifiedWeeks ?? 0;
@@ -701,17 +687,14 @@ function VerifyPrivate({
 }: {
   me: Me;
   verified: number;
-  onChange: (m: Me) => void;
+  onChange: OnChange;
 }) {
   const q = useSearchParams();
   const notice = APP_NOTICE[q.get("app") ?? ""];
-  const [busy, setBusy] = useState(false);
-  const remove = async () => {
-    setBusy(true);
-    const r = await api("/api/me/app", { method: "DELETE" }).catch(() => null);
-    setBusy(false);
-    if (r?.ok) onChange({ ...me, privateVerifiedAt: null });
-  };
+  const remove = useMutation({
+    mutationFn: () => call("/api/me/app", { method: "DELETE" }),
+    onSuccess: () => onChange({ privateVerifiedAt: null }),
+  });
   return (
     <div className="mt-3 rounded-lg border border-border px-4 py-3.5">
       <div className="flex flex-wrap items-start gap-x-3.5 gap-y-3">
@@ -765,14 +748,19 @@ function VerifyPrivate({
             <Button
               variant="outline"
               size="sm"
-              onClick={remove}
-              disabled={busy}
+              onClick={() => remove.mutate()}
+              disabled={remove.isPending}
             >
               Remove
             </Button>
           )}
         </div>
       </div>
+      {remove.isError && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {remove.error.message}
+        </p>
+      )}
       {notice && (
         <p
           role={notice.tone === "error" ? "alert" : "status"}
