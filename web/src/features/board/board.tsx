@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import {
   parseAsArrayOf,
@@ -14,9 +15,10 @@ import { Avatar } from "@/components/site/avatar";
 import { CountTo } from "@/components/site/count-to";
 import { SlideThumb } from "@/components/site/slide-thumb";
 import { useMe } from "@/hooks/use-me";
-import { asset } from "@/lib/base";
 import { FIRST } from "@/lib/board";
 import { LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
+import { rowsQuery } from "@/lib/query";
+import { usePage } from "@/lib/store";
 import type { BoardId, Level, Row } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { rowsWithBands } from "./board-row";
@@ -36,23 +38,6 @@ const listFor = (all: Row[], show: Show) =>
     ? all.filter((r) => r.rank != null)
     : [...all].sort((a, b) => b.score - a.score);
 
-const cache = new Map<BoardId, Promise<Row[]>>();
-const allRows = (board: BoardId) => {
-  let p = cache.get(board);
-  if (!p) {
-    p = fetch(asset(`/rows/${board}`)).then((r) =>
-      r.ok
-        ? (r.json() as Promise<Row[]>)
-        : Promise.reject(new Error(String(r.status))),
-    );
-    p.catch(() => cache.delete(board));
-    cache.set(board, p);
-  }
-  return p;
-};
-
-// Asks MoreRows to draw the rest of the board, then go to this row.
-const GO = "board:go";
 const rowOf = (id: string) =>
   // "Everyone" hides the first list and draws its own, so the same person can be on the page twice
   [
@@ -171,21 +156,8 @@ function YouChip({
   depts: string[];
 }) {
   const me = useMe();
-  const [row, setRow] = useState<Row | null>(null);
-  useEffect(() => {
-    if (!me) return setRow(null);
-    let live = true;
-    allRows(board).then(
-      (all) => {
-        if (!live) return;
-        setRow(all.find((r) => r.id === me) ?? null);
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [me, board]);
+  const { data: all } = useQuery({ ...rowsQuery(board), enabled: !!me });
+  const row = me ? all?.find((r) => r.id === me) : null;
   if (!row) return null;
   const id = CSS.escape(row.id);
   const face = (
@@ -213,7 +185,8 @@ function YouChip({
           onClick={() => {
             const li = rowOf(row.id);
             if (li) goToRow(li);
-            else window.dispatchEvent(new CustomEvent(GO, { detail: row.id }));
+            // MoreRows draws the rest of the board, then goes there
+            else usePage.setState({ goal: row.id });
           }}
         >
           {face}
@@ -248,7 +221,13 @@ export function BoardToolbar({
   const f = useFilters();
   const total = totals[f.show];
   const active = f.levels.length + f.years.length + f.depts.length;
-  const [shown, setShown] = useState<number | null>(null);
+  const rows = useQuery({ ...rowsQuery(board), enabled: active > 0 });
+  const shown =
+    active && rows.data
+      ? listFor(rows.data, f.show).filter((r) =>
+          matches(r, f.levels, f.years, f.depts),
+        ).length
+      : null;
 
   // Place the native popover under its button (no anchor positioning needed, works in every browser).
   useEffect(() => {
@@ -273,23 +252,6 @@ export function BoardToolbar({
     pop.addEventListener("toggle", place);
     return () => pop.removeEventListener("toggle", place);
   }, []);
-  useEffect(() => {
-    if (!active) return setShown(null);
-    let live = true;
-    allRows(board).then(
-      (all) =>
-        live &&
-        setShown(
-          listFor(all, f.show).filter((r) =>
-            matches(r, f.levels, f.years, f.depts),
-          ).length,
-        ),
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [board, active, f.show, f.levels, f.years, f.depts]);
 
   const hide = [
     f.levels.length && `[data-board-list] > li:not(${sel("level", f.levels)})`,
@@ -405,7 +367,10 @@ export function BoardToolbar({
         <p className="px-status" aria-live="polite">
           {active ? (
             shown == null ? (
-              "Filtering…"
+              // when the rest can't load, MoreRows says so below; the filter still works on the rows already here
+              rows.isError ? null : (
+                "Filtering…"
+              )
             ) : (
               <span>
                 <CountTo value={shown} from={total} /> of {total} shown
@@ -452,34 +417,29 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
   const everyone = f.show === "everyone";
   const filtered = f.levels.length + f.years.length + f.depts.length > 0;
   const [open, setOpen] = useState(false);
-  const [all, setAll] = useState<Row[] | null>(null);
-  const list = all && listFor(all, f.show);
   const start = everyone ? 0 : FIRST;
-  const [failed, setFailed] = useState(false);
   const want = open || filtered || everyone;
   const none = !everyone && total <= FIRST;
-  const [goal, setGoal] = useState<string | null>(null);
+  const client = useQueryClient();
+  const {
+    data: all,
+    isError: failed,
+    isFetching,
+    refetch,
+  } = useQuery({ ...rowsQuery(board), enabled: want && !none });
+  const list = all && listFor(all, f.show);
+  const goal = usePage((s) => s.goal);
   useEffect(() => {
-    const go = (e: Event) => {
-      setOpen(true);
-      setGoal((e as CustomEvent<string>).detail);
-    };
-    window.addEventListener(GO, go);
-    return () => window.removeEventListener(GO, go);
-  }, []);
+    if (goal) setOpen(true);
+  }, [goal]);
   useEffect(() => {
-    if (!goal || !all) return;
+    if (!goal || !open || !all) return;
     const li = rowOf(goal);
     if (li) goToRow(li);
-    setGoal(null);
-  }, [goal, all]);
-  useEffect(() => {
-    if (!want || all || none) return;
-    allRows(board).then(
-      (rows) => setAll(rows),
-      () => setFailed(true),
-    );
-  }, [want, all, board, none]);
+    usePage.setState({ goal: null });
+  }, [goal, open, all]);
+  // leaving the board before the rows came: don't jump on the next one
+  useEffect(() => () => usePage.setState({ goal: null }), []);
 
   if (none) return null;
   if (want && list)
@@ -504,11 +464,18 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
     );
   if (want)
     return (
-      <p className="px-more px-status">
-        {failed
-          ? "Couldn't load the rest of the board. Check your connection and try again."
-          : "Loading the rest…"}
-      </p>
+      <div className="px-more">
+        <output className="px-status">
+          {failed && !isFetching
+            ? "Couldn't load the rest of the board."
+            : "Loading the rest…"}
+        </output>
+        {failed && !isFetching && (
+          <button type="button" className="px-btn" onClick={() => refetch()}>
+            Try again
+          </button>
+        )}
+      </div>
     );
   return (
     <div className="px-more">
@@ -519,7 +486,7 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
         type="button"
         className="px-btn"
         onClick={() => setOpen(true)}
-        onPointerEnter={() => void allRows(board).catch(() => undefined)}
+        onPointerEnter={() => void client.prefetchQuery(rowsQuery(board))}
       >
         Show all {total}
       </button>

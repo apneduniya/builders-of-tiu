@@ -38,6 +38,8 @@ function feed(): Feed {
   return cached;
 }
 
+export const feedGeneratedAt = () => feed().generatedAt;
+
 function withPeople(events: FeedEvent[]): FeedItem[] {
   const byId = new Map(people().map((p) => [p.id, p]));
   return events.flatMap((e) => {
@@ -67,12 +69,11 @@ export const shareableItems = (): FeedItem[] =>
 export const feedEvent = (person: string, id: string) =>
   shareableItems().find((e) => e.person === person && e.id === id) ?? null;
 
-/** Events for the side card: work only (claims stay on /activity), newest first, at most one per person. */
+/** Events for the side card: the top of /activity, claims included, at most one per person. */
 export function feedHighlights(n: number): FeedItem[] {
   const seen = new Set<string>();
   const out: FeedItem[] = [];
   for (const e of feedItems()) {
-    if (e.kind === "claimed") continue;
     if (seen.has(e.person)) continue;
     seen.add(e.person);
     out.push(e);

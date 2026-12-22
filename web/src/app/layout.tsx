@@ -9,11 +9,13 @@ import { EmblemFrameSprite } from "@/components/pixel/emblem-sprite";
 import { StepLoops } from "@/components/pixel/step-loops";
 import { AwayTitle } from "@/components/site/away-title";
 import { SiteFooter } from "@/components/site/footer";
+import { Freshness } from "@/components/site/freshness";
 import { Grab } from "@/components/site/grab";
 import { SiteHeader } from "@/components/site/header";
 import { HoverPrefetch } from "@/components/site/hover-prefetch";
 import { Providers } from "@/components/site/providers";
 import { IconSprite } from "@/components/site/sprite";
+import { version } from "@/lib/version";
 import "./globals.css";
 
 const general = localFont({
@@ -82,6 +84,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteFooter />
           <HoverPrefetch />
           <AwayTitle />
+          <Freshness version={version()} />
         </Providers>
       </body>
     </html>

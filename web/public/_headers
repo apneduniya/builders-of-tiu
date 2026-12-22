@@ -13,12 +13,14 @@
 /river/*
   Cache-Control: public, max-age=31536000, immutable
 
+# a day, then the old photo once more while the new one is fetched
 /avatars/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+# checked on every load, like the pages: these rows join the ones in the HTML, so an old copy would disagree with it
 /rows/*
   Content-Type: application/json
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=0, must-revalidate
 
 /opengraph-image
   Content-Type: image/png
