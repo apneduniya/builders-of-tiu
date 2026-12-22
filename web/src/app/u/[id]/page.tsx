@@ -12,8 +12,10 @@ import { BoardRow } from "@/features/board/board-row";
 import { ClaimedLabel } from "@/features/claim/claimed-label";
 import { ProfileActions } from "@/features/claim/profile-actions";
 import { AroundMark } from "@/features/profile/around-mark";
+import { CalendarSnake } from "@/features/profile/calendar-snake";
 import { RankChart } from "@/features/profile/rank-chart";
 import { ShareButton } from "@/features/profile/share-button";
+import { shades } from "@/features/profile/snake-path";
 import { fastestWayUp } from "@/lib/advice";
 import { CLAIMS } from "@/lib/claims";
 import { people, person, rows, snapshot } from "@/lib/data";
@@ -141,20 +143,21 @@ function Parts({ parts }: { parts: Part[] }) {
 /** A year of daily contributions in week columns, oldest first. Phones show the latest 26 weeks. */
 function Calendar({ start, days }: { start: string; days: number[] }) {
   const lead = new Date(`${start}T00:00:00Z`).getUTCDay();
-  const max = Math.max(1, ...days);
   const cells: (number | null)[] = [...Array(lead).fill(null), ...days];
   const t0 = Date.parse(`${start}T00:00:00Z`);
   // keep whole weeks so the phone view (last 26 weeks = 182 cells) lines up
   const pad = (7 - (cells.length % 7)) % 7;
   const all = [...cells, ...Array(pad).fill(null)];
   const drop = Math.max(0, all.length - 371);
-  return (
+  const year = all.slice(drop);
+  const shade = shades(year);
+  const grid = (
     <div
       className="px-cal"
       role="img"
       aria-label={`github contributions over the last year: ${nf.format(days.reduce((a, b) => a + b, 0))} in total`}
     >
-      {all.slice(drop).map((v, i) => {
+      {year.map((v, i) => {
         const day = i + drop - lead;
         const date =
           v == null
@@ -165,17 +168,14 @@ function Calendar({ start, days }: { start: string; days: number[] }) {
             // biome-ignore lint/suspicious/noArrayIndexKey: fixed calendar grid
             key={i}
             title={date ? `${date}: ${v}` : undefined}
-            style={
-              {
-                "--a": v ? 0.25 + 0.75 * Math.min(1, (v / max) * 2) : 0,
-                visibility: v == null ? "hidden" : undefined,
-              } as React.CSSProperties
-            }
+            data-l={shade[i] || undefined}
+            className={v == null ? "none" : undefined}
           />
         );
       })}
     </div>
   );
+  return <CalendarSnake weeks={year.length / 7}>{grid}</CalendarSnake>;
 }
 
 export default async function Profile({ params }: PageProps<"/u/[id]">) {

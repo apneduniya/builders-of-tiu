@@ -1706,16 +1706,91 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 .px-tip b {
   font-weight: 550;
 }
+/* the Activity calendar and its snake (calendar-snake.tsx), in the proportions of the README snake: a day is three
+   quarters of its square, --p is a square, and the calendar ends flush with the column on both sides */
+.px-snk {
+  position: relative;
+  container-type: inline-size;
+}
+.px-snk > * {
+  --p: calc(100cqw / (var(--weeks) - 0.25));
+}
 .px-cal {
   display: grid;
-  grid-template-rows: repeat(7, auto);
+  grid-template-rows: repeat(7, calc(var(--p) * 0.75));
+  grid-auto-columns: calc(var(--p) * 0.75);
   grid-auto-flow: column;
-  grid-auto-columns: minmax(6px, 1fr);
-  gap: 3px;
+  gap: calc(var(--p) * 0.25);
+  padding-top: var(--p); /* the snake starts, and walks, above the first row */
 }
 .px-cal i {
-  aspect-ratio: 1;
-  background: color-mix(in oklab, #216e39 calc(var(--a) * 100%), #ebedf0);
+  border-radius: calc(var(--p) * 0.125);
+  background: var(--gh-0);
+  outline: 1px solid #1b1f230a;
+  outline-offset: -1px;
+}
+/* the ends of the first and last week that fall outside the year */
+.px-cal i.none {
+  visibility: hidden;
+}
+:is(.px-cal, .px-snk-bar) i[data-l="1"] {
+  background: var(--gh-1);
+}
+:is(.px-cal, .px-snk-bar) i[data-l="2"] {
+  background: var(--gh-2);
+}
+:is(.px-cal, .px-snk-bar) i[data-l="3"] {
+  background: var(--gh-3);
+}
+:is(.px-cal, .px-snk-bar) i[data-l="4"] {
+  background: var(--gh-4);
+}
+.px-cal i[data-l][data-ate] {
+  background: var(--gh-0);
+}
+/* one box per segment, a whole square, so translate(100%) is one step; the ink body is drawn inside it */
+.px-snk-s {
+  --d: 0.9;
+  position: absolute;
+  top: calc(var(--p) * 0.875);
+  left: calc(var(--p) * -0.125);
+  display: none;
+  width: var(--p);
+  height: var(--p);
+  place-items: center;
+  pointer-events: none;
+}
+.px-snk[data-on] .px-snk-s {
+  display: grid;
+  will-change: transform;
+}
+.px-snk-s::before {
+  content: "";
+  width: calc(var(--p) * var(--d));
+  height: calc(var(--p) * var(--d));
+  border-radius: calc(var(--p) * 0.3125 * var(--d));
+  background: var(--px-ink);
+}
+.px-snk-s:nth-of-type(2) {
+  --d: 0.769;
+}
+.px-snk-s:nth-of-type(3) {
+  --d: 0.675;
+}
+.px-snk-s:nth-of-type(4) {
+  --d: 0.619;
+}
+/* what it has eaten, in order: one run per shade, filling the calendar's width by the end */
+.px-snk-bar {
+  position: relative;
+  height: calc(var(--p) * 0.75);
+  margin-top: calc(var(--p) * 2.125);
+}
+.px-snk-bar i {
+  position: absolute;
+  inset-block: 0;
+  transform: scaleX(0);
+  transform-origin: 0 0;
 }
 .px-cal-l .half {
   display: none;
@@ -2681,8 +2756,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   .px-repos {
     grid-template-columns: 1fr;
   }
-  .px-cal {
-    grid-auto-columns: 1fr;
+  .px-snk > * {
+    --p: calc(100cqw / (var(--weeks) - 26.25));
   }
   .px-cal i:nth-child(-n + 182) {
     display: none;
