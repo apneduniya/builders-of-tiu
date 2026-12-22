@@ -3245,9 +3245,6 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   .px-bqnote .short {
     display: inline;
   }
-  .px-tabs .px-spr {
-    display: none;
-  }
   .px-sky {
     --hdr: 64px;
     --sky-px: 3;
