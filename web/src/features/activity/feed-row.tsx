@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
+import { NameMarks } from "@/components/site/name-marks";
 import { type RowIcon, SpriteIcon } from "@/components/site/sprite";
 import { asset } from "@/lib/base";
 import type { FeedItem } from "@/lib/feed";
@@ -280,12 +281,10 @@ export function FeedRow({
       <div className="px-fd-body">
         {/* divs, not p: the site underlines links in paragraphs (prose); these rows style their own links */}
         <div className="px-fd-top">
-          {/* the level's emblem rides after the name, like a verified tick; it plays on hover of the name */}
+          {/* the claimed tick and the level's emblem ride after the name; the emblem plays on hover of the name */}
           <Link href={`/u/${e.person}`} className="px-fd-who">
             <span className="px-fd-nm">{e.name}</span>
-            {e.personLevel && (
-              <LevelEmblem level={e.personLevel} label animate />
-            )}
+            <NameMarks claimed={e.claimed} level={e.personLevel} />
           </Link>
           {date ? (
             <time className="px-fd-date" dateTime={e.date}>

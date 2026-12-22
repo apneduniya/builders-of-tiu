@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LevelEmblem } from "@/components/pixel/emblem";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
+import { NameMarks } from "@/components/site/name-marks";
 import { Action, Links, sentence, what } from "@/features/activity/feed-row";
 import { ShareEvent } from "@/features/activity/share-event";
 import { feedEvent, shareableItems } from "@/lib/feed";
@@ -63,7 +63,7 @@ export default async function EventPage({ params }: Params) {
           <span>
             <b>
               {e.name}
-              {e.personLevel && <LevelEmblem level={e.personLevel} label />}
+              <NameMarks claimed={e.claimed} level={e.personLevel} />
             </b>
             <small>See their profile</small>
           </span>

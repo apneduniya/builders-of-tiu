@@ -6,9 +6,8 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
-import { ClaimedTick } from "@/features/claim/claimed-tick";
+import { NameMarks } from "@/components/site/name-marks";
 import { useMe } from "@/hooks/use-me";
-import { LEVEL_LABEL } from "@/lib/levels";
 import type { SearchEntry } from "@/lib/types";
 import { loadIndex } from "./search-index";
 
@@ -89,10 +88,6 @@ function Row({
   onRemove?: (id: string) => void;
 }) {
   const handle = p.github ?? p.leetcode ?? "";
-  const meta = [
-    p.year ? `${p.year} year` : null,
-    p.level ? LEVEL_LABEL[p.level] : null,
-  ].filter(Boolean);
   return (
     <Command.Item
       value={`${group}:${p.id}`}
@@ -105,15 +100,15 @@ function Row({
       <Avatar id={p.id} name={p.name} has={p.avatar} size={32} />
       <span className="who">
         <span className="nm">
-          <Hi text={p.name} q={q} />
-          {p.claimed && <ClaimedTick size={14} />}
+          <span className="t">
+            <Hi text={p.name} q={q} />
+          </span>
+          <NameMarks claimed={p.claimed} level={p.level} still />
           {you && <span className="you">You</span>}
         </span>
         <span className="sub" translate="no">
           @<Hi text={handle} q={q} />
-          {meta.map((m) => (
-            <Fragment key={m}> · {m}</Fragment>
-          ))}
+          {p.year && ` · ${p.year} year`}
         </span>
       </span>
       <span className="nums">

@@ -1146,16 +1146,6 @@ body:has(.px-sky[data-dark]) .px-header {
   filter: grayscale(1);
   opacity: 0.5;
 }
-/* the level line, shown only in compact rows */
-.px-nm > span {
-  display: none;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font: 500 12px var(--px-mono);
-  color: var(--px-ink-3);
-  white-space: nowrap;
-}
 .px-nm svg {
   flex: none;
   color: var(--px-ink-3);
@@ -1177,6 +1167,16 @@ body:has(.px-sky[data-dark]) .px-header {
 }
 .px-nm b .px-tick {
   margin-left: -3px;
+}
+/* what follows a name everywhere: the tick, then the level's emblem (components/site/name-marks.tsx) */
+.px-marks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.px-marks-lv {
+  display: inline-flex;
 }
 /* resting: listed under "Everyone", with a score and no rank */
 .px-rest {
@@ -1234,13 +1234,11 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-climb li > span:last-child {
   justify-content: flex-end;
 }
+/* the level's emblem after the name, only in compact rows: on the board the dividers say it */
 .px-lvm {
   display: none;
   flex: none;
-  align-items: center;
-  gap: 4px;
-  font: 500 12px var(--px-sans);
-  color: var(--px-ink-2);
+  margin-left: -4px;
 }
 .px-you {
   display: none;
@@ -3339,13 +3337,17 @@ body:has(.px-sky[data-dark]) .px-header {
   flex-direction: column;
   min-width: 0;
 }
-.px-pal-row .nm,
+.px-pal-row .nm .t,
 .px-pal-row .sub {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .px-pal-row .nm {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
   font: 550 15px / 1.35 var(--px-sans);
 }
 .px-pal-row .sub {
@@ -3365,13 +3367,13 @@ body:has(.px-sky[data-dark]) .px-header {
   text-decoration: none;
 }
 .px-pal-row .you {
-  margin-left: 8px;
+  flex: none;
+  margin-left: 3px;
   padding: 1px 6px;
   border-radius: 6px;
   background: var(--px-blue-wash);
   color: var(--px-blue);
   font: 600 11px var(--px-sans);
-  vertical-align: 2px;
 }
 .px-pal-row .nums {
   display: flex;
@@ -3851,6 +3853,7 @@ body:has(.px-sky[data-dark]) .px-header {
 }
 .px-lb.compact .px-row > .px-nm {
   grid-area: nm;
+  align-self: center;
 }
 .px-lb.compact .px-row > .px-bqv {
   grid-area: bq;
@@ -3862,9 +3865,6 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-lb.compact .px-row > .px-n,
 .px-lb.compact .px-nm .px-mk {
   display: none;
-}
-.px-lb.compact .px-nm > span {
-  display: flex;
 }
 .px-lb.compact .px-lvm {
   display: inline-flex;

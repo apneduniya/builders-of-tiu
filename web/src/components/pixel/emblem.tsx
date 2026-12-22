@@ -19,6 +19,7 @@ export function LevelEmblem({
   size = 16,
   label,
   animate,
+  still,
   className,
 }: {
   level: Level;
@@ -27,12 +28,14 @@ export function LevelEmblem({
   label?: boolean;
   /** For levels that don't loop: play the motion once when the label or link around it is hovered. */
   animate?: boolean;
+  /** Never moves, not even flame, crown and egg: for lists of hundreds (search). */
+  still?: boolean;
   /** No longer needed: flame, crown and egg loop everywhere. Accepted so older callers still compile. */
   loop?: boolean;
   className?: string;
 }) {
   const v = size >= 32 ? "lg" : "sm";
-  const looping = v === "sm" && LOOPS.has(level);
+  const looping = !still && v === "sm" && LOOPS.has(level);
   const t = v === "sm" && (looping || animate) ? EMBLEM_TIMING[level] : null;
   return (
     <svg

@@ -129,6 +129,10 @@ export function BoardRow({
           <b>
             <span className="t">{displayName(row.name)}</span>
             {row.claimed && <ClaimedTick />}
+            {/* compact rows ("around you" on a profile) have no level dividers, so the emblem shows here */}
+            <span className="px-lvm" title={`Level: ${LEVEL_NAME[row.level]}`}>
+              <LevelEmblem level={row.level} label />
+            </span>
             {row.rank == null && <span className="px-rest">Resting</span>}
             <span className="px-you">You</span>
             {marks.length > 0 && (
@@ -139,13 +143,6 @@ export function BoardRow({
               </span>
             )}
           </b>
-          {/* compact rows ("around you" on a profile) show the level here instead */}
-          <span>
-            <span className="px-lvm">
-              <LevelEmblem level={row.level} />
-              {LEVEL_NAME[row.level]}
-            </span>
-          </span>
         </Link>
         <span className="px-why">{row.why}</span>
         {lc ? <Diff split={row.activity} /> : <Week daily={row.activity} />}
