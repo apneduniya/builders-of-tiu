@@ -1,62 +1,97 @@
-/* A sleeping pixel cat (sleeping-cat.tsx), as on dusk.bot's free plan: same sprite, size, z's and hover pop.
-   It faces right; its paws rest on the parent's top edge. The parent sets left or right. */
+/* Our cat asleep on a ledge (sleeping-cat.tsx). User units are cells, one cell is 4 CSS px, and everything moves a whole
+   cell at a time. The parent sets left or right; the cat lies on its top edge, a paw and the tail hanging below. */
 .px-cat {
   position: absolute;
-  bottom: 100%;
+  bottom: calc(100% + 1px); /* on the parent's 1px rule, not over it */
   z-index: 2;
-  width: 104px;
+  width: 128px;
   margin: 0;
+  pointer-events: none; /* the tail hangs over the card: never in the way of a link or a selection */
 }
-.px-cat img {
+.px-cat svg {
   display: block;
   width: 100%;
   height: auto;
-  scale: -1 1;
-  -webkit-user-select: none;
-  user-select: none;
-  transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+  margin-bottom: calc(var(--under) * -4px);
+  overflow: visible;
 }
-@media (hover: hover) {
-  .px-cat:hover img {
-    transform: scale(1.06) rotate(-2deg);
+.px-cat .out,
+.px-cat .z {
+  visibility: hidden;
+}
+.px-cat .z {
+  fill: #6b6c74;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* breathing: the back lifts a cell and settles */
+  .px-cat .in {
+    animation: px-breathe 3.6s step-end infinite;
+  }
+  .px-cat .out {
+    animation: px-breathe 3.6s step-end -1.8s infinite;
+  }
+  .px-cat .tip {
+    animation: px-tail 7.2s step-end infinite;
+  }
+  .px-cat .z {
+    animation: px-zz 5.4s step-end infinite;
+  }
+  .px-cat .z:nth-of-type(2) {
+    animation-delay: 1.8s;
+  }
+  .px-cat .z:nth-of-type(3) {
+    animation-delay: 3.6s;
   }
 }
-.px-zz {
-  position: absolute;
-  left: 70%;
-  top: -6%;
-  font: 600 15px / 1 var(--px-pixel);
-  color: #55555f;
-  opacity: 0;
-  animation: px-zz 3.6s ease-out infinite;
-}
-.px-zz:nth-of-type(2) {
-  animation-delay: 1.2s;
-  font-size: 12px;
-}
-.px-zz:nth-of-type(3) {
-  animation-delay: 2.4s;
-  font-size: 18px;
-}
-@keyframes px-zz {
-  10% {
-    opacity: 1;
+@keyframes px-breathe {
+  0% {
+    visibility: visible;
   }
+  50%,
   100% {
-    opacity: 0;
-    translate: -16px -30px;
+    visibility: hidden;
   }
 }
-@media (max-width: 520px) {
-  .px-zz {
-    display: none;
+/* two lazy flicks, then still */
+@keyframes px-tail {
+  0%,
+  6%,
+  12%,
+  100% {
+    transform: none;
+  }
+  3%,
+  9% {
+    transform: translateX(1px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .px-zz {
-    display: none;
+/* up and away from the head in whole cells, fading in steps */
+@keyframes px-zz {
+  0% {
+    visibility: visible;
+    transform: translate(14px, -6px);
   }
-  .px-cat img {
-    transition: none;
+  8% {
+    visibility: visible;
+    transform: translate(15px, -7px);
+  }
+  16% {
+    visibility: visible;
+    transform: translate(15px, -8px);
+    opacity: 0.75;
+  }
+  24% {
+    visibility: visible;
+    transform: translate(16px, -9px);
+    opacity: 0.5;
+  }
+  30% {
+    visibility: visible;
+    transform: translate(16px, -10px);
+    opacity: 0.3;
+  }
+  36%,
+  100% {
+    visibility: hidden;
   }
 }
