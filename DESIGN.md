@@ -287,7 +287,7 @@ A greyscale product palette with one rationed blue and two borrowed platform pal
 - **Strong Rule** (`rule-strong`): link underlines, input borders, card hover border, dashed empty-state border.
 
 ### Named Rules
-**The Three Meanings Rule.** Blue appears only on the active control (focus ring included), on "you", and on #1. If a blue pixel can't be named as one of those three, it is wrong. Active tabs and range options are marked by ink and a raised card, not by blue.
+**The Three Meanings Rule.** Blue appears only on the active control (focus ring included), on "you", on #1, and in the claimed tick (added 23 Dec 2026). If a blue pixel can't be named as one of those, it is wrong. Active tabs and range options are marked by ink and a raised card, not by blue.
 
 **The Borrowed Palette Rule.** A chart uses the colours of the platform its data comes from, or ink and greys. Charts never use the accent, not even for a highlight; the highlighted bar is ink.
 
@@ -404,7 +404,8 @@ After Pixel UI's stat tile, server-rendered: semibold secondary label, 29px mono
 
 ### Claimed profiles
 After Vercel's sign-in and account settings and GitHub's own consent screen (Doop canvas `5fjtHjpabR`, page "F · Claim your profile").
-- **Claimed label:** ink on a 6% ink tint, 24px tall, a badge-check icon and the word, beside the profile name. Never blue (it is not "you" or #1), and never on board rows, so unclaimed students don't look lesser.
+- **Claimed tick (Adarsh, 23 Dec 2026: "a blue tick type thing we have on X"):** a signal-blue eight-lobed badge with a white tick, straight after the name: 16px on board rows, 14px in search, 0.7em in the profile heading. It means the owner signed in with GitHub, never anything about score. Its title says so. Replaces the ink "Claimed" label.
+- **Resting (23 Dec 2026):** people with no rank. Only under "Everyone": a dash for the rank, a grey "Resting" tag after the name, a greyscale photo and quieter ink. Never red, never "inactive".
 - **Consent page:** one 440px column on the page ground: who is being claimed, a two-part card (what claiming unlocks / what GitHub shares, the second on a quiet band), the 18+ checkbox, one ink 40px button. The browser validates the checkbox; the button is never greyed.
 - **Settings:** a 240px side list on desktop (pills on phones) and 760px section cards. Each card ends in a quiet footer bar holding its note and the Save button; the danger card is last, with a red-tinted border and footer.
 - **Fields:** 36px, 12px radius, strong-rule border; selects are native with a faint chevron.
@@ -413,7 +414,7 @@ After Vercel's sign-in and account settings and GitHub's own consent screen (Doo
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep signal blue (#2F5BEA light, #5B82FF dark) to the active control, "you" and #1 only.
+- **Do** keep signal blue (#2F5BEA light, #5B82FF dark) to the active control, "you", #1 and the claimed tick only.
 - **Do** draw every score as its scoring parts in greys with the score strip, at 6px in rows, 4px on phones and 10px on the profile.
 - **Do** colour GitHub data in GitHub's greens and LeetCode difficulty in LeetCode's easy/medium/hard, and everything else in ink and greys.
 - **Do** set every number in Geist Mono with tabular figures, and every word in Geist.

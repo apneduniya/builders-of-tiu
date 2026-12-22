@@ -6,6 +6,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
+import { ClaimedTick } from "@/features/claim/claimed-tick";
 import { useMe } from "@/hooks/use-me";
 import { LEVEL_LABEL } from "@/lib/levels";
 import type { SearchEntry } from "@/lib/types";
@@ -105,6 +106,7 @@ function Row({
       <span className="who">
         <span className="nm">
           <Hi text={p.name} q={q} />
+          {p.claimed && <ClaimedTick size={14} />}
           {you && <span className="you">You</span>}
         </span>
         <span className="sub" translate="no">

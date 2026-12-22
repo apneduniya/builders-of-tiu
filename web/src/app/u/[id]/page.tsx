@@ -8,7 +8,7 @@ import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { FeedRow } from "@/features/activity/feed-row";
 import { BoardRow } from "@/features/board/board-row";
-import { ClaimedLabel } from "@/features/claim/claimed-label";
+import { ClaimedTick } from "@/features/claim/claimed-tick";
 import { ProfileActions } from "@/features/claim/profile-actions";
 import { AroundMark } from "@/features/profile/around-mark";
 import { CalendarSnake } from "@/features/profile/calendar-snake";
@@ -197,9 +197,15 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
   const lcTip = l && g ? fastestWayUp(l.parts) : null;
   const around = main?.rank
     ? rows(mainBoard).filter(
-        (r) => r.rank! >= main.rank! - 2 && r.rank! <= main.rank! + 2,
+        (r) => r.rank! >= main.rank! - 3 && r.rank! <= main.rank! + 3,
       )
     : [];
+  // a rank among one year only means something once a few of them are here
+  const sameYear = p.year ? field.filter((r) => r.year === p.year) : [];
+  const inYear =
+    main?.rank && sameYear.length >= 5
+      ? sameYear.findIndex((r) => r.id === p.id) + 1
+      : null;
   const showHistory = (g?.history.length ?? 0) >= 3;
   const links: [string, string, React.ReactNode, string][] = [
     ...(p.github
@@ -260,9 +266,9 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           <div className="px-idname min-w-0">
             <h1>
               {p.name}
-              {CLAIMS && p.claimed && (
+              {p.claimed && (
                 <span className="claimed">
-                  <ClaimedLabel />
+                  <ClaimedTick size={32} />
                 </span>
               )}
             </h1>
@@ -328,6 +334,11 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     #{main.rank}
                     <em> of {mainN}</em>
                   </span>
+                  {inYear && (
+                    <span className="px-meta">
+                      #{inYear} of {sameYear.length} in {p.year} year
+                    </span>
+                  )}
                   {gap && (
                     <span className="px-meta">
                       {gap.text}{" "}
@@ -336,7 +347,16 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                   )}
                 </>
               ) : (
-                <span className="v sm">Not ranked</span>
+                <>
+                  <span className="v sm">Resting</span>
+                  <span className="px-meta">
+                    {mainBoard === "github"
+                      ? "Nothing new on GitHub in 12 weeks."
+                      : "Nothing solved in 90 days."}{" "}
+                    Back on the board the day after{" "}
+                    {mainBoard === "github" ? "a new push" : "the next one"}.
+                  </span>
+                </>
               )}
             </div>
           </div>
@@ -459,7 +479,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                 <div className="px-sechead">
                   <h2 id="lc-title">
                     <PixelSprite name="leetcode" size={24} /> LeetCode
-                    {l.rank ? ` · #${l.rank} of ${NL}` : ""}
+                    {l.rank ? ` · #${l.rank} of ${NL}` : " · resting"}
                   </h2>
                   <Link href="/leetcode">LeetCode board</Link>
                 </div>

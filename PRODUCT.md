@@ -27,8 +27,8 @@ The only board scoped to one college that ranks GitHub on what counts (merged PR
 - Data refreshes once a day; nothing is live.
 
 ## Capabilities and Constraints
-- Boards: GitHub and LeetCode. Everyone is ranked, graduates included. No combined rank.
-- Filters: year, department, level; movement over 7 days, 30 days, this year.
+- Boards: GitHub and LeetCode. Everyone active in the last 12 weeks is ranked, graduates included; the rest are "resting", shown under "Everyone" (23 Dec 2026, ADR 0010). No combined rank.
+- Filters: year, department, level; Active or Everyone. Movement arrows compare with 7 days ago.
 - Profile page per person, "find yourself" search, methodology page, Wrapped share card.
 - Links shown: GitHub, LeetCode, LinkedIn only. Never X or Instagram.
 - Photos: GitHub avatar, else LeetCode avatar, else a generated gradient. LinkedIn photos are not used (no API, terms forbid scraping).
@@ -38,7 +38,7 @@ The only board scoped to one college that ranks GitHub on what counts (merged PR
 ## Brand Commitments
 - Name: **Builders of TIU** (Adarsh, 18 Dec 2026), on buildersof.tech once bought; "proof of what you built" is a usable tagline.
 - Credit goes to Adarsh personally, not to a club: he is in both GDG TIU and Takshila and wants it shared at both (18 Dec 2026). No Takshila or GDG branding.
-- Clean, light by default. Blue marks only the one thing that matters on a screen (active control, you, #1); charts use the platform's own colours and greys (18 Dec 2026).
+- Clean, light by default. Blue marks only the one thing that matters on a screen (active control, you, #1), plus the tick after a claimed name (Adarsh, 23 Dec 2026); charts use the platform's own colours and greys (18 Dec 2026).
 
 ## Evidence on Hand
 - Real data: `data/public/snapshot.json` (219 TIU profiles, 21 with LeetCode, from the 17 Dec run). Private evidence and caches in `data/private/` must never reach the site.

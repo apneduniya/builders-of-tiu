@@ -34,7 +34,7 @@ Profile (claimed, owner)         [1C] ─ "Edit profile" ─► /me
 | # | Screen | What it must do | Key decisions |
 |---|---|---|---|
 | 1A | Profile, unclaimed | Shows "Claim profile" (outline, person-tick icon) next to Share. | Replaces today's "This is me". Year and department stay hidden until the owner sets them. |
-| 1B | Profile, claimed (visitor) | "Claimed" label after the name; year and department in the subline. | The label is ink on a 6% ink tint, never blue (blue is only for the active control, "you" and #1). Board rows get no mark, so unclaimed students don't look lesser. |
+| 1B | Profile, claimed (visitor) | Blue tick after the name; year and department in the subline. | Same tick on board rows and in search (Adarsh, 23 Dec 2026; before, an ink "Claimed" label on the profile only). |
 | 1C | Profile, claimed (owner) | "Edit profile" + Share; header shows the owner's avatar; their rows get the blue "You" highlight on every device. | The owner view comes from `/api/me`. The page itself stays static. |
 | 2 / 6 | Consent `/claim/<id>` | Who is being claimed (avatar, handle, rank), what claiming unlocks, exactly what GitHub shares, an 18+ checkbox, one ink "Continue with GitHub" button. | After Vercel's single-column sign-in and GitHub's own permission list. If the box isn't ticked, the browser asks for it (`required`); the button is never greyed out. |
 | 3A | Checking | Spinner, "Checking it's you". | Usually shown for under 2 s. |

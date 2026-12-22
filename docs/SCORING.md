@@ -68,14 +68,17 @@ Excluded commits are shown on the person's profile as a plain count ("14 small o
 
 ## Boards and ranks
 - GitHub and LeetCode are separate boards with separate ranks. There is no combined or overall rank (decided 17 Dec 2026).
-- Everyone listed is ranked the same way, whatever their year. There is no separate graduates list (22 Dec 2026).
+- Ranks are for people building now. You hold a rank on GitHub if your profile shows any contribution in the last 12 weeks (private ones count if you show them on GitHub, or let us verify them), and on LeetCode if you solved something in the last 90 days. Twelve weeks is long enough that exams take nobody off the board.
+- Everyone else is **resting**: listed under "Everyone", with their profile and score but no rank. The rank comes back with the first daily update after they do something new.
+- Everyone active is ranked the same way, whatever their year. There is no separate graduates list (22 Dec 2026).
 - Ties: higher score part "Outside contributions" (GitHub) or "Contest rating" (LeetCode), then the older account.
-- Movement (▲/▼) compares today's rank with the rank on the snapshot 7 days, 30 days or a year earlier.
+- Movement (▲/▼) compares today's rank with the snapshot 7 days earlier (30 days in "Climbers"), counted among the people ranked today, so someone else leaving the board moves nobody up.
 
 ## Levels
 Newcomer: below BQ 4 · Getting started: BQ 4–6 · Builder: BQ 6–8 · Strong: BQ 8–9 · Top: BQ 9 and above
 
 ## Changelog
+- v0.5 (23 Dec 2026): only people active in the last 12 weeks (90 days on LeetCode) hold a rank; everyone else is resting. Scores are unchanged.
 - v0.4.1 (22 Dec 2026): graduates are ranked like everyone else; the Graduates tab is gone.
 - v0.4 (18 Dec 2026): projects and live links age. A project counts fully while the person keeps committing to it; after 12 months without their own commits it counts half, after 24 a quarter. The date is the person's own last commit on the default branch, so a teammate's or a bot's push doesn't refresh it. Before, a portfolio from years ago scored the same as one built this year.
 - v0.3 (18 Dec 2026): harder to game. Consistency becomes build weeks: a week counts when it has real public work, so daily automated commits, bot commits, profile-README updates, one- and two-line edits and backdated history no longer fill weeks, and private-only weeks count 25% regardless of volume (before, the whole part was discounted by the share of private contributions, which penalised people who build in public every week and also work privately). Outside PRs must be merged by someone else into an established repo; self-merged PRs into team repos count at 25%, up to 8 points. Stars from throwaway accounts don't count.

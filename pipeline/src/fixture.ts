@@ -5,6 +5,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { buildSnapshot, publicFeed } from "./build";
 import type { PersonRaw } from "./fetch";
+import type { History } from "./history";
 import type { Manual } from "./manual";
 import type { GitHubUser, PullRequest, Repo } from "./sources/github";
 import type { LeetCodeData } from "./sources/leetcode";
@@ -26,7 +27,7 @@ const LAST = ["Sample", "Example", "Fixture", "Testcase", "Mockley", "Placeholde
 const LANGS = ["TypeScript", "Python", "Go", "Rust", "Java", "C++", "Kotlin", "Dart"];
 const WORDS = ["tracker", "notes", "planner", "chat", "metro", "budget", "quiz", "weather", "parser", "bot", "canvas", "timer"];
 const UPSTREAM = ["opensource-lab/toolkit", "civic-tools/maps", "dev-utils/cli", "docs-org/handbook", "ml-kit/models"];
-const YEARS = ["1st year", "2nd year", "3rd year", "4th year"];
+const YEARS = ["1st", "2nd", "3rd", "4th"];
 const DEPTS = ["CSE", "ECE", "IT", "BCA", "MCA"];
 
 export function fixture(count = 120, now = Date.now()) {
@@ -46,6 +47,7 @@ export function fixture(count = 120, now = Date.now()) {
     // skill drives everything, so the board spans every level from Newcomer to Top
     const skill = Math.pow(1 - i / count, 1.4);
     const lcOnly = i % 9 === 8;
+    const resting = i % 7 === 5; // nothing in the last 100 days, so no rank
     const login = `student-${n}`;
     const key = lcOnly ? `lc:coder-${n}` : login;
     manual.year![key] = pick(YEARS);
@@ -91,7 +93,7 @@ export function fixture(count = 120, now = Date.now()) {
       const start = now - 364 * DAY;
       const weeks = Array.from({ length: 52 }, (_, w) => ({
         contributionDays: Array.from({ length: 7 }, (_, d) => ({
-          contributionCount: r() < skill * 0.8 ? int(1, 12) : 0,
+          contributionCount: r() < skill * 0.8 && !(resting && w >= 37) ? int(1, 12) : 0,
           date: new Date(start + (w * 7 + d) * DAY).toISOString().slice(0, 10),
         })),
       }));
@@ -142,7 +144,12 @@ export function fixture(count = 120, now = Date.now()) {
     people.push(p);
   }
 
-  const { snapshot } = buildSnapshot(people, manual, [], now);
+  const claimed = new Map(people.flatMap((p, i) => (p.github && i % 10 === 0 ? [[p.github.user.id, { linkedin: null }] as const] : [])));
+  // a month of history with neighbours swapped, so movement and "Climbers" have something to show
+  const { ranks } = buildSnapshot(people, manual, [], now);
+  const shuffled = (by: number) => Object.fromEntries(Object.entries(ranks).map(([id, [g, l]]) => [id, [g && g + ((g * 7) % by), l && l + ((l * 5) % by)] as [number | null, number | null]]));
+  const history: History = [31, 8].map((d) => ({ date: iso(d * DAY).slice(0, 10), ranks: shuffled(d) }));
+  const { snapshot } = buildSnapshot(people, manual, [], now, history, new Set(), claimed);
   const feed = publicFeed(people, snapshot, null, now);
   return { snapshot, feed };
 }

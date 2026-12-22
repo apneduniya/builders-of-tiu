@@ -24,8 +24,10 @@ export type Row = {
   linkedin: string | null;
   website: string | null;
   avatar: boolean;
+  claimed: boolean;
   year: string | null;
   dept: string | null;
+  /** null: resting, nothing new on this board lately (docs/SCORING.md, "Boards and ranks") */
   rank: number | null;
   /** points out of 100 (sum of the parts) */
   score: number;
@@ -48,6 +50,7 @@ export type SearchEntry = {
   github: string | null;
   leetcode: string | null;
   avatar: boolean;
+  claimed: boolean;
   gh: number | null;
   lc: number | null;
   /** BQ and level on the person's main board (GitHub, else LeetCode) */

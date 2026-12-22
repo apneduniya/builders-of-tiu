@@ -3,18 +3,19 @@ import { FeedCard } from "@/features/activity/feed-card";
 import { RunBand } from "@/features/run/run-band";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
-import { rows, snapshot, thisWeek } from "@/lib/data";
+import { everyone, rows, snapshot, thisWeek } from "@/lib/data";
 import type { BoardId, Level } from "@/lib/types";
 import {
   BoardToolbar,
   BoardToolbarStatic,
   ClearFilters,
   MoreRows,
+  RestingNote,
 } from "./board";
 import { BoardHead, rowsWithBands } from "./board-row";
 import { BoardTabs } from "./board-tabs";
 import { HeroBand, Num } from "./hero-band";
-import { LevelsCard, SolvedCard, WeekCard } from "./side-panels";
+import { ClimbersCard, LevelsCard, SolvedCard, WeekCard } from "./side-panels";
 
 // Layout: design/prototypes/strategy/STRATEGY.md (board) and design/prototypes/hero (Dec 2026, direction B). A short band of
 // sky: title and subtitle on the left, the top three on the ghat steps at the right; the board starts inside the first screen.
@@ -32,12 +33,13 @@ const COPY: Record<
     title: <>Where TIU ships.</>,
     lede: (n) => (
       <>
-        <Num>{n}</Num> Techno India University students, ranked on real work:
-        projects people use, merged pull requests and steady weeks.
+        <Num>{n}</Num> Techno India University students building right now,
+        ranked on real work: projects people use, merged pull requests and
+        steady weeks.
       </>
     ),
     podium: "Top three on GitHub",
-    claim: "to set your year and link LeetCode.",
+    claim: "for the blue tick, and to set your year.",
   },
   leetcode: {
     title: <>TIU on LeetCode.</>,
@@ -48,7 +50,7 @@ const COPY: Record<
       </>
     ),
     podium: "Top three on LeetCode",
-    claim: "to set your year and department.",
+    claim: "for the blue tick, and to set your year.",
   },
 };
 
@@ -137,8 +139,10 @@ export function BoardPage({
               <Suspense fallback={<BoardToolbarStatic />}>
                 <BoardToolbar
                   board={board}
-                  total={data.length}
-                  hasHistory={s.board.hasHistory}
+                  totals={{
+                    active: data.length,
+                    everyone: everyone(board).length,
+                  }}
                   yearOptions={yearOptions}
                   deptOptions={deptOptions}
                 />
@@ -157,6 +161,9 @@ export function BoardPage({
               </p>
             )}
             */}
+            <Suspense>
+              <RestingNote board={board} />
+            </Suspense>
             <BoardHead board={board} />
             <ol
               id="board-list"
@@ -185,6 +192,7 @@ export function BoardPage({
           </div>
           <aside className="px-rail" aria-label="about this board">
             {board === "github" && <FeedCard />}
+            <ClimbersCard rows={data} />
             {board === "github" && <WeekCard week={thisWeek()} />}
             {board === "leetcode" && (
               <SolvedCard split={solved} students={counts.leetcode} />

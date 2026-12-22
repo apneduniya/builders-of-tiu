@@ -17,7 +17,7 @@ const Board = z.object({
   score: z.number(), // points out of 100 (the sum of the parts)
   bq: z.number(), // Builder Quotient, the points on a 10-point curve (score.ts bq)
   level: Level,
-  rank: z.number().nullable(),
+  rank: z.number().nullable(), // null = resting: nothing new on this board lately (active.ts)
   parts: z.array(Part),
   flags: z.array(z.string()),
   move: Move,
