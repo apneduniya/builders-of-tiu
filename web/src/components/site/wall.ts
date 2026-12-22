@@ -1,171 +1,26 @@
-// The footer's wall: edge to edge, level under a lime coping, with exactly one brick for every student and the site's
-// name painted across it. No DOM: wall-view.tsx puts it on a canvas at the window's width. Everything is in scene cells;
-// one cell is `px` CSS px, always whole.
+// The footer's wall: the footer's content sits on brick, exactly one brick for every student, edge to edge. No DOM:
+// wall-view.tsx measures the footer and puts this on a canvas. Everything is in the river's cells (4 CSS px, 3 on
+// phones), because on the boards the river's floor lies straight on this wall.
+import { noise1, smooth } from "@/components/pixel/sky-model";
 
-export type WallSize = {
-  /** the narrowest window this is for */
-  min: number;
-  px: number;
-  /** a course's height with its mortar */
-  uy: number;
-  /** a brick's usual length, and the window (in cells) it is reckoned at */
-  len: number;
-  at: number;
-  /** the name: cells per stroke unit, and its lines */
-  k: number;
-  lines: string[];
-};
-const ONE = ["BUILDERS OF TIU"];
-const TWO = ["BUILDERS", "OF TIU"];
-/** widest first */
-export const WALLS: WallSize[] = [
-  { min: 2200, px: 6, uy: 5, len: 13, at: 427, k: 3, lines: ONE },
-  { min: 1720, px: 5, uy: 5, len: 13, at: 384, k: 3, lines: ONE },
-  { min: 1120, px: 4, uy: 5, len: 13, at: 360, k: 3, lines: ONE },
-  { min: 720, px: 4, uy: 4, len: 9, at: 200, k: 2, lines: ONE },
-  { min: 0, px: 3, uy: 3, len: 8.5, at: 130, k: 2, lines: TWO },
-];
-/** the coping on top: lit edge, face, underside */
-export const COPING = 4;
+export type Brick = { x: number; y: number; w: number };
+export type Box = { x: number; y: number; w: number; h: number };
 
-// a sign painter's capitals: 2-cell strokes, 9 cells tall
-const GLYPHS: Record<string, string[]> = {
-  B: [
-    "111110",
-    "110011",
-    "110011",
-    "110011",
-    "111110",
-    "110011",
-    "110011",
-    "110011",
-    "111110",
-  ],
-  U: [
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "011110",
-  ],
-  I: ["11", "11", "11", "11", "11", "11", "11", "11", "11"],
-  L: [
-    "11000",
-    "11000",
-    "11000",
-    "11000",
-    "11000",
-    "11000",
-    "11000",
-    "11111",
-    "11111",
-  ],
-  D: [
-    "111110",
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "111110",
-  ],
-  E: [
-    "11111",
-    "11111",
-    "11000",
-    "11000",
-    "11110",
-    "11000",
-    "11000",
-    "11111",
-    "11111",
-  ],
-  R: [
-    "111110",
-    "110011",
-    "110011",
-    "110011",
-    "111110",
-    "110110",
-    "110011",
-    "110011",
-    "110011",
-  ],
-  S: [
-    "011111",
-    "111111",
-    "110000",
-    "110000",
-    "011110",
-    "000011",
-    "000011",
-    "111111",
-    "111110",
-  ],
-  O: [
-    "011110",
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "110011",
-    "011110",
-  ],
-  F: [
-    "11111",
-    "11111",
-    "11000",
-    "11000",
-    "11110",
-    "11000",
-    "11000",
-    "11000",
-    "11000",
-  ],
-  T: [
-    "111111",
-    "111111",
-    "001100",
-    "001100",
-    "001100",
-    "001100",
-    "001100",
-    "001100",
-    "001100",
-  ],
-  " ": ["000", "000", "000", "000", "000", "000", "000", "000", "000"],
-};
-const TALL = 9;
-const wide = (s: string) =>
-  [...s].reduce((n, c) => n + GLYPHS[c][0].length + 1, -1);
-
-const nameTall = (s: WallSize) => (s.lines.length * (TALL + 2) - 2) * s.k;
-
-/** courses: enough for bricks of the usual length, and for the name with two clear courses above and below */
-export const coursesFor = (s: WallSize, n: number) =>
-  Math.max(Math.round((n * s.len) / s.at), Math.ceil(nameTall(s) / s.uy) + 4);
-export const heightFor = (s: WallSize, n: number) =>
-  coursesFor(s, n) * s.uy + COPING;
-
-export type Brick = { x: number; w: number; row: number };
+/** a course's height, mortar included, so n bricks about twice as long as they are high cover the wall */
+export const courseFor = (n: number, w: number, h: number) =>
+  Math.min(14, Math.max(4, Math.round(Math.sqrt((w * h) / (2 * n)))));
 
 /**
- * Exactly n bricks in a true rectangle: courses alternate between whole bricks and a half brick at each end, and the few
- * left over are made by cutting a brick in two, as a bricklayer does.
+ * Exactly n bricks over w by h: courses alternate between whole bricks and a half brick at each end, and the few left
+ * over are made by cutting a brick in two, as a bricklayer does. Laid from the foot up, so any part course is the top
+ * one, in the floor's shadow.
  */
-export function layWall(size: WallSize, n: number, w: number) {
-  const c = coursesFor(size, n);
+export function layWall(n: number, w: number, h: number) {
+  const uy = courseFor(n, w, h);
+  const c = Math.ceil(h / uy);
   const odd = Math.floor(c / 2);
   const m = Math.floor((n - odd) / c);
-  if (m < 2) return [];
+  if (m < 2) return { uy, bricks: [] as Brick[] };
   const spare = n - odd - c * m;
   const bricks: Brick[] = [];
   for (let row = 0; row < c; row++) {
@@ -175,17 +30,19 @@ export function layWall(size: WallSize, n: number, w: number) {
       if (at < m) cuts.push(Math.round((at * w) / m));
     }
     // the spare bricks spread over the courses, never two in one, away from the ends
-    const has =
-      Math.floor(((row + 1) * spare) / c) > Math.floor((row * spare) / c);
-    if (has) {
+    if (Math.floor(((row + 1) * spare) / c) > Math.floor((row * spare) / c)) {
       const i = 1 + (hash(`cut ${row}`) % Math.max(1, cuts.length - 2));
       cuts.splice(i, 0, Math.round((cuts[i - 1] + cuts[i]) / 2));
     }
     cuts.push(w);
     for (let i = 1; i < cuts.length; i++)
-      bricks.push({ x: cuts[i - 1], w: cuts[i] - cuts[i - 1], row });
+      bricks.push({
+        x: cuts[i - 1],
+        w: cuts[i] - cuts[i - 1],
+        y: h - (row + 1) * uy,
+      });
   }
-  return bricks;
+  return { uy, bricks };
 }
 
 /** a steady number for a string (FNV-1a) */
@@ -196,103 +53,120 @@ export function hash(s: string) {
   return (v ^ (v >>> 15)) >>> 0;
 }
 
-// day clay from podium-art.ts, as [r, g, b]
 const rgb = (h: string) =>
   [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
-const FACE = ["#c9573a", "#c15236", "#cf5f40", "#b94c32"].map(rgb);
-const LIT = rgb("#dd7455");
-const SHADE = rgb("#9c3f27");
-const MORTAR = rgb("#a8674c");
-const DEEP = rgb("#5a2416");
-const LIME = ["#fdfaf3", "#f7f1e5", "#e9dfcc"].map(rgb);
-const COPE = ["#f2eadb", "#e2d6bd", "#b5a383", "#7a2f1d"].map(rgb);
+// the podium's clay in the shade of the floor: deep and close in tone, so cream text reads on any brick or joint
+const FACE = ["#893824", "#863623", "#8d3a26", "#833421"].map(rgb);
+const LIT = rgb("#933f2a");
+const SHADE = rgb("#7b3320");
+const MORTAR = rgb("#732e1d");
 const BLUE = ["#86a2f8", "#2f5bea", "#1f3fae"].map(rgb);
+const UNDER = ["#4f1d12", "#672817"].map(rgb); // the floor's shadow on the first course
+// the ghat's stone by day, from the river's own ramp (sky-model.ts)
+const FLOOR = ["#e2d3b5", "#d3c19e", "#c8b390", "#ab936f", "#84705a"].map(rgb);
 
-/** the whole wall as pixels, one per cell; `me` is the student whose brick is blue */
+/** the whole wall, one pixel per cell; `me` is the student whose brick is blue, on a brick no words cover */
 export function paintWall(
-  size: WallSize,
   n: number,
   w: number,
+  h: number,
   me: string | null,
+  words: Box[] = [],
 ) {
-  const { uy, k, lines } = size;
-  const h = heightFor(size, n);
   const out = new Uint8ClampedArray(w * h * 4);
   const set = (x: number, y: number, c: number[]) => {
     if (x < 0 || y < 0 || x >= w || y >= h) return;
     out.set([c[0], c[1], c[2], 255], (y * w + x) * 4);
   };
-  const joint = new Uint8Array(w * h);
-  const bricks = layWall(size, n, w);
-
-  // the name's cells, in the middle of the wall
-  const ink = new Uint8Array(w * h);
-  const top = COPING + Math.round((h - COPING - nameTall(size)) / 2);
-  lines.forEach((line, l) => {
-    let gx = Math.round((w - wide(line) * k) / 2);
-    const gy = top + l * (TALL + 2) * k;
-    for (const ch of line) {
-      const g = GLYPHS[ch];
-      for (let j = 0; j < TALL * k; j++)
-        for (let i = 0; i < g[0].length * k; i++)
-          if (
-            g[Math.floor(j / k)][Math.floor(i / k)] === "1" &&
-            gx + i >= 0 &&
-            gx + i < w
-          )
-            ink[(gy + j) * w + gx + i] = 1;
-      gx += (g[0].length + 1) * k;
-    }
-  });
-
-  // yours is one of the bricks the name leaves alone, away from the wall's ends
-  const yOf = (row: number) => COPING + row * uy;
+  const { uy, bricks } = layWall(n, w, h);
   const clear = bricks.filter(
     (b) =>
-      (yOf(b.row) + uy <= top || yOf(b.row) >= top + nameTall(size) + 2) &&
-      b.x > w * 0.12 &&
-      b.x + b.w < w * 0.88,
+      b.y >= 2 &&
+      b.x > 0 &&
+      b.x + b.w < w &&
+      !words.some(
+        (t) =>
+          b.x < t.x + t.w + 2 &&
+          b.x + b.w > t.x - 2 &&
+          b.y < t.y + t.h + 1 &&
+          b.y + uy > t.y - 1,
+      ),
   );
   const mine = me && clear.length ? clear[hash(me) % clear.length] : null;
 
   bricks.forEach((b, i) => {
-    const r = hash(`brick ${i}`);
     const [lit, face, shade] =
-      b === mine ? BLUE : [LIT, FACE[r % FACE.length], SHADE];
-    const y = yOf(b.row);
+      b === mine ? BLUE : [LIT, FACE[hash(`brick ${i}`) % FACE.length], SHADE];
     for (let j = 0; j < uy; j++)
-      for (let q = 0; q < b.w; q++) {
-        const gap = j === uy - 1 || q === b.w - 1;
-        if (gap) joint[(y + j) * w + b.x + q] = 1;
+      for (let q = 0; q < b.w; q++)
         set(
           b.x + q,
-          y + j,
-          gap ? MORTAR : j === 0 ? lit : q === b.w - 2 ? shade : face,
+          b.y + j,
+          j === uy - 1 || q === b.w - 1
+            ? MORTAR
+            : j === 0
+              ? lit
+              : q === b.w - 2
+                ? shade
+                : face,
         );
-      }
   });
-
-  const drop = k > 2 ? 2 : 1;
-  for (let y = COPING; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const i = y * w + x;
-      if (ink[i])
-        set(x, y, joint[i] ? LIME[2] : (y - COPING) % uy ? LIME[1] : LIME[0]);
-      else
-        for (let d = 1; d <= drop; d++)
-          if (x >= d && ink[i - d * w - d]) {
-            set(x, y, DEEP);
-            break;
-          }
-    }
-  // the coping in long slabs, and its shadow on the first course
   for (let x = 0; x < w; x++) {
-    const seam = x % 32 === 31;
-    set(x, 0, COPE[0]);
-    set(x, 1, seam ? COPE[2] : COPE[1]);
-    set(x, 2, seam ? COPE[2] : COPE[1]);
-    set(x, 3, COPE[2]);
-    set(x, COPING, COPE[3]);
+    set(x, 0, UNDER[0]);
+    set(x, 1, UNDER[1]);
   }
+  return { w, h, out, found: mine !== null };
+}
+
+/** rows of the floor: how far it takes to come out of the page's white, then the slab the river scene's cat runs on */
+const RISE = 24;
+const SLAB = 9;
+export const FLOOR_H = RISE + SLAB;
+/** the river's 4 by 4 ordered dither, as thresholds */
+const DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(
+  (v) => (v + 0.5) / 16,
+);
+
+/**
+ * The ghat's floor for pages without the river: the step behind it comes out of the page's white along the hero's kind of
+ * edge (broad, uneven, dithered), then the slab as the run draws it (features/run/run-scene.ts). In CSS px, not cells,
+ * because the dither is finer than a cell.
+ */
+export function paintFloor(cells: number, px: number) {
+  const w = cells * px;
+  const h = FLOOR_H * px;
+  const out = new Uint8ClampedArray(w * h * 4);
+  const broad = noise1(41);
+  const fine = noise1(42);
+  const STEPS = 14;
+  for (let y = 0; y < FLOOR_H; y++)
+    for (let x = 0; x < cells; x++) {
+      const s = y - RISE;
+      const grain = hash(`${x} ${y}`) % 100;
+      let c = 2;
+      let v = 1;
+      if (s < 0) {
+        const to = RISE * (0.55 + broad(x / 14) * 0.4) + fine(x / 4) * 1.2;
+        v = smooth(RISE + 1 - to, RISE + 1, y) ** 1.2;
+        if (s === -1) c = 3;
+      } else if (s === 0) c = 0;
+      else if (s === 1) c = 1;
+      else if (s === 4 || (x + (s < 4 ? 0 : 20)) % 40 === 0) c = 3;
+      if (s >= SLAB - 2) c = 4;
+      const k = grain < 6 ? 0.94 : grain > 96 ? 1.04 : 1;
+      const [r, g, b] = FLOOR[c];
+      const lo = Math.floor(v * STEPS);
+      for (let j = 0; j < px; j++)
+        for (let i = 0; i < px; i++) {
+          const X = x * px + i;
+          const Y = y * px + j;
+          const up = v * STEPS - lo > DITHER[((Y & 3) << 2) | (X & 3)] ? 1 : 0;
+          const o = (Y * w + X) * 4;
+          out[o] = r * k;
+          out[o + 1] = g * k;
+          out[o + 2] = b * k;
+          out[o + 3] = ((lo + up) / STEPS) * 255;
+        }
+    }
   return { w, h, out };
 }

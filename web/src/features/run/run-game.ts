@@ -2,6 +2,7 @@
 // are in run-world.ts, the backdrop in run-scene.ts. The world moves in whole CSS pixels and each sprite sits on them.
 import { DARKNESS, lerp, lightAt, smooth } from "@/components/pixel/sky-model";
 import { type Phase, pinnedMoment } from "@/components/pixel/sky-phase";
+import { slideWall } from "@/components/site/wall-slide";
 import * as art from "./run-art";
 import { bake, buildScene, type Geo, type Scene, veil } from "./run-scene";
 import {
@@ -99,7 +100,7 @@ export function createRun(
   const ctx = cv.getContext("2d");
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   const pinned = pinnedMoment();
-  let geo: Geo = { W: 0, H: 0, P: 4, hz: 0, gy: 0, ft: 0, mist: 0 };
+  let geo: Geo = { W: 0, H: 0, P: 4, hz: 0, gy: 0, mist: 0 };
   let S: Scene | null = null;
   let beam: HTMLCanvasElement | null = null;
   let sprites = new Map<string, HTMLCanvasElement>();
@@ -191,7 +192,7 @@ export function createRun(
 
   const draw = () => {
     if (!ctx || !S) return;
-    const { W, P, hz, gy, ft } = geo;
+    const { W, P, hz, gy } = geo;
     const u = pinned ?? (FROM + (state === "idle" ? 0 : world.t / TURN)) % 1;
     const L = lightAt(u);
     const night = 1 - L.day;
@@ -330,6 +331,8 @@ export function createRun(
 
     // the ghat
     mix((ph) => strip(scene.layers(ph).ground, cam * P, gy * P));
+    // the footer's wall under it goes by at the same pace, in the same light
+    slideWall(state === "play" || state === "pause" ? cam * P : null, shade);
 
     // things on it
     const at = (x: number) => Math.round((catX + x - cam) * P);
@@ -459,7 +462,6 @@ export function createRun(
       }
     }
     ctx.drawImage(scene.topMist, 0, 0);
-    ctx.drawImage(scene.footMist, 0, ft * P);
   };
 
   // ---- what the rules report, as something to see and hear ----
@@ -619,7 +621,6 @@ export function createRun(
       P,
       hz: Math.round(num("--run-horizon", 300) / P),
       gy: Math.round(num("--run-ground", 468) / P),
-      ft: H - Math.round(num("--run-fade", 48) / P),
       mist: Math.round(num("--run-mist", 56) / P),
     };
     const text = host.querySelector("[data-run-edge]");

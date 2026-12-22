@@ -17,37 +17,33 @@ export function SiteFooter() {
   });
   return (
     <footer className="px-foot">
-      <nav aria-label="Footer" className="px-foot-in">
-        <div>
-          <Link
-            href="/"
-            className="px-brand"
-            aria-label="Builders of TIU, home"
-          >
-            <PixelMark name="logo" size={36} />
-          </Link>
-          <p className="px-foot-say">TIU students, ranked on what they ship.</p>
-          <p>
-            Built by <a href="https://github.com/apneduniya">Adarsh Gupta</a>.
-          </p>
-        </div>
-        <div>
-          <h2>Boards</h2>
-          <Link href="/">GitHub</Link>
-          <Link href="/leetcode">LeetCode</Link>
-          <Link href="/activity">Activity</Link>
-        </div>
-        <div>
-          <h2>About</h2>
-          <Link href="/method">How ranking works</Link>
-          {CLAIMS && <Link href="/me">Manage your profile</Link>}
-          <a href="https://github.com/apneduniya/builders-of-tiu">
-            Source code
-          </a>
-        </div>
-      </nav>
-      <WallView n={n} />
-      <div className="px-foot-base">
+      <WallView n={n}>
+        <nav aria-label="Footer" className="px-foot-in">
+          <div>
+            <Link href="/" className="px-brand">
+              <PixelMark name="logo" size={36} />
+              Builders of TIU
+            </Link>
+            <p>TIU students, ranked on what they ship.</p>
+            <p className="by">
+              Built by <a href="https://github.com/apneduniya">Adarsh Gupta</a>.
+            </p>
+          </div>
+          <div>
+            <h2>Boards</h2>
+            <Link href="/">GitHub</Link>
+            <Link href="/leetcode">LeetCode</Link>
+            <Link href="/activity">Activity</Link>
+          </div>
+          <div>
+            <h2>About</h2>
+            <Link href="/method">How ranking works</Link>
+            {CLAIMS && <Link href="/me">Manage your profile</Link>}
+            <a href="https://github.com/apneduniya/builders-of-tiu">
+              Source code
+            </a>
+          </div>
+        </nav>
         <div className="px-foot-fine">
           <p>
             Public GitHub and LeetCode data, updated {updated} IST.{" "}
@@ -60,7 +56,7 @@ export function SiteFooter() {
             <YourBrickLine />
           </p>
         </div>
-      </div>
+      </WallView>
     </footer>
   );
 }

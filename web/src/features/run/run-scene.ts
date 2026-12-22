@@ -21,10 +21,9 @@ export type Geo = {
   H: number;
   /** CSS px per cell */
   P: number;
-  /** horizon, ground line and the start of the dissolve at the foot, in cells from the top */
+  /** horizon and ground line, in cells from the top */
   hz: number;
   gy: number;
-  ft: number;
   /** rows over which the top edge comes out of the page's white */
   mist: number;
 };
@@ -257,7 +256,7 @@ function bank(seed: number) {
 }
 
 export function buildScene(g: Geo, seed = 7) {
-  const { W, H, P, hz, gy, ft, mist } = g;
+  const { W, H, P, hz, gy, mist } = g;
   const far = bank(seed);
   const made = new Map<Phase, Layers>();
   const skyN = noise1(seed + 91);
@@ -311,7 +310,7 @@ export function buildScene(g: Geo, seed = 7) {
           (stroke(y, x) - 0.5) * strokes[y].amp * 1.6
         );
       }),
-      // the ghat's top step: a lit edge, long slabs with open joints, then the riser going down into the mist
+      // the ghat's top step: a lit edge, long slabs with open joints, down to its underside: the footer's wall carries on below
       ground: paint(GROUND_W, H - gy, P, STONE_R[ph], (x, y) => {
         let v = 0;
         if (y === 0) v = 2.4;
@@ -333,16 +332,12 @@ export function buildScene(g: Geo, seed = 7) {
     return l;
   };
 
-  // the page's white above and below, along broad uneven edges like the hero's foot
+  // the page's white above, along a broad uneven edge like the hero's foot
   const e1 = noise1(seed + 11);
   const e2 = noise1(seed + 12);
   const topMist = veil(W, mist + 4, P, (x, y) => {
     const e = mist * (0.5 + e1(x / 14) * 0.4) + e2(x / 4) * 1.2;
     return 1 - smooth(0.5, e + 2, y) ** 0.8;
-  });
-  const footMist = veil(W, H - ft, P, (x, y) => {
-    const e = (H - ft) * (0.55 + e1(x / 14 + 60) * 0.4) + e2(x / 4 + 60) * 1.2;
-    return smooth(-1, e, y) ** 1.2;
   });
 
   const cr = rng(seed + 21);
@@ -404,7 +399,6 @@ export function buildScene(g: Geo, seed = 7) {
     layers,
     lights: far.lights,
     topMist,
-    footMist,
     clouds,
     stars,
     sun: orb(false),

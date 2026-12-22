@@ -384,8 +384,7 @@ fieldset.px-tabs {
   }
 }
 .px-foot {
-  margin-top: 96px;
-  border-top: 1px solid var(--px-line);
+  margin-top: 56px;
 }
 /* on the page grid: the name and line in the main column, the two link lists side by side in the rail */
 .px-foot-in {
@@ -397,7 +396,7 @@ fieldset.px-tabs {
   row-gap: 32px;
   max-width: 1208px;
   margin: 0 auto;
-  padding: 40px 24px 28px;
+  padding: 48px 24px 36px;
 }
 .px-foot-in p {
   color: var(--px-ink-3);
@@ -426,64 +425,92 @@ fieldset.px-tabs {
   width: 36px;
   height: 36px;
 }
-.px-foot-in .px-foot-say {
-  max-width: 17ch;
-  margin-top: 16px;
-  font: 600 28px / 1.15 var(--px-display);
-  letter-spacing: -0.025em;
-  color: var(--px-ink);
-  text-wrap: balance;
+.px-foot-in .px-brand {
+  gap: 12px;
+  font-size: 28px;
+  letter-spacing: -0.03em;
 }
-/* the page ends on a brick wall, one brick per student (components/site/wall.ts), edge to edge */
-.px-wall {
-  height: var(--h0);
+/* the footer is a brick wall, one brick per student (components/site/wall.ts), with its content straight on it. On the
+   boards the run's floor lies on the wall, so the river and the footer are one picture; other pages get a floor of their
+   own that rises out of the page's white. */
+.px-floor {
+  height: calc(var(--rows) * 4px);
   overflow: hidden;
-  background: #c15236;
 }
-@media (min-width: 720px) {
-  .px-wall {
-    height: var(--h720);
-  }
+body:has(.px-run) .px-floor {
+  display: none;
 }
-@media (min-width: 1120px) {
-  .px-wall {
-    height: var(--h1120);
-  }
-}
-@media (min-width: 1720px) {
-  .px-wall {
-    height: var(--h1720);
-  }
-}
-@media (min-width: 2200px) {
-  .px-wall {
-    height: var(--h2200);
-  }
-}
-.px-wall canvas {
+.px-floor canvas {
   display: block;
+}
+.px-wall {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #8a3824;
+}
+.px-wall > canvas {
+  position: absolute;
+  z-index: -2;
+  top: 0;
+  left: 0;
+  max-width: none;
   image-rendering: pixelated;
 }
-/* it stands on the ghat's stone, which carries the small print and closes the page */
-.px-foot-base {
-  background: linear-gradient(#8e7659 4px, #f2eadb 4px 8px, #e2d6bd 8px);
+/* the run is over: the wall comes back to where it stood */
+.px-wall > canvas[data-home] {
+  transition: transform 0.7s var(--px-ease-out);
+}
+/* night falls on the wall with the run, behind the words */
+.px-wall-night {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: 0;
+  background: #1d2352;
+  mix-blend-mode: multiply;
+}
+.px-wall :is(.px-foot-in p, .px-foot-in h2, .px-foot-fine) {
+  color: #f6dfd0;
+}
+.px-wall :is(.px-brand, a, .px-num),
+.px-wall .px-foot-in > div:not(:first-child) a {
+  color: #fff;
+}
+/* a little more weight than on white, so thin strokes hold against the joints */
+.px-wall .px-foot-in > div:not(:first-child) a,
+.px-wall .px-foot-in p {
+  font-weight: 500;
+}
+.px-wall .px-foot-in p {
+  max-width: none;
+  font-size: 16px;
+}
+.px-wall .px-foot-in .by {
+  margin-top: 6px;
+  font-size: 14px;
+}
+@media (hover: hover) {
+  .px-wall .px-foot-in > div:not(:first-child) a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+}
+.px-wall a:focus-visible {
+  outline-color: #fff;
 }
 .px-foot-fine {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
-  gap: 8px 20px;
-  align-items: end;
+  gap: 6px 20px;
   max-width: 1208px;
   margin: 0 auto;
-  padding: 0 24px 20px;
+  padding: 0 24px 28px;
   font: 500 13px / 1.5 var(--px-sans);
-  color: var(--px-ink-3);
 }
 .px-foot-fine p {
   margin: 0;
-}
-.px-foot-fine :is(a, .px-num) {
-  color: var(--px-ink);
 }
 .px-foot-fine .px-num {
   margin-right: 1px;
@@ -3083,6 +3110,9 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   }
   .px-foot-in > div:first-child {
     grid-column: 1 / -1;
+  }
+  .px-floor {
+    height: calc(var(--rows) * 3px);
   }
   .px-phead {
     padding-top: 24px;
