@@ -349,6 +349,12 @@ test("a profile opens simple, and 'All stats' adds the rest, sticks and can be l
   await expect(points).toBeVisible();
   await expect(points).toBeFocused();
   await expect(points).toBeInViewport();
+  // rank over time leads with today's rank, in words
+  await expect(
+    page.getByText(
+      /^#\d+ now, ((up|down) \d+ places? since|the same as on) \d+ \w+\.$/,
+    ),
+  ).toBeVisible();
   // the choice is about profiles: the board keeps its own "show more"
   await page.getByRole("link", { name: "Builders of TIU" }).first().click();
   await expect(page.locator(".px-more button").first()).toBeVisible();

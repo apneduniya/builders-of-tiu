@@ -25,7 +25,7 @@ Blue (#2F5BEA) only marks one thing: the active tab or switch, "you", #1. Charts
 | Score parts (capped) | Goal numerals | Detent | Bars that show the cap being hit |
 | Score explanation | Metric explainer | Detent | Big number, one sentence, table of what drove it |
 | LeetCode easy / medium / hard | Ride radial (three small rings) | EvilCharts | Uses LeetCode's own colours |
-| Rank over time | Baseline chart | Detent | Leads with a sentence: "Since Jun, up 23 places" |
+| Rank over time | Baseline chart | Detent | Leads with a sentence, the rank first: "#7 now, up 3 places since 21 Nov." (`rank-headline.ts`, through a `say` prop we added) |
 | Monthly activity | Hover trace bar | EvilCharts | Ink highlight bar, grey rest |
 | Level distribution | Segmented bar | Pixel UI | Pill segments + legend |
 | Biggest climbers / search results | Animated list | React Bits | Rows spring in, keyboard nav (re-theme light) |
