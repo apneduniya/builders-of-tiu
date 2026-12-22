@@ -295,12 +295,24 @@ test("Active is the default; Everyone adds the resting, without a rank, and live
   const rows = page.locator("[data-board-list] > li[data-id]:visible");
   await expect(rows).toHaveCount(50);
   await expect(page.locator("li[data-resting]")).toHaveCount(0);
+  // every count of people on the page is of whoever the board is showing
+  const counted = async (n: number) => {
+    await expect(page.locator(".px-lede .px-num")).toHaveText(String(n));
+    await expect(
+      page.getByRole("navigation", { name: "Boards" }).locator("a.on small"),
+    ).toHaveText(String(n));
+    await expect(page.locator("#levels-title")).toHaveText(
+      `Where the ${n} stand`,
+    );
+  };
+  await counted(all.length - resting.length);
   await page
     .getByRole("group", { name: "who to show" })
     .getByText("Everyone")
     .click();
   await expect(page).toHaveURL(/show=everyone/);
   await expect(rows).toHaveCount(all.length);
+  await counted(all.length);
   const rest = page.locator("li[data-resting]");
   await expect(rest).toHaveCount(resting.length);
   await expect(rest.first()).toContainText("Resting");
@@ -310,6 +322,7 @@ test("Active is the default; Everyone adds the resting, without a rank, and live
   expect(a11y.violations).toEqual([]);
   await page.getByText("Active", { exact: true }).click();
   await expect(rows).toHaveCount(50);
+  await counted(all.length - resting.length);
   // a resting person's profile says so, and how they come back
   await page.goto(`./u/${resting[0].id}/`);
   await expect(page.locator(".px-stats")).toContainText("Resting");

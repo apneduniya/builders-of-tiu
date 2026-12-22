@@ -4,13 +4,15 @@ import { RunBand } from "@/features/run/run-band";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
 import { everyone, rows, snapshot, thisWeek } from "@/lib/data";
-import type { BoardId, Level } from "@/lib/types";
+import type { BoardId, Level, Row } from "@/lib/types";
 import {
   BoardToolbar,
   BoardToolbarStatic,
+  ByShow,
   ClearFilters,
   MoreRows,
   RestingNote,
+  type Show,
 } from "./board";
 import { BoardHead, rowsWithBands } from "./board-row";
 import { BoardTabs } from "./board-tabs";
@@ -24,18 +26,19 @@ const COPY: Record<
   BoardId,
   {
     title: ReactNode;
-    lede: (n: number) => ReactNode;
+    lede: (n: number, show: Show) => ReactNode;
     podium: string;
     claim: string | null;
   }
 > = {
   github: {
     title: <>Where TIU ships.</>,
-    lede: (n) => (
+    // the resting aren't building right now, and hold no rank
+    lede: (n, show) => (
       <>
-        <Num>{n}</Num> Techno India University students building right now,
-        ranked on real work: projects people use, merged pull requests and
-        steady weeks.
+        <Num>{n}</Num> Techno India University students
+        {show === "active" ? " building right now, ranked" : ", scored"} on real
+        work: projects people use, merged pull requests and steady weeks.
       </>
     ),
     podium: "Top three on GitHub",
@@ -43,15 +46,29 @@ const COPY: Record<
   },
   leetcode: {
     title: <>TIU on LeetCode.</>,
-    lede: (n) => (
+    lede: (n, show) => (
       <>
-        <Num>{n}</Num> students whose LeetCode and GitHub point to each other,
-        ranked on problems, contests and rating.
+        <Num>{n}</Num> students whose LeetCode and GitHub point to each other,{" "}
+        {show === "active" ? "ranked" : "scored"} on problems, contests and
+        rating.
       </>
     ),
     podium: "Top three on LeetCode",
     claim: "for the blue tick, and to set your year.",
   },
+};
+
+const levelsOf = (list: Row[]) => {
+  const c: Partial<Record<Level, number>> = {};
+  for (const r of list) c[r.level] = (c[r.level] ?? 0) + 1;
+  return c;
+};
+/** a LeetCode row's activity is its easy, medium and hard counts */
+const solvedOf = (list: Row[]) => {
+  const solved: [number, number, number] = [0, 0, 0];
+  for (const r of list)
+    for (const i of [0, 1, 2] as const) solved[i] += r.activity[i] ?? 0;
+  return solved;
 };
 
 export function BoardPage({
@@ -71,27 +88,19 @@ export function BoardPage({
     timeZone: "Asia/Kolkata",
   });
   const data = rows(board);
+  const all = everyone(board);
   const yearOptions = [
     ...new Set(data.map((r) => r.year).filter((y): y is string => !!y)),
   ].sort();
   const deptOptions = [
     ...new Set(data.map((r) => r.dept).filter((d): d is string => !!d)),
   ].sort();
-  const counts = {
-    github: s.board.counts.rankedGithub,
-    leetcode: s.board.counts.rankedLeetcode,
-  };
+  const totals = (b: BoardId) => ({
+    active: rows(b).length,
+    everyone: everyone(b).length,
+  });
+  const counts = { github: totals("github"), leetcode: totals("leetcode") };
   const c = COPY[board];
-  const n = counts[board];
-  const bandCounts: Partial<Record<Level, number>> = {};
-  for (const r of data) bandCounts[r.level] = (bandCounts[r.level] ?? 0) + 1;
-  // a LeetCode row's activity is its easy, medium and hard counts
-  const solved: [number, number, number] = [0, 0, 0];
-  if (board === "leetcode")
-    for (const r of data)
-      for (const i of [0, 1, 2] as const) solved[i] += r.activity[i] ?? 0;
-  const levelCounts =
-    board === "leetcode" ? s.board.levels.leetcode : s.board.levels.github;
 
   return (
     <>
@@ -115,7 +124,12 @@ export function BoardPage({
             </>
           }
           title={c.title}
-          lede={c.lede(n)}
+          lede={
+            <ByShow
+              active={c.lede(data.length, "active")}
+              everyone={c.lede(all.length, "everyone")}
+            />
+          }
           after={
             CLAIMS &&
             c.claim && (
@@ -135,14 +149,18 @@ export function BoardPage({
         <div className="px-bgrid">
           <div>
             <div className="px-bhead">
-              <BoardTabs active={board} counts={counts} />
+              <ByShow
+                active={
+                  <BoardTabs active={board} show="active" counts={counts} />
+                }
+                everyone={
+                  <BoardTabs active={board} show="everyone" counts={counts} />
+                }
+              />
               <Suspense fallback={<BoardToolbarStatic />}>
                 <BoardToolbar
                   board={board}
-                  totals={{
-                    active: data.length,
-                    everyone: everyone(board).length,
-                  }}
+                  totals={counts[board]}
                   yearOptions={yearOptions}
                   deptOptions={deptOptions}
                 />
@@ -175,7 +193,7 @@ export function BoardPage({
                 data.slice(0, FIRST),
                 board,
                 0,
-                bandCounts,
+                levelsOf(data),
                 null,
                 data.length,
               )}
@@ -195,10 +213,24 @@ export function BoardPage({
             <ClimbersCard rows={data} />
             {board === "github" && <WeekCard week={thisWeek()} />}
             {board === "leetcode" && (
-              <SolvedCard split={solved} students={counts.leetcode} />
+              <ByShow
+                active={
+                  <SolvedCard split={solvedOf(data)} students={data.length} />
+                }
+                everyone={
+                  <SolvedCard split={solvedOf(all)} students={all.length} />
+                }
+              />
             )}
             <div className="px-stick">
-              <LevelsCard counts={levelCounts} total={n} />
+              <ByShow
+                active={
+                  <LevelsCard counts={levelsOf(data)} total={data.length} />
+                }
+                everyone={
+                  <LevelsCard counts={levelsOf(all)} total={all.length} />
+                }
+              />
               {board === "leetcode" && (
                 <section className="px-rcard">
                   <h2>Not here?</h2>
