@@ -59,13 +59,14 @@ const MAIN: Record<Phase, Anchor[]> = {
     [20, "#ffffff"],
   ],
   night: [
-    [0, "#040814"],
-    [3, "#0a1430"],
-    [6, "#13234f"],
-    [9, "#213773"],
-    [12, "#3b5394"],
-    [15, "#7083bb"],
-    [18, "#b9c4e3"],
+    [0, "#03060e"],
+    [3, "#0a1229"],
+    [6, "#142246"],
+    [9, "#26386a"],
+    [12, "#46558c"],
+    [14, "#6a6c9e"],
+    [16, "#9a8fb2"],
+    [18, "#cdc6dc"],
     [20, "#ffffff"],
   ],
 };
@@ -233,22 +234,22 @@ const LEVELS: Record<Phase, Lv> = {
     sun: 19,
   },
   night: {
-    curve: 1.5,
-    skyTop: 2.4,
-    skyLow: 7.8,
-    tower: 4.2,
-    house: 2.2,
-    tree: 1.6,
-    bank: 1.4,
-    steel: 1.4,
-    steelD: 0.9,
-    waterTop: 5.6,
-    waterLow: 2.0,
-    refl: 1.6,
-    ghat: 9.6,
-    cloud: 1.8,
-    sail: 10,
-    hull: 0.6,
+    curve: 2.8,
+    skyTop: 1.4,
+    skyLow: 10.6,
+    tower: 3.2,
+    house: 0.9,
+    tree: 0.6,
+    bank: 0.5,
+    steel: 0.7,
+    steelD: 0.3,
+    waterTop: 7.2,
+    waterLow: 1.6,
+    refl: 3.2,
+    ghat: 11.2,
+    cloud: 1.2,
+    sail: 9,
+    hull: 0.3,
     sun: 19.5,
   },
 };
@@ -260,7 +261,7 @@ const DARKNESS: Record<Phase, number> = {
   night: 1,
 };
 const LAMP = abgr(...hexRGB("#ffd98a"));
-const LAMP_REFL = abgr(...hexRGB("#c9a160"));
+const LAMP_REFL = abgr(...hexRGB("#a8874f"));
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(
   (v) => (v + 0.5) / 16,
@@ -357,7 +358,7 @@ function buildScene(g: Geo, seed: number) {
   const lights: Light[] = [];
   const lr = rng(seed + 51);
   const light = (x: number, y: number, th?: number) =>
-    lights.push({ x, y, th: th ?? 0.3 + lr() * 0.55, blink: lr() < 0.08 });
+    lights.push({ x, y, th: th ?? 0.35 + lr() * 1.1, blink: lr() < 0.08 });
 
   // the bridge's span decides where the bank's buildings stop
   const L = Math.max(90, W * 0.56);
@@ -572,7 +573,7 @@ function buildScene(g: Geo, seed: number) {
 
   const sr = rng(seed + 61);
   const stars: { x: number; y: number; th: number; ph: number }[] = [];
-  for (let i = 0; i < Math.round((W * hz) / 170); i++) {
+  for (let i = 0; i < Math.round((W * hz) / 330); i++) {
     const sx = Math.floor(sr() * W);
     const sy = Math.floor(sr() * hz * 0.72);
     const th = 0.45 + sr() * 0.5;
@@ -858,7 +859,10 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       for (const s of S.stars) {
         const a = smooth(s.th, s.th + 0.12, night);
         if (a <= 0 || Math.sin(t * 1.1 + s.ph) < -0.6) continue;
-        lum[s.y * W + s.x] = Math.max(lum[s.y * W + s.x], 13 + a * 7);
+        lum[s.y * W + s.x] = Math.max(
+          lum[s.y * W + s.x],
+          (s.ph > 5 ? 17 : 11) + a * 3,
+        );
       }
       // the sun or the moon
       for (let y = -sr; y <= sr; y++)
@@ -1008,12 +1012,14 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         if (night < l.th) continue;
         if (l.blink && Math.sin(t * 0.4 + l.x) > 0.7) continue;
         ovr[l.y * W + l.x] = LAMP;
+        // only lights near the water throw a streak into it: a short, unbroken line that wavers with the river
+        if (hz - l.y > 6 || l.x & 1) continue;
         const my = hz + (hz - 1 - l.y);
-        const len = 2 + Math.round((hz - l.y) * 0.3);
-        for (let k = 0; k < len; k += 2) {
-          const y = my + k - (len >> 1);
+        // the whole streak sways together, so it reads as one reflection, not a slash
+        const dx = Math.round(Math.sin(l.x * 0.7 + t * 1.3) * 0.8);
+        for (let k = 0; k < 3; k++) {
+          const y = my + k;
           if (y <= hz || y >= gt) continue;
-          const dx = Math.round(Math.sin(y * 0.9 + t * 1.7) * 1.2);
           const i = y * W + l.x + dx;
           if (kind[i] !== GHAT) ovr[i] = LAMP_REFL;
         }
