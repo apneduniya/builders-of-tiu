@@ -248,6 +248,24 @@
   font: 500 17px / 1 var(--px-mono);
   font-variant-numeric: tabular-nums;
 }
+/* the week: seven squares, two scene pixels each, that fill towards the zoomies and run out during them */
+.px-run-score .row .week {
+  gap: calc(var(--run-px) * 1px);
+}
+.px-run-score .week i {
+  width: calc(var(--run-px) * 2px);
+  height: calc(var(--run-px) * 2px);
+  background: rgb(255 255 255 / 0.55);
+}
+.px-run-score .week i[data-on] {
+  background: #1c7a38;
+}
+.px-run[data-dark] .px-run-score .week i {
+  background: rgb(255 255 255 / 0.25);
+}
+.px-run[data-dark] .px-run-score .week i[data-on] {
+  background: #40c463;
+}
 .px-run-score .row .spare {
   display: none;
 }

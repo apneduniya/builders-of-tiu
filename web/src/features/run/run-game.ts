@@ -9,17 +9,27 @@ import * as art from "./run-art";
 import { bake, buildScene, type Geo, type Scene, veil } from "./run-scene";
 import {
   day,
+  FULL,
   type Happening,
   type Input,
   type Kind,
   newWorld,
   step,
   type World,
+  ZOOM,
 } from "./run-world";
 
 export type RunState = "idle" | "play" | "pause" | "over";
+export type Count = {
+  day: number;
+  bits: number;
+  spare: boolean;
+  /** squares of the week filled, 0 to 7; during the zoomies they run out again */
+  week: number;
+  zoom: boolean;
+};
 type Hooks = {
-  onCount: (day: number, bits: number, spare: boolean) => void;
+  onCount: (now: Count) => void;
   onOver: (day: number, bits: number) => void;
 };
 type Sound =
@@ -30,7 +40,11 @@ type Sound =
   | "smash"
   | "stomp"
   | "open"
-  | "meow";
+  | "meow"
+  | "zoom"
+  | "bash"
+  | "honk"
+  | "caw";
 /** a loose bit of something: a shard, a feather, dust */
 type Fleck = {
   x: number;
@@ -90,6 +104,7 @@ const SPRITES = {
   bit: art.BIT,
   boat: art.BOAT,
   zed: art.ZED,
+  mark: art.MARK,
 };
 type Name = keyof typeof SPRITES;
 
@@ -106,7 +121,9 @@ export function createRun(
   let beam: HTMLCanvasElement | null = null;
   let sprites = new Map<string, HTMLCanvasElement>();
   let catX = 0;
-  let world: World = newWorld(1);
+  // the picture before the first run is the start of that run, so nothing on the ghat changes places at Play
+  let world: World = newWorld(Math.floor(Math.random() * 1e9));
+  let lastDay = 1;
   let state: RunState = "idle";
   const input: Input = { jump: false, held: false, duck: false };
   let raf = 0;
@@ -150,6 +167,20 @@ export function createRun(
         [520, 880, 0, 0.12],
         [880, 560, 0.12, 0.24],
       ],
+      zoom: [
+        [440, 880, 0, 0.1],
+        [660, 1320, 0.08, 0.1],
+        [880, 1760, 0.16, 0.18],
+      ],
+      bash: [[300, 90, 0, 0.12]],
+      honk: [
+        [466, 466, 0, 0.09],
+        [466, 466, 0.13, 0.14],
+      ],
+      caw: [
+        [700, 420, 0, 0.1],
+        [660, 380, 0.13, 0.12],
+      ],
       year: [
         [523, 523, 0, 0.09],
         [659, 659, 0.09, 0.09],
@@ -185,7 +216,10 @@ export function createRun(
       const t = TINT[ph];
       // the cat and the squares keep most of their own colour at night: they are what you follow
       const own =
-        n === "bit" || n === "zed" || SPRITES[n].pal === art.CAT_HURT.pal;
+        n === "bit" ||
+        n === "zed" ||
+        n === "mark" ||
+        SPRITES[n].pal === art.CAT_HURT.pal;
       c = bake(src, geo.P, t && own ? { ...t, k: t.k * 0.35 } : t);
       sprites.set(key, c);
     }
@@ -387,12 +421,51 @@ export function createRun(
         put(o.got ? "opened" : "parcel", o.x, o.y + (o.got ? 0 : bob));
       } else {
         if (o.kind !== "ledge") contact(o.x + 1, wide[o.kind] - 1, 0.35);
-        if (o.kind === "taxi" && beam && night > 0.4) {
-          ctx.globalAlpha = smooth(0.4, 0.8, night);
+        // it flashes its lights as it honks
+        const flash = o.cue !== undefined && o.cue < 0.5 && !still.matches;
+        if (o.kind === "taxi" && beam && (night > 0.4 || flash)) {
+          ctx.globalAlpha =
+            flash && Math.floor(o.cue! * 12) % 2 === 0
+              ? 1
+              : smooth(0.4, 0.8, night);
           ctx.drawImage(beam, at(o.x) - beam.width, (gy - 9) * P);
           ctx.globalAlpha = 1;
         }
         put(o.kind, o.x, o.y);
+      }
+      if (o.cue !== undefined && o.cue < 0.7) put("mark", o.x + 1, o.y + 14);
+    }
+
+    // the zoomies: a contribution graph streaming out behind, as long as the time left
+    if (world.zoom > 0 && state !== "idle") {
+      const long = Math.ceil((world.zoom / ZOOM) * 11);
+      const beat = still.matches ? 0 : Math.floor(cam / 10);
+      for (let i = 0; i < long; i++)
+        for (let row = 0; row < 3; row++) {
+          // ragged towards the end, like days with nothing in them
+          if (i > long - 4 && (i * 5 + row * 3) % 4 < i - long + 4) continue;
+          const wave = (((beat + i) >> 1) & 1) === 0 ? 0 : 1;
+          ctx.fillStyle = art.GREENS[(i * 7 + row * 5 + ((i * row) % 3)) % 4];
+          ctx.fillRect(
+            at(cam + 1 - i * 5),
+            Math.round(gy - world.y - 13 + row * 4 + wave) * P,
+            4 * P,
+            3 * P,
+          );
+        }
+    }
+
+    // on a phone the cat runs at the screen's edge and its trail is out of sight, so the week rides above it instead
+    if (world.zoom > 0 && state !== "idle" && catX < 30) {
+      const n = Math.ceil((world.zoom / ZOOM) * 7);
+      for (let i = 0; i < n; i++) {
+        ctx.fillStyle = art.GREENS[i % 2];
+        ctx.fillRect(
+          at(cam + 1 + i * 4),
+          Math.round(gy - world.y - 23) * P,
+          3 * P,
+          3 * P,
+        );
       }
     }
 
@@ -496,7 +569,8 @@ export function createRun(
   };
   const react = (h: Happening) => {
     // beside the cat's ears, travelling with it
-    const say = () => leaving.push({ x: 28, y: 0, t: clock, text: `+${h.n}` });
+    const say = (text = `+${h.n}`) =>
+      leaving.push({ x: 28, y: 0, t: clock, text });
     if (h.what === "jump") {
       play("jump");
       scatter(4, h.x + 6, h.y, ["#fff6e4"], 14, 30, 0.22);
@@ -540,7 +614,29 @@ export function createRun(
     } else if (h.what === "fish") {
       play("open");
       leaving.push({ x: h.x, y: h.y, t: clock, name: "fish" });
-    } else if (h.what === "saved") {
+    } else if (h.what === "zoom") {
+      play("zoom");
+      scatter(18, h.x + 13, h.y + 7, art.GREENS, 60, 90, 0.6, 2);
+      say("x2");
+    } else if (h.what === "bash") {
+      play("bash");
+      const pal =
+        h.kind === "crow"
+          ? ["#23242e", "#474a5c", "#7b8096"]
+          : Object.values(
+              {
+                cups: art.CUPS,
+                bricks: art.BRICKS,
+                taxi: art.TAXI,
+                tram: art.TRAM,
+              }[h.kind as "cups" | "bricks" | "taxi" | "tram"].pal,
+            );
+      const w = h.kind === "tram" ? 60 : h.kind === "taxi" ? 24 : 10;
+      for (let i = 0; i < w; i += 12)
+        scatter(12, h.x + 6 + i, h.y + 6, pal, 56, 130, 0.6, 3);
+      say();
+    } else if (h.what === "honk" || h.what === "caw") play(h.what);
+    else if (h.what === "saved") {
       play("meow");
       scatter(
         12,
@@ -574,13 +670,24 @@ export function createRun(
       for (const h of world.happened) react(h);
       world.happened.length = 0;
       const d = day(world);
-      const now = `${d}/${world.bits}/${world.spare}`;
+      const zoom = world.zoom > 0;
+      const week = zoom
+        ? Math.ceil((world.zoom / ZOOM) * 7)
+        : Math.floor((world.week / FULL) * 7);
+      const now = `${d}/${world.bits}/${world.spare}/${week}/${zoom}`;
       if (now !== shown) {
-        // every hundred days, and a full year
-        if (d > 1 && (d % 100 === 0 || d === 365) && !shown.startsWith(`${d}/`))
-          play("year");
+        // every hundred days, and a full year; commits can carry the count past the day itself
+        const past = (n: number) => lastDay < n && d >= n;
+        if (past(Math.floor(d / 100) * 100) || past(365)) play("year");
+        lastDay = d;
         shown = now;
-        hooks.onCount(d, world.bits, world.spare);
+        hooks.onCount({
+          day: d,
+          bits: world.bits,
+          spare: world.spare,
+          week,
+          zoom,
+        });
       }
       if (world.dead) {
         state = "over";
@@ -677,8 +784,9 @@ export function createRun(
 
   return {
     start(seed: number) {
-      world = newWorld(seed);
+      if (state !== "idle") world = newWorld(seed);
       state = "play";
+      lastDay = 1;
       acc = 0;
       shown = "";
       flecks = [];

@@ -1,4 +1,5 @@
 import { PartIcon } from "@/components/pixel/part-icon";
+import { PixelSprite } from "@/components/pixel/sprite";
 import type { Tip } from "@/lib/advice";
 
 /**
@@ -28,7 +29,7 @@ export function NextStep({
           <small>With {gain.what}</small>
           <span className="mv">
             {gain.from}
-            <i aria-hidden>→</i>
+            <PixelSprite name="arrowRight" size={24} />
             <span className="px-sr"> to </span>
             <em>{gain.to}</em>
           </span>

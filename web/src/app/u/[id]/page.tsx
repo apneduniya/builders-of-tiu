@@ -12,7 +12,6 @@ import { BoardRow } from "@/features/board/board-row";
 import { ClaimedTick } from "@/features/claim/claimed-tick";
 import { ProfileActions } from "@/features/claim/profile-actions";
 import { AroundMark } from "@/features/profile/around-mark";
-import { Behind } from "@/features/profile/behind";
 import { CalendarSnake } from "@/features/profile/calendar-snake";
 import { FieldChart } from "@/features/profile/field-chart";
 import { Glance } from "@/features/profile/glance";
@@ -24,7 +23,6 @@ import { ShareButton } from "@/features/profile/share-button";
 import { shades } from "@/features/profile/snake-path";
 import { VIEW_SCRIPT } from "@/features/profile/view";
 import { ViewSwitch } from "@/features/profile/view-switch";
-import { YearFigures } from "@/features/profile/year-figures";
 import { fastestWayUp } from "@/lib/advice";
 import { CLAIMS } from "@/lib/claims";
 import { people, person, rows, snapshot } from "@/lib/data";
@@ -388,21 +386,6 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             <PersonTimeline events={recent} joined={joined} />
           </section>
         )}
-        {main && (
-          <Behind
-            id={p.id}
-            level={main.level}
-            parts={main.parts}
-            partsAt={g ? "gh-title" : "lc-title"}
-            near={around.slice(
-              Math.max(0, around.findIndex((r) => r.id === p.id) - 2),
-              around.findIndex((r) => r.id === p.id) + 3,
-            )}
-            history={showHistory ? g!.history : null}
-            until={s.generatedAt}
-            weekly={g?.stats.weekly ?? null}
-          />
-        )}
       </div>
       <section className="px-wrap px-full" aria-label="All stats">
         {main?.rank && (
@@ -611,20 +594,6 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                   </section>
                 </OwnerOnly>
               )
-            )}
-            {g && (
-              <section className="px-sec" aria-labelledby="year-title">
-                <div className="px-sechead">
-                  <h2 id="year-title">The year in numbers</h2>
-                  <span className="px-meta">Last 52 weeks</span>
-                </div>
-                <YearFigures {...g.stats} />
-                {g.stats.languages.length > 0 && (
-                  <p className="px-meta px-fig">
-                    Writes {g.stats.languages.join(", ")}
-                  </p>
-                )}
-              </section>
             )}
             {showHistory && (
               <section className="px-sec" aria-labelledby="history-title">

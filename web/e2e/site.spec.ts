@@ -362,14 +362,9 @@ test("a profile opens simple, and 'All stats' adds the rest, sticks and can be l
   await how.getByText("Simple").click();
   await expect(points).toBeHidden();
   await expect(page).not.toHaveURL(/view=/);
-  // a link to all stats wins over that choice, and a tile at the end goes straight to its section
+  // a link to all stats wins over that choice
   await page.goto(`${href}?view=all`);
   await expect(points).toBeVisible();
-  await page.goto(href!);
-  await page.getByRole("button", { name: "How the score adds up" }).click();
-  await expect(points).toBeVisible();
-  await expect(points).toBeFocused();
-  await expect(points).toBeInViewport();
   // rank over time leads with today's rank, in words. The chart needs three weeks of history: the synthetic board CI
   // tests always has it, the real one not yet (it starts on 17 Dec 2026)
   const chart = page.getByRole("heading", { name: "Rank over time" });
