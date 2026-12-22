@@ -1,5 +1,5 @@
 // The run's backdrop: the hero's river seen from the ghat, in the hero's own light (the same ramps, levels and 1px dither,
-// from river-sky.tsx). The hero recomputes every cell each frame; a game can't afford that, so each layer is painted once
+// from sky-model.ts). The hero recomputes every cell each frame; a game can't afford that, so each layer is painted once
 // per time of day and then only slid along: sky, far bank with the bridge, river, ghat. Between two times of day the
 // layers are crossfaded.
 import {
@@ -12,7 +12,7 @@ import {
   rng,
   STONE_R,
   smooth,
-} from "@/components/pixel/river-sky";
+} from "@/components/pixel/sky-model";
 import type { Phase } from "@/components/pixel/sky-phase";
 import type { Sprite } from "./run-art";
 

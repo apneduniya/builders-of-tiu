@@ -9,6 +9,10 @@
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
 
+# the hero scene's engine, named by its contents
+/river/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /avatars/*
   Cache-Control: public, max-age=86400
 
