@@ -72,7 +72,8 @@ const SPRITES = {
   duck0: art.CAT_DUCK[0],
   duck1: art.CAT_DUCK[1],
   hurt: art.CAT_HURT,
-  sleep: art.CAT_SLEEP,
+  sleep0: art.CAT_SLEEP[0],
+  sleep1: art.CAT_SLEEP[1],
   cups: art.CUPS,
   bricks: art.BRICKS,
   ledge: art.LEDGE,
@@ -402,7 +403,7 @@ export function createRun(
     }
 
     // the cat
-    let n: Name = "sleep";
+    let n: Name = clock % 3.6 < 1.8 ? "sleep0" : "sleep1";
     let lift = world.y;
     if (state === "over") {
       n = "hurt";
@@ -418,7 +419,8 @@ export function createRun(
       }
       if (world.ducking && !world.onGround) n = "duck0";
     }
-    if (world.y < 20) contact(cam + 4, 17, 0.32 * (1 - world.y / 20));
+    if (state === "idle") contact(cam + 2, 31, 0.32);
+    else if (world.y < 20) contact(cam + 4, 17, 0.32 * (1 - world.y / 20));
     // forgiven: it blinks for as long as nothing can hurt it
     if (world.safe <= 0 || Math.floor(clock * 14) % 2 === 0) put(n, cam, lift);
     if (state === "idle") {
@@ -430,7 +432,7 @@ export function createRun(
         const c = sprite("zed", "day");
         ctx.drawImage(
           c,
-          at(cam + 24 + Math.round(z * 5)),
+          at(cam + 28 + Math.round(z * 5)),
           Math.round(gy - 16 - Math.round(z * 11)) * P,
         );
       }

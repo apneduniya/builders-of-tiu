@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { ASLEEP, BACK, CHEST } from "./cat-asleep";
 import "./sleeping-cat.css";
 
 // The runner's white cat (features/run/run-art.ts), asleep on a ledge: chin on its paws, one paw and the tail hanging
@@ -15,20 +16,9 @@ const INK: Record<string, string> = {
   o: "#66708f", // outline
 };
 /** the row the ledge runs under; what follows hangs over it */
-const LEDGE = 12;
+const LEDGE = ASLEEP.length;
 const CAT = [
-  "....w......w..................",
-  "...www....www.................",
-  "...wiww..wwiw.................",
-  "...wwwwggwwww....wwggwwgg.....",
-  "..wwwwwggwwwwwewwwwggwwggwww..",
-  ".wwwwwwwwwwwwwewwwwggwwggwwww.",
-  ".wwkwwkwwkwwkwwewwwwgwwwgwwwww",
-  ".wwwkkwwwwkkwwwewwwwwwwwwwwwww",
-  ".wiiwwwppwwwiiwewwwwwwwwwwwwww",
-  "..wwwwwwwwwwwwewwwwwwwwwwwwwww",
-  "..wsswwwwwwssewwwwsssssswwwwww",
-  ".wwwwewwwwwsewwwwssssssswwwwww",
+  ...ASLEEP,
   "..wwws...................wwws.",
   "..wwws...................wwws.",
   "...ws....................ggws.",
@@ -38,10 +28,6 @@ const TIP = [
   ".......................wwws...",
   ".......................www....",
 ];
-/** the back's columns and the rows that rise with a breath */
-const BACK = 15;
-const CHEST = 8;
-
 type At = (x: number, y: number) => string | undefined;
 const W = CAT[0].length;
 const ALL = [...CAT, ...TIP];
