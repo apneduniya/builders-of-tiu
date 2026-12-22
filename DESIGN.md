@@ -349,7 +349,7 @@ Bars are built from segments separated by 1px (score strip, difficulty) or 3px (
 ### Chips
 - **Filter chips:** ink pill, white 12px medium text, close icon; one per active filter, tap to remove.
 - **Level badge:** a tinted grey label (ink at 12%, 7%, 5%, 3.5% by level, top level semibold) with the colour level emblem (16px, 32px on the big profile badge) and the level word. The word always carries the meaning; the emblem never stands alone without a label.
-- **Row stats:** each numeric cell has a 13px faint icon before the number (folder for projects, pull request for outside PRs, tick for solved, trophy for rating), from the sprite. These are glyphs: they label, so they stay faint and mono.
+- **Column icons:** the activity and number columns carry their icon once, in the sticky header before the label (Adarsh, 22 Dec 2026), never on every row: the profile's score-part drawing for the same thing, in colour at 12px (the green calendar for the last 7 days, folder for projects, merge for outside PRs, tick for solved, bars for rating). BQ has none: it is the sum of all the parts, and the only plain label marks it as the result. Row numbers stay plain.
 
 ### Cards / Containers
 - **Corner Style:** 21.6px.

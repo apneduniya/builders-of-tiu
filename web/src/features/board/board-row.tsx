@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LevelEmblem } from "@/components/pixel/emblem";
+import { PartIcon } from "@/components/pixel/part-icon";
 import { Avatar } from "@/components/site/avatar";
 import {
   type RowGlyph,
@@ -238,10 +239,19 @@ export function BoardHead({ board }: { board: BoardId }) {
           <i style={{ background: "#f63737" }} />H
         </span>
       ) : (
-        <span>Last 7 days</span>
+        <span className="wk">
+          <PartIcon part="consistency" size={12} />
+          Last 7 days
+        </span>
       )}
-      <span className="r">{lc ? "Solved" : "Projects"}</span>
-      <span className="r">{lc ? "Rating" : "PRs"}</span>
+      <span className="r">
+        <PartIcon part={lc ? "solved" : "projects"} size={12} />
+        {lc ? "Solved" : "Projects"}
+      </span>
+      <span className="r">
+        <PartIcon part={lc ? "rating" : "outside"} size={12} />
+        {lc ? "Rating" : "PRs"}
+      </span>
       <span className="r">
         <Link href="/method#bq-builder-quotient" tabIndex={-1}>
           BQ

@@ -819,7 +819,7 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 .px-row,
 .px-head {
   display: grid;
-  grid-template-columns: 30px 36px minmax(0, 1fr) 76px 58px 40px 44px;
+  grid-template-columns: 30px 36px minmax(0, 1fr) 80px 68px 56px 44px;
   align-items: center;
   gap: 14px;
   padding: 0 10px;
@@ -884,6 +884,16 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 }
 .px-head .r {
   text-align: right;
+  white-space: nowrap;
+}
+/* what the column counts: the profile's score-part icon, once, in the sticky header */
+.px-head .wk {
+  white-space: nowrap;
+}
+.px-head :is(.r, .wk) svg {
+  display: inline-block;
+  margin-right: 5px;
+  vertical-align: -1px;
 }
 @media (hover: hover) {
   .px-lb > li:hover .px-row {
@@ -2668,7 +2678,7 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 @media (max-width: 1180px) {
   .px-row,
   .px-head {
-    grid-template-columns: 30px 36px minmax(0, 1fr) 76px 44px;
+    grid-template-columns: 30px 36px minmax(0, 1fr) 80px 44px;
   }
   .px-row {
     grid-template-areas: "rk av nm wk bq" "rk av why wk bq";
