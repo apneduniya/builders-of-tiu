@@ -26,12 +26,14 @@ type Brick = {
   limeLit: string;
   limeSh: string;
   light: number; // how lit the medal plaques are at this hour
+  glow: number; // how brightly the places shine after dark (0 by day)
   shadow: number; // how much the plinth darkens the steps beside it
 };
 
 // day from the builder emblem (#E8896A, #C9573A, #9C3F27, #5A2416); the others shift with the sky like the ghat does
 const BRICK: Record<Phase, Brick> = {
   day: {
+    glow: 0,
     light: 1,
     face: ["#c9573a", "#c15236", "#cf5f40"],
     lit: "#e8896a",
@@ -45,6 +47,7 @@ const BRICK: Record<Phase, Brick> = {
     shadow: 0.8,
   },
   dawn: {
+    glow: 0,
     light: 0.96,
     face: ["#cc5e45", "#c4583f", "#d2664c"],
     lit: "#ef9a7e",
@@ -58,6 +61,7 @@ const BRICK: Record<Phase, Brick> = {
     shadow: 0.8,
   },
   dusk: {
+    glow: 0,
     light: 0.8,
     face: ["#9f4636", "#974131", "#a84d3c"],
     lit: "#c9725a",
@@ -71,6 +75,7 @@ const BRICK: Record<Phase, Brick> = {
     shadow: 0.78,
   },
   night: {
+    glow: 1,
     light: 0.6,
     face: ["#5f3a48", "#583542", "#66404e"],
     lit: "#7c5462",
@@ -90,6 +95,22 @@ const MEDAL: Record<number, [string, string, string, string]> = {
   1: ["#ffe27a", "#e6b73a", "#b8871c", "#6e4a00"],
   2: ["#f4f6f9", "#c9d0da", "#9aa3b0", "#4f5764"],
   3: ["#f2b585", "#c98a52", "#9c5f2f", "#55300f"],
+};
+// the colour each place shines in after dark: warm gold, cool white, amber
+const GLOW: Record<number, string> = {
+  1: "#ffe9a3",
+  2: "#eef3ff",
+  3: "#ffc58c",
+};
+const hex = (v: number[]) =>
+  `#${v.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
+const rgbOf = (h: string) =>
+  [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
+/** a towards b by f */
+const mix = (a: string, b: string, f: number) => {
+  const x = rgbOf(a);
+  const y = rgbOf(b);
+  return hex(x.map((v, i) => v + (y[i] - v) * f));
 };
 const dim = (hex: string, k: number) =>
   `#${[1, 3, 5]
@@ -188,8 +209,9 @@ function plinth(px: Put, p: Plinth, pal: Pal, B: Brick) {
   px.set(x + w, y + 1, B.limeSh);
 
   // the place, cut into a medal plaque set in the brick (5 by 7 cells, in a ring of mortar)
+  // after dark the plate sits darker so the lit number reads against it, like a backlit sign
   const [mLit, mFace, mShade, mCut] = (MEDAL[p.place] ?? MEDAL[3]).map((c) =>
-    dim(c, B.light),
+    dim(c, B.light * (1 - 0.4 * B.glow)),
   );
   const tw = 5;
   const th = 7;
@@ -202,12 +224,27 @@ function plinth(px: Put, p: Plinth, pal: Pal, B: Brick) {
     rect(tx, ty + 1, 1, th - 2, mLit);
     rect(tx + tw - 1, ty + 1, 1, th - 1, mShade);
     rect(tx, ty + th - 1, tw, 1, mShade);
-    const d = DIGITS[p.place];
-    if (d)
-      d.forEach((row, j) => {
-        [...row].forEach((bit, i) => {
-          if (bit === "1") px.set(tx + 1 + i, ty + 1 + j, mCut);
-        });
+    const d = DIGITS[p.place] ?? [];
+    // after dark the number shines in its medal's colour, and a dithered ring of its light falls on the mortar around
+    const g = B.glow;
+    const glow = GLOW[p.place] ?? GLOW[3];
+    if (g > 0)
+      for (let j = -1; j <= th; j++)
+        for (let i = -1; i <= tw; i++) {
+          const ring = i === -1 || i === tw || j === -1 || j === th;
+          if (!ring || (i + j) % 2) continue;
+          const [r, gg, b] = px.get(tx + i, ty + j);
+          px.set(tx + i, ty + j, mix(hex([r, gg, b]), glow, 0.3 * g));
+        }
+    d.forEach((row, j) => {
+      [...row].forEach((bit, i) => {
+        if (bit === "1")
+          px.set(
+            tx + 1 + i,
+            ty + 1 + j,
+            g > 0 ? mix(mCut, glow, 0.35 + 0.65 * g) : mCut,
+          );
       });
+    });
   }
 }
