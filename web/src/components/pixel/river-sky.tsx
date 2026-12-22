@@ -20,17 +20,93 @@ import { drawPlinths, type Plinth } from "./podium-art";
 import { PALETTES } from "./sky-palette";
 import { CYCLE, type Phase, pinnedMoment, START } from "./sky-phase";
 
-// ---- the ramp: 21 blues, 0 darkest .. 20 the page's white ----
-const ANCHORS: [number, string][] = [
-  [0, "#050a24"],
-  [3, "#101a55"],
-  [6, "#1c2e8c"],
-  [9, "#2e45b2"],
-  [12, "#566dcc"],
-  [15, "#93a5e3"],
-  [18, "#d3dbf6"],
-  [20, "#ffffff"],
-];
+// ---- colour: boat.dev's way of drawing (levels on a ramp, dithered), in our own light ----
+// Each time of day has its own ramp of 21 shades from its darkest to the page's white: Kolkata's sky blue by day,
+// lavender and peach at dawn, indigo to orange at dusk, deep navy at night. The ghat's stone has a ramp of its own
+// (sandstone by day, grey-violet under the moon), so the coast never melts into the river. Between keyframes the
+// ramps are blended, so the whole scene changes hue as the sun moves.
+type Anchor = [number, string];
+const MAIN: Record<Phase, Anchor[]> = {
+  day: [
+    [0, "#0c2236"],
+    [3, "#163d5e"],
+    [6, "#22618f"],
+    [9, "#3a8cc4"],
+    [12, "#6db5e6"],
+    [15, "#a6d6f4"],
+    [18, "#d9eefb"],
+    [20, "#ffffff"],
+  ],
+  dawn: [
+    [0, "#231a33"],
+    [3, "#3d2f55"],
+    [6, "#625078"],
+    [9, "#8f7aa3"],
+    [12, "#c0a4bf"],
+    [15, "#ebc6bc"],
+    [18, "#fbe3cc"],
+    [20, "#ffffff"],
+  ],
+  dusk: [
+    [0, "#160f2a"],
+    [3, "#2a1f4a"],
+    [6, "#46306a"],
+    [9, "#6e4479"],
+    [12, "#a8587a"],
+    [14, "#d6706f"],
+    [16, "#ef9668"],
+    [18, "#f9c48a"],
+    [20, "#ffffff"],
+  ],
+  night: [
+    [0, "#040814"],
+    [3, "#0a1430"],
+    [6, "#13234f"],
+    [9, "#213773"],
+    [12, "#3b5394"],
+    [15, "#7083bb"],
+    [18, "#b9c4e3"],
+    [20, "#ffffff"],
+  ],
+};
+const STONE: Record<Phase, Anchor[]> = {
+  day: [
+    [0, "#2a2118"],
+    [5, "#5e4c38"],
+    [9, "#8f7759"],
+    [12, "#b8a07c"],
+    [15, "#d6c4a2"],
+    [18, "#efe5d0"],
+    [20, "#ffffff"],
+  ],
+  dawn: [
+    [0, "#2a1f22"],
+    [5, "#5e4646"],
+    [9, "#92706b"],
+    [12, "#bf9a8d"],
+    [15, "#ddbfae"],
+    [18, "#f3e1d4"],
+    [20, "#ffffff"],
+  ],
+  dusk: [
+    [0, "#22161f"],
+    [5, "#4f3240"],
+    [9, "#84545b"],
+    [12, "#b47a72"],
+    [15, "#d79f88"],
+    [18, "#f0cdb2"],
+    [20, "#ffffff"],
+  ],
+  night: [
+    [0, "#0b0b16"],
+    [5, "#282a40"],
+    [9, "#45475f"],
+    [12, "#64657e"],
+    [15, "#8b8ba3"],
+    [18, "#c3c3d4"],
+    [20, "#ffffff"],
+  ],
+};
 const hexRGB = (h: string): [number, number, number] => [
   Number.parseInt(h.slice(1, 3), 16),
   Number.parseInt(h.slice(3, 5), 16),
@@ -38,24 +114,151 @@ const hexRGB = (h: string): [number, number, number] => [
 ];
 const abgr = (r: number, g: number, b: number) =>
   (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
-const RAMP = (() => {
-  const out = new Uint32Array(21);
+/** 21 shades as [r, g, b] rows */
+function ramp(anchors: Anchor[]) {
+  const out = new Float32Array(21 * 3);
   for (let i = 0; i <= 20; i++) {
     let k = 0;
-    while (k < ANCHORS.length - 2 && i > ANCHORS[k + 1][0]) k++;
-    const [i0, c0] = ANCHORS[k];
-    const [i1, c1] = ANCHORS[k + 1];
+    while (k < anchors.length - 2 && i > anchors[k + 1][0]) k++;
+    const [i0, c0] = anchors[k];
+    const [i1, c1] = anchors[k + 1];
     const f = (i - i0) / (i1 - i0);
     const a = hexRGB(c0);
     const b = hexRGB(c1);
-    out[i] = abgr(
-      Math.round(a[0] + (b[0] - a[0]) * f),
-      Math.round(a[1] + (b[1] - a[1]) * f),
-      Math.round(a[2] + (b[2] - a[2]) * f),
-    );
+    for (let j = 0; j < 3; j++) out[i * 3 + j] = a[j] + (b[j] - a[j]) * f;
   }
   return out;
-})();
+}
+const PHASES4: Phase[] = ["dawn", "day", "dusk", "night"];
+const MAIN_R = Object.fromEntries(
+  PHASES4.map((p) => [p, ramp(MAIN[p])]),
+) as Record<Phase, Float32Array>;
+const STONE_R = Object.fromEntries(
+  PHASES4.map((p) => [p, ramp(STONE[p])]),
+) as Record<Phase, Float32Array>;
+/** blend two ramps into packed pixels */
+function blendRamp(
+  a: Float32Array,
+  b: Float32Array,
+  f: number,
+  out: Uint32Array,
+) {
+  for (let i = 0; i <= 20; i++) {
+    const k = i * 3;
+    out[i] = abgr(
+      Math.round(a[k] + (b[k] - a[k]) * f),
+      Math.round(a[k + 1] + (b[k + 1] - a[k + 1]) * f),
+      Math.round(a[k + 2] + (b[k + 2] - a[k + 2]) * f),
+    );
+  }
+}
+
+// ---- how bright each thing is at each time of day (levels on that hour's ramp) ----
+type Lv = {
+  skyTop: number;
+  skyLow: number;
+  tower: number;
+  house: number;
+  tree: number;
+  bank: number;
+  steel: number;
+  steelD: number;
+  waterTop: number;
+  waterLow: number;
+  refl: number;
+  ghat: number;
+  cloud: number;
+  sail: number;
+  hull: number;
+  sun: number;
+  /** how the sky brightens towards the horizon: higher keeps a bright horizon low */
+  curve: number;
+};
+const LEVELS: Record<Phase, Lv> = {
+  day: {
+    curve: 1.3,
+    skyTop: 11.2,
+    skyLow: 15.4,
+    tower: 12.6,
+    house: 10.8,
+    tree: 9.2,
+    bank: 9.0,
+    steel: 8.6,
+    steelD: 7.6,
+    waterTop: 13.4,
+    waterLow: 10.2,
+    refl: 2.0,
+    ghat: 13.6,
+    cloud: 4.0,
+    sail: 19,
+    hull: 2.5,
+    sun: 20,
+  },
+  dawn: {
+    curve: 1.6,
+    skyTop: 9.5,
+    skyLow: 16.2,
+    tower: 11.6,
+    house: 9.6,
+    tree: 8.4,
+    bank: 8.2,
+    steel: 8.0,
+    steelD: 7.0,
+    waterTop: 14,
+    waterLow: 9.6,
+    refl: 2.2,
+    ghat: 13.2,
+    cloud: 3.6,
+    sail: 18.5,
+    hull: 2.2,
+    sun: 20,
+  },
+  dusk: {
+    curve: 2.4,
+    skyTop: 4.2,
+    skyLow: 16.6,
+    tower: 6.4,
+    house: 4.6,
+    tree: 3.8,
+    bank: 3.6,
+    steel: 3.2,
+    steelD: 2.4,
+    waterTop: 13.5,
+    waterLow: 5.2,
+    refl: 3.0,
+    ghat: 11.6,
+    cloud: 5.5,
+    sail: 15.5,
+    hull: 1.5,
+    sun: 19,
+  },
+  night: {
+    curve: 1.5,
+    skyTop: 2.4,
+    skyLow: 7.8,
+    tower: 4.2,
+    house: 2.2,
+    tree: 1.6,
+    bank: 1.4,
+    steel: 1.4,
+    steelD: 0.9,
+    waterTop: 5.6,
+    waterLow: 2.0,
+    refl: 1.6,
+    ghat: 9.6,
+    cloud: 1.8,
+    sail: 10,
+    hull: 0.6,
+    sun: 19.5,
+  },
+};
+/** how dark the sky behind the text is: light text above 0.5 */
+const DARKNESS: Record<Phase, number> = {
+  day: 0,
+  dawn: 0.1,
+  dusk: 0.8,
+  night: 1,
+};
 const LAMP = abgr(...hexRGB("#ffd98a"));
 const LAMP_REFL = abgr(...hexRGB("#c9a160"));
 
@@ -287,17 +490,32 @@ function buildScene(g: Geo, seed: number) {
     const xs = Math.max(0, gx - s * 4);
     for (let y = y0; y < y1; y++)
       for (let cx = xs; cx < W; cx++) {
-        let v = -s * 0.5; // further steps sit a little lower in the light
-        if (y === y0)
-          v += 1.6; // the lit tread
-        else if (y === y0 + 1) v += 0.6;
-        else if (y === y1 - 1 && s < STEPS - 1) v -= 1.2; // shadow under the next lip
+        // each step: a lit tread, then a riser that darkens down its face, the darkest just above the next tread
+        let v = -s * 0.45;
+        const rr = y - y0;
+        const rise = Math.min(sh, y1 - y0) - 2;
+        if (rr === 0) v += 2.2;
+        else if (rr === 1) v += 1.1;
+        else v -= Math.min(1, (rr - 2) / Math.max(1, rise - 1)) * 1.6;
+        if (s === STEPS - 1 && rr > sh) v = -s * 0.45 - 1.2; // below the last step, the stone runs on into the mist
         const h = hash(cx, y);
         if (h < 0.06) v -= 0.6;
         else if (h > 0.96) v += 0.5;
-        if (s === 0 && y - y0 < 3) v -= 1.6 - (y - y0) * 0.5; // wet stone at the waterline
-        if (cx === xs && xs > 0) v -= 0.9;
+        // the open end of each step: its face catches less light, and is wet where the river laps it
+        if (xs > 0 && cx < xs + 2) v -= cx === xs ? 1.4 : 0.6;
         set(cx, y, GHAT, v);
+      }
+  }
+
+  // where each plinth stands: a contact shadow along its foot and a short one cast to the right (light from top left)
+  for (const p of g.plinths) {
+    const foot = p.y + p.h;
+    for (let cx = p.x - 1; cx < p.x + p.w + 4; cx++)
+      for (let k = 0; k < 2; k++) {
+        const y = foot + k;
+        if (cx < 0 || cx >= W || y >= H || kind[y * W + cx] !== GHAT) continue;
+        const cast = cx >= p.x + p.w ? 1 - (cx - p.x - p.w) / 4 : 1;
+        shade[y * W + cx] -= (k === 0 ? 2.2 : 1.1) * cast;
       }
   }
 
@@ -324,7 +542,7 @@ function buildScene(g: Geo, seed: number) {
   const en = noise1(seed + 11);
   const en2 = noise1(seed + 12);
   for (let cx = 0; cx < W; cx++)
-    edge[cx] = ft - 1 + en(cx / 14) * (H - ft) * 0.7 + en2(cx / 4) * 1.5;
+    edge[cx] = ft + (H - ft) * (0.55 + en(cx / 14) * 0.4) + en2(cx / 4) * 1.2;
 
   // clouds: long horizontal bands of a few strokes, near ones longer and brighter
   const cr = rng(seed + 21);
@@ -475,6 +693,8 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
     let geo: Geo | null = null;
     let S: ReturnType<typeof buildScene> | null = null;
     let lum = new Float32Array(0);
+    const rampMain = new Uint32Array(21);
+    const rampStone = new Uint32Array(21);
     let gx1 = new Float32Array(0);
     let gx2 = new Float32Array(0);
     let hzx = new Float32Array(0);
@@ -565,7 +785,16 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       const { W, H, P, hz, gt, arc } = geo;
       const { kind, shade, tex, rows, edge } = S;
 
-      const nowDark = dark ? night > 0.42 : night > 0.58;
+      const la = LEVELS[Lt.a];
+      const lb = LEVELS[Lt.b];
+      const LV = {} as Lv;
+      for (const k of Object.keys(la) as (keyof Lv)[])
+        LV[k] = la[k] + (lb[k] - la[k]) * Lt.f;
+      blendRamp(MAIN_R[Lt.a], MAIN_R[Lt.b], Lt.f, rampMain);
+      blendRamp(STONE_R[Lt.a], STONE_R[Lt.b], Lt.f, rampStone);
+      // text and header follow how dark the sky behind them is, with hysteresis
+      const shadeT = DARKNESS[Lt.a] + (DARKNESS[Lt.b] - DARKNESS[Lt.a]) * Lt.f;
+      const nowDark = dark ? shadeT > 0.42 : shadeT > 0.58;
       if (nowDark !== dark) {
         dark = nowDark;
         if (dark) host.dataset.dark = "1";
@@ -582,43 +811,43 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       const haze = 1 - smooth(0.0, 0.42, Math.abs(Lt.s));
 
       // levels for this hour
-      const skyTop = lerp(1.0, 7.2, d);
-      const skyLow = lerp(3.8, 13.6, d);
+      const skyTop = LV.skyTop;
+      const skyLow = LV.skyLow;
       const lvl = [
         0, // sky (computed)
-        lerp(2.4, 10.2, d), // far towers
-        lerp(1.4, 8.4, d), // houses
-        lerp(1.1, 7.4, d), // trees
-        lerp(1.0, 7.0, d), // bank line
-        lerp(0.9, 7.0, d), // steel
-        lerp(0.5, 6.0, d), // steel, dark
+        LV.tower,
+        LV.house,
+        LV.tree,
+        LV.bank,
+        LV.steel,
+        LV.steelD,
         0, // water (computed)
-        lerp(3.4, 15.2, d), // ghat
+        LV.ghat,
       ];
-      const waterTop = lerp(3.2, 12.2, d);
-      const waterLow = lerp(2.0, 8.8, d);
-      const reflDark = lerp(1.2, 2.6, d);
+      const waterTop = LV.waterTop;
+      const waterLow = LV.waterLow;
+      const reflDark = LV.refl;
 
       ovr.fill(0);
       // sky, with the glows
       const g1 = Lt.moon ? 0 : 8.5; // the sun's core bloom
       const g2 = Lt.moon ? 3.2 * night : 3.6 + 2.5 * (1 - el); // the wide bloom
       const r1 = sr * 2.6;
-      const r2 = Lt.moon ? sr * 6 : sr * (8 + 6 * (1 - el));
+      const r2 = Lt.moon ? sr * 6 : sr * (7 + 3 * (1 - el));
       // the glows are gaussians, so each splits into a row factor and a column factor: one exp per row and per column
       for (let x = 0; x < W; x++) {
         const dx = x - ox;
         gx1[x] = Math.exp(-(dx * dx) / (r1 * r1));
         gx2[x] = Math.exp(-(dx * dx) / (r2 * r2));
-        const hx = (x - hazeX) / (W * 0.4);
+        const hx = (x - hazeX) / (W * 0.3);
         hzx[x] = Math.exp(-hx * hx);
       }
       for (let y = 0; y < hz; y++) {
-        const base = lerp(skyTop, skyLow, (y / hz) ** 1.3);
+        const base = lerp(skyTop, skyLow, (y / hz) ** LV.curve);
         const dy = y - oy;
         const a1 = g1 * Math.exp(-(dy * dy) / (r1 * r1));
         const a2 = g2 * Math.exp(-(dy * dy) / (r2 * r2));
-        const hy = (hz - y) / (hz * 0.32);
+        const hy = (hz - y) / (hz * 0.2);
         const a3 = haze * 4.5 * Math.exp(-hy * hy);
         const row = y * W;
         for (let x = 0; x < W; x++)
@@ -640,7 +869,7 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
           const cx = Math.round(ox + x);
           const cy = Math.round(oy + y);
           if (cx < 0 || cy < 0 || cx >= W || cy >= hz) continue;
-          lum[cy * W + cx] = Lt.moon ? 18.5 : 20;
+          lum[cy * W + cx] = Lt.moon ? 19.5 : LV.sun;
         }
       // clouds: long bands drifting left, a lit top stroke and a shaded underside
       const span = W + 80;
@@ -648,7 +877,7 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         const cx0 = Math.round(
           ((((c.x - t * c.speed) % span) + span) % span) - 60,
         );
-        const boost = c.boost * lerp(0.45, 1, d);
+        const boost = (c.boost / 3.8) * LV.cloud;
         c.strokes.forEach(([off, len], j) => {
           const y = c.y + j;
           if (y < 0 || y >= hz) return;
@@ -728,22 +957,22 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         const y = b.y + (Math.sin(t * 1.1 + b.ph) > 0.35 ? 1 : 0);
         const dir = b.speed > 0 ? 1 : -1;
         const sailH = Math.round(b.len * 0.7);
-        const sail = lerp(7.5, 19, d);
+        const sail = LV.sail;
         const put = (px: number, py: number, v: number) => {
           if (px < 0 || py < 0 || px >= W || py >= H) return;
           if (kind[py * W + px] === GHAT) return;
           lum[py * W + px] = v;
         };
         for (let k = 0; k < b.len; k++) {
-          put(x + k, y, 1.2);
-          if (k > 0 && k < b.len - 1) put(x + k, y + 1, 0.6);
+          put(x + k, y, LV.hull);
+          if (k > 0 && k < b.len - 1) put(x + k, y + 1, LV.hull - 0.6);
           if (k > 1 && k < b.len - 2 && k & 1)
             put(x + k, y + 3, lum[(y + 3) * W + x + k] - 1.5);
         }
-        put(dir > 0 ? x + b.len : x - 1, y - 1, 1.2);
-        put(dir > 0 ? x - 1 : x + b.len, y - 1, 1.2);
+        put(dir > 0 ? x + b.len : x - 1, y - 1, LV.hull);
+        put(dir > 0 ? x - 1 : x + b.len, y - 1, LV.hull);
         const mast = x + Math.round(b.len * 0.5);
-        for (let k = 0; k <= sailH; k++) put(mast, y - k - 1, 1);
+        for (let k = 0; k <= sailH; k++) put(mast, y - k - 1, LV.hull);
         for (let k = 0; k < sailH; k++) {
           const w = Math.max(1, Math.round((k + 1) * 0.55));
           for (let j = 0; j < w; j++)
@@ -792,10 +1021,10 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       // the mist: the bottom fades up into the page's white along a broad, uneven edge
       for (let x = 0; x < W; x++) {
         const e = edge[x];
-        for (let y = Math.floor(e - 12); y < H; y++) {
+        for (let y = geo.ft - 1; y < H; y++) {
           if (y < 0) continue;
           const i = y * W + x;
-          const k = smooth(e - 12, e + 1, y) ** 1.3;
+          const k = smooth(geo.ft - 1, e, y) ** 1.2;
           lum[i] = lerp(lum[i], 20, k);
           if (k > 0.35) ovr[i] = 0;
         }
@@ -814,8 +1043,9 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
           v = v < 0 ? 0 : v > 20 ? 20 : v;
           const lo = v | 0;
           const f = o ? 0 : v - lo;
-          const cLo = o || RAMP[lo];
-          const cHi = f > 0.03 && lo < 20 ? RAMP[lo + 1] : cLo;
+          const R = kind[i] === GHAT ? rampStone : rampMain;
+          const cLo = o || R[lo];
+          const cHi = f > 0.03 && lo < 20 ? R[lo + 1] : cLo;
           if (P === 4) {
             // whole cells start on the 4 x 4 grid, so the thresholds are TH in order
             let r = py0 * CW + px0;

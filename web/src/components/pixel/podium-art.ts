@@ -2,7 +2,7 @@ import type { Pal } from "./sky-palette";
 import type { Phase } from "./sky-phase";
 
 // The top three's plinths, drawn into the hero scene on its own grid (one cell = --sky-px CSS px) so they belong to the
-// ghat: Kolkata's brick (the builder emblem's clay) under a lime-plaster coping, a sandstone footing
+// ghat: Kolkata's brick (the builder emblem's clay) under a lime-plaster coping, standing straight on the ghat
 // in the ghat's own colours, the place cut into a medal plaque, and a shadow on the steps. Light comes from the top
 // left like the emblems; edges are the brick's own darkest tone, never black. The place is a gold, silver or bronze
 // plaque, so the three differ by more than height.
@@ -188,7 +188,7 @@ export function drawPlinths(
 
 type Plate = { tx: number; ty: number; cx: number; cy: number };
 
-function plinth(px: Put, p: Plinth, pal: Pal, B: Brick): Plate | null {
+function plinth(px: Put, p: Plinth, _pal: Pal, B: Brick): Plate | null {
   const r = rng(p.place * 131 + 7);
   const { x, y, w, h } = p;
   const rect = (x0: number, y0: number, ww: number, hh: number, c: string) => {
@@ -196,13 +196,8 @@ function plinth(px: Put, p: Plinth, pal: Pal, B: Brick): Plate | null {
       for (let i = 0; i < ww; i++) px.set(x0 + i, y0 + j, c);
   };
 
-  // footing: two rows of the ghat's own sandstone, a cell proud on each side
-  const fy = y + h - 2;
-  rect(x - 1, fy, w + 2, 2, pal.stone[0]);
-  rect(x - 1, fy, w + 2, 1, pal.stoneTop);
-  px.set(x + w, fy, pal.stone[1]);
-  px.set(x + w, fy + 1, pal.stoneEdge);
-  rect(x - 1, fy + 1, 1, 1, pal.stone[1]);
+  // the brick stands straight on the ghat's tread (no footing slab: the ghat itself is the stone)
+  const fy = y + h;
 
   // brick body, courses of two rows plus a mortar row, laid from the footing up so the bottom course is whole
   const top = y + 2; // under the coping
