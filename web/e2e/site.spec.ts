@@ -264,6 +264,7 @@ test("the 'You' chip: draws the rest of the board to reach a far row, and opens 
 test("Active is the default; Everyone adds the resting, without a rank, and lives in the URL @smoke @phone", async ({
   page,
 }) => {
+  test.slow(); // the accessibility scan reads every resting person's row, hundreds of them on the real board
   const all: { id: string; rank: number | null }[] = await (
     await page.request.get("./rows/github")
   ).json();
