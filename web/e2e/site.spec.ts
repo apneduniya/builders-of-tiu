@@ -103,17 +103,28 @@ test("find yourself: search opens with / and goes to a profile", async ({
   isMobile,
 }) => {
   await page.goto("./");
-  if (isMobile)
-    await page.getByRole("button", { name: /Find a student/ }).click();
-  else await page.keyboard.press("/");
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
+  // The shortcut and the button only work once the page has hydrated; on a loaded machine a
+  // press can land before that, so retry until the palette is actually open.
+  await expect(async () => {
+    if (isMobile)
+      await page.getByRole("button", { name: /Find a student/ }).click();
+    else await page.keyboard.press("/");
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  // the list arrives with the search index, fetched on first open
   const first = dialog.getByRole("option").first();
-  await expect(first).toBeVisible();
+  await expect(first).toBeVisible({ timeout: 15_000 });
   const name = (await first.locator(".nm").textContent())?.trim() ?? "";
-  await dialog.getByRole("combobox").fill(name);
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/u\/[a-z0-9-]+\/?$/);
+  const input = dialog.getByRole("combobox");
+  await input.fill(name);
+  // Wait for the list to filter and select a match before Enter; under load the keypress
+  // could otherwise land on the pre-filter selection or before cmdk re-renders.
+  await expect(dialog.getByRole("option", { selected: true })).toContainText(
+    name,
+  );
+  await input.press("Enter");
+  await expect(page).toHaveURL(/\/u\/[a-z0-9-]+\/?$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 });
 
