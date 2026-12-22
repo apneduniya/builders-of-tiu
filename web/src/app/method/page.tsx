@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { PartIcon } from "@/components/pixel/part-icon";
 import type { PartKey } from "@/components/pixel/parts-data";
+import { Contents } from "@/components/site/contents";
 import { snapshot } from "@/lib/data";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 
@@ -131,23 +132,26 @@ const CAPS: [string, number, PartKey][] = [
   ["Tenure", 4, "tenure"],
 ];
 
+/** The page's sections in order, named as their headings are. */
+const TOC = [
+  ["in-30-seconds", "BQ in 30 seconds"],
+  ["principles", "Principles"],
+  ["bq-builder-quotient", "BQ (builder quotient)"],
+  ["github", "GitHub score"],
+  ["leetcode", "LeetCode score"],
+  ["boards-and-ranks", "Boards and ranks"],
+  ["levels", "Levels"],
+  ["data", "Where the data comes from"],
+  ["questions", "Common questions"],
+  ["changelog", "Changelog"],
+  ["credits", "Credits"],
+] as const;
+
 export default function Method() {
   const s = snapshot();
   const { body, changelog } = scoring();
-  const toc = [
-    ["principles", "Principles"],
-    ["bq-builder-quotient", "BQ"],
-    ["github", "GitHub score"],
-    ["leetcode", "LeetCode score"],
-    ["boards-and-ranks", "Boards and ranks"],
-    ["levels", "Levels"],
-    ["data", "Where the data comes from"],
-    ["questions", "Common questions"],
-    ["changelog", "Changelog"],
-  ];
   return (
     <div className="px-wrap">
-      {/* the title sits above the grid, so "On this page" starts on the first section's rule, as rails do elsewhere */}
       <header className="px-mdt px-mhead">
         <h1>How ranking works</h1>
         <p>
@@ -161,9 +165,10 @@ export default function Method() {
         </p>
       </header>
       <div className="px-mdoc">
+        <Contents entries={TOC} />
         <article className="px-mdt min-w-0">
           <div className="px-bq30">
-            <section className="px-sec">
+            <section className="px-sec" id="in-30-seconds">
               <h2>BQ in 30 seconds</h2>
               <p>
                 Your GitHub score is out of 100 points, read on a 10-point
@@ -269,14 +274,6 @@ export default function Method() {
             emblems and the river scene are drawn for this site.
           </p>
         </article>
-        <nav aria-label="On this page" className="px-toc">
-          <p>On this page</p>
-          {toc.map(([id, label]) => (
-            <a key={id} href={`#${id}`}>
-              {label}
-            </a>
-          ))}
-        </nav>
       </div>
     </div>
   );

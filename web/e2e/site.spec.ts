@@ -395,6 +395,28 @@ test("methodology renders the published scoring rules", async ({ page }) => {
   ).toHaveCount(1);
 });
 
+test("the method's contents jump to each section and mark the one being read @phone", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("method/");
+  const contents = page.getByRole("navigation", { name: "On this page" });
+  await expect(contents).toHaveCount(1); // the rail or the phone's row, never both
+  const list = contents.locator("details");
+  const names = await contents.locator("a").allTextContents();
+  expect(names.length).toBeGreaterThan(5);
+  for (const name of names) {
+    if (isMobile) await contents.getByText("On this page").click();
+    const link = contents.getByRole("link", { name, exact: true });
+    await link.click();
+    const id = new URL(page.url()).hash;
+    await expect(page.locator(id)).toBeInViewport();
+    if (isMobile) await expect(list).not.toHaveAttribute("open");
+    else await expect(link).toHaveAttribute("aria-current", "location");
+    if (isMobile) await page.evaluate(() => scrollTo(0, 0));
+  }
+});
+
 test("activity feed: grouped by day, the side card links to it, chips filter by kind", async ({
   page,
 }) => {
