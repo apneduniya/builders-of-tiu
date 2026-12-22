@@ -647,8 +647,10 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   padding: 3px 7px;
   color: #111114;
   font: 550 12.5px / 1.2 var(--px-sans);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* a long name takes a second line: the three people the page celebrates are never cut short */
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
 }
 .px-figs .bq {
   display: grid;
@@ -3317,5 +3319,47 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   }
   .px-find {
     width: 128px;
+  }
+}
+
+/* narrow phones: a row's "stands out for" line is read in full. It wraps, and on LeetCode rows the difficulty bar
+   moves under it instead of squeezing it to "Solved so…". */
+@media (max-width: 440px) {
+  .px-row > .px-why {
+    overflow: visible;
+    white-space: normal;
+    text-wrap: pretty;
+  }
+  .px-row:has(> .px-diff) {
+    grid-template-columns: 26px 36px minmax(0, 1fr) 40px;
+    grid-template-areas: "rk av nm bq" "rk av why bq" "rk av df bq";
+  }
+  .px-row > .px-diff {
+    margin-top: 4px;
+  }
+}
+/* the smallest phones: the hero's title and subtitle each take a line more, so the far bank moves down with them and
+   the "Updated" line stays on open sky (12 scene cells of 3px) */
+@media (max-width: 343px) {
+  .px-sky {
+    --sky-horizon: 386px;
+    height: 656px;
+  }
+}
+/* the column beside the photo and buttons is at its narrowest here: long surnames fit it */
+@media (min-width: 641px) and (max-width: 720px) {
+  .px-phead h1 {
+    font-size: 28px;
+  }
+}
+/* fingers: small text links take taps a little beyond their letters */
+@media (pointer: coarse) {
+  .px-sechead a {
+    position: relative;
+  }
+  .px-sechead a::after {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
   }
 }
