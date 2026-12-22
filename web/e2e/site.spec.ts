@@ -60,6 +60,45 @@ test("styles are intact: responsive rows and no stray 'You' badges @smoke @phone
   expect(line).toBe("rgb(231, 231, 235)");
 });
 
+test("layout holds from small phones to wide screens: no sideways scroll, square photos, whole podium names @phone", async ({
+  page,
+}) => {
+  test.slow(); // five pages at six widths
+  await page.goto("./");
+  const profile = await page
+    .locator(".px-row a.px-nm")
+    .first()
+    .getAttribute("href");
+  for (const path of [
+    "./",
+    "./leetcode/",
+    "./activity/",
+    "./method/",
+    profile,
+  ]) {
+    if (path !== "./") await page.goto(path ?? "./");
+    for (const width of [320, 390, 641, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const faults = await page.evaluate(() => {
+        const out: string[] = [];
+        const root = document.documentElement;
+        if (root.scrollWidth > root.clientWidth) out.push("sideways scroll");
+        for (const el of document.querySelectorAll(
+          ".px-av, .px-pav, .px-face",
+        )) {
+          const { width: w, height: h } = el.getBoundingClientRect();
+          if (Math.abs(w - h) > 0.5) out.push(`photo ${w}x${h}`);
+        }
+        for (const el of document.querySelectorAll(".px-figs .nm"))
+          if (el.scrollWidth > el.clientWidth + 1)
+            out.push(`cut name ${el.textContent}`);
+        return out;
+      });
+      expect(faults, `${path} at ${width}px`).toEqual([]);
+    }
+  }
+});
+
 test("the site makes no third-party requests (privacy: ADR 0005) @smoke", async ({
   page,
 }) => {

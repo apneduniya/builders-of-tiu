@@ -139,6 +139,28 @@
     background: #2b2c33;
   }
 }
+/* "This is me": the board's blue for "you", a wash while it is an offer, solid once picked */
+.px-btn.me {
+  border-color: #cbd7fb;
+  background: var(--px-blue-wash);
+  color: #2449c4;
+}
+.px-btn.me:active {
+  background: #d5dffc;
+}
+.px-btn.me[aria-pressed="true"] {
+  border-color: var(--px-blue);
+  background: var(--px-blue);
+  color: #fff;
+}
+@media (hover: hover) {
+  .px-btn.me:hover {
+    background: #e1e9fd;
+  }
+  .px-btn.me[aria-pressed="true"]:hover {
+    background: #2449c4;
+  }
+}
 .px-btn.wide {
   width: 100%;
   min-height: 50px;
@@ -177,6 +199,11 @@
   border-color: var(--px-ink);
   background: var(--px-ink);
   color: #fff;
+}
+@media (hover: hover) {
+  a.px-chip.on:hover {
+    background: #2b2c33;
+  }
 }
 .px-chip .px-spr {
   width: 18px;
@@ -631,8 +658,10 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   padding: 3px 7px;
   color: #111114;
   font: 550 12.5px / 1.2 var(--px-sans);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* a long name takes a second line: the three people the page celebrates are never cut short */
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
 }
 .px-figs .bq {
   display: grid;
@@ -1315,18 +1344,79 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 .px-d7 i.on {
   background: #2f9e4f;
 }
-.px-wk {
+/* This week: a column per day, a square per student. The day pointed at takes the caption's place. */
+.px-rcard h2.px-wkh {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.px-wkh small {
+  font: 500 12.5px var(--px-sans);
+  letter-spacing: 0;
+  color: var(--px-ink-3);
+}
+.px-wkl,
+.px-wkd .px-cap {
+  text-wrap: balance;
+}
+.px-wkd {
+  position: relative;
+  max-width: 420px;
+  margin-top: 16px;
+}
+.px-wkd ol {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
-  height: 70px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.px-wk i {
-  flex: 1;
-  background: var(--px-line-2);
+.px-wkd li {
+  display: grid;
+  justify-items: center;
+  /* 5px of reach each side, so moving between days doesn't drop the caption */
+  width: 44px;
+  margin: 0 -5px;
 }
-.px-wk i.hi {
-  background: var(--px-green);
+.px-wkd svg {
+  display: block;
+  margin: 4px 0 6px;
+}
+.px-wkd .n {
+  font: 500 12px / 1 var(--px-mono);
+  color: var(--px-ink);
+}
+.px-wkd .d {
+  font: 500 12px / 1.3 var(--px-sans);
+  color: var(--px-ink-3);
+}
+.px-wkd .px-cap {
+  min-height: 3em;
+  margin-top: 10px;
+  line-height: 1.5;
+}
+.px-wkd .t {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 37.5px;
+  font: 500 12.5px / 1.5 var(--px-sans);
+  color: var(--px-ink-2);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .px-wkd ol:has(li:hover) li:not(:hover) svg {
+    opacity: 0.4;
+  }
+  .px-wkd li:hover .t {
+    opacity: 1;
+  }
+  .px-wkd ol:has(li:hover) + .px-cap {
+    opacity: 0;
+  }
 }
 .px-youbar {
   position: fixed;
@@ -1436,6 +1526,14 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   gap: 8px;
   align-self: start;
 }
+/* an icon carries less weight than a word, so its side needs less room to look centred */
+.px-acts .px-btn {
+  padding: 0 18px 0 14px;
+}
+/* room for "Copied", so the button beside it stays put */
+.px-acts .px-btn.share {
+  min-width: 112px;
+}
 /* level, BQ and rank in one ruled strip. Level and BQ split the main column; the rank cell's divider sits in the
    middle of the column gap, so its 20px padding puts "Rank" on the rail's left edge. */
 .px-stats {
@@ -1490,41 +1588,129 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   font-size: 13.5px;
   line-height: 1.45;
 }
-/* the two callouts split on the page grid, so "Best at" stands over the rail below it */
+/* the strip's level: the emblem stands on the cell's own edge, no fill, as tall as the numbers beside it */
+.px-stats .px-lv.big {
+  height: 44px;
+  padding: 0;
+  background: none;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+/* the strip's second row, on the same columns: what to do next, and where it gets you under "Rank" */
 .px-facts {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
-  gap: var(--px-col-gap);
-  margin-top: var(--px-gut);
+  grid-template-columns: minmax(0, 1fr) calc(
+      var(--px-rail-w) +
+      var(--px-col-gap) /
+      2
+    );
+  border-bottom: 1px solid var(--px-line);
 }
 .px-facts.one {
   grid-template-columns: 1fr;
 }
-.px-f {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 18px 20px;
-  border: 1px solid var(--px-line);
-  border-radius: var(--px-r-l);
+.px-facts > div {
+  padding: 16px 20px 20px;
 }
-.px-f > .px-spr {
-  flex: none;
-  margin-top: 2px;
+.px-facts > div:first-child {
+  padding-left: 0;
 }
-.px-f small {
+.px-facts > div:last-child {
+  padding-right: 0; /* the chart ends on the page's right edge, like the board rows below */
+}
+.px-facts > div + div {
+  border-left: 1px solid var(--px-line);
+}
+.px-facts small {
   display: block;
-  margin-bottom: 4px;
   font-size: 13px;
   color: var(--px-ink-3);
 }
-.px-f b {
-  font-weight: 550;
+.px-facts h2 {
+  margin: 6px 0 0;
+  font: 550 20px / 1.25 var(--px-sans);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
-.px-f p {
+.px-facts p {
+  max-width: 72ch;
   margin: 6px 0 0;
   color: var(--px-text);
   font-size: 14.5px;
+  text-wrap: pretty;
+}
+.px-facts h2:has(.px-spr) {
+  display: flex;
+  gap: 10px;
+}
+/* the move the next step earns, then the whole board as columns with both places marked */
+.px-facts .mv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-top: 6px;
+  font: 600 20px / 1.25 var(--px-mono);
+  letter-spacing: -0.03em;
+}
+.px-facts .mv .px-meta {
+  margin-left: auto;
+  letter-spacing: 0;
+}
+.px-facts .mv i {
+  margin: 0 8px;
+  font: 500 16px var(--px-sans);
+  color: var(--px-ink-3);
+}
+.px-facts .mv em {
+  font-style: normal;
+  color: var(--up);
+}
+.px-field {
+  display: grid;
+  grid-template-columns: repeat(40, 1fr);
+  align-items: end;
+  gap: 1px;
+  height: 58px;
+  margin-top: 12px;
+  padding-bottom: 10px;
+}
+.px-field i {
+  position: relative;
+  background: var(--px-line-2);
+}
+.px-field i.me {
+  background: var(--px-ink);
+}
+.px-field i.end {
+  background: var(--up);
+}
+/* A pixel pointer under the axis (anything standing on it reads as a bar, so as a crowd). Its three steps are
+   inset from the bar's own two edges, so it is centred on the bar at every width. */
+.px-field span,
+.px-field span::before,
+.px-field span::after {
+  position: absolute;
+  height: 2px;
+  background: inherit;
+}
+.px-field span {
+  top: calc(100% + 3px);
+  inset-inline: 2px;
+}
+.px-field span::before,
+.px-field span::after {
+  content: "";
+  top: 2px;
+  inset-inline: -2px;
+}
+.px-field span::after {
+  top: 4px;
+  inset-inline: -4px;
+}
+.px-facts .ax {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
 }
 .px-pgrid {
   display: grid;
@@ -1595,6 +1781,35 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 .px-seg20 i.on {
   background: var(--px-ink);
 }
+/* the climb (level-climb.tsx): the same cells, parted where a level starts, its emblem and BQ hung below */
+.px-climb {
+  display: flex;
+  gap: 3px;
+  margin: 12px 0 0;
+  padding-bottom: 42px;
+}
+.px-climb i {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  background: var(--px-wash-2);
+}
+.px-climb i.on {
+  background: var(--px-ink);
+}
+.px-climb i[data-start]:not(:first-child) {
+  margin-left: 6px;
+}
+.px-climb span {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  font: 500 12px / 14px var(--px-mono);
+  color: var(--px-ink-3);
+}
 .px-prt {
   margin: 12px 0 0;
   padding: 0;
@@ -1663,64 +1878,257 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 .px-tip b {
   font-weight: 550;
 }
+/* the Activity calendar and its snake (calendar-snake.tsx), in the proportions of the README snake: a day is three
+   quarters of its square, --p is a square, and the calendar ends flush with the column on both sides */
+.px-snk {
+  position: relative;
+  container-type: inline-size;
+}
+.px-snk > * {
+  --p: calc(100cqw / (var(--weeks) - 0.25));
+}
 .px-cal {
   display: grid;
-  grid-template-rows: repeat(7, auto);
+  grid-template-rows: repeat(7, calc(var(--p) * 0.75));
+  grid-auto-columns: calc(var(--p) * 0.75);
   grid-auto-flow: column;
-  grid-auto-columns: minmax(6px, 1fr);
-  gap: 3px;
+  gap: calc(var(--p) * 0.25);
+  padding-top: var(--p); /* the snake starts, and walks, above the first row */
 }
 .px-cal i {
-  aspect-ratio: 1;
-  background: color-mix(in oklab, #216e39 calc(var(--a) * 100%), #ebedf0);
+  border-radius: calc(var(--p) * 0.125);
+  background: var(--gh-0);
+  outline: 1px solid #1b1f230a;
+  outline-offset: -1px;
+}
+/* the ends of the first and last week that fall outside the year */
+.px-cal i.none {
+  visibility: hidden;
+}
+:is(.px-cal, .px-snk-bar) i[data-l="1"] {
+  background: var(--gh-1);
+}
+:is(.px-cal, .px-snk-bar) i[data-l="2"] {
+  background: var(--gh-2);
+}
+:is(.px-cal, .px-snk-bar) i[data-l="3"] {
+  background: var(--gh-3);
+}
+:is(.px-cal, .px-snk-bar) i[data-l="4"] {
+  background: var(--gh-4);
+}
+.px-cal i[data-l][data-ate] {
+  background: var(--gh-0);
+}
+/* one box per segment, a whole square, so translate(100%) is one step; the ink body is drawn inside it */
+.px-snk-s {
+  --d: 0.9;
+  position: absolute;
+  top: calc(var(--p) * 0.875);
+  left: calc(var(--p) * -0.125);
+  display: none;
+  width: var(--p);
+  height: var(--p);
+  place-items: center;
+  pointer-events: none;
+}
+.px-snk[data-on] .px-snk-s {
+  display: grid;
+  will-change: transform;
+}
+.px-snk-s::before {
+  content: "";
+  width: calc(var(--p) * var(--d));
+  height: calc(var(--p) * var(--d));
+  border-radius: calc(var(--p) * 0.3125 * var(--d));
+  background: var(--px-ink);
+}
+.px-snk-s:nth-of-type(2) {
+  --d: 0.769;
+}
+.px-snk-s:nth-of-type(3) {
+  --d: 0.675;
+}
+.px-snk-s:nth-of-type(4) {
+  --d: 0.619;
+}
+/* what it has eaten, in order: one run per shade, filling the calendar's width by the end */
+.px-snk-bar {
+  position: relative;
+  height: calc(var(--p) * 0.75);
+  margin-top: calc(var(--p) * 2.125);
+}
+.px-snk-bar i {
+  position: absolute;
+  inset-block: 0;
+  transform: scaleX(0);
+  transform-origin: 0 0;
 }
 .px-cal-l .half {
   display: none;
 }
-.px-repos {
+/* projects: a gallery, three across. The cover is the only framed thing; the words sit on its edges with no box
+   round them, because only the buttons (and a video's cover) are links. */
+.px-projs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--px-gut);
-  margin-top: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 32px 20px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.px-repo {
+.px-proj {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 18px;
-  border: 1px solid var(--px-line);
+  min-width: 0;
+}
+.px-proj .shot {
+  position: relative;
+  display: block;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
   border-radius: var(--px-r-l);
+  background: var(--px-wash);
+}
+/* a hairline over the picture, so a white page still has an edge */
+.px-proj .shot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(17, 17, 20, 0.1);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.px-proj .shot > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.px-proj .play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: auto;
+  border-radius: 50%;
+  background: #fff;
   color: var(--px-ink);
-  text-decoration: none;
-  transition: border-color 0.15s;
+  box-shadow: 0 0 0 1px rgba(17, 17, 20, 0.14);
+  transition: scale var(--px-t-press) var(--px-ease-out);
 }
 @media (hover: hover) {
-  .px-repo:hover {
-    border-color: var(--px-ink-3);
+  .px-proj .shot:hover .play {
+    scale: 1.06;
   }
 }
-.px-repo b {
-  font-weight: 550;
-  font-size: 16px;
-  overflow-wrap: anywhere;
+/* no picture: what it is built with, over hills in the language's colour (project-cover.tsx) */
+.px-proj .cover {
+  background: color-mix(in srgb, var(--tint) 9%, #fff);
 }
-.px-repo p {
+.px-proj .cover svg:not(.px-spr) {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  margin-left: -304px;
+}
+.px-proj .cover .far {
+  fill: color-mix(in srgb, var(--tint) 30%, #fff);
+}
+.px-proj .cover .near {
+  fill: color-mix(in srgb, var(--tint) 62%, #fff);
+}
+.px-proj .tile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: auto;
+  border: 1px solid rgba(17, 17, 20, 0.1);
+  border-radius: 16px;
+  background: #fff;
+}
+.px-proj .tile img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.px-proj .about {
+  margin-bottom: 14px;
+}
+.px-proj .head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+.px-proj h3 {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  color: var(--px-text);
-  font-size: 14px;
-  -webkit-line-clamp: 3;
+  font: 550 17px / 1.3 var(--px-sans);
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
-.px-repo .meta {
+.px-proj .about p {
+  display: -webkit-box;
+  margin: 4px 0 0;
+  overflow: hidden;
+  color: var(--px-text);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.px-proj .stack {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  margin-top: auto;
-  font: 500 12.5px var(--px-sans);
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font: 500 13px / 20px var(--px-sans);
+  color: var(--px-ink-2);
+}
+.px-proj .stack li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.px-proj .stack img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+.px-proj .stars {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font: 500 13px var(--px-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--px-ink-3);
+}
+/* the buttons of a line of cards share one line, however long the words above */
+.px-proj .open {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.px-proj .open .px-chip {
+  gap: 6px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.px-proj .open .px-spr[width="12"] {
+  width: 12px;
+  height: 12px;
 }
 .px-lcbar {
   display: flex;
@@ -2469,7 +2877,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   .px-mhead {
     max-width: calc(100% - var(--px-rail-w) - var(--px-col-gap));
   }
-  .px-stats > div:last-child {
+  .px-stats > div:last-child,
+  .px-facts > div + div {
     padding-left: 19px; /* 1px divider + 19px: "Rank" starts on the rail's edge */
   }
 }
@@ -2483,8 +2892,7 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .px-facts {
-    grid-template-columns: 1.6fr 1fr;
-    gap: var(--px-gut);
+    grid-template-columns: 2fr 1fr; /* still on the strip's thirds */
   }
   .px-foot-in {
     grid-template-columns: 1.7fr 1fr 1fr;
@@ -2586,16 +2994,6 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   .px-foot-fine {
     padding-inline: 16px;
   }
-  .px-f {
-    display: block;
-    padding: 16px;
-  }
-  .px-f > .px-spr {
-    float: left;
-    width: 18px;
-    height: 18px;
-    margin: 0 8px 0 0;
-  }
   .px-acts {
     flex-wrap: nowrap;
   }
@@ -2612,9 +3010,6 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   }
   .px-stats > div:first-child {
     grid-column: 1 / -1;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
     border-bottom: 1px solid var(--px-line);
   }
   .px-stats > div:nth-child(2) {
@@ -2631,15 +3026,21 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   .px-stats .v em {
     font-size: 14px;
   }
-  .px-stats .long {
-    display: none;
-  }
-  .px-facts,
-  .px-repos {
+  .px-facts {
     grid-template-columns: 1fr;
   }
-  .px-cal {
-    grid-auto-columns: 1fr;
+  .px-facts > div {
+    padding: 14px 0 16px;
+  }
+  .px-facts > div + div {
+    border-top: 1px solid var(--px-line);
+    border-left: 0;
+  }
+  .px-proj .open .px-chip {
+    min-height: 40px;
+  }
+  .px-snk > * {
+    --p: calc(100cqw / (var(--weeks) - 26.25));
   }
   .px-cal i:nth-child(-n + 182) {
     display: none;
@@ -2871,7 +3272,7 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 }
 /* links inside sentences are underlined, so they don't rely on colour alone (WCAG 1.4.1) */
 .px-page p a:not(.px-btn):not(.px-chip),
-.px-page .px-f b a,
+.px-page .px-stats .px-meta a,
 .px-page .px-tip b a {
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -2936,5 +3337,47 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   }
   .px-find {
     width: 128px;
+  }
+}
+
+/* narrow phones: a row's "stands out for" line is read in full. It wraps, and on LeetCode rows the difficulty bar
+   moves under it instead of squeezing it to "Solved so…". */
+@media (max-width: 440px) {
+  .px-row > .px-why {
+    overflow: visible;
+    white-space: normal;
+    text-wrap: pretty;
+  }
+  .px-row:has(> .px-diff) {
+    grid-template-columns: 26px 36px minmax(0, 1fr) 40px;
+    grid-template-areas: "rk av nm bq" "rk av why bq" "rk av df bq";
+  }
+  .px-row > .px-diff {
+    margin-top: 4px;
+  }
+}
+/* the smallest phones: the hero's title and subtitle each take a line more, so the far bank moves down with them and
+   the "Updated" line stays on open sky (12 scene cells of 3px) */
+@media (max-width: 343px) {
+  .px-sky {
+    --sky-horizon: 386px;
+    height: 656px;
+  }
+}
+/* the column beside the photo and buttons is at its narrowest here: long surnames fit it */
+@media (min-width: 641px) and (max-width: 720px) {
+  .px-phead h1 {
+    font-size: 28px;
+  }
+}
+/* fingers: small text links take taps a little beyond their letters */
+@media (pointer: coarse) {
+  .px-sechead a {
+    position: relative;
+  }
+  .px-sechead a::after {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
   }
 }

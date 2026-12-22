@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LevelEmblem } from "@/components/pixel/emblem";
 import { LevelPill } from "@/components/pixel/level";
 import { PixelMark } from "@/components/pixel/mark";
 import { PartIcon } from "@/components/pixel/part-icon";
@@ -12,14 +11,20 @@ import { BoardRow } from "@/features/board/board-row";
 import { ClaimedLabel } from "@/features/claim/claimed-label";
 import { ProfileActions } from "@/features/claim/profile-actions";
 import { AroundMark } from "@/features/profile/around-mark";
+import { CalendarSnake } from "@/features/profile/calendar-snake";
+import { FieldChart } from "@/features/profile/field-chart";
+import { LevelClimb } from "@/features/profile/level-climb";
+import { byPicture, ProjectCard } from "@/features/profile/project-card";
 import { RankChart } from "@/features/profile/rank-chart";
 import { ShareButton } from "@/features/profile/share-button";
+import { shades } from "@/features/profile/snake-path";
 import { fastestWayUp } from "@/lib/advice";
 import { CLAIMS } from "@/lib/claims";
 import { people, person, rows, snapshot } from "@/lib/data";
 import { personFeed } from "@/lib/feed";
 import { displayName, nf, siteLabel } from "@/lib/format";
-import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
+import { LEVEL_BAND, LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
+import { payoff } from "@/lib/payoff";
 import type { BoardId, Part, Person } from "@/lib/types";
 
 export const dynamicParams = false;
@@ -52,59 +57,25 @@ const plain = (s: string) =>
     .replace("pass the project filter", "count as projects")
     .replace("passes the project filter", "counts as a project");
 
-/** The person one place up and how far: "1.4 points (0.1 bq) behind Anirban Sarkar". */
+/** How far the next person is: "0.1 BQ behind" the one a place up or, at #1, "0.1 BQ ahead of" the runner-up. */
 function gapLine(p: Person, board: BoardId) {
-  const key = board === "github" ? "gh" : "lc";
-  const b = p[key];
+  const b = p[board === "github" ? "gh" : "lc"];
   if (!b?.rank) return null;
-  if (b.rank === 1) return { text: "#1 on the board", ahead: null, after: "" };
-  const ahead = rows(board).find((r) => r.rank === b.rank! - 1);
-  if (!ahead) return null;
-  const pts = Math.round((ahead.score - b.score) * 10) / 10;
-  const bq = Math.round((ahead.bq - b.bq) * 10) / 10;
+  const first = b.rank === 1;
+  const who = rows(board).find((r) => r.rank === (first ? 2 : b.rank! - 1));
+  if (!who) return null;
+  const pts = Math.round(Math.abs(who.score - b.score) * 10) / 10;
+  const bq = Math.round(Math.abs(who.bq - b.bq) * 10) / 10;
+  const side = first ? "ahead of" : "behind";
   // lead with BQ, the number people see; points only when the BQ gap rounds to nothing
   const text =
-    ahead.score === b.score
+    who.score === b.score
       ? "Tied on points with"
       : bq >= 0.1
-        ? `${bq} BQ (${pts} points) behind`
-        : `${Math.max(pts, 0.1)} points behind`;
-  const after =
-    ahead.score === b.score ? ", who is ahead on the tie-break." : "";
-  return { text, ahead, after };
+        ? `${bq} BQ ${side}`
+        : `${Math.max(pts, 0.1)} points ${side}`;
+  return { text, who };
 }
-
-/** The strongest part against its own cap, only when it is at least half full (account age doesn't count:
- * nobody can move it). Several full parts are named together rather than picking one. */
-function bestAt(parts: Part[]) {
-  const ok = parts.filter((x) => x.key !== "tenure" && x.max > 0);
-  const full = ok.filter((x) => x.points >= x.max);
-  if (full.length > 1)
-    return {
-      label: `Full marks in ${list(full.map((x) => x.label))}`,
-      key: full[0].key,
-      note: `${full.length} parts at their cap`,
-    };
-  const b = ok.reduce<Part | null>(
-    (best, x) =>
-      !best ||
-      x.points / x.max > best.points / best.max ||
-      (x.points / x.max === best.points / best.max && x.max > best.max)
-        ? x
-        : best,
-    null,
-  );
-  if (!b || b.points / b.max < 0.5) return null;
-  return {
-    label: b.label,
-    key: b.key,
-    note: `${b.points} of ${b.max}${b.points >= b.max ? ", full marks" : ""}`,
-  };
-}
-const list = (xs: string[]) =>
-  xs.length < 2
-    ? xs.join("")
-    : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 
 function Parts({ parts }: { parts: Part[] }) {
   return (
@@ -141,20 +112,21 @@ function Parts({ parts }: { parts: Part[] }) {
 /** A year of daily contributions in week columns, oldest first. Phones show the latest 26 weeks. */
 function Calendar({ start, days }: { start: string; days: number[] }) {
   const lead = new Date(`${start}T00:00:00Z`).getUTCDay();
-  const max = Math.max(1, ...days);
   const cells: (number | null)[] = [...Array(lead).fill(null), ...days];
   const t0 = Date.parse(`${start}T00:00:00Z`);
   // keep whole weeks so the phone view (last 26 weeks = 182 cells) lines up
   const pad = (7 - (cells.length % 7)) % 7;
   const all = [...cells, ...Array(pad).fill(null)];
   const drop = Math.max(0, all.length - 371);
-  return (
+  const year = all.slice(drop);
+  const shade = shades(year);
+  const grid = (
     <div
       className="px-cal"
       role="img"
       aria-label={`github contributions over the last year: ${nf.format(days.reduce((a, b) => a + b, 0))} in total`}
     >
-      {all.slice(drop).map((v, i) => {
+      {year.map((v, i) => {
         const day = i + drop - lead;
         const date =
           v == null
@@ -165,17 +137,14 @@ function Calendar({ start, days }: { start: string; days: number[] }) {
             // biome-ignore lint/suspicious/noArrayIndexKey: fixed calendar grid
             key={i}
             title={date ? `${date}: ${v}` : undefined}
-            style={
-              {
-                "--a": v ? 0.25 + 0.75 * Math.min(1, (v / max) * 2) : 0,
-                visibility: v == null ? "hidden" : undefined,
-              } as React.CSSProperties
-            }
+            data-l={shade[i] || undefined}
+            className={v == null ? "none" : undefined}
           />
         );
       })}
     </div>
   );
+  return <CalendarSnake weeks={year.length / 7}>{grid}</CalendarSnake>;
 }
 
 export default async function Profile({ params }: PageProps<"/u/[id]">) {
@@ -199,8 +168,19 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
   const mainN = g ? N : NL;
   const gap = main ? gapLine(p, mainBoard) : null;
   const tip = main ? fastestWayUp(main.parts) : null;
-  const best = main ? bestAt(main.parts) : null;
+  const field = main ? rows(mainBoard).filter((r) => r.rank) : [];
+  const pay =
+    main?.rank && tip
+      ? payoff(
+          { score: main.score, rank: main.rank },
+          tip,
+          field.filter((r) => r.id !== p.id).map((r) => r.score),
+        )
+      : null;
+  const middle = field[Math.floor(field.length / 2)];
   const next = main ? nextLevel(main.bq) : null;
+  // at the top there is no next level: say how few are there
+  const atTop = rows(mainBoard).filter((r) => r.level === "top").length;
   const lcGap = l && g ? gapLine(p, "leetcode") : null;
   const lcTip = l && g ? fastestWayUp(l.parts) : null;
   const around = main?.rank
@@ -209,13 +189,6 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
       )
     : [];
   const showHistory = (g?.history.length ?? 0) >= 3;
-  const moversFrom = new Date(
-    Date.parse(s.generatedAt) + 7 * 864e5,
-  ).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    timeZone: "Asia/Kolkata",
-  });
   const links: [string, string, React.ReactNode, string][] = [
     ...(p.github
       ? [
@@ -311,7 +284,8 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
               <small>Level</small>
               <LevelPill level={main.level} big />
               <span className="px-meta">
-                {mainBoard === "github" ? "GitHub" : "LeetCode"} board
+                {LEVEL_BAND[main.level]} on{" "}
+                {mainBoard === "github" ? "GitHub" : "LeetCode"}
               </span>
             </div>
             <div>
@@ -329,21 +303,25 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
               </span>
             </div>
             <div>
-              <small>Rank</small>
+              <small>
+                Rank
+                {/* a share of the board is only worth saying in its upper half */}
+                {main.rank &&
+                  topPct(main.rank, mainN) <= 50 &&
+                  ` · top ${topPct(main.rank, mainN)}%`}
+              </small>
               {main.rank ? (
                 <>
                   <span className="v">
                     #{main.rank}
                     <em> of {mainN}</em>
                   </span>
-                  <span className="px-meta">
-                    Top {topPct(main.rank, mainN)}%
-                    {!s.board.hasHistory && (
-                      <span className="long">
-                        {` · rank changes show from ${moversFrom}`}
-                      </span>
-                    )}
-                  </span>
+                  {gap && (
+                    <span className="px-meta">
+                      {gap.text}{" "}
+                      <Link href={`/u/${gap.who.id}`}>{gap.who.name}</Link>
+                    </span>
+                  )}
                 </>
               ) : (
                 <span className="v sm">Not ranked</span>
@@ -352,40 +330,47 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           </div>
         )}
         {main && (
-          <div className={best ? "px-facts" : "px-facts one"}>
-            <div className="px-f">
-              <PixelSprite name="arrowUp" size={24} />
+          <div className={tip ? "px-facts" : "px-facts one"}>
+            {tip && (
               <div>
                 <small>Next step</small>
-                <b>
-                  {gap?.ahead ? (
-                    <>
-                      {gap.text}{" "}
-                      <Link href={`/u/${gap.ahead.id}`}>{gap.ahead.name}</Link>
-                      {gap.after}
-                    </>
-                  ) : (
-                    (gap?.text ?? "Keep building")
-                  )}
-                </b>
-                {tip && (
-                  <p>
-                    Fastest way up: <b>{tip.label}</b>, up to {tip.gain} more
-                    points. {tip.text}
-                  </p>
-                )}
-              </div>
-            </div>
-            {best && (
-              <div className="px-f">
-                <PartIcon part={best.key} size={24} />
-                <div>
-                  <small>Best at</small>
-                  <b>{best.label}</b>
-                  <p>{best.note}</p>
-                </div>
+                <h2>
+                  <PartIcon part={tip.part.key} size={24} />
+                  <span>{tip.step}</span>
+                </h2>
+                <p>{tip.text}</p>
               </div>
             )}
+            <div>
+              {pay ? (
+                <>
+                  <small>With {pay.what}</small>
+                  <span className="mv">
+                    #{main.rank}
+                    <i aria-hidden>→</i>
+                    <span className="px-sr"> to </span>
+                    <em>#{pay.rank}</em>
+                    <span className="px-meta">if nobody else moves</span>
+                  </span>
+                </>
+              ) : (
+                <small>Everyone on the board</small>
+              )}
+              <FieldChart
+                all={field.map((r) => r.bq)}
+                bq={main.bq}
+                to={pay?.bq}
+              />
+              <span className="px-meta ax">
+                <span>BQ 0</span>
+                <span>
+                  {pay
+                    ? `${field.length} students by BQ`
+                    : `the middle student is at ${middle.bq.toFixed(1)}`}
+                </span>
+                <span>10</span>
+              </span>
+            </div>
           </div>
         )}
       </section>
@@ -417,13 +402,10 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                   <section className="px-rcard" aria-labelledby="level-title">
                     {next ? (
                       <>
-                        <h2 id="level-title">
+                        <h2 id="level-title" className="px-wkh">
                           Next level: {LEVEL_NAME[next.level]}
+                          <small>{next.gap} BQ to go</small>
                         </h2>
-                        <p>
-                          {next.gap} BQ to go. {LEVEL_NAME[next.level]} starts
-                          at BQ {next.at}.
-                        </p>
                         <div
                           className="px-seg20"
                           role="img"
@@ -453,19 +435,13 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                       </>
                     ) : (
                       <>
-                        <h2 id="level-title">
-                          Top level <LevelEmblem level="top" />
+                        <h2 id="level-title" className="px-wkh">
+                          Top level
+                          <small>
+                            {atTop} of {mainN} students
+                          </small>
                         </h2>
-                        <p>
-                          The highest level. You stay here by building most
-                          weeks.
-                        </p>
-                        <div className="px-seg20" aria-hidden>
-                          {Array.from({ length: 20 }, (_, i) => (
-                            // biome-ignore lint/suspicious/noArrayIndexKey: fixed 20 steps
-                            <i key={i} className="on" />
-                          ))}
-                        </div>
+                        <LevelClimb bq={main.bq} />
                       </>
                     )}
                   </section>
@@ -563,21 +539,14 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     <PixelSprite name="arrowUp" size={24} />
                     <div>
                       <b>
-                        {lcGap.ahead ? (
-                          <>
-                            {lcGap.text}{" "}
-                            <Link href={`/u/${lcGap.ahead.id}`}>
-                              {lcGap.ahead.name}
-                            </Link>
-                            {lcGap.after}
-                          </>
-                        ) : (
-                          lcGap.text
-                        )}
+                        {lcGap.text}{" "}
+                        <Link href={`/u/${lcGap.who.id}`}>
+                          {lcGap.who.name}
+                        </Link>
                       </b>
                       <br />
-                      Fastest way up: <b>{lcTip.label}</b>, up to {lcTip.gain}{" "}
-                      more points.
+                      Fastest way up: <b>{lcTip.part.label}</b>, up to{" "}
+                      {lcTip.gain} more points.
                     </div>
                   </div>
                 )}
@@ -649,53 +618,20 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                 <div className="px-sechead">
                   <h2 id="repos-title">Projects</h2>
                   <span className="px-meta">
-                    {g.stats.projects
-                      ? `${g.stats.projects} count as projects · top ${g.repos.length}, counted first`
-                      : `None count yet · showing the top ${g.repos.length}`}
-                  </span>
-                </div>
-                <div className="px-repos">
-                  {g.repos.map((r) => (
                     <a
-                      key={r.name}
-                      className="px-repo"
-                      href={`https://github.com/${p.github}/${r.name}`}
-                      rel="noopener noreferrer"
+                      href={`https://github.com/${p.github}?tab=repositories`}
+                      rel="noopener noreferrer nofollow"
                       target="_blank"
                     >
-                      <span
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          gap: 8,
-                        }}
-                      >
-                        <b>{r.name}</b>
-                        <span
-                          className="px-meta"
-                          style={{ whiteSpace: "nowrap" }}
-                        >
-                          ★ {r.stars}
-                        </span>
-                      </span>
-                      <p>{r.description ?? "No description"}</p>
-                      <span className="meta">
-                        {r.lang && <span>{r.lang}</span>}
-                        <span
-                          style={{
-                            color: r.counts ? "var(--px-ink)" : undefined,
-                          }}
-                        >
-                          {r.counts
-                            ? r.homepage
-                              ? "Counts · live link"
-                              : "Counts toward the score"
-                            : plain(r.note)}
-                        </span>
-                      </span>
+                      All repositories on GitHub
                     </a>
-                  ))}
+                  </span>
                 </div>
+                <ul className="px-projs">
+                  {byPicture(p.github!, g.repos).map((r) => (
+                    <ProjectCard key={r.name} owner={p.github!} repo={r} />
+                  ))}
+                </ul>
               </section>
             )}
           </div>

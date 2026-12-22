@@ -6,6 +6,7 @@ data/cache/
 data/public/
 web/public/avatars/
 web/public/favicons/
+web/public/projects/
 data/history/
 .impeccable/review/
 .impeccable/mocks/

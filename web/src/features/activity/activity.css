@@ -450,3 +450,15 @@
     margin-top: 64px;
   }
 }
+
+/* fingers: the name takes taps a little beyond its letters, without reaching the links under it */
+@media (pointer: coarse) {
+  .px-fd-who {
+    position: relative;
+  }
+  .px-fd-who::after {
+    content: "";
+    position: absolute;
+    inset: -8px -4px -4px;
+  }
+}

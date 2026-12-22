@@ -1,24 +1,20 @@
 "use client";
 
-import { ProfileTick, User } from "reicon-react";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { setMe, useMe } from "@/hooks/use-me";
 
 export function MeButton({ id }: { id: string }) {
   const me = useMe();
   const on = me === id;
   return (
-    // the site's own button, so it matches Share beside it (same height, border and radius)
+    // blue is "you" on the board too: a wash while it is an offer, solid once picked
     <button
       type="button"
-      className={on ? "px-btn dark" : "px-btn"}
+      className="px-btn me"
       onClick={() => setMe(on ? null : id)}
       aria-pressed={on}
     >
-      {on ? (
-        <ProfileTick size={15} aria-hidden />
-      ) : (
-        <User size={15} aria-hidden />
-      )}
+      <PixelSprite name={on ? "check" : "user"} size={18} animate />
       {on ? "This is you" : "This is me"}
     </button>
   );

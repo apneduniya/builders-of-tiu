@@ -1,6 +1,8 @@
+import { ASLEEP, BACK, CHEST } from "@/components/pixel/cat-asleep";
+
 // The runner's sprites, as maps on the scene's own grid (one letter = one scene cell). Filled shapes with light from the
 // top left and edges in the object's own darkest tone, like the emblems. The cat is white, so it reads by
-// day and by night, and built like the one asleep on the activity card.
+// day and by night; the one asleep on the activity card is the same cat.
 export type Sprite = { rows: string[]; pal: Record<string, string> };
 
 const CAT = {
@@ -13,7 +15,7 @@ const CAT = {
   k: "#262b3d", // eyes
 };
 
-// 27 wide, built like the cat asleep on the activity card: a wide face, a round body, short legs. The upper body is
+// 27 wide: a wide face, a round body, short legs. The upper body is
 // shared; the legs change per frame.
 const UPPER = [
   "...............w......w....",
@@ -116,25 +118,19 @@ export const CAT_HURT: Sprite = {
   pal: CAT,
 };
 
-/** asleep, curled the way the activity card's cat is, facing right */
-export const CAT_SLEEP: Sprite = {
-  rows: [
-    "......wggwwggww............",
-    "....wwwggwwggwwww..........",
-    "...wwwwggwwggww.w......w...",
-    "..wwwwwwgwwwgw.ww.....ww...",
-    ".wwwwwwwwwwwww.wiw...wiw...",
-    ".wwsssssswwwwewwwwggggwwww.",
-    "wwssssssssswewwwwwwggwwwwww",
-    "wwsssssssssswewwwwwwwwwwwww",
-    "wwssssssssssewwwkkkwwwkkkww",
-    "wwwssssssswwewwiiwwppwwiiww",
-    "ewwwwwwwwwwwwewwwwwwwwwwww.",
-    ".ewwwwwwwswwwwesswwwwwwss..",
-    "..eeeeessswwwwwwwswwwww....",
-  ],
+/** The activity card's sleeping cat (components/pixel/cat-asleep.ts), mirrored to face the way it will run. On the flat
+ * ghat there is no edge to hang over, so the tail lies on the stone behind it. Two frames: its back rises with a breath. */
+const TAIL: Record<number, string> = { 9: "ww..", 10: "gww.", 11: ".gww" };
+const asleep = (breath: boolean): Sprite => ({
+  rows: ASLEEP.map((row, y) => {
+    const cells = [...row].map((c, x) =>
+      breath && x >= BACK && y <= CHEST ? ASLEEP[y + 1][x] : c,
+    );
+    return (TAIL[y] ?? "....") + cells.reverse().join("");
+  }),
   pal: CAT,
-};
+});
+export const CAT_SLEEP = [asleep(false), asleep(true)];
 
 /** a stack of clay tea cups (bhar) */
 export const CUPS: Sprite = {

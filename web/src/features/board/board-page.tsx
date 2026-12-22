@@ -3,7 +3,7 @@ import { FeedCard } from "@/features/activity/feed-card";
 import { RunBand } from "@/features/run/run-band";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
-import { rows, snapshot } from "@/lib/data";
+import { rows, snapshot, thisWeek } from "@/lib/data";
 import type { BoardId, Level } from "@/lib/types";
 import {
   BoardToolbar,
@@ -82,17 +82,6 @@ export function BoardPage({
   };
   const c = COPY[board];
   const n = counts[board];
-  // rank history starts with the first snapshot; movers appear a week later
-  const moversFrom = s.board.hasHistory
-    ? null
-    : new Date(Date.parse(s.generatedAt) + 7 * 864e5).toLocaleDateString(
-        "en-IN",
-        {
-          day: "numeric",
-          month: "short",
-          timeZone: "Asia/Kolkata",
-        },
-      );
   const bandCounts: Partial<Record<Level, number>> = {};
   for (const r of data) bandCounts[r.level] = (bandCounts[r.level] ?? 0) + 1;
   const levelCounts =
@@ -193,13 +182,7 @@ export function BoardPage({
           </div>
           <aside className="px-rail" aria-label="about this board">
             {board === "github" && <FeedCard />}
-            {board === "github" && (
-              <WeekCard
-                weekly={s.board.weekly.contributions}
-                active={s.board.totals.activeThisWeek}
-                moversFrom={moversFrom}
-              />
-            )}
+            {board === "github" && <WeekCard week={thisWeek()} />}
             {board === "leetcode" && (
               <section className="px-rcard">
                 <h2>

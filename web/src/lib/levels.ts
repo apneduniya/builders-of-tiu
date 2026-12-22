@@ -53,7 +53,8 @@ export const LEVEL_BAND: Record<Level, string> = {
   starting: "BQ 4 to 6",
   newcomer: "BQ under 4",
 };
-const FLOOR: [Level, number][] = [
+/** The BQ each level starts at, lowest first. */
+export const LEVEL_FLOOR: [Level, number][] = [
   ["newcomer", 0],
   ["starting", 4],
   ["builder", 6],
@@ -64,13 +65,13 @@ const FLOOR: [Level, number][] = [
 export function nextLevel(
   bq: number,
 ): { level: Level; at: number; gap: number; from: number } | null {
-  for (let i = 0; i < FLOOR.length - 1; i++)
-    if (bq < FLOOR[i + 1][1])
+  for (let i = 0; i < LEVEL_FLOOR.length - 1; i++)
+    if (bq < LEVEL_FLOOR[i + 1][1])
       return {
-        level: FLOOR[i + 1][0],
-        at: FLOOR[i + 1][1],
-        gap: Math.round((FLOOR[i + 1][1] - bq) * 10) / 10,
-        from: FLOOR[i][1],
+        level: LEVEL_FLOOR[i + 1][0],
+        at: LEVEL_FLOOR[i + 1][1],
+        gap: Math.round((LEVEL_FLOOR[i + 1][1] - bq) * 10) / 10,
+        from: LEVEL_FLOOR[i][1],
       };
   return null;
 }
