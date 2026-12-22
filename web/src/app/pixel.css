@@ -697,8 +697,9 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
       box-shadow 0s 0.24s;
   }
 }
+/* seven cells over second place: a two-line name there never lifts its photo to the first's */
 .px-figs [data-place="1"] .blk {
-  --cells: 20;
+  --cells: 23;
 }
 .px-figs [data-place="2"] .blk {
   --cells: 16;
@@ -3303,6 +3304,10 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     right: 15px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
+  }
+  /* names can take three lines in these columns, so first place stands higher still */
+  .px-figs [data-place="1"] .blk {
+    --cells: 27;
   }
   .px-figs .nm {
     font-size: 12px;

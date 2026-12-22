@@ -54,7 +54,7 @@ export function HeroBand({
                     id={r.id}
                     name={r.name}
                     has={r.avatar}
-                    size={i === 0 ? 48 : 40}
+                    size={72}
                     className="px-pav"
                     priority
                   />
