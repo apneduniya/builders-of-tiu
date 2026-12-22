@@ -295,6 +295,29 @@ test("feed links say what they are and open elsewhere", async ({ page }) => {
     expect(src).toMatch(/^\/(.*\/)?favicons\//);
 });
 
+test("the run: its words stay below the white mist, whichever stylesheet loads last", async ({
+  page,
+}) => {
+  await page.goto("./");
+  // the page grid's own padding, loaded after the run's styles
+  await page.addStyleTag({ content: ".px-wrap { padding: 0 24px }" });
+  for (const width of [320, 390, 640, 641, 1024, 1440, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    const gap = await page.locator(".px-run").evaluate((run) => {
+      const title = run.querySelector("h2") as HTMLElement;
+      const mist = Number.parseFloat(
+        getComputedStyle(run).getPropertyValue("--run-mist"),
+      );
+      return (
+        title.getBoundingClientRect().top -
+        run.getBoundingClientRect().top -
+        mist
+      );
+    });
+    expect(gap, `${width}px wide`).toBeGreaterThan(0);
+  }
+});
+
 test("the run: Play starts it, Space stays in the game, Escape pauses, a crash offers another go", async ({
   page,
 }) => {

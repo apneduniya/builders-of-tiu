@@ -42,7 +42,9 @@
   -webkit-user-select: none;
   user-select: none;
 }
-.px-run-in {
+/* scoped under .px-run on purpose: this element is also a .px-wrap, whose padding shorthand (pixel.css) would win a tie
+   whenever that stylesheet loads last, and lift the words into the white mist */
+.px-run .px-run-in {
   position: relative;
   padding-top: 88px;
 }
@@ -357,7 +359,7 @@ body:has(.px-run[data-state="play"]) .px-youbar {
     height: 552px;
     margin-top: 56px;
   }
-  .px-run-in {
+  .px-run .px-run-in {
     padding-top: 68px;
   }
   .px-run h2 {
