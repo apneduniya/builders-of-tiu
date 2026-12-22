@@ -370,12 +370,16 @@ test("a profile opens simple, and 'All stats' adds the rest, sticks and can be l
   await expect(points).toBeVisible();
   await expect(points).toBeFocused();
   await expect(points).toBeInViewport();
-  // rank over time leads with today's rank, in words
-  await expect(
-    page.getByText(
-      /^#\d+ now, ((up|down) \d+ places? since|the same as on) \d+ \w+\.$/,
-    ),
-  ).toBeVisible();
+  // rank over time leads with today's rank, in words. The chart needs three weeks of history: the synthetic board CI
+  // tests always has it, the real one not yet (it starts on 17 Dec 2026)
+  const chart = page.getByRole("heading", { name: "Rank over time" });
+  if (process.env.CI) await expect(chart).toBeVisible();
+  if (await chart.isVisible())
+    await expect(
+      page.getByText(
+        /^#\d+ now, ((up|down) \d+ places? since|the same as on) \d+ \w+\.$/,
+      ),
+    ).toBeVisible();
   // the choice is about profiles: the board keeps its own "show more"
   await page.getByRole("link", { name: "Builders of TIU" }).first().click();
   await expect(page.locator(".px-more button").first()).toBeVisible();
