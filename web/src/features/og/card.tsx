@@ -1,10 +1,14 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { ReactNode } from "react";
+import { ImageResponse } from "next/og";
+import type { ReactElement, ReactNode } from "react";
 import sharp from "sharp";
 import { BRAND as MARKS } from "@/components/pixel/brand-data";
+import { ASLEEP } from "@/components/pixel/cat-asleep";
 import { EMBLEMS } from "@/components/pixel/emblems-data";
+import { bq1, displayName } from "@/lib/format";
+import { LEVEL_ORDER } from "@/lib/levels";
 import type { Level } from "@/lib/types";
 
 // Share images (next/og, built once at export time). Satori reads TTF/OTF only, and PNG/JPEG only.
@@ -16,7 +20,7 @@ const font = (file: string) =>
 const asset = (file: string) =>
   readFile(join(process.cwd(), "src/features/og/assets", file));
 
-export async function ogFonts() {
+async function loadFonts() {
   const [regular, medium, semibold, display, displayBold] = await Promise.all([
     font("GeneralSans-Regular.otf"),
     font("GeneralSans-Medium.otf"),
@@ -58,6 +62,14 @@ export async function ogFonts() {
   ];
 }
 
+// read once per build worker: there are hundreds of these images
+let fonts: ReturnType<typeof loadFonts> | undefined;
+export const size = { width: 1200, height: 630 };
+export async function shareImage(el: ReactElement) {
+  fonts ??= loadFonts();
+  return new ImageResponse(el, { ...size, fonts: await fonts });
+}
+
 export const INK = "#111114";
 /** Next to nothing lighter than ink reads on the sky, so quiet text is ink too, set smaller and at a lighter weight. */
 export const PAD = 64;
@@ -66,12 +78,21 @@ const CELL = 4;
 /** the ghat's tread the plinths stand on (scripts/og-scene.mjs) */
 const FOOT = 576;
 
-/** The hero's river as a data URL: `podium` has the three plinths, `stand` one larger plinth (scripts/og-scene.mjs). */
-export async function riverPng(scene: "podium" | "stand") {
-  const png = await readFile(
-    join(process.cwd(), `src/features/og/assets/river-${scene}.png`),
-  );
-  return `data:image/png;base64,${png.toString("base64")}`;
+type Backdrop = "podium" | "stand" | "ghat" | "stairs";
+const rivers = new Map<Backdrop, Promise<string>>();
+/**
+ * The hero's river as a data URL (scripts/og-scene.mjs): `podium` has the top three's plinths, `stand` one larger plinth,
+ * `ghat` none, `stairs` five rising ones.
+ */
+export function riverPng(scene: Backdrop) {
+  let url = rivers.get(scene);
+  if (!url) {
+    url = asset(`river-${scene}.png`).then(
+      (png) => `data:image/png;base64,${png.toString("base64")}`,
+    );
+    rivers.set(scene, url);
+  }
+  return url;
 }
 
 const svgUrl = (svg: string) =>
@@ -182,49 +203,271 @@ export function Scene({ bg, children }: { bg: string; children: ReactNode }) {
   );
 }
 
-/** One person on the `stand` plinth, their level's emblem on a lime tablet in the brick, on the scene's own grid. */
-export function OnPlinth({ photo, level }: { photo: string; level?: Level }) {
+/** The words of a page's image: the wordmark, its title as large as it fits, and one or two short lines. */
+export function Words({
+  title,
+  titleSize = 104,
+  name,
+  lines,
+}: {
+  title: string;
+  titleSize?: number;
+  /** who the page is about, when the title is a question */
+  name?: string;
+  lines: string[];
+}) {
   return (
-    <div style={{ display: "flex", position: "absolute", left: 0, top: 0 }}>
-      {/* biome-ignore lint/performance/noImgElement: Satori renders <img> */}
-      <img
-        src={photo}
-        width={184}
-        height={184}
-        alt=""
-        style={{ position: "absolute", left: 944, top: FOOT - 112 - 184 }}
-      />
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        position: "absolute",
+        left: PAD,
+        top: 48,
+      }}
+    >
+      <Wordmark />
       <div
         style={{
-          position: "absolute",
-          left: 996,
-          top: 476,
-          width: 80,
-          height: 80,
           display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#f2ebdc",
-          border: `${CELL}px solid #c2aa8c`,
+          marginTop: 36,
+          fontFamily: "Bricolage Grotesque",
+          fontSize: titleSize,
+          fontWeight: 600,
+          letterSpacing: titleSize * -0.034,
+          lineHeight: 1,
+          whiteSpace: "nowrap",
         }}
       >
-        {/* biome-ignore lint/performance/noImgElement: Satori renders <img> */}
-        <img
-          src={
-            level ? layersUrl(EMBLEMS[level].lg, 16) : layersUrl(MARKS.logo, 12)
-          }
-          width={level ? 64 : 48}
-          height={level ? 64 : 48}
-          alt=""
-        />
+        {title}
+      </div>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          marginTop: 20,
+          fontSize: 32,
+          lineHeight: 1.35,
+          letterSpacing: -0.3,
+        }}
+      >
+        {name && <span style={{ fontWeight: 600 }}>{name}</span>}
+        {lines.map((l) => (
+          <span key={l}>{l}</span>
+        ))}
       </div>
     </div>
   );
 }
 
-/** Top three on the `podium` plinths: where each stands and how tall the brick is under them. */
-export const PODIUM = [
-  { left: 788, top: FOOT - 80, photo: 104 },
-  { left: 608, top: FOOT - 64, photo: 88 },
-  { left: 968, top: FOOT - 52, photo: 88 },
-] as const;
+const Img = (p: {
+  src: string;
+  w: number;
+  h?: number;
+  left?: number;
+  top?: number;
+}) => (
+  // biome-ignore lint/performance/noImgElement: Satori renders <img>
+  <img
+    src={p.src}
+    width={p.w}
+    height={p.h ?? p.w}
+    alt=""
+    style={
+      p.left === undefined
+        ? undefined
+        : { position: "absolute", left: p.left, top: p.top }
+    }
+  />
+);
+
+/** An emblem on a lime tablet set in a plinth's brick, on the scene's own grid; it covers the plinth's place. */
+function Tablet({
+  left,
+  top,
+  level,
+}: {
+  left: number;
+  top: number;
+  level?: Level;
+}) {
+  const px = level ? 64 : 48;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left,
+        top,
+        width: 80,
+        height: 80,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "#f2ebdc",
+        border: `${CELL}px solid #c2aa8c`,
+      }}
+    >
+      <Img
+        src={
+          level ? layersUrl(EMBLEMS[level].lg, 16) : layersUrl(MARKS.logo, 12)
+        }
+        w={px}
+      />
+    </div>
+  );
+}
+
+/** the `stand` plinth's top edge */
+const STAND = FOOT - 112;
+/** One person on the `stand` plinth, their level's emblem in the brick. */
+export function OnPlinth({ photo, level }: { photo: string; level?: Level }) {
+  return (
+    <div style={{ display: "flex", position: "absolute", left: 0, top: 0 }}>
+      <Img src={photo} w={184} left={944} top={STAND - 184} />
+      <Tablet left={996} top={STAND + 12} level={level} />
+    </div>
+  );
+}
+
+const CAT: Record<string, string> = {
+  w: "#ffffff",
+  s: "#dde3f0",
+  g: "#b9c2d8",
+  e: "#97a3c0",
+  i: "#ffc2c4",
+  p: "#ee7f95",
+  k: "#262b3d",
+};
+/** The site's cat asleep on the `stand` plinth, for pages about a place nobody has taken yet. */
+export function CatOnPlinth() {
+  const w = ASLEEP[0].length;
+  const h = ASLEEP.length;
+  const cells = ASLEEP.flatMap((row, y) =>
+    [...row].flatMap((c, x) =>
+      CAT[c] ? [`<path fill="${CAT[c]}" d="M${x} ${y}h1v1h-1z"/>`] : [],
+    ),
+  ).join("");
+  const src = svgUrl(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 8}" height="${h * 8}" shape-rendering="crispEdges">${cells}</svg>`,
+  );
+  return (
+    <div style={{ display: "flex", position: "absolute", left: 0, top: 0 }}>
+      <Img
+        src={src}
+        w={w * CELL}
+        h={h * CELL}
+        left={976}
+        top={STAND - h * CELL}
+      />
+      <Tablet left={996} top={STAND + 12} />
+    </div>
+  );
+}
+
+/** The five levels' emblems on the `stairs`, the first step nearest. */
+export function LevelStairs() {
+  return (
+    <div style={{ display: "flex", position: "absolute", left: 0, top: 0 }}>
+      {LEVEL_ORDER.toReversed().map((level, i) => (
+        <Tablet
+          key={level}
+          left={632 + i * 104}
+          top={FOOT - (104 + i * 24) + 12}
+          level={level}
+        />
+      ))}
+    </div>
+  );
+}
+
+type Standing = { id: string; name: string; avatar: boolean; bq?: number };
+/** where each person's plate ends, and how large their photo is: first, second and third on the `podium` */
+const PODIUM = [
+  { left: 788, foot: FOOT - 88, photo: 104 },
+  { left: 608, foot: FOOT - 72, photo: 88 },
+  { left: 968, foot: FOOT - 60, photo: 88 },
+];
+/** side by side on the `ghat`, nobody higher than anyone */
+const GHAT = [608, 788, 968].map((left) => ({
+  left,
+  foot: FOOT + 32,
+  photo: 136,
+}));
+
+/** a name that doesn't fit its plate goes by its first word, rather than being cut short */
+const plateName = (name: string, fits: number) =>
+  name.length > fits ? displayName(name).split(" ")[0] : displayName(name);
+
+/** Up to three people with their names, on the top three's plinths or level on the ghat. */
+export async function People({
+  who,
+  on,
+}: {
+  who: Standing[];
+  on: "podium" | "ghat";
+}) {
+  const at = on === "podium" ? PODIUM : GHAT;
+  const three = who.slice(0, 3);
+  const photos = await Promise.all(
+    three.map((p, i) => framedPhoto(p.id, p.avatar, at[i].photo)),
+  );
+  return (
+    <div style={{ display: "flex", position: "absolute", left: 0, top: 0 }}>
+      {three.map((p, i) => (
+        <div
+          key={p.id}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            position: "absolute",
+            left: at[i].left,
+            top: at[i].foot - 200,
+            width: 168,
+            height: 200,
+          }}
+        >
+          <Img src={photos[i]} w={at[i].photo} />
+          <div
+            style={{
+              display: "flex",
+              marginTop: 8,
+              border: `2px solid ${INK}`,
+              background: "#ffffff",
+              fontSize: 17,
+              lineHeight: 1.2,
+              fontWeight: 600,
+              letterSpacing: -0.3,
+            }}
+          >
+            <div
+              style={{
+                display: "block",
+                maxWidth: p.bq === undefined ? 164 : 124,
+                padding: "4px 7px",
+                overflow: "hidden",
+                whiteSpace: "nowrap",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {plateName(p.name, p.bq === undefined ? 16 : 12)}
+            </div>
+            {p.bq !== undefined && (
+              <div
+                style={{
+                  display: "flex",
+                  padding: "4px 7px",
+                  background: INK,
+                  color: "#ffffff",
+                }}
+              >
+                {bq1(p.bq)}
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

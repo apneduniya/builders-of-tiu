@@ -1,14 +1,13 @@
-import { ImageResponse } from "next/og";
 import {
   framedPhoto,
   OnPlinth,
-  ogFonts,
   PAD,
   riverPng,
   Scene,
+  shareImage,
   Wordmark,
 } from "@/features/og/card";
-import { people, person, snapshot } from "@/lib/data";
+import { people, person, rows, snapshot } from "@/lib/data";
 import { bq1, displayName } from "@/lib/format";
 import { LEVEL_NAME } from "@/lib/levels";
 
@@ -37,11 +36,16 @@ export default async function Image({
     framedPhoto(p.id, p.avatar, 184),
     riverPng("stand"),
   ]);
-  const best = b?.parts
-    .filter((x) => x.key !== "tenure" && x.max > 0 && x.points > 0)
-    .sort((x, y) => y.points / y.max - x.points / x.max || y.max - x.max)[0];
+  // the board's own line on what they stand out for
+  const why =
+    rows(p.gh ? "github" : "leetcode").find((r) => r.id === p.id)?.why ??
+    "Just getting started";
+  // people send this to friends, so it only says what they'd be glad to: a newcomer's has no score, rank or week count
+  const fresh = !b || b.level === "newcomer";
+  const line =
+    fresh && why.startsWith("Built in public") ? "Building in public" : why;
   const name = displayName(p.name);
-  return new ImageResponse(
+  return shareImage(
     <Scene bg={bg}>
       <div
         style={{
@@ -60,7 +64,9 @@ export default async function Image({
             marginTop: 26,
             fontFamily: "Bricolage Grotesque",
             // one line whatever the name: long ones step down, then end in an ellipsis
-            fontSize: name.length > 24 ? 50 : name.length > 17 ? 62 : 76,
+            fontSize:
+              (name.length > 24 ? 50 : name.length > 17 ? 62 : 76) *
+              (fresh ? 1.25 : 1),
             fontWeight: 600,
             letterSpacing: -2,
             lineHeight: 1.15,
@@ -71,7 +77,20 @@ export default async function Image({
         >
           {name}
         </div>
-        {b && (
+        {b && fresh && (
+          <div
+            style={{
+              display: "flex",
+              marginTop: 22,
+              fontSize: 44,
+              fontWeight: 600,
+              letterSpacing: -0.8,
+            }}
+          >
+            {`${LEVEL_NAME[b.level]} on ${p.gh ? "GitHub" : "LeetCode"}`}
+          </div>
+        )}
+        {b && !fresh && (
           <div
             style={{
               display: "flex",
@@ -122,18 +141,15 @@ export default async function Image({
         <div
           style={{
             display: "flex",
-            marginTop: 26,
-            fontSize: 28,
+            marginTop: fresh ? 14 : 26,
+            fontSize: fresh ? 32 : 28,
             letterSpacing: -0.3,
           }}
         >
-          {best
-            ? `Best at ${best.label.toLowerCase()}, ${best.points} of ${best.max} points`
-            : "Just getting started"}
+          {line}
         </div>
       </div>
       <OnPlinth photo={photo} level={b?.level} />
     </Scene>,
-    { ...size, fonts: await ogFonts() },
   );
 }

@@ -389,3 +389,38 @@ for (const path of ["./", "leetcode/", "method/", "activity/"]) {
     ).toEqual([]);
   });
 }
+
+test("every kind of page has a share image of its own", async ({
+  page,
+  request,
+}) => {
+  await page.goto("./");
+  const profile = await page
+    .locator("[data-board-list] a[href*='/u/']")
+    .first()
+    .getAttribute("href");
+  const id = profile?.match(/\/u\/([^/]+)/)?.[1];
+  expect(id).toBeTruthy();
+  const seen = new Set<string>();
+  for (const path of [
+    "",
+    "leetcode/",
+    "activity/",
+    "method/",
+    "me/",
+    "claim/join/",
+    "claim/result/",
+    `claim/${id}/`,
+    `u/${id}/`,
+  ]) {
+    const html = await (await request.get(path)).text();
+    const url = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+    expect(url, path).toBeTruthy();
+    const { pathname } = new URL(url!);
+    expect(pathname).toBe(`/${path}opengraph-image`);
+    const png = await (await request.get(pathname)).body();
+    expect(png.subarray(1, 4).toString(), path).toBe("PNG");
+    seen.add(png.toString("base64"));
+  }
+  expect(seen.size).toBe(9);
+});

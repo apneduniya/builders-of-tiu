@@ -1,11 +1,10 @@
-import { ImageResponse } from "next/og";
 import {
   framedPhoto,
   OnPlinth,
-  ogFonts,
   PAD,
   riverPng,
   Scene,
+  shareImage,
   Wordmark,
 } from "@/features/og/card";
 import { type FeedItem, feedEvent, shareableItems } from "@/lib/feed";
@@ -86,7 +85,7 @@ export default async function Image({
   const long = said.join(" ").length;
   // the PR's title, or the project's own description, under the sentence
   const detail = e?.text ?? null;
-  return new ImageResponse(
+  return shareImage(
     <Scene bg={bg}>
       <div
         style={{
@@ -154,6 +153,5 @@ export default async function Image({
       </div>
       <OnPlinth photo={photo} level={e?.personLevel ?? undefined} />
     </Scene>,
-    { ...size, fonts: await ogFonts() },
   );
 }
