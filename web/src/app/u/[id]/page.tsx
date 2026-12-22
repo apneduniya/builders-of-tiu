@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LevelEmblem } from "@/components/pixel/emblem";
 import { LevelPill } from "@/components/pixel/level";
 import { PixelMark } from "@/components/pixel/mark";
 import { PartIcon } from "@/components/pixel/part-icon";
@@ -13,6 +12,7 @@ import { ClaimedLabel } from "@/features/claim/claimed-label";
 import { ProfileActions } from "@/features/claim/profile-actions";
 import { AroundMark } from "@/features/profile/around-mark";
 import { CalendarSnake } from "@/features/profile/calendar-snake";
+import { LevelClimb } from "@/features/profile/level-climb";
 import { byPicture, ProjectCard } from "@/features/profile/project-card";
 import { RankChart } from "@/features/profile/rank-chart";
 import { ShareButton } from "@/features/profile/share-button";
@@ -202,6 +202,8 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
   const tip = main ? fastestWayUp(main.parts) : null;
   const best = main ? bestAt(main.parts) : null;
   const next = main ? nextLevel(main.bq) : null;
+  // at the top there is no next level: say how few are there
+  const atTop = rows(mainBoard).filter((r) => r.level === "top").length;
   const lcGap = l && g ? gapLine(p, "leetcode") : null;
   const lcTip = l && g ? fastestWayUp(l.parts) : null;
   const around = main?.rank
@@ -418,13 +420,10 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                   <section className="px-rcard" aria-labelledby="level-title">
                     {next ? (
                       <>
-                        <h2 id="level-title">
+                        <h2 id="level-title" className="px-wkh">
                           Next level: {LEVEL_NAME[next.level]}
+                          <small>{next.gap} BQ to go</small>
                         </h2>
-                        <p>
-                          {next.gap} BQ to go. {LEVEL_NAME[next.level]} starts
-                          at BQ {next.at}.
-                        </p>
                         <div
                           className="px-seg20"
                           role="img"
@@ -454,19 +453,13 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                       </>
                     ) : (
                       <>
-                        <h2 id="level-title">
-                          Top level <LevelEmblem level="top" />
+                        <h2 id="level-title" className="px-wkh">
+                          Top level
+                          <small>
+                            {atTop} of {mainN} students
+                          </small>
                         </h2>
-                        <p>
-                          The highest level. You stay here by building most
-                          weeks.
-                        </p>
-                        <div className="px-seg20" aria-hidden>
-                          {Array.from({ length: 20 }, (_, i) => (
-                            // biome-ignore lint/suspicious/noArrayIndexKey: fixed 20 steps
-                            <i key={i} className="on" />
-                          ))}
-                        </div>
+                        <LevelClimb bq={main.bq} />
                       </>
                     )}
                   </section>

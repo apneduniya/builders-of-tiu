@@ -1643,6 +1643,35 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 .px-seg20 i.on {
   background: var(--px-ink);
 }
+/* the climb (level-climb.tsx): the same cells, parted where a level starts, its emblem and BQ hung below */
+.px-climb {
+  display: flex;
+  gap: 3px;
+  margin: 12px 0 0;
+  padding-bottom: 42px;
+}
+.px-climb i {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  background: var(--px-wash-2);
+}
+.px-climb i.on {
+  background: var(--px-ink);
+}
+.px-climb i[data-start]:not(:first-child) {
+  margin-left: 6px;
+}
+.px-climb span {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  font: 500 12px / 14px var(--px-mono);
+  color: var(--px-ink-3);
+}
 .px-prt {
   margin: 12px 0 0;
   padding: 0;
