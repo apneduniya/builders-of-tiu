@@ -16,6 +16,8 @@ fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU daily refresh fa
 echo "=== $(date -Is) start"
 
 cd "$ROOT/pipeline"
+# packages a merge may have added; if the registry is down, carry on with what is installed
+bun install --frozen-lockfile || echo "pipeline packages: install failed, using what is there"
 # claimed profiles first, so discover and fetch see verified LeetCode accounts and join requests
 bun src/claims-sync.ts || fail "read claims"
 bun src/private-work.ts || echo "private work: skipped after an error"
