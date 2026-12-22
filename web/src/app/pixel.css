@@ -18,6 +18,9 @@
   --px-r-l: 14px;
   --px-r-m: 10px;
   --px-gut: 16px;
+  /* the page grid every wide page shares: a main column, then a 300px rail 40px to its right */
+  --px-rail-w: 300px;
+  --px-col-gap: 40px;
   --px-lift:
     0 1px 2px rgba(17, 17, 20, 0.04), 0 8px 24px -12px rgba(17, 17, 20, 0.12);
   --px-sans: var(--font-general), ui-sans-serif, system-ui, sans-serif;
@@ -303,10 +306,14 @@ fieldset.px-tabs {
   margin-top: 96px;
   border-top: 1px solid var(--px-line);
 }
+/* on the page grid: the name and line in the main column, the two link lists side by side in the rail */
 .px-foot-in {
   display: grid;
-  grid-template-columns: 1.7fr 1fr 1fr;
-  gap: 32px;
+  grid-template-columns:
+    minmax(0, 1fr) calc((var(--px-rail-w) - 20px) / 2)
+    calc((var(--px-rail-w) - 20px) / 2);
+  column-gap: 20px;
+  row-gap: 32px;
   max-width: 1208px;
   margin: 0 auto;
   padding: 40px 24px 28px;
@@ -318,7 +325,7 @@ fieldset.px-tabs {
   margin: 12px 0 0;
 }
 .px-foot h2 {
-  font: 500 12.5px / 1 var(--px-mono);
+  font: 500 13px / 1 var(--px-sans);
   color: var(--px-ink-3);
   margin: 6px 0 14px;
 }
@@ -508,7 +515,7 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   right: 0;
   bottom: calc(var(--sky-fade) + var(--sky-ghat) - 18px);
   display: grid;
-  grid-template-columns: repeat(3, 124px);
+  grid-template-columns: repeat(3, 146px);
   align-items: end;
   gap: 10px;
   margin: 0;
@@ -535,27 +542,35 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
   max-width: 100%;
   margin-bottom: 6px;
   color: var(--px-ink);
   text-decoration: none;
 }
-.px-figs .nm {
+/* one plate per person: the name, then the score on an ink chip, inside a single 2px ink outline */
+.px-figs .plq {
+  display: flex;
+  align-items: stretch;
   max-width: 100%;
-  overflow: hidden;
-  padding: 2px 7px;
   background: #fff;
-  box-shadow: 0 0 0 2px var(--px-ink);
-  font: 550 13px / 1.2 var(--px-sans);
+  box-shadow: 0 0 0 2px #111114;
+}
+.px-figs .nm {
+  min-width: 0;
+  overflow: hidden;
+  padding: 3px 7px;
+  color: #111114;
+  font: 550 12.5px / 1.2 var(--px-sans);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .px-figs .bq {
-  padding: 1px 7px;
-  background: var(--px-ink);
+  display: grid;
+  place-items: center;
+  padding: 0 6px;
+  background: #111114;
   color: #fff;
-  font: 500 11.5px / 1.4 var(--px-mono);
+  font: 500 11.5px / 1 var(--px-mono);
 }
 @media (hover: hover) {
   .px-figs a:hover .nm {
@@ -563,30 +578,137 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
     text-underline-offset: 2px;
   }
 }
-/* stone plinths: lighter top face, darker right side, hard pixel edges in cool greys */
+/* sandstone plinths from the ghat: a medal-coloured cap, a lit top edge, a shaded right side, the place carved in */
 .px-figs .blk {
+  display: grid;
+  place-items: start center;
   width: 100%;
-  border: 3px solid var(--px-ink);
-  background: #d5d9e1;
+  padding-top: 13px;
+  border: 3px solid #111114;
+  background: var(--stone);
   box-shadow:
-    inset 0 7px 0 #eef0f4,
-    inset -7px 0 0 #b3b9c5;
+    inset 0 5px 0 var(--cap),
+    inset 0 7px 0 var(--stone-hi),
+    inset -6px 0 0 var(--stone-side);
+  color: var(--stone-carve);
+  font: 600 20px / 1 var(--px-pixel);
+  text-shadow: 0 1px 0 var(--stone-hi);
 }
 .px-figs [data-place="1"] .blk {
-  height: 46px;
+  --cap: #e6b73a;
+  height: 62px;
 }
 .px-figs [data-place="2"] .blk {
-  height: 34px;
+  --cap: #c4cbd5;
+  height: 50px;
 }
 .px-figs [data-place="3"] .blk {
-  height: 24px;
+  --cap: #c98a52;
+  height: 40px;
+}
+
+/* the time of day (set before first paint by the hero's inline script, then kept by the scene) */
+.px-sky {
+  --stone: #e2d6bd;
+  --stone-hi: #f3ecdd;
+  --stone-side: #c8b795;
+  --stone-carve: #a48f6a;
+}
+.px-sky[data-phase="dawn"] {
+  --stone: #e6d2bd;
+  --stone-hi: #f6e6d6;
+  --stone-side: #c9ad97;
+  --stone-carve: #a98a74;
+  background: linear-gradient(
+    #93acd8,
+    #fde3bf calc(var(--sky-horizon) - 2px),
+    #e9cdbb var(--sky-horizon),
+    #7f90b9 calc(100% - var(--sky-fade) - var(--sky-ghat)),
+    #dbc6ae calc(100% - var(--sky-fade) - var(--sky-ghat)),
+    #dbc6ae calc(100% - var(--sky-fade)),
+    transparent
+  );
+}
+.px-sky[data-phase="dusk"] {
+  --stone: #b8968a;
+  --stone-hi: #cdae9e;
+  --stone-side: #94766f;
+  --stone-carve: #7a5d5c;
+  background: linear-gradient(
+    #2b3466,
+    #f6ad68 calc(var(--sky-horizon) - 2px),
+    #d7957a var(--sky-horizon),
+    #34355b calc(100% - var(--sky-fade) - var(--sky-ghat)),
+    #a9877f calc(100% - var(--sky-fade) - var(--sky-ghat)),
+    #a9877f calc(100% - var(--sky-fade)),
+    transparent
+  );
+}
+.px-sky[data-phase="night"] {
+  --stone: #5f5e77;
+  --stone-hi: #75748e;
+  --stone-side: #4a4962;
+  --stone-carve: #3a394f;
+  background: linear-gradient(
+    #0a1130,
+    #28396f calc(var(--sky-horizon) - 2px),
+    #1e2d5c var(--sky-horizon),
+    #0b1531 calc(100% - var(--sky-fade) - var(--sky-ghat)),
+    #525169 calc(100% - var(--sky-fade) - var(--sky-ghat)),
+    #525169 calc(100% - var(--sky-fade)),
+    transparent
+  );
+}
+.px-sky:is([data-phase="dusk"], [data-phase="night"]) .px-sky-text h1 {
+  color: #fff;
+}
+.px-sky:is([data-phase="dusk"], [data-phase="night"])
+  .px-sky-text
+  :is(.px-kick, .px-lede, .px-claimlink) {
+  color: rgb(255 255 255 / 0.84);
+}
+.px-sky:is([data-phase="dusk"], [data-phase="night"]) .px-sky-text .px-num {
+  color: #fff;
+}
+/* dusk's lower sky is bright: a soft dark edge keeps light text readable on it */
+.px-sky[data-phase="dusk"] .px-sky-text :is(h1, .px-kick, .px-lede) {
+  text-shadow: 0 1px 2px rgb(43 30 70 / 0.45);
+}
+body:has(.px-sky:is([data-phase="dusk"], [data-phase="night"]))
+  .px-header
+  :is(kbd, .px-mm-btn) {
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+/* the header sits on the sky: light text once it is dark out */
+body:has(.px-sky:is([data-phase="dusk"], [data-phase="night"])) .px-header {
+  --px-ink: #fff;
+  --px-ink-3: rgb(255 255 255 / 0.72);
+  color: #fff;
+}
+body:has(.px-sky:is([data-phase="dusk"], [data-phase="night"]))
+  .px-header
+  .px-find {
+  background: rgb(255 255 255 / 0.14);
+  color: rgb(255 255 255 / 0.78);
+}
+body:has(.px-sky:is([data-phase="dusk"], [data-phase="night"]))
+  .px-header
+  .px-nav
+  > a.l:hover,
+body:has(.px-sky:is([data-phase="dusk"], [data-phase="night"]))
+  .px-header
+  .px-nav
+  > a.l[aria-current="page"] {
+  background: rgb(255 255 255 / 0.16);
 }
 
 /* board */
 .px-bgrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 40px;
+  grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
+  gap: var(--px-col-gap);
   align-items: start;
   margin-top: 48px;
 }
@@ -1232,10 +1354,13 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   gap: 8px;
   align-self: start;
 }
-/* level, BQ and rank in one ruled strip */
+/* level, BQ and rank in one ruled strip. Level and BQ split the main column; the rank cell's divider sits in the
+   middle of the column gap, so its 20px padding puts "Rank" on the rail's left edge. */
 .px-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns:
+    minmax(0, 1fr) minmax(0, 1fr)
+    calc(var(--px-rail-w) + var(--px-col-gap) / 2);
   margin-top: 32px;
   border-top: 1px solid var(--px-ink);
   border-bottom: 1px solid var(--px-line);
@@ -1283,10 +1408,11 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   font-size: 13.5px;
   line-height: 1.45;
 }
+/* the two callouts split on the page grid, so "Best at" stands over the rail below it */
 .px-facts {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
-  gap: var(--px-gut);
+  grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
+  gap: var(--px-col-gap);
   margin-top: var(--px-gut);
 }
 .px-facts.one {
@@ -1320,9 +1446,9 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
 }
 .px-pgrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
   grid-template-areas: "main rail";
-  gap: 40px;
+  gap: var(--px-col-gap);
   align-items: start;
   margin-top: 48px;
 }
@@ -1522,10 +1648,16 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
 /* method */
 .px-mdoc {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
-  gap: 56px;
+  grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
+  gap: var(--px-col-gap);
   align-items: start;
+  margin-top: 28px;
+}
+.px-mhead {
   padding-top: 56px;
+}
+.px-mdoc > .px-mdt > .px-bq30:first-child {
+  margin-top: 0;
 }
 .px-mdt h1 {
   margin: 0 0 20px;
@@ -1574,7 +1706,8 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   color: var(--px-ink);
 }
 .px-mdt .ver {
-  font: 500 12.5px var(--px-mono);
+  margin-top: 10px;
+  font: 500 13.5px var(--px-sans);
   color: var(--px-ink-3);
 }
 .px-mdt table {
@@ -1612,7 +1745,7 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
 .px-bq30 {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
-  gap: var(--px-gut);
+  gap: var(--px-col-gap);
   margin: 28px 0 8px;
 }
 .px-mdt .px-bq30 h2 {
@@ -1650,10 +1783,11 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   display: grid;
   gap: 2px;
 }
+/* a rail block like the others: the ink rule over its heading, not under it */
 .px-toc p {
   margin: 0 0 6px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--px-ink);
+  padding-top: 14px;
+  border-top: 1px solid var(--px-ink);
   font: 600 14px var(--px-sans);
   color: var(--px-ink);
 }
@@ -2115,10 +2249,32 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   }
 }
 
+/* a share page has no rail, but its column stops where the main column does on every other page */
+@media (min-width: 981px) {
+  .px-wrap > .px-ev,
+  .px-mhead {
+    max-width: calc(100% - var(--px-rail-w) - var(--px-col-gap));
+  }
+  .px-stats > div:last-child {
+    padding-left: 19px; /* 1px divider + 19px: "Rank" starts on the rail's edge */
+  }
+}
 @media (max-width: 980px) {
   .px-bgrid,
   .px-bq30 {
     grid-template-columns: 1fr;
+  }
+  /* with the rail stacked, there's no grid line to meet: back to even splits */
+  .px-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .px-facts {
+    grid-template-columns: 1.6fr 1fr;
+    gap: var(--px-gut);
+  }
+  .px-foot-in {
+    grid-template-columns: 1.7fr 1fr 1fr;
+    column-gap: 32px;
   }
   .px-bgrid > .px-rail {
     margin-top: 0;
@@ -2397,6 +2553,14 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   }
   .px-figs .nm {
     font-size: 12px;
+    text-align: center;
+  }
+  /* narrow columns: the score sits under the name, so names don't get cut */
+  .px-figs .plq {
+    flex-direction: column;
+  }
+  .px-figs .bq {
+    padding: 2px 0;
   }
   .px-bgrid {
     margin-top: 36px;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RiverSky } from "@/components/pixel/river-sky";
+import { PHASE_SCRIPT } from "@/components/pixel/sky-phase";
 import { Avatar } from "@/components/site/avatar";
 import { bq1, displayName } from "@/lib/format";
 import type { Row } from "@/lib/types";
@@ -27,7 +28,12 @@ export function HeroBand({
   label: string;
 }) {
   return (
-    <section className="px-sky">
+    <section className="px-sky" suppressHydrationWarning>
+      {/* sets data-phase from the visitor's clock before first paint, so text and sky agree from the start */}
+      <script
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed inline script, no user input
+        dangerouslySetInnerHTML={{ __html: PHASE_SCRIPT }}
+      />
       <RiverSky />
       <div className="px-wrap px-sky-in">
         <div className="px-sky-text">
@@ -49,13 +55,17 @@ export function HeroBand({
                     className="px-pav"
                     priority
                   />
-                  <span className="nm">{displayName(r.name)}</span>
-                  <span className="bq">
-                    <span className="px-sr">rank {r.rank}, BQ </span>
-                    {bq1(r.bq)}
+                  <span className="plq">
+                    <span className="nm">{displayName(r.name)}</span>
+                    <span className="bq">
+                      <span className="px-sr">rank {r.rank}, BQ </span>
+                      {bq1(r.bq)}
+                    </span>
                   </span>
                 </Link>
-                <span className="blk" aria-hidden />
+                <span className="blk" aria-hidden>
+                  {i + 1}
+                </span>
               </li>
             ))}
           </ol>

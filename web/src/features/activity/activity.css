@@ -184,8 +184,8 @@
 /* /activity */
 .px-fd-page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 56px;
+  grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
+  gap: var(--px-col-gap);
   align-items: start;
   padding-top: 24px;
   padding-bottom: 64px;
@@ -284,9 +284,11 @@
 
 /* the rail travels with the feed, so the right column isn't empty below the fold */
 @media (min-width: 1024px) {
+  /* its first ink rule lies on the first day's rule, under the filter chips (36px + 24px), as on the board */
   .px-fd-page > .px-rail {
     position: sticky;
     top: 56px;
+    margin-top: calc(36px + 24px);
   }
 }
 @media (max-width: 1023px) {
@@ -347,7 +349,7 @@
 
 /* one event's own page (app/u/[id]/e/[eid]): a shared link lands here */
 .px-ev {
-  max-width: 760px;
+  max-width: 760px; /* from 981px, the main column's width (pixel.css) */
   padding-top: 56px;
   padding-bottom: 32px;
 }

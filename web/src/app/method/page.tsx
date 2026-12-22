@@ -94,18 +94,21 @@ export default function Method() {
   ];
   return (
     <div className="px-wrap">
+      {/* the title sits above the grid, so "On this page" starts on the first section's rule, as rails do elsewhere */}
+      <header className="px-mdt px-mhead">
+        <h1>How ranking works</h1>
+        <p>
+          Every rule below is applied the same way to everyone, from public data
+          only. When a rule changes, the version goes up and the change is
+          logged at the end.
+        </p>
+        <p className="ver">
+          Scoring v{s.scoringVersion} ·{" "}
+          <a href="#changelog">changelog at the end</a>
+        </p>
+      </header>
       <div className="px-mdoc">
         <article className="px-mdt min-w-0">
-          <h1>How ranking works</h1>
-          <p>
-            Every rule below is applied the same way to everyone, from public
-            data only. When a rule changes, the version goes up and the change
-            is logged at the end.
-          </p>
-          <p className="ver">
-            Scoring v{s.scoringVersion} ·{" "}
-            <a href="#changelog">changelog at the end</a>
-          </p>
           <div className="px-bq30">
             <section className="px-sec">
               <h2>BQ in 30 seconds</h2>
