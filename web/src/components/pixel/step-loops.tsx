@@ -8,17 +8,9 @@
 // CSS stays the one source of what loops and when, so new loops need nothing here, and without this script they simply
 // run as CSS.
 import { useEffect } from "react";
+import { due, type Steps } from "./step-clock";
 
-type Loop = {
-  animation: Animation;
-  /** page time at which the animation's own time was 0 */
-  zero: number;
-  delay: number;
-  length: number;
-  /** when in the cycle each picture starts, and what it looks like */
-  steps: { at: number; look: string }[];
-  shown: string | null;
-};
+type Loop = Steps & { animation: Animation; shown: string | null };
 
 /** an endless animation that only ever jumps between pictures, or null for any other kind */
 function stepped(animation: Animation): Loop | null {
@@ -34,29 +26,21 @@ function stepped(animation: Animation): Loop | null {
     if (!easing.startsWith("step")) return null;
     const seen = JSON.stringify(look);
     if (steps.at(-1)?.look !== seen)
-      steps.push({ at: computedOffset * duration, look: seen });
+      steps.push({ at: Math.round(computedOffset * duration), look: seen });
   }
   if (steps[0]?.at !== 0) return null;
-  const time = Number(animation.currentTime ?? 0);
+  // the parts of a drawing start on the same frame; the timeline's clock keeps them on one zero to the last digit
+  const zero =
+    animation.startTime ??
+    Number(document.timeline.currentTime) - Number(animation.currentTime ?? 0);
   return {
     animation,
-    zero: performance.now() - time,
+    zero: Math.round(Number(zero)),
     delay,
     length: duration,
     steps,
     shown: null,
   };
-}
-
-/** the picture due at `now`, and how long until the next one */
-function due(loop: Loop, now: number) {
-  const time = now - loop.zero - loop.delay;
-  if (time < 0) return { look: "", wait: -time };
-  const at = time % loop.length;
-  let i = loop.steps.length - 1;
-  while (loop.steps[i].at > at) i--;
-  const end = loop.steps[i + 1]?.at ?? loop.length;
-  return { look: loop.steps[i].look, wait: end - at };
 }
 
 export function StepLoops() {
@@ -81,10 +65,10 @@ export function StepLoops() {
             continue;
           }
           // pictures due within half a refresh change together
-          const { look, wait } = due(loop, now + 8);
-          if (look !== loop.shown) {
+          const { look, wait, time } = due(loop, now + 8);
+          if (look !== null && look !== loop.shown) {
             loop.shown = look;
-            loop.animation.currentTime = now + 8 - loop.zero;
+            loop.animation.currentTime = time;
           }
           next = Math.min(next, wait);
         }
