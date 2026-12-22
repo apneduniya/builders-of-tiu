@@ -1,0 +1,57 @@
+/* The empty podium on the 404 (empty-podium.tsx). One cell is 6 CSS px, 4 on phones, so every cell is whole. The pigeon
+   moves a whole cell at a time (user units are cells), never in between. */
+.px-empod {
+  display: block;
+  width: calc(78 * var(--cell, 6px));
+  height: auto;
+}
+@media (max-width: 640px) {
+  .px-empod {
+    --cell: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* the pigeon's nod: two quick bobs, then it looks around for a while */
+  .px-empod .head {
+    animation: px-nod 4.8s step-end infinite;
+  }
+  @media (hover: hover) {
+    .px-empod:hover .bird {
+      animation: px-flutter 0.36s step-end;
+    }
+  }
+}
+@keyframes px-nod {
+  0%,
+  6%,
+  12% {
+    transform: none;
+  }
+  3%,
+  9% {
+    transform: translate(1px, 0);
+  }
+  60% {
+    transform: translate(0, 1px);
+  }
+  72% {
+    transform: none;
+  }
+}
+@keyframes px-flutter {
+  0% {
+    transform: translateY(-1px);
+  }
+  25% {
+    transform: translateY(-3px);
+  }
+  60% {
+    transform: translateY(-2px);
+  }
+  80% {
+    transform: translateY(-1px);
+  }
+  100% {
+    transform: none;
+  }
+}

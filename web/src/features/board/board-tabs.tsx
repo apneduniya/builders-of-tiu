@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PixelMark } from "@/components/pixel/mark";
 import { PixelSprite } from "@/components/pixel/sprite";
+import { SlideThumb } from "@/components/site/slide-thumb";
 import type { BoardId } from "@/lib/types";
 
 const TABS: {
@@ -13,7 +14,7 @@ const TABS: {
   { id: "leetcode", href: "/leetcode", label: "LeetCode", sprite: "leetcode" },
 ];
 
-/** Each board is its own page, so the tabs are plain links; an underline marks the page you are on. */
+/** Each board is its own page, so the tabs are plain links; a white thumb marks the page you are on. */
 export function BoardTabs({
   active,
   counts,
@@ -39,6 +40,7 @@ export function BoardTabs({
           <small>{counts[t.id]}</small>
         </Link>
       ))}
+      <SlideThumb group="boards" active={active} />
     </nav>
   );
 }

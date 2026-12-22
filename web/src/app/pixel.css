@@ -26,6 +26,34 @@
   --px-sans: var(--font-general), ui-sans-serif, system-ui, sans-serif;
   --px-mono: var(--font-geist-mono), ui-monospace, monospace;
   --px-pixel: var(--font-pixelify), ui-monospace, monospace;
+  /* motion: one set for the whole site. Out for things that arrive, spring for things that slide to a new place
+     (a slight overshoot, no script). Colour changes take --px-t, presses --px-t-press. */
+  --px-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --px-spring: linear(
+    0,
+    0.0887,
+    0.2733,
+    0.4734,
+    0.6492,
+    0.7861,
+    0.8833,
+    0.9468,
+    0.9847,
+    1.0047,
+    1.0133,
+    1.0152,
+    1.0136,
+    1.0108,
+    1.0078,
+    1.0051,
+    1.0031,
+    1.0017,
+    1.0008,
+    1
+  );
+  --px-t: 0.15s;
+  --px-t-press: 0.16s;
+  --px-t-slide: 0.42s;
 }
 
 .px-page {
@@ -89,8 +117,9 @@
   text-decoration: none;
   cursor: pointer;
   transition:
-    background-color 0.15s,
-    border-color 0.15s;
+    background-color var(--px-t),
+    border-color var(--px-t),
+    scale var(--px-t-press) var(--px-ease-out);
 }
 @media (hover: hover) {
   .px-btn:hover {
@@ -131,7 +160,13 @@
   font: 500 14px var(--px-sans);
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition:
+    background-color var(--px-t),
+    scale var(--px-t-press) var(--px-ease-out);
+}
+/* a press gives a little. Not on a button that opens a popover: the popover is placed from the button's edges */
+:is(.px-btn, .px-chip):not([popovertarget], [disabled]):active {
+  scale: 0.97;
 }
 @media (hover: hover) {
   .px-chip:hover {
@@ -150,6 +185,8 @@
 /* boards: a segmented control, the brand mark of each source beside its name.
    No rule under it, so the table starts at its own column labels. */
 .px-tabs {
+  position: relative;
+  isolation: isolate; /* the thumb sits under every label but over the rail */
   display: flex;
   gap: 2px;
   max-width: 100%;
@@ -161,6 +198,7 @@
   font-size: 14px;
 }
 .px-tabs a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -172,15 +210,26 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.px-tabs a:hover {
-  color: var(--px-ink);
+@media (hover: hover) {
+  .px-tabs a:hover {
+    color: var(--px-ink);
+  }
 }
 .px-tabs a.on {
+  color: var(--px-ink);
+}
+/* the white thumb: right without a script; components/site/slide-thumb.tsx slides it over from the last tab */
+.px-tabs a.on::before,
+.px-tabs label:has(:checked)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 9px;
   background: #fff;
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.06),
     0 0 0 1px var(--px-line);
-  color: var(--px-ink);
 }
 .px-tabs a:focus-visible {
   outline: 2px solid var(--px-blue);
@@ -298,9 +347,13 @@ fieldset.px-tabs {
   text-decoration: none;
   font-size: 15px;
 }
-.px-nav > a.l:hover,
 .px-nav > a.l[aria-current="page"] {
   background: var(--px-wash);
+}
+@media (hover: hover) {
+  .px-nav > a.l:hover {
+    background: var(--px-wash);
+  }
 }
 .px-foot {
   margin-top: 96px;
@@ -336,8 +389,10 @@ fieldset.px-tabs {
   text-decoration: none;
   font-size: 15px;
 }
-.px-foot-in a:hover {
-  color: var(--px-ink);
+@media (hover: hover) {
+  .px-foot-in a:hover {
+    color: var(--px-ink);
+  }
 }
 .px-foot-fine {
   max-width: 1208px;
@@ -442,9 +497,13 @@ body:has(.px-sky) .px-header {
 body:has(.px-sky) .px-header .px-find {
   background: rgb(255 255 255 / 0.62);
 }
-body:has(.px-sky) .px-header .px-nav > a.l:hover,
 body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   background: rgb(255 255 255 / 0.62);
+}
+@media (hover: hover) {
+  body:has(.px-sky) .px-header .px-nav > a.l:hover {
+    background: rgb(255 255 255 / 0.62);
+  }
 }
 .px-sky-in {
   position: relative;
@@ -645,9 +704,13 @@ body:has(.px-sky[data-dark]) .px-header .px-find {
   background: rgb(255 255 255 / 0.14);
   color: rgb(255 255 255 / 0.78);
 }
-body:has(.px-sky[data-dark]) .px-header .px-nav > a.l:hover,
 body:has(.px-sky[data-dark]) .px-header .px-nav > a.l[aria-current="page"] {
   background: rgb(255 255 255 / 0.16);
+}
+@media (hover: hover) {
+  body:has(.px-sky[data-dark]) .px-header .px-nav > a.l:hover {
+    background: rgb(255 255 255 / 0.16);
+  }
 }
 body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   border-color: rgb(255 255 255 / 0.3);
@@ -1453,8 +1516,10 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
-.px-sechead a:hover {
-  color: var(--px-ink);
+@media (hover: hover) {
+  .px-sechead a:hover {
+    color: var(--px-ink);
+  }
 }
 .px-seg20 {
   display: grid;
@@ -1735,6 +1800,134 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   color: var(--px-ink-3);
   text-align: right;
 }
+
+/* common questions: hairline rows that open in place, no script (browsers without ::details-content just open) */
+.px-faq {
+  interpolate-size: allow-keywords;
+}
+.px-faq details {
+  border-bottom: 1px solid var(--px-line);
+}
+.px-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 0;
+  list-style: none;
+  cursor: pointer;
+  font: 550 16.5px / 1.45 var(--px-sans);
+  color: var(--px-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.px-faq summary::-webkit-details-marker {
+  display: none;
+}
+/* a pixel plus whose upright folds away in whole pixels: plus to minus */
+.px-faq summary i {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--px-ink-3);
+}
+.px-faq summary i::before,
+.px-faq summary i::after {
+  content: "";
+  position: absolute;
+  background: currentColor;
+}
+.px-faq summary i::before {
+  inset: 6px 0;
+}
+.px-faq summary i::after {
+  inset: 0 6px;
+  transition: inset 0.18s steps(3);
+}
+.px-faq details[open] summary i::after {
+  inset: 6px;
+}
+@media (hover: hover) {
+  .px-faq summary:hover i {
+    color: var(--px-ink);
+  }
+}
+.px-faq details > div {
+  max-width: 62ch;
+  padding-bottom: 18px;
+}
+.px-faq details p {
+  margin: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .px-faq details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 0.24s var(--px-ease-out),
+      content-visibility 0.24s allow-discrete;
+  }
+  .px-faq details[open]::details-content {
+    block-size: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-faq summary i::after {
+    transition: none;
+  }
+}
+
+/* scoring changes: the version holds on the left while its notes scroll past (same columns as a day on /activity) */
+.px-ver {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 0 24px;
+  padding: 18px 0 20px;
+  border-bottom: 1px solid var(--px-line);
+}
+.px-ver header {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+}
+.px-ver b {
+  display: block;
+  font: 600 28px / 1 var(--px-pixel);
+  color: var(--px-ink);
+}
+.px-ver time {
+  display: block;
+  margin-top: 8px;
+  font: 500 13px var(--px-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--px-ink-3);
+}
+.px-mdt .px-ver h3 {
+  margin: 0;
+  font: 550 17.5px / 1.45 var(--px-sans);
+  text-wrap: pretty;
+}
+.px-mdt .px-ver p {
+  margin: 6px 0 0;
+}
+@media (max-width: 640px) {
+  .px-ver {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .px-ver header {
+    position: static;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .px-ver b {
+    font-size: 24px;
+  }
+  .px-ver time {
+    margin: 0;
+  }
+}
 .px-toc {
   position: sticky;
   top: 24px;
@@ -1755,8 +1948,10 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   text-decoration: none;
   font-size: 14.5px;
 }
-.px-toc a:hover {
-  color: var(--px-ink);
+@media (hover: hover) {
+  .px-toc a:hover {
+    color: var(--px-ink);
+  }
 }
 
 /* forms on a pixel scene (sign in, claim, results) */
@@ -2608,6 +2803,9 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   .px-chip,
   .px-find {
     transition: none;
+  }
+  :is(.px-btn, .px-chip):active {
+    scale: none;
   }
 }
 /* links inside sentences are underlined, so they don't rely on colour alone (WCAG 1.4.1) */

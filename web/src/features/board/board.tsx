@@ -11,6 +11,8 @@ import { useEffect, useState } from "react";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
+import { CountTo } from "@/components/site/count-to";
+import { SlideThumb } from "@/components/site/slide-thumb";
 import { useMe } from "@/hooks/use-me";
 import { asset } from "@/lib/base";
 import { FIRST } from "@/lib/board";
@@ -277,7 +279,7 @@ export function BoardToolbar({
             {RANGES.map((r) => (
               <label
                 key={r}
-                className="cursor-pointer rounded-full px-3 py-1.5 text-[13px] has-[:checked]:bg-white has-[:checked]:shadow-[0_0_0_1px_var(--px-line)] has-[:focus-visible]:outline-2"
+                className="relative cursor-pointer rounded-[9px] px-3 py-1.5 text-[13px] has-[:focus-visible]:outline-2"
               >
                 <input
                   type="radio"
@@ -290,14 +292,19 @@ export function BoardToolbar({
                 {RANGE_LABEL[r]}
               </label>
             ))}
+            <SlideThumb group="range" active={f.range} />
           </fieldset>
         )}
         <p className="px-status" aria-live="polite">
-          {active
-            ? shown == null
-              ? "Filtering…"
-              : `${shown} of ${total} shown`
-            : null}
+          {active ? (
+            shown == null ? (
+              "Filtering…"
+            ) : (
+              <span>
+                <CountTo value={shown} from={total} /> of {total} shown
+              </span>
+            )
+          ) : null}
         </p>
       </div>
     </>

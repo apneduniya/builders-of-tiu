@@ -13,6 +13,10 @@ export type Plinth = {
   w: number;
   h: number;
   place: number;
+  /** the number cut into the plaque when it isn't the place itself (the 404 page) */
+  digit?: number;
+  /** cells per cell of the number (1 in the hero); the plaque grows with it */
+  scale?: number;
 };
 
 type Brick = {
@@ -122,9 +126,11 @@ const dim = (hex: string, k: number) =>
     .join("")}`;
 
 const DIGITS: Record<number, string[]> = {
+  0: ["111", "101", "101", "101", "111"],
   1: ["010", "110", "010", "010", "111"],
   2: ["110", "001", "010", "100", "111"],
   3: ["110", "001", "010", "001", "110"],
+  4: ["101", "101", "111", "001", "001"],
 };
 
 type Put = {
@@ -235,8 +241,9 @@ function plinth(px: Put, p: Plinth, _pal: Pal, B: Brick): Plate | null {
   const [mLit, mFace, mShade, mCut] = (MEDAL[p.place] ?? MEDAL[3]).map((c) =>
     dim(c, B.light * (1 - 0.5 * B.glow)),
   );
-  const tw = 5;
-  const th = 7;
+  const k = p.scale ?? 1;
+  const tw = 3 * k + 2;
+  const th = 5 * k + 2;
   const tx = x + Math.floor((w - 1 - tw) / 2);
   const ty = top + Math.max(1, Math.min(2, fy - top - th - 1));
   if (fy - ty >= th) {
@@ -246,16 +253,18 @@ function plinth(px: Put, p: Plinth, _pal: Pal, B: Brick): Plate | null {
     rect(tx, ty + 1, 1, th - 2, mLit);
     rect(tx + tw - 1, ty + 1, 1, th - 1, mShade);
     rect(tx, ty + th - 1, tw, 1, mShade);
-    const d = DIGITS[p.place] ?? [];
+    const d = DIGITS[p.digit ?? p.place] ?? [];
     // after dark the number shines in its medal's colour (the haze around it is drawn in drawPlinths)
     const g = B.glow;
     const glow = GLOW[p.place] ?? GLOW[3];
     d.forEach((row, j) => {
       [...row].forEach((bit, i) => {
         if (bit === "1")
-          px.set(
-            tx + 1 + i,
-            ty + 1 + j,
+          rect(
+            tx + 1 + i * k,
+            ty + 1 + j * k,
+            k,
+            k,
             g > 0 ? mix(mCut, glow, 0.35 + 0.65 * g) : mCut,
           );
       });

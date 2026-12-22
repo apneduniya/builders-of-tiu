@@ -1,27 +1,11 @@
-/* 404 (not-found.tsx): "404" in ink cells on the podium's digit grid, the sleeping cat on its 0, one line, two ways out.
-   Left-aligned on the main column like every other page title. */
+/* 404 (not-found.tsx): an empty podium whose places read 4, 0, 4, one line, two ways out. Left-aligned on the main column
+   like every other page title. */
 .px-404 {
-  padding-top: 120px;
-  padding-bottom: 120px;
-}
-.px-404-art {
-  position: relative;
-  width: fit-content;
-  margin-bottom: 40px;
-}
-.px-404-code {
-  display: block;
-  width: 220px; /* 20px cells */
-  height: auto;
-  fill: var(--px-ink);
-}
-/* over the 0 (cells 4–6 of 11), paws on its top bar */
-.px-404-art > .px-cat {
-  left: calc(50% - 52px);
-  bottom: calc(100% - 2px);
+  padding-top: 40px;
+  padding-bottom: 96px;
 }
 .px-404 h1 {
-  margin: 0;
+  margin: 40px 0 0;
   font: 550 clamp(38px, 4.6vw, 60px) / 1 var(--px-sans);
   letter-spacing: -0.045em;
   text-wrap: balance;
@@ -45,11 +29,8 @@
 }
 @media (max-width: 640px) {
   .px-404 {
-    padding-top: 96px;
-    padding-bottom: 80px;
-  }
-  .px-404-code {
-    width: 154px; /* 14px cells */
+    padding-top: 24px;
+    padding-bottom: 64px;
   }
   /* no keyboard to press / on; without the hint both buttons fit on one line */
   .px-404-go kbd {

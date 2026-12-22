@@ -61,6 +61,58 @@ function scoring() {
     : { body: text.slice(0, at), changelog: text.slice(at) };
 }
 
+type Version = { v: string; date: string; title: string; rest: string };
+/** "- v0.4 (18 Dec 2026): what changed. Why." to its parts: the first clause is the headline, the rest its notes. */
+function versions(changelog: string): Version[] {
+  const up = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  return changelog
+    .split("\n")
+    .filter((l) => l.startsWith("- "))
+    .map((l) => {
+      const m = l.match(/^- (v[\d.]+) \((.+?)\): (.+)$/);
+      // a line this can't read must fail the build, not vanish from the page
+      if (!m) throw new Error(`docs/SCORING.md changelog line: ${l}`);
+      const [, v, date, note] = m;
+      const cut = note.search(/[.:;] /);
+      return cut < 0
+        ? { v, date, title: up(note.replace(/\.$/, "")), rest: "" }
+        : {
+            v,
+            date,
+            title: up(note.slice(0, cut)),
+            rest: up(note.slice(cut + 2)),
+          };
+    });
+}
+
+/** Answers restate docs/SCORING.md and the listing rules on this page; change them together. */
+const FAQ: [string, string][] = [
+  [
+    "I commit every day. Why isn’t my score higher?",
+    "Commits aren’t added up. A week with real public work counts once, however much you commit in it. Automated commits, repeats and edits of two lines or fewer don’t count towards it. Merged pull requests and projects you keep working on move the score more.",
+  ],
+  [
+    "Do private repos count?",
+    "A little. Nobody can check them, so a week with only private activity counts a quarter of a public one, and only under Consistency.",
+  ],
+  [
+    "Why did an old project lose points?",
+    "A project counts in full while you keep committing to it. After 12 months without your own commits it counts half, and after 24 a quarter. A new commit of your own on the default branch brings it back.",
+  ],
+  [
+    "I study at TIU. Why am I not on the board?",
+    "We find people by what their public GitHub profile says. Name Techno India University there in your own words, or join a TIU organisation on GitHub.",
+  ],
+  [
+    "Are graduates ranked too?",
+    "Yes, on the same board and by the same rules as everyone else.",
+  ],
+  [
+    "What’s the quickest way up?",
+    "Your profile shows every part of your score, what it earned and its cap, so you can see where there’s room.",
+  ],
+];
+
 const slug = (s: unknown) =>
   String(s)
     .toLowerCase()
@@ -90,6 +142,7 @@ export default function Method() {
     ["boards-and-ranks", "Boards and ranks"],
     ["levels", "Levels"],
     ["data", "Where the data comes from"],
+    ["questions", "Common questions"],
     ["changelog", "Changelog"],
   ];
   return (
@@ -173,7 +226,33 @@ export default function Method() {
               that time.
             </li>
           </ul>
-          <Md>{changelog}</Md>
+          <h2 id="questions">Common questions</h2>
+          <div className="px-faq">
+            {FAQ.map(([q, a]) => (
+              <details key={q}>
+                <summary>
+                  {q}
+                  <i aria-hidden />
+                </summary>
+                <div>
+                  <p>{a}</p>
+                </div>
+              </details>
+            ))}
+          </div>
+          <h2 id="changelog">Changelog</h2>
+          {versions(changelog).map((e) => (
+            <article key={e.v} className="px-ver">
+              <header>
+                <b>{e.v}</b>
+                <time>{e.date}</time>
+              </header>
+              <div>
+                <h3>{e.title}</h3>
+                {e.rest && <p>{e.rest}</p>}
+              </div>
+            </article>
+          ))}
           <h2 id="credits">Credits</h2>
           <p>
             Built by <a href="https://github.com/apneduniya">Adarsh Gupta</a>.
