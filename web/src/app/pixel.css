@@ -417,15 +417,14 @@ fieldset.px-tabs {
   height: 540px;
   margin-top: calc(-1 * var(--hdr));
   padding-top: var(--hdr);
-  /* shown until the scene draws (and without script): the sky, then the river */
+  /* shown until the scene draws (and without script): the scene's own blues, sky then river, then the mist to white */
   background: linear-gradient(
-    #7cc8f0,
-    #d8f1fc calc(var(--sky-horizon) - 2px),
-    #79c3e9 var(--sky-horizon),
-    #4598cc calc(100% - var(--sky-fade) - var(--sky-ghat)),
-    #e0d4bc calc(100% - var(--sky-fade) - var(--sky-ghat)),
-    #e0d4bc calc(100% - var(--sky-fade)),
-    transparent
+    #2e45b2,
+    #566dcc calc(var(--sky-horizon) - 2px),
+    #5168c9 var(--sky-horizon),
+    #3a51ba calc(100% - var(--sky-fade) - var(--sky-ghat)),
+    #3a51ba calc(100% - var(--sky-fade)),
+    #fff
   );
 }
 .px-sky-cv {
@@ -640,13 +639,12 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
    and the header change with it (the plinths are drawn into the scene and relight with it) */
 .px-sky[data-dark] {
   background: linear-gradient(
-    #0a1130,
-    #28396f calc(var(--sky-horizon) - 2px),
-    #1e2d5c var(--sky-horizon),
-    #0b1531 calc(100% - var(--sky-fade) - var(--sky-ghat)),
-    #525169 calc(100% - var(--sky-fade) - var(--sky-ghat)),
-    #525169 calc(100% - var(--sky-fade)),
-    transparent
+    #070d2c,
+    #16226a calc(var(--sky-horizon) - 2px),
+    #121c5c var(--sky-horizon),
+    #0b1440 calc(100% - var(--sky-fade) - var(--sky-ghat)),
+    #0b1440 calc(100% - var(--sky-fade)),
+    #fff
   );
 }
 .px-sky-text h1,
@@ -660,31 +658,31 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
     border-color 1.2s ease,
     box-shadow 1.2s ease;
 }
-.px-sky[data-dark] .px-sky-text h1,
-.px-sky[data-dark] .px-sky-text .px-num {
+.px-sky .px-sky-text h1,
+.px-sky .px-sky-text .px-num {
   color: #fff;
 }
-.px-sky[data-dark] .px-sky-text :is(.px-kick, .px-lede, .px-claimlink) {
+.px-sky .px-sky-text :is(.px-kick, .px-lede, .px-claimlink) {
   color: rgb(255 255 255 / 0.84);
 }
 /* the sky behind the text is never quite dark when the switch happens: a soft dark edge keeps light text readable */
-.px-sky[data-dark] .px-sky-text :is(h1, .px-kick, .px-lede) {
+.px-sky .px-sky-text :is(h1, .px-kick, .px-lede) {
   text-shadow: 0 1px 3px rgb(20 20 50 / 0.45);
 }
-body:has(.px-sky[data-dark]) .px-header {
+body:has(.px-sky) .px-header {
   --px-ink: #fff;
   --px-ink-3: rgb(255 255 255 / 0.72);
   color: #fff;
 }
-body:has(.px-sky[data-dark]) .px-header .px-find {
+body:has(.px-sky) .px-header .px-find {
   background: rgb(255 255 255 / 0.14);
   color: rgb(255 255 255 / 0.78);
 }
-body:has(.px-sky[data-dark]) .px-header .px-nav > a.l:hover,
-body:has(.px-sky[data-dark]) .px-header .px-nav > a.l[aria-current="page"] {
+body:has(.px-sky) .px-header .px-nav > a.l:hover,
+body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   background: rgb(255 255 255 / 0.16);
 }
-body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
+body:has(.px-sky) .px-header :is(kbd, .px-mm-btn) {
   border-color: rgb(255 255 255 / 0.3);
   background: rgb(255 255 255 / 0.12);
   color: #fff;
