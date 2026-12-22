@@ -6,25 +6,32 @@ import { PixelMark } from "@/components/pixel/mark";
 import { PartIcon } from "@/components/pixel/part-icon";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
-import { FeedRow } from "@/features/activity/feed-row";
+import { InlineScript } from "@/components/site/inline-script";
+import { PersonTimeline } from "@/features/activity/person-timeline";
 import { BoardRow } from "@/features/board/board-row";
 import { ClaimedTick } from "@/features/claim/claimed-tick";
 import { ProfileActions } from "@/features/claim/profile-actions";
 import { AroundMark } from "@/features/profile/around-mark";
+import { Behind } from "@/features/profile/behind";
 import { CalendarSnake } from "@/features/profile/calendar-snake";
 import { FieldChart } from "@/features/profile/field-chart";
+import { Glance } from "@/features/profile/glance";
 import { NextStep } from "@/features/profile/next-step";
+import { OwnerOnly } from "@/features/profile/owner-only";
 import { byPicture, ProjectCard } from "@/features/profile/project-card";
 import { RankChart } from "@/features/profile/rank-chart";
 import { ShareButton } from "@/features/profile/share-button";
 import { shades } from "@/features/profile/snake-path";
+import { VIEW_SCRIPT } from "@/features/profile/view";
+import { ViewSwitch } from "@/features/profile/view-switch";
 import { YearFigures } from "@/features/profile/year-figures";
 import { fastestWayUp } from "@/lib/advice";
 import { CLAIMS } from "@/lib/claims";
 import { people, person, rows, snapshot } from "@/lib/data";
+import { facts } from "@/lib/facts";
 import { personFeed } from "@/lib/feed";
 import { displayName, nf, siteLabel } from "@/lib/format";
-import { LEVEL_BAND, LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
+import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
 import { bqGain, payoff } from "@/lib/payoff";
 import type { BoardId, Part, Person } from "@/lib/types";
 
@@ -160,7 +167,12 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
     .filter(Boolean)
     .join(" · ");
   const g = p.gh;
-  const recent = personFeed(p.id, 5);
+  const recent = personFeed(p.id, 3);
+  const did = facts(p);
+  const joined =
+    p.gh?.parts
+      .find((x) => x.key === "tenure")
+      ?.detail.match(/^account (.+) old$/)?.[1] ?? null;
   const l = p.lc;
   const N = s.board.counts.rankedGithub;
   const NL = s.board.counts.rankedLeetcode;
@@ -252,6 +264,11 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
 
   return (
     <>
+      <InlineScript code={VIEW_SCRIPT} />
+      {/* without scripts there is no switch to press, so show everything */}
+      <noscript>
+        <style>{".px-full{display:block!important}"}</style>
+      </noscript>
       <section className="px-wrap px-phead">
         <div className="px-idrow">
           <Avatar
@@ -296,71 +313,98 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             />
           </div>
         </div>
-        {main && (
-          <div className="px-stats">
-            <div>
-              <small>Level</small>
-              <LevelPill level={main.level} big />
-              <span className="px-meta">
-                {LEVEL_BAND[main.level]} on{" "}
-                {mainBoard === "github" ? "GitHub" : "LeetCode"}
-              </span>
-            </div>
-            <div>
-              <small>
-                <Link href="/method#bq-builder-quotient">
-                  Builder quotient (BQ)
-                </Link>
-              </small>
-              <span className="v">
-                {main.bq.toFixed(1)}
-                <em>/10</em>
-              </span>
-              <span className="px-meta">
-                {main.score.toFixed(1)} of 100 points
-              </span>
-            </div>
-            <div>
-              <small>
-                Rank
-                {/* a share of the board is only worth saying in its upper half */}
-                {main.rank &&
-                  topPct(main.rank, mainN) <= 50 &&
-                  ` · top ${topPct(main.rank, mainN)}%`}
-              </small>
-              {main.rank ? (
-                <>
-                  <span className="v">
-                    #{main.rank}
-                    <em> of {mainN}</em>
+        {main && <Glance p={p} of={mainN} board={mainBoard} />}
+        <div className="px-did">
+          {did.length > 0 && (
+            <ul>
+              {did.map((f) => (
+                <li key={f.icon}>
+                  <PartIcon part={f.icon} size={24} />
+                  <span>
+                    <b>{f.n}</b> {f.text}
                   </span>
-                  {inYear && (
-                    <span className="px-meta">
-                      #{inYear} of {sameYear.length} in {p.year} year
-                    </span>
-                  )}
-                  {gap && (
-                    <span className="px-meta">
-                      {gap.text}{" "}
-                      <Link href={`/u/${gap.who.id}`}>{gap.who.name}</Link>
-                    </span>
-                  )}
-                </>
-              ) : (
-                <>
-                  <span className="v sm">Resting</span>
-                  <span className="px-meta">
-                    {mainBoard === "github"
-                      ? "Nothing new on GitHub in 12 weeks."
-                      : "Nothing solved in 90 days."}{" "}
-                    Back on the board the day after{" "}
-                    {mainBoard === "github" ? "a new push" : "the next one"}.
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ViewSwitch />
+        </div>
+        {tip && (
+          <OwnerOnly id={p.id}>
+            <p className="px-mine">
+              <PartIcon part={tip.part.key} size={18} />
+              <span>
+                Your next step: <b>{tip.step}</b>
+                {gain && ` (${gain.from} → ${gain.to})`}
+              </span>
+            </p>
+          </OwnerOnly>
         )}
+      </section>
+      <div className="px-wrap px-simple">
+        {g && g.repos.length > 0 && (
+          <section className="px-sec" aria-labelledby="repos-title">
+            <div className="px-sechead">
+              <h2 id="repos-title">Projects</h2>
+              <span className="px-meta">
+                <a
+                  href={`https://github.com/${p.github}?tab=repositories`}
+                  rel="noopener noreferrer nofollow"
+                  target="_blank"
+                >
+                  All repositories on GitHub
+                </a>
+              </span>
+            </div>
+            <ul className="px-projs">
+              {byPicture(p.github!, g.repos).map((r) => (
+                <ProjectCard key={r.name} owner={p.github!} repo={r} />
+              ))}
+            </ul>
+          </section>
+        )}
+        {g?.stats.calendar.some(Boolean) && (
+          <section className="px-sec" aria-labelledby="activity-title">
+            <div className="px-sechead">
+              <h2 id="activity-title">Activity</h2>
+              <span className="px-meta">
+                <span className="px-cal-year">Last 12 months</span>
+                <span className="px-cal-half">Last 6 months</span>
+              </span>
+            </div>
+            <figure className="px-fig">
+              <Calendar start={g.stats.calendarStart} days={g.stats.calendar} />
+            </figure>
+          </section>
+        )}
+        {recent.length > 0 && (
+          <section className="px-sec" aria-labelledby="recent-title">
+            <div className="px-sechead">
+              <h2 id="recent-title">Recently</h2>
+              <span className="px-meta">
+                <Link href="/activity">All activity</Link>
+              </span>
+            </div>
+            <PersonTimeline events={recent} joined={joined} />
+          </section>
+        )}
+        {main && (
+          <Behind
+            id={p.id}
+            level={main.level}
+            parts={main.parts}
+            partsAt={g ? "gh-title" : "lc-title"}
+            near={around.slice(
+              Math.max(0, around.findIndex((r) => r.id === p.id) - 2),
+              around.findIndex((r) => r.id === p.id) + 3,
+            )}
+            history={showHistory ? g!.history : null}
+            until={s.generatedAt}
+            weekly={g?.stats.weekly ?? null}
+          />
+        )}
+      </div>
+      <section className="px-wrap px-full" aria-label="All stats">
         {main?.rank && (
           <div className="px-stand">
             <h2>
@@ -377,8 +421,6 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           </div>
         )}
         {tip && <NextStep tip={tip} gain={gain} />}
-      </section>
-      <section className="px-wrap">
         <div className="px-pgrid">
           <aside className="prail" aria-label="Around this profile">
             <div className="pstick">
@@ -388,7 +430,19 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     <h2 id="around-title">
                       Around {displayName(p.name).split(" ")[0]}
                     </h2>
-                    <p>The people just above and below on the board.</p>
+                    <p>
+                      {gap ? (
+                        <>
+                          {gap.text}{" "}
+                          <Link href={`/u/${gap.who.id}`}>{gap.who.name}</Link>
+                          {inYear &&
+                            `, and #${inYear} of ${sameYear.length} in ${p.year} year`}
+                          .
+                        </>
+                      ) : (
+                        "The people just above and below on the board."
+                      )}
+                    </p>
                     <ol className="px-lb compact" style={{ marginTop: 12 }}>
                       {around.map((r, i) => (
                         <BoardRow
@@ -543,52 +597,33 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
               </section>
             ) : (
               g && (
-                <section className="px-sec" aria-labelledby="nolc-title">
-                  <h2 id="nolc-title">
-                    <PixelSprite name="leetcode" size={24} /> No LeetCode linked
-                  </h2>
-                  <p>
-                    {CLAIMS
-                      ? "If this is you, claim your profile and link LeetCode from your settings. It shows up here within a day."
-                      : "If this is you, add your LeetCode profile link to your GitHub profile README. It shows up after the next daily update."}
-                  </p>
-                </section>
+                <OwnerOnly id={p.id}>
+                  <section className="px-sec" aria-labelledby="nolc-title">
+                    <h2 id="nolc-title">
+                      <PixelSprite name="leetcode" size={24} /> No LeetCode
+                      linked
+                    </h2>
+                    <p>
+                      {CLAIMS
+                        ? "Link LeetCode from your settings. It shows up here within a day."
+                        : "Add your LeetCode profile link to your GitHub profile README. It shows up after the next daily update."}
+                    </p>
+                  </section>
+                </OwnerOnly>
               )
             )}
-            {recent.length > 0 && (
-              <section className="px-sec" aria-labelledby="recent-title">
-                <div className="px-sechead">
-                  <h2 id="recent-title">Recently</h2>
-                  <span className="px-meta">
-                    <Link href="/activity">All activity</Link>
-                  </span>
-                </div>
-                <ul className="px-fd px-fig">
-                  {recent.map((e) => (
-                    <FeedRow key={e.id} e={e} self />
-                  ))}
-                </ul>
-              </section>
-            )}
             {g && (
-              <section className="px-sec" aria-labelledby="activity-title">
+              <section className="px-sec" aria-labelledby="year-title">
                 <div className="px-sechead">
-                  <h2 id="activity-title">Activity</h2>
+                  <h2 id="year-title">The year in numbers</h2>
                   <span className="px-meta">Last 52 weeks</span>
                 </div>
                 <YearFigures {...g.stats} />
-                <figure className="px-fig">
-                  <Calendar
-                    start={g.stats.calendarStart}
-                    days={g.stats.calendar}
-                  />
-                  <p className="px-meta px-cal-l">
-                    <span className="half">Calendar: latest 26 weeks</span>
-                    {g.stats.languages.length > 0 && (
-                      <span>Writes {g.stats.languages.join(", ")}</span>
-                    )}
+                {g.stats.languages.length > 0 && (
+                  <p className="px-meta px-fig">
+                    Writes {g.stats.languages.join(", ")}
                   </p>
-                </figure>
+                )}
               </section>
             )}
             {showHistory && (
@@ -597,27 +632,6 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                 <div className="px-fig">
                   <RankChart points={g!.history} />
                 </div>
-              </section>
-            )}
-            {g && g.repos.length > 0 && (
-              <section className="px-sec" aria-labelledby="repos-title">
-                <div className="px-sechead">
-                  <h2 id="repos-title">Projects</h2>
-                  <span className="px-meta">
-                    <a
-                      href={`https://github.com/${p.github}?tab=repositories`}
-                      rel="noopener noreferrer nofollow"
-                      target="_blank"
-                    >
-                      All repositories on GitHub
-                    </a>
-                  </span>
-                </div>
-                <ul className="px-projs">
-                  {byPicture(p.github!, g.repos).map((r) => (
-                    <ProjectCard key={r.name} owner={p.github!} repo={r} />
-                  ))}
-                </ul>
               </section>
             )}
           </div>

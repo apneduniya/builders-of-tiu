@@ -315,6 +315,51 @@ test("a claimed person has the blue tick on the board and on their profile", asy
   ).toBeVisible();
 });
 
+test("a profile opens simple, and 'All stats' adds the rest, sticks and can be linked @phone", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const href = await page
+    .locator("#board-list a[href*='/u/']")
+    .first()
+    .getAttribute("href");
+  await page.goto(href!);
+  const how = page.getByRole("group", { name: "how much to show" });
+  const points = page.getByRole("heading", { name: "Where the points come" });
+  await expect(page.getByRole("heading", { name: "Activity" })).toBeVisible();
+  await expect(points).toBeHidden();
+  await how.getByText("All stats").click();
+  await expect(points).toBeVisible();
+  await expect(page).toHaveURL(/view=all/);
+  const a11y = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+    .analyze();
+  expect(a11y.violations.map((v) => v.id)).toEqual([]);
+  // the choice is remembered on the next visit
+  await page.goto(href!);
+  await expect(points).toBeVisible();
+  await how.getByText("Simple").click();
+  await expect(points).toBeHidden();
+  await expect(page).not.toHaveURL(/view=/);
+  // a link to all stats wins over that choice, and a tile at the end goes straight to its section
+  await page.goto(`${href}?view=all`);
+  await expect(points).toBeVisible();
+  await page.goto(href!);
+  await page.getByRole("button", { name: "How the score adds up" }).click();
+  await expect(points).toBeVisible();
+  await expect(points).toBeFocused();
+  await expect(points).toBeInViewport();
+  // rank over time leads with today's rank, in words
+  await expect(
+    page.getByText(
+      /^#\d+ now, ((up|down) \d+ places? since|the same as on) \d+ \w+\.$/,
+    ),
+  ).toBeVisible();
+  // the choice is about profiles: the board keeps its own "show more"
+  await page.getByRole("link", { name: "Builders of TIU" }).first().click();
+  await expect(page.locator(".px-more button").first()).toBeVisible();
+});
+
 test("methodology renders the published scoring rules", async ({ page }) => {
   await page.goto("method/");
   await expect(
