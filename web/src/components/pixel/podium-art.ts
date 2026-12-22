@@ -225,23 +225,9 @@ function plinth(px: Put, p: Plinth, pal: Pal, B: Brick) {
     rect(tx + tw - 1, ty + 1, 1, th - 1, mShade);
     rect(tx, ty + th - 1, tw, 1, mShade);
     const d = DIGITS[p.place] ?? [];
-    // after dark the number shines in its medal's colour, its light fills the mortar ring around and
-    // falls, dithered, on the brick beyond
+    // after dark the number shines in its medal's colour; the soft haze around it is CSS (.px-figs .blk::after)
     const g = B.glow;
     const glow = GLOW[p.place] ?? GLOW[3];
-    if (g > 0)
-      for (let j = -2; j <= th + 1; j++)
-        for (let i = -2; i <= tw + 1; i++) {
-          // how far outside the plate: 1 is the mortar ring (all lit), 2 the brick beyond (every other cell)
-          const out = Math.max(-i, i - tw + 1, -j, j - th + 1, 0);
-          if (!out || (out === 2 && (i + j) % 2)) continue;
-          const [r, gg, b] = px.get(tx + i, ty + j);
-          px.set(
-            tx + i,
-            ty + j,
-            mix(hex([r, gg, b]), glow, (out === 1 ? 0.5 : 0.3) * g),
-          );
-        }
     d.forEach((row, j) => {
       [...row].forEach((bit, i) => {
         if (bit === "1")

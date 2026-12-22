@@ -593,14 +593,47 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   background: none;
   box-shadow: none;
 }
+/* after dark, a soft haze of each place's light around its plaque (the lit number itself is drawn in the scene). The
+   plaque's centre in cells, from podium-art.ts: half a cell left of the middle, --hy cells down. It comes on with the
+   scene's dark state, at the same pace as the text. */
+.px-figs .blk {
+  position: relative;
+}
+.px-figs .blk::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - var(--sky-px) * 9.5px);
+  top: calc(var(--sky-px) * (var(--hy) - 9) * 1px);
+  width: calc(var(--sky-px) * 18px);
+  height: calc(var(--sky-px) * 18px);
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--haze) / 0.62),
+    rgb(var(--haze) / 0.28) 45%,
+    transparent
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s;
+}
+.px-sky[data-dark][data-drawn] .px-figs .blk::after {
+  opacity: 1;
+}
 .px-figs [data-place="1"] .blk {
   --cells: 20;
+  --hy: 7.5;
+  --haze: 255 214 110;
 }
 .px-figs [data-place="2"] .blk {
   --cells: 16;
+  --hy: 7.5;
+  --haze: 214 228 255;
 }
 .px-figs [data-place="3"] .blk {
   --cells: 13;
+  --hy: 6.5;
+  --haze: 255 170 100;
 }
 
 /* night falls in a loop (components/pixel/river-sky.tsx): the scene sets data-dark when it is dark enough, and the text
