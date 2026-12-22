@@ -8,7 +8,7 @@ const errorsOf = (page: import("@playwright/test").Page) => {
   return errors;
 };
 
-test("board renders ranked rows, podium and tabs with no errors", async ({
+test("board renders ranked rows, podium and tabs with no errors @smoke @phone", async ({
   page,
 }) => {
   const errors = errorsOf(page);
@@ -39,7 +39,7 @@ test("board renders ranked rows, podium and tabs with no errors", async ({
   expect(errors).toEqual([]);
 });
 
-test("styles are intact: responsive rows and no stray 'You' badges", async ({
+test("styles are intact: responsive rows and no stray 'You' badges @smoke @phone", async ({
   page,
   isMobile,
 }) => {
@@ -60,7 +60,7 @@ test("styles are intact: responsive rows and no stray 'You' badges", async ({
   expect(line).toBe("rgb(231, 231, 235)");
 });
 
-test("the site makes no third-party requests (privacy: ADR 0005)", async ({
+test("the site makes no third-party requests (privacy: ADR 0005) @smoke", async ({
   page,
 }) => {
   const foreign: string[] = [];
@@ -98,7 +98,7 @@ test("level filter narrows the board and lives in the URL", async ({
   ).toBeVisible();
 });
 
-test("find yourself: search opens with / and goes to a profile", async ({
+test("find yourself: search opens with / and goes to a profile @phone", async ({
   page,
   isMobile,
 }) => {
@@ -215,7 +215,7 @@ test("activity feed: grouped by day, the side card links to it, chips filter by 
   expect(errors).toEqual([]);
 });
 
-test("phones get a menu with every page; Escape closes it", async ({
+test("phones get a menu with every page; Escape closes it @phone", async ({
   page,
   isMobile,
 }) => {
@@ -288,7 +288,9 @@ test("RSS lists the feed, and each item opens the event's own page", async ({
 });
 
 for (const path of ["./", "leetcode/", "method/", "activity/"]) {
-  test(`no serious accessibility violations on ${path}`, async ({ page }) => {
+  test(`no serious accessibility violations on ${path}${path === "./" ? " @smoke @phone" : ""}`, async ({
+    page,
+  }) => {
     await page.goto(path);
     const res = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
