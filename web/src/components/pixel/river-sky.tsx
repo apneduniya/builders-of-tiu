@@ -108,7 +108,7 @@ const STONE: Record<Phase, Anchor[]> = {
     [20, "#ffffff"],
   ],
 };
-const hexRGB = (h: string): [number, number, number] => [
+export const hexRGB = (h: string): [number, number, number] => [
   Number.parseInt(h.slice(1, 3), 16),
   Number.parseInt(h.slice(3, 5), 16),
   Number.parseInt(h.slice(5, 7), 16),
@@ -131,10 +131,10 @@ function ramp(anchors: Anchor[]) {
   return out;
 }
 const PHASES4: Phase[] = ["dawn", "day", "dusk", "night"];
-const MAIN_R = Object.fromEntries(
+export const MAIN_R = Object.fromEntries(
   PHASES4.map((p) => [p, ramp(MAIN[p])]),
 ) as Record<Phase, Float32Array>;
-const STONE_R = Object.fromEntries(
+export const STONE_R = Object.fromEntries(
   PHASES4.map((p) => [p, ramp(STONE[p])]),
 ) as Record<Phase, Float32Array>;
 /** blend two ramps into packed pixels */
@@ -155,7 +155,7 @@ function blendRamp(
 }
 
 // ---- how bright each thing is at each time of day (levels on that hour's ramp) ----
-type Lv = {
+export type Lv = {
   skyTop: number;
   skyLow: number;
   tower: number;
@@ -175,7 +175,7 @@ type Lv = {
   /** how the sky brightens towards the horizon: higher keeps a bright horizon low */
   curve: number;
 };
-const LEVELS: Record<Phase, Lv> = {
+export const LEVELS: Record<Phase, Lv> = {
   day: {
     curve: 1.3,
     skyTop: 11.2,
@@ -254,7 +254,7 @@ const LEVELS: Record<Phase, Lv> = {
   },
 };
 /** how dark the sky behind the text is: light text above 0.5 */
-const DARKNESS: Record<Phase, number> = {
+export const DARKNESS: Record<Phase, number> = {
   day: 0,
   dawn: 0.1,
   dusk: 0.8,
@@ -267,14 +267,14 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(
   (v) => (v + 0.5) / 16,
 );
 const TH = Float32Array.from(BAYER);
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const smooth = (e0: number, e1: number, v: number) => {
+export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const smooth = (e0: number, e1: number, v: number) => {
   const t = clamp((v - e0) / (e1 - e0));
   return t * t * (3 - 2 * t);
 };
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-function rng(seed: number) {
+export function rng(seed: number) {
   let s = seed | 0;
   return () => {
     s = (s + 0x6d2b79f5) | 0;
@@ -284,7 +284,7 @@ function rng(seed: number) {
   };
 }
 /** smooth 1D value noise in [0, 1] */
-function noise1(seed: number) {
+export function noise1(seed: number) {
   const r = rng(seed);
   const pts = Array.from({ length: 512 }, () => r());
   return (x: number) => {
@@ -661,7 +661,7 @@ function buildScene(g: Geo, seed: number) {
 }
 
 // ---- the light at time u (0 sunrise, 0.25 noon, 0.5 sunset, 0.75 midnight) ----
-function lightAt(u: number) {
+export function lightAt(u: number) {
   const s = Math.sin(2 * Math.PI * u);
   const rising = Math.cos(2 * Math.PI * u) > 0;
   let a: Phase = "day";

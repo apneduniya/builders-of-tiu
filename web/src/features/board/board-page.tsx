@@ -1,5 +1,6 @@
 import { type ReactNode, Suspense } from "react";
 import { FeedCard } from "@/features/activity/feed-card";
+import { RunBand } from "@/features/run/run-band";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
 import { rows, snapshot } from "@/lib/data";
@@ -218,6 +219,7 @@ export function BoardPage({
           </aside>
         </div>
       </section>
+      <RunBand />
     </>
   );
 }

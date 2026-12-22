@@ -1,0 +1,208 @@
+/* The run: the board's closing scene (run-band.tsx). Like the hero, the drawing reads its geometry from these variables, and
+   its text follows the light through data-dark. It comes out of the page's white at the top and goes back into it at the
+   foot, so the footer sits right under it without a rule of its own. */
+.px-run {
+  --run-px: 4;
+  --run-horizon: 316px;
+  --run-ground: 484px;
+  --run-fade: 52px;
+  --run-mist: 64px;
+  position: relative;
+  height: 576px;
+  margin-top: 72px;
+  overflow: clip;
+  /* until the scene is drawn */
+  background: linear-gradient(
+    #fff,
+    #7fbce9 var(--run-mist),
+    #a6d6f4 calc(var(--run-horizon) - 2px),
+    #8cc8ee var(--run-horizon),
+    #4f9fd6 calc(var(--run-ground) - 2px),
+    #c4ad88 var(--run-ground),
+    #a89069 calc(100% - var(--run-fade)),
+    #fff
+  );
+}
+.px-run-cv {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  will-change: transform;
+}
+.px-run-stage {
+  position: relative;
+  height: 100%;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.px-run[data-state="play"] .px-run-stage {
+  touch-action: none;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.px-run-in {
+  position: relative;
+  padding-top: 88px;
+}
+.px-run-text {
+  max-width: 460px;
+}
+.px-run h2 {
+  margin: 0;
+  color: var(--px-ink);
+  font: 550 48px / 1 var(--px-sans);
+  letter-spacing: -0.045em;
+}
+.px-run h2 .n {
+  font-variant-numeric: tabular-nums;
+}
+.px-run-text p {
+  max-width: 27em;
+  margin: 12px 0 0;
+  color: #0e2a3e;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.px-run-text p .n {
+  color: var(--px-ink);
+  font: 500 0.94em var(--px-mono);
+}
+.px-run-act {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+.px-run-how {
+  color: #0e2a3e;
+  font-size: 14px;
+}
+.px-run-how kbd {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.62);
+  color: var(--px-ink);
+  font: 500 12px var(--px-sans);
+}
+.px-run-how .touch {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .px-run-how .keys {
+    display: none;
+  }
+  .px-run-how .touch {
+    display: inline;
+  }
+}
+.px-run-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.px-run :is(.px-run-hud, .px-run-text)[hidden] {
+  display: none;
+}
+.px-run-hud p {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+  color: #0e2a3e;
+  font-size: 15px;
+}
+.px-run-hud b {
+  color: var(--px-ink);
+  font: 500 17px var(--px-mono);
+  font-variant-numeric: tabular-nums;
+}
+.px-run-hud > div {
+  display: flex;
+  gap: 8px;
+}
+.px-run-tool {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.62);
+  color: var(--px-ink);
+  font: 500 14px var(--px-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .px-run-tool:hover {
+    background: rgb(255 255 255 / 0.85);
+  }
+}
+
+/* after sunset */
+.px-run :is(h2, p, b, .px-run-how) {
+  transition: color 0.6s;
+}
+.px-run[data-dark] :is(h2, .px-run-text p .n, .px-run-hud b) {
+  color: #fff;
+}
+.px-run[data-dark] :is(.px-run-text p, .px-run-hud p, .px-run-how) {
+  color: #dfe5f5;
+}
+.px-run[data-dark] .px-btn.dark {
+  border-color: #fff;
+  background: #fff;
+  color: var(--px-ink);
+}
+
+/* the footer closes the same picture; the pinned "you" bar steps aside while the cat runs */
+body:has(.px-run) .px-foot {
+  margin-top: 0;
+  border-top: 0;
+}
+body:has(.px-run[data-state="play"]) .px-youbar {
+  visibility: hidden;
+}
+
+@media (max-width: 640px) {
+  .px-run {
+    --run-px: 3;
+    --run-horizon: 344px;
+    --run-ground: 474px;
+    --run-fade: 45px;
+    --run-mist: 48px;
+    height: 552px;
+    margin-top: 56px;
+  }
+  .px-run-in {
+    padding-top: 68px;
+  }
+  .px-run h2 {
+    font-size: 38px;
+  }
+  .px-run-text p {
+    font-size: 15.5px;
+  }
+  .px-run-act {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .px-run-act .px-btn {
+    min-height: 44px;
+  }
+  .px-run-hud {
+    align-items: flex-start;
+  }
+  .px-run-hud p {
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 14px;
+  }
+  .px-run-tool {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-run * {
+    transition: none;
+  }
+}

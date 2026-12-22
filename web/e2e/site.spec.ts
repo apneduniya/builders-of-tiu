@@ -256,6 +256,26 @@ test("feed links say what they are and open elsewhere", async ({ page }) => {
     expect(src).toMatch(/^\/(.*\/)?favicons\//);
 });
 
+test("the run: Play starts it, Space stays in the game, Escape pauses, a crash offers another go", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const run = page.locator(".px-run");
+  await run.scrollIntoViewIfNeeded();
+  await expect(run).toHaveAttribute("data-drawn", "");
+  await run.getByRole("button", { name: "Play" }).click();
+  await expect(run).toHaveAttribute("data-state", "play");
+  const before = await page.evaluate(() => scrollY);
+  await page.keyboard.press("Space");
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+  await page.keyboard.press("Escape");
+  await expect(run).toHaveAttribute("data-state", "pause");
+  await run.getByRole("button", { name: "Keep running" }).click();
+  // nobody jumps, so the first cups end it
+  const again = run.getByRole("button", { name: "Run again" });
+  await expect(again).toBeFocused({ timeout: 15_000 });
+});
+
 test("RSS lists the feed, and each item opens the event's own page", async ({
   page,
   request,
