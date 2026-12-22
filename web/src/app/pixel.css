@@ -345,20 +345,22 @@ fieldset.px-tabs {
   gap: 16px;
   max-width: 1208px;
   margin: 0 auto;
-  padding: 18px 24px;
+  padding: 16px 24px 15px;
 }
 .px-brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font: 600 17px var(--px-display);
-  letter-spacing: -0.02em;
+  gap: 11px;
+  font: 600 21px / 1 var(--px-display);
+  letter-spacing: -0.03em;
   color: var(--px-ink);
   text-decoration: none;
+  white-space: nowrap;
 }
+/* 12 cells at 3px each: every cell of the logo is whole */
 .px-brand .px-spr {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
 }
 .px-nav .sm {
   display: none;
@@ -366,22 +368,58 @@ fieldset.px-tabs {
 .px-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
 }
+/* the page you're on stands on the logo's ink baseline, carried across the bar: one logo cell thick, its foot on the
+   logo's foot (the 36px logo is centred in the 44px bar). Pointing at another link lays the same ledge cell by cell. */
 .px-nav > a.l {
-  padding: 8px 12px;
-  border-radius: 999px;
+  --pad: 14px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 var(--pad);
   color: var(--px-ink);
+  font: 500 15px var(--px-sans);
   text-decoration: none;
-  font-size: 15px;
+  white-space: nowrap;
 }
-.px-nav > a.l[aria-current="page"] {
-  background: var(--px-wash);
+.px-nav > a.l::after {
+  content: "";
+  position: absolute;
+  right: var(--pad);
+  bottom: 4px;
+  left: var(--pad);
+  height: 3px;
+  background: currentColor;
+  opacity: 0.45;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.px-nav > a.l[aria-current="page"]::after {
+  opacity: 1;
+  transform: none;
 }
 @media (hover: hover) {
-  .px-nav > a.l:hover {
-    background: var(--px-wash);
+  .px-nav > a.l:hover::after {
+    transform: none;
   }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .px-nav > a.l:not([aria-current="page"]):hover::after {
+    transition: transform 0.18s steps(6, end);
+  }
+}
+.px-nav > a.l:focus-visible {
+  outline: 2px solid var(--px-blue);
+  outline-offset: -2px;
+}
+/* search, profile and menu share the page grid's rail: the last link ends on the main column's edge, 40px before it */
+.px-hrail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: var(--px-rail-w);
+  margin-left: calc(var(--px-col-gap) - 14px);
 }
 .px-foot {
   margin-top: 56px;
@@ -612,17 +650,6 @@ body:has(.px-run) .px-wall > .px-wall-mist {
 body:has(.px-sky) .px-header {
   background: transparent;
 }
-body:has(.px-sky) .px-header .px-find {
-  background: rgb(255 255 255 / 0.62);
-}
-body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
-  background: rgb(255 255 255 / 0.62);
-}
-@media (hover: hover) {
-  body:has(.px-sky) .px-header .px-nav > a.l:hover {
-    background: rgb(255 255 255 / 0.62);
-  }
-}
 .px-sky-in {
   position: relative;
   height: 100%;
@@ -808,7 +835,7 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   :is(h1, .px-kick, .px-lede, .px-claimlink, .px-num),
 body:has(.px-sky[data-turning])
   .px-header
-  :is(.px-brand, .px-nav > a.l, .px-find, kbd, .px-mm-btn) {
+  :is(.px-brand, .px-nav > a.l, .px-find, .px-mm-btn) {
   transition:
     color 1.2s ease,
     background-color 1.2s ease,
@@ -835,23 +862,7 @@ body:has(.px-sky[data-dark]) .px-header {
 body:has(.px-sky[data-dark]) .px-header {
   --px-ink: #fff;
   --px-ink-3: rgb(255 255 255 / 0.72);
-  color: #fff;
-}
-body:has(.px-sky[data-dark]) .px-header .px-find {
-  background: rgb(255 255 255 / 0.14);
-  color: rgb(255 255 255 / 0.78);
-}
-body:has(.px-sky[data-dark]) .px-header .px-nav > a.l[aria-current="page"] {
-  background: rgb(255 255 255 / 0.16);
-}
-@media (hover: hover) {
-  body:has(.px-sky[data-dark]) .px-header .px-nav > a.l:hover {
-    background: rgb(255 255 255 / 0.16);
-  }
-}
-body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
-  border-color: rgb(255 255 255 / 0.3);
-  background: rgb(255 255 255 / 0.12);
+  --plate-edge: #fff;
   color: #fff;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2652,19 +2663,30 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 }
 
 /* search dialog */
-/* header search field: looks like an input (grey wash, no border) and opens the palette */
+/* header search: a name plate like the podium's (white, one 2px outline with stepped corners, the key on an ink end
+   cell) and opens the palette. The same white plate at every hour, so its colours are fixed; only the outline turns
+   white on a dark sky (--plate-edge), or the ink cell would melt into the night. It stays inside the rail's edges. */
+.px-find,
+.px-nav .px-mm-btn {
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  box-shadow:
+    0 -2px var(--plate-edge, #111114),
+    0 2px var(--plate-edge, #111114),
+    -2px 0 var(--plate-edge, #111114),
+    2px 0 var(--plate-edge, #111114);
+}
 .px-find {
   display: inline-flex;
-  align-self: stretch;
+  flex: 1;
   align-items: center;
   gap: 8px;
-  width: 248px;
-  margin-left: 8px;
-  padding: 0 8px 0 10px;
-  border: 0;
-  border-radius: var(--px-r-m);
-  background: var(--px-wash);
-  color: var(--px-ink-3);
+  min-width: 0;
+  height: 40px;
+  margin: 2px;
+  padding: 0 0 0 10px;
+  color: #6b6c74;
   font: 500 14px var(--px-sans);
   text-align: left;
   cursor: text;
@@ -2673,7 +2695,7 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     color 0.15s;
 }
 .px-find .px-spr {
-  color: var(--px-ink);
+  color: #111114;
 }
 .px-find .t {
   flex: 1;
@@ -2696,15 +2718,29 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   color: var(--px-ink-3);
   font: 500 11px var(--px-mono);
 }
+.px-find kbd {
+  align-self: stretch;
+  width: 36px;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: #111114;
+  color: #fff;
+  font-size: 14px;
+}
 @media (hover: hover) {
   .px-find:hover {
-    background: var(--px-wash-2);
-    color: var(--px-ink-2);
+    background: #f4f4f6;
+    color: #111114;
   }
 }
-.px-find:focus-visible {
+.px-find:active {
+  transform: translateY(1px);
+}
+.px-find:focus-visible,
+.px-nav .px-mm-btn:focus-visible {
   outline: 2px solid var(--px-blue);
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 
 /* search palette: anchored near the top so results grow downward; no open or close animation (opened often, by key) */
@@ -3026,24 +3062,20 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     position: static;
   }
 }
-@media (max-width: 380px) {
-  .px-nav > a.l.keep {
-    display: none;
-  }
-}
 @media (max-width: 640px) {
   .px-wrap {
     padding: 0 16px;
   }
   .px-bar {
-    padding: 14px 16px;
+    padding: 10px 16px;
   }
-  .px-nav > a.l:not(.keep) {
-    display: none;
+  .px-header .px-brand {
+    gap: 9px;
+    font-size: 19px;
   }
-  .px-nav > a.l {
-    padding-inline: 8px;
-    font-size: 14px;
+  .px-hrail {
+    width: auto;
+    margin-left: 0;
   }
   .px-nav .lg {
     display: none;
@@ -3051,21 +3083,13 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   .px-nav .sm {
     display: inline-flex;
   }
-  .px-nav {
-    gap: 2px;
-  }
-  .px-brand,
-  .px-nav > a {
-    white-space: nowrap;
-  }
   .px-nav .acct {
     width: 40px;
     justify-content: center;
     padding: 0;
   }
   .px-find {
-    width: auto;
-    margin-left: 4px;
+    flex: none;
     padding: 0 12px 0 10px;
   }
   .px-find kbd,
@@ -3425,15 +3449,12 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 /* between phones and laptops the full header has to fit one row (the hero scene starts under a header of --hdr):
    no wrapping, tighter links, a shorter search field without its key hint */
 @media (min-width: 641px) and (max-width: 900px) {
-  .px-brand,
   .px-nav > a.l {
-    white-space: nowrap;
+    --pad: 9px;
   }
-  .px-nav > a.l {
-    padding: 8px 9px;
-  }
-  .px-find {
-    width: 168px;
+  .px-hrail {
+    width: 172px;
+    margin-left: 7px;
   }
   .px-find kbd {
     display: none;
@@ -3441,10 +3462,22 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 }
 @media (min-width: 641px) and (max-width: 720px) {
   .px-nav > a.l {
-    padding: 8px 6px;
+    --pad: 7px;
   }
-  .px-find {
-    width: 128px;
+  /* the 24px logo's foot sits higher */
+  .px-nav > a.l::after {
+    bottom: 10px;
+  }
+  .px-hrail {
+    width: 160px;
+  }
+  .px-header .px-brand {
+    gap: 8px;
+    font-size: 17px;
+  }
+  .px-header .px-brand .px-spr {
+    width: 24px;
+    height: 24px;
   }
 }
 
@@ -3462,6 +3495,27 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   }
   .px-row > .px-diff {
     margin-top: 4px;
+  }
+}
+/* the header on narrow phones: the logo steps down to 2px cells, still whole */
+@media (max-width: 374px) {
+  .px-bar {
+    gap: 8px;
+  }
+  .px-hrail {
+    gap: 6px;
+  }
+  .px-find {
+    gap: 6px;
+    padding: 0 9px 0 8px;
+  }
+  .px-header .px-brand {
+    gap: 8px;
+    font-size: 17px;
+  }
+  .px-header .px-brand .px-spr {
+    width: 24px;
+    height: 24px;
   }
 }
 /* the smallest phones: the hero's title and subtitle each take a line more, so the far bank moves down with them and

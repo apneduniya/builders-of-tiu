@@ -11,14 +11,16 @@ export function SiteHeader() {
     <header className="px-header relative z-40 bg-white">
       <div className="px-bar">
         <Link href="/" className="px-brand" aria-label="Builders of TIU, home">
-          <PixelMark name="logo" size={24} />
+          <PixelMark name="logo" size={36} />
           Builders of TIU
         </Link>
         <nav aria-label="Main" className="px-nav">
           <NavLinks />
-          <SearchCommand />
-          {CLAIMS && <AccountLink />}
-          <MobileMenu />
+          <div className="px-hrail">
+            <SearchCommand />
+            {CLAIMS && <AccountLink />}
+            <MobileMenu />
+          </div>
         </nav>
       </div>
     </header>

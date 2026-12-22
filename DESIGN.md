@@ -181,12 +181,12 @@ components:
     height: "44px"
     padding: "0 16px 0 10px"
   search-trigger:
-    backgroundColor: "#f4f4f6"
+    backgroundColor: "{colors.card}"
     textColor: "#6b6c74"
-    rounded: "10px"
-    height: "matches the nav links (39px)"
-    width: "248px (phone: auto, label \"Find\")"
-    padding: "0 8px 0 10px"
+    rounded: "0"
+    height: "44px with its 2px outline"
+    width: "300px, the rail (phone: auto, label \"Find\")"
+    padding: "0 0 0 10px"
   score-strip:
     backgroundColor: "{colors.quiet-surface}"
     rounded: "{rounded.full}"
@@ -372,13 +372,13 @@ Bars are built from segments separated by 1px (score strip, difficulty) or 3px (
 - **Internal Padding:** 20px, 24px from 640px; the profile header 32px.
 
 ### Inputs / Fields
-- **Search trigger ("Find a student"):** one search entry, in the header, the last item of the nav. It looks like an input (grey wash, no border, 10px radius, as tall as the nav links), with the pixel search glyph and a `/` key hint; its right edge sits on the content column's right edge. On phones it shrinks to the glyph plus "Find" so first-time visitors still see a word, not just an icon. There is no second search box in the hero (removed 22 Dec 2026: two boxes that opened the same thing, one of them narrower than the headline above it).
+- **Search trigger ("Find a student"):** one search entry, in the header, the last item of the nav. It is a name plate like the podium's: white at every hour, square, a 2px ink outline with stepped corners (white on a dark sky, so the ink cell doesn't melt into the night), the pixel search glyph, and the `/` key on an ink end cell. It is as wide as the rail. The phone menu button is its square twin. This plate is for names and finding a name; other controls keep their rounded shape. On phones it shrinks to the glyph plus "Find" so first-time visitors still see a word, not just an icon. There is no second search box in the hero (removed 22 Dec 2026: two boxes that opened the same thing, one of them narrower than the headline above it).
 - **Search palette (Spotlight, 22 Dec 2026):** after react.dev/DocSearch and shadcn. 600px wide, anchored 12vh from the top so results grow downward and never jump; a 58px borderless input row (pixel glyph, 17px text, `esc` hint), a hairline, the list, a hairline footer of key hints (hidden on touch). No open or close animation: it is opened by key, often. Rows: 32px avatar, name, `@handle · year · level`, then GitHub/LeetCode ranks and BQ in mono. The selected row is a wash fill inside the list's padding (nothing bleeds). Matches are shown with one cue per line: a 1px underline in the name, ink and weight in the handle, never colour (blue is for "you"). The count reads "N of 307" while typing. Before typing: You (if picked), Recent (last 4 opened, this browser only), then everyone by GitHub rank. Phone: a full-screen sheet from the top with Cancel, so results sit above the keyboard. Each Recent row can be forgotten with an × that takes the ranks' place (Gmail-style swap, so Recent stays aligned with the rows below): on hover or keyboard focus with a pointer, always on touch. It is a real button (Tab reaches it, Enter removes, never opens the profile), and focus returns to the field after.
 - **Filter popover:** native `popover`, 240px, 16.8px radius, checkboxes tinted ink, 36px option rows with quiet hover.
 - **Range toggle:** a hairline-bordered segmented radio group; the checked option is ink with white text.
 
 ### Navigation
-- **Header:** sticky, 64px, translucent card with blur and a hairline bottom. Logo mark and "Builders of TIU" left, two text links (secondary ink, current page medium ink), search and theme toggle right.
+- **Header** (22 Dec 2026, after boat.dev, dusk.bot and pixelarticons: a confident brand, plain words, one solid object): not sticky, 75px (64px on phones), transparent over the river. The logo is 36px (3px cells; 24px where space is short, never a size that splits cells) with a 21px name. Links are plain words, never pills: the page you're on stands on a 3px ledge that continues the logo's own baseline, foot on foot; hovering lays a fainter ledge in steps. The last link ends on the main column's right edge and search fills the 300px rail.
 - **Board tabs:** a grey rail (16.8px radius, 4px padding) of links; the current board is a raised white pill with ink text and a filled icon, idle tabs are secondary ink with outline icons. Counts sit beside labels in 12px mono. Each board is its own page.
 - **Footer:** see "The wall" in the current system. No club marks.
 

@@ -9,12 +9,16 @@
   header .px-nav > a.l {
     display: none;
   }
+  /* the search plate's square twin; open, it turns to ink */
   .px-nav .px-mm-btn {
     display: inline-flex;
-    margin-left: 4px;
+    height: 40px;
+    margin: 2px;
+    color: #111114;
   }
   .px-nav .px-mm-btn[aria-expanded="true"] {
-    border-color: var(--px-ink);
+    background: #111114;
+    color: #fff;
   }
   /* the panel is white at every hour: it takes the page's own ink back, even when the bar over a dark sky is light */
   .px-header .px-mm {
