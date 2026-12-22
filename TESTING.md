@@ -31,7 +31,7 @@ The public repo gets free runners. A newer push cancels the older run. A failed 
 
 ## In production (`scripts/daily.sh`)
 
-The daily job builds from the real data and runs the desktop browser tests before it deploys, then checks the live stylesheet. That covers what synthetic data can't: real names, real sizes, real edge cases.
+The daily job first pulls `main` (if it can't, it says so on WhatsApp and uses the code already there). It builds from the real data and runs the desktop browser tests before it deploys, then checks the live stylesheet. That covers what synthetic data can't: real names, real sizes, real edge cases.
 
 ## Writing tests
 

@@ -15,6 +15,17 @@ flock -n 9 || { echo "$(date -Is) already running"; exit 0; }
 fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU daily refresh failed at: $1. Site left as it was. Log: data/private/daily.log" || true; exit 1; }
 echo "=== $(date -Is) start"
 
+# newest merged code first, then start again from it (bash reads a script as it runs, so it must not change underneath).
+# If the pull can't happen (GitHub down, another branch, local edits), refresh the data with the code already here.
+if [ -z "${DAILY_PULLED:-}" ]; then
+  if [ "$(git -C "$ROOT" branch --show-current)" = main ] && timeout 120 git -C "$ROOT" pull --ff-only origin main; then
+    DAILY_PULLED=1 exec "$ROOT/scripts/daily.sh"
+  fi
+  echo "code: pull failed, using what is here"
+  notify "Builders of TIU: the daily job couldn't pull the latest code, so it is using the version already on the server. Log: data/private/daily.log" || true
+fi
+echo "code: $(git -C "$ROOT" log -1 --format='%h %s')"
+
 cd "$ROOT/pipeline"
 # packages a merge may have added; if the registry is down, carry on with what is installed
 bun install --frozen-lockfile || echo "pipeline packages: install failed, using what is there"
