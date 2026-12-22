@@ -1,14 +1,15 @@
 import { ImageResponse } from "next/og";
 import {
-  avatarPng,
-  fallbackBg,
-  hillsPng,
-  INK,
-  LINE,
-  MUTED,
+  framedPhoto,
+  OnPlinth,
   ogFonts,
+  PAD,
+  riverPng,
+  Scene,
+  Wordmark,
 } from "@/features/og/card";
 import { type FeedItem, feedEvent, shareableItems } from "@/lib/feed";
+import { displayName } from "@/lib/format";
 import { LEVEL_NAME } from "@/lib/levels";
 import type { Level } from "@/lib/types";
 
@@ -67,8 +68,8 @@ const day = (date: string) =>
     timeZone: "UTC",
   });
 
-// The WhatsApp preview for one event, the same white card on the pixel hills as the profile's: who, then what they
-// did in big type (the subject heavier), then where it lives and when.
+// The WhatsApp preview for one event, on the same river and plinth as the profile's: what they did in big type (the
+// subject heavier), then who, when and where it lives.
 export default async function Image({
   params,
 }: {
@@ -76,97 +77,47 @@ export default async function Image({
 }) {
   const { id, eid } = await params;
   const e = feedEvent(id, eid);
-  const [img, bg] = await Promise.all([
-    e ? avatarPng(e.person, e.avatar) : null,
-    hillsPng(),
+  const [photo, bg] = await Promise.all([
+    framedPhoto(e?.person ?? "tiu", e?.avatar ?? false, 184),
+    riverPng("stand"),
   ]);
-  const [before, subject, after] = e ? parts(e) : ["Builds in public", "", ""];
+  const said = (e ? parts(e) : ["Builds in public", "", ""]).filter(Boolean);
+  const subject = e ? parts(e)[1] : "";
+  const long = said.join(" ").length;
   // the PR's title, or the project's own description, under the sentence
   const detail = e?.text ?? null;
-  const where = !e
-    ? ""
-    : e.live
-      ? new URL(e.live).host.replace(/^www\./, "")
-      : e.kind === "pr" && e.text
-        ? e.text
-        : (e.repo ?? (e.kind === "leetcode" ? "LeetCode" : ""));
   return new ImageResponse(
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        backgroundImage: `url(${bg})`,
-        backgroundSize: "1200px 630px",
-        fontFamily: "General Sans",
-        color: INK,
-      }}
-    >
+    <Scene bg={bg}>
       <div
         style={{
           display: "flex",
           flexDirection: "column",
-          margin: 56,
-          width: 860,
-          padding: 48,
-          borderRadius: 36,
-          background: "#ffffff",
+          position: "absolute",
+          left: PAD,
+          top: 48,
+          width: 820,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          {img ? (
-            // biome-ignore lint/performance/noImgElement: Satori renders <img>
-            <img
-              src={img}
-              width={64}
-              height={64}
-              style={{ borderRadius: 16 }}
-              alt=""
-            />
-          ) : (
-            <div
-              style={{
-                width: 64,
-                height: 64,
-                borderRadius: 16,
-                display: "flex",
-                backgroundImage: fallbackBg(e?.person ?? "tiu"),
-              }}
-            />
-          )}
-          <div
-            style={{
-              display: "flex",
-              fontSize: 32,
-              fontWeight: 500,
-              letterSpacing: -1,
-            }}
-          >
-            {e?.name ?? "Builders of TIU"}
-          </div>
-        </div>
+        <Wordmark />
         <div
           style={{
             display: "flex",
             flexWrap: "wrap",
-            columnGap: 16,
-            marginTop: 44,
+            columnGap: 18,
+            marginTop: 32,
             fontFamily: "Bricolage Grotesque",
-            fontSize: 58,
+            fontSize: long > 44 ? 58 : long > 26 ? 70 : 88,
             fontWeight: 500,
-            lineHeight: 1.1,
-            letterSpacing: -1.4,
-            color: "#45464d",
+            lineHeight: 1.06,
+            letterSpacing: -2,
+            wordBreak: "break-word",
           }}
         >
-          {[before, subject, after].filter(Boolean).map((t, i) => (
+          {said.map((t, i) => (
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: three fixed slots
               key={i}
-              style={{
-                fontWeight: t === subject ? 600 : 500,
-                color: t === subject ? INK : "#45464d",
-              }}
+              style={{ fontWeight: t === subject ? 600 : 500 }}
             >
               {t}
             </span>
@@ -175,13 +126,13 @@ export default async function Image({
         {detail && (
           <div
             style={{
-              display: "flex",
-              marginTop: 18,
-              fontSize: 26,
+              display: "block",
+              lineClamp: 1,
+              maxWidth: 680, // short of the bridge
+              marginTop: 16,
+              fontSize: 28,
               lineHeight: 1.35,
-              color: MUTED,
-              maxHeight: 72,
-              overflow: "hidden",
+              letterSpacing: -0.3,
             }}
           >
             {detail}
@@ -190,40 +141,19 @@ export default async function Image({
         <div
           style={{
             display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 24,
-            marginTop: "auto",
-            paddingTop: 20,
-            borderTop: `2px solid ${LINE}`,
-            fontSize: 22,
+            marginTop: 22,
+            fontSize: 30,
+            letterSpacing: -0.3,
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              color: MUTED,
-              overflow: "hidden",
-              whiteSpace: "nowrap",
-              maxWidth: 560,
-            }}
-          >
-            {[where === detail ? "" : where, e ? day(e.date) : ""]
-              .filter(Boolean)
-              .join(" · ")}
-          </div>
-          <div
-            style={{
-              display: "flex",
-              fontFamily: "Bricolage Grotesque",
-              fontWeight: 600,
-            }}
-          >
-            builders of tiu
-          </div>
+          <span style={{ fontWeight: 600 }}>
+            {e ? displayName(e.name) : "Builders of TIU"}
+          </span>
+          {e && <span>{`, ${day(e.date)}`}</span>}
         </div>
       </div>
-    </div>,
+      <OnPlinth photo={photo} level={e?.personLevel ?? undefined} />
+    </Scene>,
     { ...size, fonts: await ogFonts() },
   );
 }
