@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { Avatar } from "@/components/site/avatar";
-import { type RowIcon, SpriteIcon } from "@/components/site/sprite";
+import {
+  type RowGlyph,
+  type RowIcon,
+  SpriteIcon,
+} from "@/components/site/sprite";
 import { bq1, displayName, nf } from "@/lib/format";
 import { LEVEL_BAND, LEVEL_NAME } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
@@ -72,9 +76,10 @@ export function BoardRow({
       row.github && "github",
       row.leetcode && "leetcode",
       row.linkedin && "linkedin",
-      row.website && "globe",
+      // the colour globe turns to a grey blob under the row's greyscale; a line globe reads as "website"
+      row.website && "web",
     ] as const
-  ).filter(Boolean) as RowIcon[];
+  ).filter(Boolean) as (RowIcon | RowGlyph)[];
   return (
     <li
       data-id={row.id}

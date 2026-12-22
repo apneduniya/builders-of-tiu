@@ -1,10 +1,13 @@
 import { BRAND } from "@/components/pixel/brand-data";
 import { EMBLEMS } from "@/components/pixel/emblems-data";
+import { ICONS } from "@/components/pixel/icons-data";
 
 // Icons repeated on every row are defined once here and referenced with <use>, so a 50-row board doesn't
-// carry 150 copies of the same paths. All are colour marks; the level emblems live here too (see LevelEmblem).
+// carry 150 copies of the same paths. Colour marks, plus one grey row glyph (web); the level emblems live here too (see LevelEmblem).
 const ROW_BRANDS = ["github", "leetcode", "linkedin", "globe"] as const;
 export type RowIcon = (typeof ROW_BRANDS)[number];
+/** One-colour glyphs for rows, where marks sit quiet and grey (board rows: "web" is a person's website). */
+export type RowGlyph = "web";
 
 export function IconSprite() {
   return (
@@ -23,6 +26,9 @@ export function IconSprite() {
             ))}
           </symbol>
         ))}
+        <symbol id="i-web" viewBox="0 0 24 24">
+          <path fill="currentColor" d={ICONS.globe} />
+        </symbol>
         {Object.entries(EMBLEMS).flatMap(([level, drawings]) =>
           (["sm", "lg"] as const).map((v) => (
             <symbol
@@ -46,7 +52,7 @@ export function SpriteIcon({
   size = 12,
   className,
 }: {
-  name: RowIcon;
+  name: RowIcon | RowGlyph;
   size?: number;
   className?: string;
 }) {
