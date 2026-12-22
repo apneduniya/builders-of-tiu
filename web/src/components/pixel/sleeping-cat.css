@@ -110,6 +110,11 @@
   left: 0;
   z-index: 40; /* over the page, under menus and dialogs */
 }
+/* in the card it is placed from the right edge, beside which it sleeps (cat-life.ts, place) */
+.px-cat-life:not([data-away]) > * {
+  right: 0;
+  left: auto;
+}
 .px-cat-life[data-away] > * {
   position: fixed;
 }

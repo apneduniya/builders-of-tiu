@@ -599,6 +599,32 @@ test("the river and the run share one hour, both ways", async ({ page }) => {
   expect(await hour()).toBeLessThan(after + 0.1);
 });
 
+test("the cat never pushes the page wide when its card changes width", async ({
+  page,
+}) => {
+  // added before the cat is loaded, so it reads each resize before the cat is placed again
+  await page.addInitScript(() => {
+    addEventListener("resize", () => {
+      const root = document.documentElement;
+      const over = root.scrollWidth - root.clientWidth;
+      root.dataset.over = String(
+        Math.max(over, Number(root.dataset.over ?? 0)),
+      );
+      root.dataset.at = String(innerWidth);
+    });
+  });
+  await page.goto("./");
+  await page.locator(".px-cat").scrollIntoViewIfNeeded();
+  await expect(page.locator(".px-cat-body")).toBeAttached();
+  const html = page.locator("html");
+  // under 981px the card is the full column; above it, a narrow rail
+  for (const width of [901, 1024, 901, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(html).toHaveAttribute("data-at", String(width));
+  }
+  await expect(html).toHaveAttribute("data-over", "0");
+});
+
 test("the cat wakes when poked, and finds its way back to bed after being dropped", async ({
   page,
 }) => {

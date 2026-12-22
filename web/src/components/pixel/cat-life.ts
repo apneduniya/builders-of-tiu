@@ -120,21 +120,23 @@ export function wakeable(root: HTMLElement, drawn: HTMLElement): () => void {
     // on the screen
     const sx = away ? x : h.x + snap(x);
     const sy = away ? y : h.y - y;
-    // `fixed` counts from the window, `absolute` from the card
-    const ox = away ? 0 : r.left;
+    // `fixed` counts from the window's left, `absolute` from the card's right edge, beside which it sleeps: when the card
+    // changes width the cat is still in it before this runs again, and never pushes the page wide
+    const ox = away ? 0 : r.right;
     const oy = away ? 0 : r.top;
+    const from = (left: number, w: number) => left - ox + (away ? 0 : w);
     root.toggleAttribute("data-away", away);
     body.style.width = `${box[0]}px`;
     body.style.height = `${box[1]}px`;
-    body.style.transform = `translate(${sx - ox - box[0] / 2}px, ${sy - oy - box[1]}px)`;
+    body.style.transform = `translate(${from(sx - box[0] / 2, box[0])}px, ${sy - oy - box[1]}px)`;
     if (!speech.textContent) return;
     // lying down, its head is to the left of its middle
     const mouth = sx - (step?.act === "peek" || step?.act === "purr" ? 32 : 0);
-    const w = speech.offsetWidth;
+    const w = speech.getBoundingClientRect().width;
     const left = Math.min(innerWidth - w - 12, Math.max(12, mouth - w / 2));
     const gap = step?.act === "purr" ? 40 : 20; // a heart rises in between
     const top = Math.max(12, sy - box[1] - gap - speech.offsetHeight);
-    speech.style.translate = `${Math.round(left - ox)}px ${Math.round(top - oy)}px`;
+    speech.style.translate = `${from(Math.round(left), w)}px ${Math.round(top - oy)}px`;
     speech.style.setProperty(
       "--at",
       `${Math.min(w - 16, Math.max(8, snap(mouth - left)))}px`,
