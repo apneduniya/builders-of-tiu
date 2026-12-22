@@ -9,7 +9,6 @@ import {
   BoardToolbar,
   BoardToolbarStatic,
   ClearFilters,
-  MeBar,
   MoreRows,
 } from "./board";
 import { BoardHead, rowsWithBands } from "./board-row";
@@ -183,7 +182,6 @@ export function BoardPage({
             <Suspense>
               <MoreRows board={board} total={data.length} />
             </Suspense>
-            <MeBar board={board} />
           </div>
           <aside className="px-rail" aria-label="about this board">
             {board === "github" && <FeedCard />}

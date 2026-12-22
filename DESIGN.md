@@ -174,12 +174,12 @@ components:
     textColor: "{colors.card}"
     rounded: "{rounded.sm}"
     padding: "2px 6px"
-  you-bar:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.card}"
-    rounded: "18px"
-    width: "440px"
-    padding: "10px 14px 10px 16px"
+  you-chip:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
+    rounded: "12px"
+    height: "44px"
+    padding: "0 16px 0 10px"
   search-trigger:
     backgroundColor: "#f4f4f6"
     textColor: "#6b6c74"
@@ -272,7 +272,7 @@ A greyscale product palette with one rationed blue and two borrowed platform pal
 - **Rise Green** (`rise-green`) and **Fall Amber** (`fall-amber`): rank movement and the "fastest way up" arrow only, always at small size and always with an arrow glyph and a screen-reader sentence, so colour never carries the meaning alone.
 
 ### Neutral
-- **Ink** (`ink` / `ink-dark`): text, the first score-strip part, active range option, filter chips, the "you" bar, the ink button.
+- **Ink** (`ink` / `ink-dark`): text, the first score-strip part, active range option, filter chips, the ink button.
 - **Page** (`page` / `page-dark`): the page ground behind cards.
 - **Card** (`card` / `card-dark`, popover `popover-dark`): every panel, the header (at 75–85% with blur), the raised active tab.
 - **Quiet Surface** (`quiet-surface`): score-strip track, tab rail, table header band (60%), hover fills, the "fastest way up" box.
@@ -338,14 +338,13 @@ Flat by default. Depth comes from tone (white cards on a near-white page, quiet-
 ### Shadow Vocabulary
 - **Raised tab** (`box-shadow: 0 1px 2px rgba(0,0,0,0.06), 0 0 0 1px var(--border)`): the active board tab sitting in its grey rail.
 - **Popover** (Tailwind `shadow-lg`): the native filter popover.
-- **Floating "you" bar** (`box-shadow: 0 10px 30px rgba(0,0,0,0.18)`): the pinned bar showing your own row.
 
 ### Named Rules
 **The Float-Only Shadow Rule.** A shadow means the element sits above the page (popover, pinned bar) or is the selected segment of a control. Cards, rows and tiles never carry one; hover is a border shift to `rule-strong` or a quiet fill.
 
 ## Shapes
 
-Softly rounded, from a 12px base radius. Cards use the largest step (21.6px), the "you" bar 18px, tab rails and popovers 16.8px, tab pills, inputs and the search trigger 12px, small buttons and badges 9.6px. Anything that is a quantity or a removable token is a full pill: score strips, the difficulty bar, the level split bar, filter chips, avatars (circles with a 1px 5% ring).
+Softly rounded, from a 12px base radius. Cards use the largest step (21.6px), tab rails and popovers 16.8px, tab pills, inputs and the search trigger 12px, small buttons and badges 9.6px. Anything that is a quantity or a removable token is a full pill: score strips, the difficulty bar, the level split bar, filter chips, avatars (circles with a 1px 5% ring).
 
 Bars are built from segments separated by 1px (score strip, difficulty) or 3px (level split) gaps of track colour, never from outlines. Level badges carry a 14px hexagon emblem from the podium medal's family that fills up level by level: an outline, an outline with a dot, an inner hexagon, solid ink, and gold with a star for Top (after Kaggle's tier glyphs: one shape gaining detail). Borders are hairlines throughout; the one dashed border marks an empty state ("No LeetCode linked").
 
@@ -388,8 +387,8 @@ Every score is drawn as its scoring parts out of 100: a pill track in quiet surf
 ### Board Row
 A full-row link (the name's pseudo-element covers the row; the outline rings the whole row on focus). Rank in 15px mono with movement beneath; 40px avatar; name, handle and sprite icons; level badge; score with "what carries it" beside it (no strip on rows or the podium: a stacked bar without labels read as decoration; the labelled breakdown lives on the profile); then two mono stats with faint units and the GitHub greens grid or the LeetCode difficulty bar. Your row gets the blue wash, a blue rank and a blue "You" badge.
 
-### "You" bar
-Your board row, pinned to the foot of the screen on ink, in the row's column order (22 Dec 2026): rank in mono, photo in the row's rounded square, your name with the blue "You" tag, what you stand out for quiet under it, and BQ at the right. **It never says how far behind you are** (Adarsh, 22 Dec 2026): the bar is in every screenshot of the board, so it only carries what a student would be glad to share; the gap and the next step live on the profile. The same goes for "Top 82%". The whole bar is one link, so it ends in a small arrow, never a filled button that outshines the rank. Up to 440px wide and always inside a 16px gutter. When space runs out, drop parts rather than cut words: the BQ label at 440px, the photo and arrow at 360px.
+### "You" chip
+Where you are on the board (Adarsh, 22 Dec 2026): a chip beside Filter, in the filter's own box, with your photo, the blue "You" tag from your row and your rank in mono. Pressing it brings your row to the middle of the screen and focuses it: a glide when the row is near, a cut when it is far, and past the first 50 it draws the rest of the board first. When a filter hides your row it is a link to your profile instead. It sits left of Filter on wide screens and at the far end of the line on phones, so arriving late moves nothing. **It replaced a bar pinned to the foot of the screen**, which always covered a row and repeated the one already marked in blue: your rank doesn't change while you scroll, so it needs a place, not a permanent overlay. Don't float personal status over the list. **It never says how far behind you are** (Adarsh, 22 Dec 2026), nor "Top 82%": the board gets screenshotted, so it only carries what a student would be glad to share; the gap and the next step live on the profile.
 
 ### Podium (in the hero scene)
 Top three placed 2-1-3 on three columns at the content column's right, standing on the first step of the ghat, read in rank order (markup 1, 2, 3). Each is a notched ink-framed photo (72px, the same for all three: the plinths alone show the order; Adarsh, 22 Dec 2026), one plate with the name and the BQ on an ink chip inside a single 2px ink outline (on phones the BQ sits under the name), and a plinth drawn into the scene (`components/pixel/podium-art.ts`, Adarsh, 22 Dec 2026: "bricks like the builder icon, so it looks natural with the scene"). The plinth is Kolkata's own building material: brick in the builder emblem's clay (`#E8896A` lit, `#C9573A` face, `#9C3F27` shade, `#5A2416` edge), running bond with one-cell lime mortar and the darkest tone where joints meet, under a lime-plaster (chunam) coping a cell proud of the wall, on a sandstone footing in the ghat's own colours. The place is a gold, silver or bronze plaque set in the brick with the number cut into it, so the three differ by more than height (23, 16 and 13 cells, #1 at 27 on phones; #1's photo is always the highest, even when a name beside it takes two lines; Adarsh, 22 Dec 2026). A short shadow falls on the tread to the right. After dark (the night keyframe, so it fades in as night falls) the numbers light up in their medal's colour, warm gold, cool white and amber, against a darker plate like a backlit sign, with a soft radial haze of the same colour around each plaque, painted into the night keyframe (`drawPlinths`, through the host's `glow`: screen on brick, haze over clear space), so the haze and the numbers fade in together with the scene's light; at dusk they stay cut. Light is a smooth haze, never a ring of dithered pixels: dotted rings around a small plate read as pins on a chip (Adarsh, 22 Dec 2026).
@@ -418,7 +417,7 @@ After Vercel's sign-in and account settings and GitHub's own consent screen (Doo
 - **Do** pair every colour signal with a word, arrow, tick count or screen-reader sentence.
 - **Do** server-render board rows and filter them with CSS over data attributes; ship only the first 50 rows as HTML.
 - **Do** draw grids as one SVG path per colour and take repeated row icons from the SVG sprite.
-- **Do** keep shadows to the raised tab, popovers and the floating "you" bar.
+- **Do** keep shadows to the raised tab and popovers.
 
 ### Don't:
 - **Don't** use the accent in any chart, including a highlight or a rank-over-time line; the highlighted bar is ink.

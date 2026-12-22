@@ -16,7 +16,6 @@ import { SlideThumb } from "@/components/site/slide-thumb";
 import { useMe } from "@/hooks/use-me";
 import { asset } from "@/lib/base";
 import { FIRST } from "@/lib/board";
-import { bq1, displayName } from "@/lib/format";
 import { LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -45,6 +44,24 @@ const allRows = (board: BoardId) => {
     cache.set(board, p);
   }
   return p;
+};
+
+// Asks MoreRows to draw the rest of the board, then go to this row.
+const GO = "board:go";
+const rowOf = (id: string) =>
+  document.querySelector<HTMLElement>(
+    `[data-board-list] > li[data-id="${CSS.escape(id)}"]`,
+  );
+/** Brings a row to the middle of the screen and moves focus to it. Glides when it is close; a far row is a cut,
+ *  because hundreds of rows flying past tell you nothing. */
+const goToRow = (li: HTMLElement) => {
+  const far = Math.abs(li.getBoundingClientRect().top) > window.innerHeight * 2;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  li.querySelector<HTMLElement>(".px-nm")?.focus({ preventScroll: true });
+  li.scrollIntoView({
+    block: "center",
+    behavior: far || still ? "instant" : "smooth",
+  });
 };
 
 const useFilters = () => {
@@ -124,6 +141,83 @@ function Options({
         </label>
       ))}
     </fieldset>
+  );
+}
+
+/** Where you are on this board: marks your row and puts a chip in the toolbar that goes to it. It ends up in
+ *  screenshots, so it says your place and never a gap. "Me" is stored only in this browser. */
+function YouChip({
+  board,
+  levels,
+  years,
+  depts,
+}: {
+  board: BoardId;
+  levels: string[];
+  years: string[];
+  depts: string[];
+}) {
+  const me = useMe();
+  const [row, setRow] = useState<Row | null>(null);
+  useEffect(() => {
+    if (!me) return setRow(null);
+    let live = true;
+    allRows(board).then(
+      (all) => {
+        if (!live) return;
+        const mine = all.find((r) => r.id === me);
+        setRow(mine?.rank ? mine : null);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [me, board]);
+  if (!row) return null;
+  const id = CSS.escape(row.id);
+  const face = (
+    <>
+      <Avatar
+        id={row.id}
+        name={row.name}
+        has={row.avatar}
+        size={24}
+        fluid
+        className="px-av"
+      />
+      <span className="px-you">You</span>{" "}
+      <span className="rk">#{row.rank}</span>
+    </>
+  );
+  return (
+    <>
+      <style>{`[data-board-list] > li[data-id="${id}"] .px-row{--px-day0:#fff;background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}`}</style>
+      {matches(row, levels, years, depts) ? (
+        <button
+          type="button"
+          className="px-chip px-youchip"
+          onClick={() => {
+            const li = rowOf(row.id);
+            if (li) goToRow(li);
+            else window.dispatchEvent(new CustomEvent(GO, { detail: row.id }));
+          }}
+        >
+          {face}
+          <span className="px-sr">go to your row</span>
+        </button>
+      ) : (
+        // a filter hides your row, so there is nowhere to go on this page
+        <Link
+          prefetch={false}
+          href={`/u/${row.id}`}
+          className="px-chip px-youchip"
+        >
+          {face}
+          <span className="px-sr">open your profile</span>
+        </Link>
+      )}
+    </>
   );
 }
 
@@ -223,6 +317,12 @@ export function BoardToolbar({
         <style>{"#board-empty{display:flex}"}</style>
       )}
       <div className="tools">
+        <YouChip
+          board={board}
+          levels={f.levels}
+          years={f.years}
+          depts={f.depts}
+        />
         <button
           type="button"
           className={cn("px-chip", active > 0 && "on")}
@@ -332,6 +432,21 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
   const rest = all ? all.slice(FIRST) : null;
   const [failed, setFailed] = useState(false);
   const want = open || filtered;
+  const [goal, setGoal] = useState<string | null>(null);
+  useEffect(() => {
+    const go = (e: Event) => {
+      setOpen(true);
+      setGoal((e as CustomEvent<string>).detail);
+    };
+    window.addEventListener(GO, go);
+    return () => window.removeEventListener(GO, go);
+  }, []);
+  useEffect(() => {
+    if (!goal || !all) return;
+    const li = rowOf(goal);
+    if (li) goToRow(li);
+    setGoal(null);
+  }, [goal, all]);
   useEffect(() => {
     if (!want || all || total <= FIRST) return;
     allRows(board).then(
@@ -393,58 +508,5 @@ export function ClearFilters() {
     >
       Clear filters
     </button>
-  );
-}
-
-/** Your row, highlighted, and the same row pinned to the foot of the screen, in the board's column order. It ends
- *  up in screenshots, so it says what you stand out for; the gap to the next person is on the profile only.
- *  "Me" is stored only in this browser. */
-export function MeBar({ board }: { board: BoardId }) {
-  const me = useMe();
-  const [row, setRow] = useState<Row | null>(null);
-  useEffect(() => {
-    if (!me) return setRow(null);
-    let live = true;
-    allRows(board).then(
-      (all) => {
-        if (!live) return;
-        const mine = all.find((r) => r.id === me);
-        setRow(mine?.rank ? mine : null);
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [me, board]);
-  if (!row) return null;
-  const id = CSS.escape(row.id);
-  return (
-    <>
-      <style>{`[data-board-list] > li[data-id="${id}"] .px-row{--px-day0:#fff;background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}`}</style>
-      <Link prefetch={false} href={`/u/${row.id}`} className="px-youbar">
-        <span className="rk">#{row.rank}</span>
-        <Avatar
-          id={row.id}
-          name={row.name}
-          has={row.avatar}
-          size={36}
-          fluid
-          className="px-av"
-        />
-        <span className="tx">
-          <b>
-            <span className="t">{displayName(row.name)}</span>
-            <i className="px-you">You</i>
-          </b>
-          <span className="t">{row.why}</span>
-        </span>
-        <span className="bq">
-          <small>BQ</small> {bq1(row.bq)}
-        </span>
-        <PixelSprite name="arrowRight" size={18} />
-        <span className="px-sr">Open your profile</span>
-      </Link>
-    </>
   );
 }

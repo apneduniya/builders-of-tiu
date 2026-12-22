@@ -204,13 +204,39 @@ test("'This is me' (or the signed-in owner) pins the person on the board", async
     ).toHaveAttribute("aria-pressed", "true");
   }
   await page.goto("./");
-  // the pinned "you" bar, and the row marked as yours
-  await expect(page.locator(".px-youbar .rk")).toHaveText("#6");
-  await expect(page.locator(".px-youbar")).toContainText(name!);
-  await expect(page.locator(".px-youbar")).not.toContainText("behind");
+  // the row marked as yours, and the toolbar chip that goes to it
+  const mine = page.locator(`[data-board-list] > li[data-name="${name}"]`);
+  await expect(mine.locator(".px-you")).toBeVisible();
+  const chip = page.getByRole("button", { name: "go to your row" });
+  await expect(chip).toContainText("#6");
+  await chip.click();
+  await expect(mine.locator(".px-nm")).toBeFocused();
+  await expect(mine).toBeInViewport();
+});
+
+test("the 'You' chip: draws the rest of the board to reach a far row, and opens the profile when a filter hides it", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const rows: { id: string; level: string; rank: number }[] = await (
+    await page.request.get("./rows/github")
+  ).json();
+  const far = rows[59];
+  await page.evaluate((id) => localStorage.setItem("standings:me", id), far.id);
+  await page.reload();
+  const row = page.locator(`[data-board-list] > li[data-id="${far.id}"]`);
+  await expect(row).toHaveCount(0);
+  await page
+    .getByRole("button", { name: `You #${far.rank} go to your row` })
+    .click();
+  await expect(row).toBeInViewport();
+  await expect(row.locator(".px-nm")).toBeFocused();
+
+  const other = rows.find((r) => r.level !== far.level)!.level;
+  await page.goto(`./?level=${other}`);
   await expect(
-    page.locator(`[data-board-list] > li[data-name="${name}"] .px-you`),
-  ).toBeVisible();
+    page.getByRole("link", { name: "open your profile" }),
+  ).toHaveAttribute("href", new RegExp(`/u/${far.id}/?$`));
 });
 
 test("methodology renders the published scoring rules", async ({ page }) => {

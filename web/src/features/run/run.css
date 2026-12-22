@@ -340,13 +340,10 @@
   }
 }
 
-/* the footer closes the same picture; the pinned "you" bar steps aside while the cat runs */
+/* the footer closes the same picture */
 body:has(.px-run) .px-foot {
   margin-top: 0;
   border-top: 0;
-}
-body:has(.px-run[data-state="play"]) .px-youbar {
-  visibility: hidden;
 }
 
 @media (max-width: 640px) {
