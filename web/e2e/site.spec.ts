@@ -63,7 +63,7 @@ test("styles are intact: responsive rows and no stray 'You' badges @smoke @phone
 test("layout holds from small phones to wide screens: no sideways scroll, square photos, whole podium names @phone", async ({
   page,
 }) => {
-  test.slow(); // five pages at seven widths
+  test.slow(); // five pages at eight widths
   await page.goto("./");
   const profile = await page
     .locator(".px-row a.px-nm")
@@ -77,7 +77,7 @@ test("layout holds from small phones to wide screens: no sideways scroll, square
     profile,
   ]) {
     if (path !== "./") await page.goto(path ?? "./");
-    for (const width of [320, 375, 390, 641, 768, 1024, 1440]) {
+    for (const width of [320, 375, 390, 641, 768, 901, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const faults = await page.evaluate(() => {
         const out: string[] = [];
@@ -89,6 +89,14 @@ test("layout holds from small phones to wide screens: no sideways scroll, square
           const { width: w, height: h } = el.getBoundingClientRect();
           if (Math.abs(w - h) > 0.5) out.push(`photo ${w}x${h}`);
         }
+        // the search button: its whole label, or the icon alone (the label taken out of the row)
+        const label = document.querySelector(".px-find .t");
+        if (!label) out.push("no search button");
+        else if (
+          getComputedStyle(label).position !== "absolute" &&
+          label.scrollWidth > label.clientWidth
+        )
+          out.push("search label cut off");
         for (const el of document.querySelectorAll(".px-figs .nm"))
           if (el.scrollWidth > el.clientWidth + 1)
             out.push(`cut name ${el.textContent}`);
@@ -501,4 +509,39 @@ test("the cat wakes when poked, and finds its way back to bed after being droppe
   await expect(says).toHaveText("That hurt.", { timeout: 20_000 });
   await expect(asleep).toBeAttached({ timeout: 45_000 });
   expect(errors).toEqual([]);
+});
+
+test("header buttons stay readable at night", async ({ page }) => {
+  type Shared = Window & { __skyHour?: number };
+  await page.goto("./");
+  await expect(page.locator(".px-sky")).toHaveAttribute("data-drawn", "");
+  await page.evaluate(() => {
+    (window as Shared).__skyHour = 0.7;
+    window.dispatchEvent(new Event("sky-hour"));
+  });
+  await expect(page.locator(".px-sky")).toHaveAttribute("data-dark", "1");
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    // polled: the header's colours take a moment to change
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const sum = (c: string) =>
+              (c.match(/[\d.]+/g) ?? [])
+                .slice(0, 3)
+                .reduce((n, v) => n + +v, 0);
+            return [...document.querySelectorAll(".px-hrail > .acct, .px-find")]
+              .filter((el) => el.getClientRects().length)
+              .filter((el) => {
+                const ink = el.querySelector("svg, .lg") ?? el;
+                const bg = sum(getComputedStyle(el).backgroundColor);
+                return Math.abs(bg - sum(getComputedStyle(ink).color)) < 300;
+              })
+              .map((el) => el.getAttribute("aria-label") ?? el.className);
+          }),
+        { message: `at ${width}px` },
+      )
+      .toEqual([]);
+  }
 });

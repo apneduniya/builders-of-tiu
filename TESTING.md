@@ -17,7 +17,7 @@ The development VPS has 4 cores and 8 GB shared with T3 and the model proxy. **C
 
 - `dist` and `e2e*` go through `scripts/heavy.sh`: one heavy job at a time across every worktree on the machine, at low priority. A second agent waits its turn instead of piling on.
 - Locally Playwright uses one worker and the light headless shell. `E2E_WORKERS=2` if the machine is idle.
-- `dist:fixture` builds from synthetic students (`pipeline/src/fixture.ts`, same scoring and schema code as the real data). `dist` builds from the real snapshot in `data/public/`.
+- `dist:fixture` builds from synthetic students (`pipeline/src/fixture.ts`, same scoring and schema code as the real data). `dist` builds from the real snapshot in `data/public/`. The fixture build has claims on, like the live site (the account button changes the header); `NEXT_PUBLIC_CLAIMS= bun run dist:fixture` turns them off.
 - `bun run check` still runs everything, for when you really want it.
 
 ## In CI (`.github/workflows/ci.yml`, on every PR and push to main)

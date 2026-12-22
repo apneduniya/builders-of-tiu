@@ -865,6 +865,10 @@ body:has(.px-sky[data-dark]) .px-header {
   --plate-edge: #fff;
   color: #fff;
 }
+/* white at every hour, so what is on it stays ink when the header's text turns white */
+.px-header .px-hrail > .acct {
+  --px-ink: #111114;
+}
 @media (prefers-reduced-motion: reduce) {
   .px-sky-text *,
   .px-header * {
@@ -3071,13 +3075,55 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-find .px-spr {
   color: #111114;
 }
+/* with the account button beside it, the key and the button give up some padding so the label is read in full */
+@media (min-width: 901px) {
+  .px-hrail:has(> a) {
+    gap: 8px;
+  }
+  .px-hrail:has(> a) .px-find {
+    gap: 6px;
+  }
+  .px-hrail:has(> a) .px-find kbd {
+    width: 28px;
+  }
+  .px-hrail > .acct:not(.px-mm-btn) {
+    padding-inline: 11px;
+  }
+}
+/* below that there is no room for the whole bar, so it is the icon alone, never part of the label (which is still read
+   out); the account button does the same */
+@media (max-width: 900px) {
+  .px-hrail .px-find {
+    flex: none;
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+    cursor: pointer;
+  }
+  .px-hrail .px-find .t {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .px-hrail .px-find kbd,
+  .px-hrail > .acct .lg {
+    display: none;
+  }
+  .px-hrail > .acct .sm {
+    display: inline-flex;
+  }
+  .px-hrail > .acct:not(.px-mm-btn) {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+  }
+}
 .px-find .t {
   flex: 1;
   min-width: 0;
   white-space: nowrap;
-}
-.px-find .sm {
-  display: none;
 }
 .px-find kbd,
 .px-pal kbd {
@@ -3447,27 +3493,10 @@ body:has(.px-sky[data-dark]) .px-header {
     width: auto;
     margin-left: 0;
   }
-  .px-nav .lg {
-    display: none;
-  }
-  .px-nav .sm {
-    display: inline-flex;
-  }
   .px-nav .acct {
     width: 40px;
     justify-content: center;
     padding: 0;
-  }
-  .px-find {
-    flex: none;
-    padding: 0 12px 0 10px;
-  }
-  .px-find kbd,
-  .px-find .lg {
-    display: none;
-  }
-  .px-find .sm {
-    display: inline;
   }
   .px-foot-in {
     grid-template-columns: 1fr 1fr;
@@ -3812,17 +3841,14 @@ body:has(.px-sky[data-dark]) .px-header {
 }
 
 /* between phones and laptops the full header has to fit one row (the hero scene starts under a header of --hdr):
-   no wrapping, tighter links, a shorter search field without its key hint */
+   no wrapping, tighter links */
 @media (min-width: 641px) and (max-width: 900px) {
   .px-nav > a.l {
     --pad: 9px;
   }
   .px-hrail {
-    width: 172px;
+    width: auto;
     margin-left: 7px;
-  }
-  .px-find kbd {
-    display: none;
   }
 }
 @media (min-width: 641px) and (max-width: 720px) {
@@ -3832,9 +3858,6 @@ body:has(.px-sky[data-dark]) .px-header {
   /* the 24px logo's foot sits higher */
   .px-nav > a.l::after {
     bottom: 10px;
-  }
-  .px-hrail {
-    width: 160px;
   }
   .px-header .px-brand {
     gap: 8px;
@@ -3862,18 +3885,13 @@ body:has(.px-sky[data-dark]) .px-header {
     margin-top: 4px;
   }
 }
-/* the header on narrow phones: the logo steps down to 2px cells, still whole. Up to 399px, because with claims on the
-   account button is in the row too. */
-@media (max-width: 399px) {
+/* the header on narrow phones: the logo steps down to 2px cells, still whole */
+@media (max-width: 374px) {
   .px-bar {
     gap: 8px;
   }
   .px-hrail {
     gap: 6px;
-  }
-  .px-find {
-    gap: 6px;
-    padding: 0 9px 0 8px;
   }
   .px-header .px-brand {
     gap: 8px;
@@ -3882,22 +3900,6 @@ body:has(.px-sky[data-dark]) .px-header {
   .px-header .px-brand .px-spr {
     width: 24px;
     height: 24px;
-  }
-}
-/* on the smallest phones the account button leaves no room for the search field's word: its icon stays, and the word is
-   still read out */
-@media (max-width: 349px) {
-  .px-hrail:has(> a) .px-find {
-    justify-content: center;
-    width: 40px;
-    padding: 0;
-  }
-  .px-hrail:has(> a) .px-find .t {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 }
 /* the smallest phones: the hero's title and subtitle each take a line more, so the far bank moves down with them and

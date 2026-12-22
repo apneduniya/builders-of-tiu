@@ -64,10 +64,7 @@ export function SearchCommand() {
         className="px-find"
       >
         <PixelSprite name="search" size={18} animate />
-        <span className="t">
-          <span className="lg">Find a student</span>
-          <span className="sm">Find</span>
-        </span>
+        <span className="t">Find a student</span>
         <kbd aria-hidden>/</kbd>
       </button>
       {Dialog && <Dialog open={open} setOpen={setOpen} />}
