@@ -50,6 +50,7 @@ const SPRITES = {
   taxi: art.TAXI,
   crow0: art.CROWS[0],
   crow1: art.CROWS[1],
+  crow2: art.CROWS[2],
   bit: art.BIT,
   boat: art.BOAT,
   zed: art.ZED,
@@ -291,12 +292,13 @@ export function createRun(
       ctx.fillRect(at(x), gy * P, w * P, P);
       ctx.globalAlpha = 1;
     };
-    const flap = Math.floor(clock * 7) % 2;
+    // up, level, down, level
+    const flap = ([0, 1, 2, 1] as const)[Math.floor(clock * 9) % 4];
     const wide: Record<Kind, number> = {
       cups: 14,
       bricks: 14,
       taxi: 30,
-      crow: 16,
+      crow: 20,
       ledge: 35,
       bit: 5,
     };
@@ -308,7 +310,7 @@ export function createRun(
           : Math.round(Math.sin(clock * 3 + o.x * 0.12) * 0.8);
         put("bit", o.x, o.y + bob);
       } else if (o.kind === "crow")
-        put(flap ? "crow1" : "crow0", o.x, o.y - (flap ? 2 : 0));
+        put(`crow${flap}`, o.x, o.y - (flap === 2 ? 3 : 0));
       else {
         if (o.kind !== "ledge") contact(o.x + 1, wide[o.kind] - 1, 0.35);
         if (o.kind === "taxi" && beam && night > 0.4) {
@@ -337,7 +339,7 @@ export function createRun(
       }
       if (world.ducking && !world.onGround) n = "duck0";
     }
-    if (world.y < 20) contact(cam + 4, 15, 0.32 * (1 - world.y / 20));
+    if (world.y < 20) contact(cam + 4, 17, 0.32 * (1 - world.y / 20));
     // while it hangs in the stretched pose the drawing has no feet on its last row
     put(n, cam, lift);
     if (state === "idle") {
@@ -349,8 +351,8 @@ export function createRun(
         const c = sprite("zed", "day");
         ctx.drawImage(
           c,
-          at(cam + 21 + Math.round(z * 5)),
-          Math.round(gy - 13 - Math.round(z * 11)) * P,
+          at(cam + 24 + Math.round(z * 5)),
+          Math.round(gy - 16 - Math.round(z * 11)) * P,
         );
       }
       ctx.globalAlpha = 1;
@@ -382,7 +384,8 @@ export function createRun(
     while (acc >= DT && state === "play") {
       acc -= DT;
       const { bits, onGround } = world;
-      step(world, input, DT, geo.W - catX);
+      // kept until fully past the left edge, however wide the screen is
+      step(world, input, DT, geo.W - catX, catX + 60);
       input.jump = false;
       if (onGround && !world.onGround && world.vy > 0) play("jump");
       if (!onGround && world.onGround)

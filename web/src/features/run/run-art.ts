@@ -1,57 +1,59 @@
 // The runner's sprites, as maps on the scene's own grid (one letter = one scene cell). Filled shapes with light from the
-// top left and edges in the object's own darkest tone, like the emblems. The cat is the one asleep on the activity card,
-// in the same colours.
+// top left and edges in the object's own darkest tone, like the emblems. The cat is white, so it reads by
+// day and by night, and built like the one asleep on the activity card.
 export type Sprite = { rows: string[]; pal: Record<string, string> };
 
 const CAT = {
-  o: "#f9a159", // ginger
-  l: "#ffbd80", // lit back
-  d: "#e67a35", // stripes, edges
-  b: "#b85420", // far legs
-  c: "#fce4b6", // cream
   w: "#ffffff",
-  i: "#f7cdb8", // inner ear
-  p: "#ef8096", // nose
-  k: "#43210f", // eyes
+  s: "#dde3f0", // belly and undersides
+  g: "#b9c2d8", // soft grey stripes
+  e: "#97a3c0", // far legs, and the line between head and body
+  i: "#ffc2c4", // ears and cheeks
+  p: "#ee7f95", // nose
+  k: "#262b3d", // eyes
 };
 
-// 24 wide. The upper body is shared; the legs change per frame.
+// 27 wide, built like the cat asleep on the activity card: a wide face, a round body, short legs. The upper body is
+// shared; the legs change per frame.
 const UPPER = [
-  "...............o.....o..",
-  ".o.............oi...io..",
-  "oo.............oolololo.",
-  "od............ooododooo.",
-  "oo............oookcccko.",
-  ".oo..llddllddlooccccpcc.",
-  "..ooolodooddoooocwwwwww.",
-  "....ooodoodooooooowwww..",
-  "....oooooooooooooow.....",
-  "....doocccccccooow......",
+  "...............w......w....",
+  "..............ww.....ww....",
+  "..............wiw...wiw....",
+  ".ww..........ewwwggggwwww..",
+  "www..........ewwwwggwwwwww.",
+  "wws.........ewwwwwwwwwwwwww",
+  "ww...wwggwwgewwwkkwwwwkkwww",
+  "www.wwwggwwgewwwkkwwwwkkwww",
+  ".wwwwwwggwwgewwiiwwppwwiiww",
+  "..wwwwwwwwwwwewwwwwwwwwwww.",
+  "...wwwwwwwwwwwesswwwwwwss..",
+  "...wwwwwwwwwwwwwwww........",
+  "...wwsssssssswwwwww........",
 ];
 const LEGS = {
   // gathered: all four under the body
   a: [
-    ".....ooo.....oob........",
-    "......oob...ooob........",
-    ".......wwb.ww.b.........",
+    ".....wwwee..eewww..........",
+    "......wwwe..ewww...........",
+    ".......ww....ww............",
   ],
   // pushing off: hind legs back
   b: [
-    "...ooob.......ooob......",
-    "..oob...........oob.....",
-    ".ww..............ww.....",
+    "..wwwe.......eewww.........",
+    ".www..........eewww........",
+    ".ww..............ww........",
   ],
   // stretched in the air
   c: [
-    "..oooo........ooooo.....",
-    "woob............bboow...",
-    "........................",
+    ".wwww..........wwwww.......",
+    "wwee............eewww......",
+    "...........................",
   ],
   // landing on the front legs
   d: [
-    "....ooob......oob.......",
-    "....oo.b......obo.......",
-    "...ww...b.....wwb.......",
+    "...www.ee....eewww.........",
+    "...ww...e....e..ww.........",
+    "...ww............ww........",
   ],
 };
 const run = (legs: string[]): Sprite => ({
@@ -62,29 +64,31 @@ export const CAT_RUN = [run(LEGS.a), run(LEGS.b), run(LEGS.c), run(LEGS.d)];
 export const CAT_JUMP = run(LEGS.c);
 export const CAT_FALL = run(LEGS.d);
 
-const DUCK_UPPER = [
-  "...............o.....o..",
-  "...............oi...io..",
-  "...............oolololo.",
-  "ooo..llddllddlooododooo.",
-  "..oooldoddoddoookcccko..",
-  "....oooooooooooocccpcc..",
-  "....doocccccccooowwww...",
+/** flat to the ground: ears flattened, eyes narrowed, belly low, tail straight back */
+const LOW = [
+  "............wiww......wwiw.",
+  "............wwwwwggggwwwwww",
+  ".....wwwwggewwwwwggwwwwwwww",
+  "....wwwggwwgewwwwwwwwwwwwww",
+  "wwwwwwwggwwgewwkkkwwwwkkkww",
+  "wwwwwwwwwwwwewwiiwwppwwiiww",
+  "..wwwwwwwwwwwewwwwwwwwwwww.",
+  "..wwssssssssswesswwwwwwss..",
 ];
 export const CAT_DUCK: Sprite[] = [
   {
     rows: [
-      ...DUCK_UPPER,
-      "...ooob......ooob.......",
-      "..ww..........ww........",
+      ...LOW,
+      "..www.ee....ee.www.........",
+      "..ww............ww.........",
     ],
     pal: CAT,
   },
   {
     rows: [
-      ...DUCK_UPPER,
-      ".....oob....oob.........",
-      "......wwb...wwb.........",
+      ...LOW,
+      "...wwwe......ewww..........",
+      "....ww........ww...........",
     ],
     pal: CAT,
   },
@@ -92,35 +96,42 @@ export const CAT_DUCK: Sprite[] = [
 
 export const CAT_HURT: Sprite = {
   rows: [
-    ".o.............o.....o..",
-    "oo.............oi...io..",
-    "od.............oolololo.",
-    "oo............ooododooo.",
-    ".oo...........ookckckko.",
-    "..oo.llddllddlooccccpcc.",
-    "...oolodooddoooocwwkwww.",
-    "....ooodoodooooooowwww..",
-    "....oooooooooooooow.....",
-    "....doocccccccooow......",
-    "...ooob........ooob.....",
-    "..oo.bb.........oobb....",
-    ".ww...b...........wwb...",
+    "...............w......w....",
+    "..............ww.....ww....",
+    "..............wiw...wiw....",
+    ".ww..........ewwwggggwwww..",
+    "www..........ewwwwggwwwwww.",
+    "wws.........ewwwwwwwwwwwwww",
+    "ww...wwggwwgewwkwkwwwkwkwww",
+    "www.wwwggwwgewwwkwwwwwkwwww",
+    ".wwwwwwggwwgewwiiwwppwwiiww",
+    "..wwwwwwwwwwwewwwwwkkwwwww.",
+    "...wwwwwwwwwwwesswwwwwwss..",
+    "...wwwwwwwwwwwwwwww........",
+    "...wwsssssssswwwwww........",
+    "..wwwe.......eewww.........",
+    ".www..........eewww........",
+    ".ww..............ww........",
   ],
   pal: CAT,
 };
 
-/** asleep, as on the activity card: curled, facing right */
+/** asleep, curled the way the activity card's cat is, facing right */
 export const CAT_SLEEP: Sprite = {
   rows: [
-    "......oolloo............",
-    "....olloddllo..o.....o..",
-    "...oldooddoodo.oi...io..",
-    "..oodooddoodooooolololo.",
-    ".oooooooooooooooododooo.",
-    ".oocccccccooooookkcckko.",
-    ".oocccccccccoooocccpccc.",
-    ".doooooooooowwoocwwwwwc.",
-    "..dddoooooowwwwwwwwwww..",
+    "......wggwwggww............",
+    "....wwwggwwggwwww..........",
+    "...wwwwggwwggww.w......w...",
+    "..wwwwwwgwwwgw.ww.....ww...",
+    ".wwwwwwwwwwwww.wiw...wiw...",
+    ".wwsssssswwwwewwwwggggwwww.",
+    "wwssssssssswewwwwwwggwwwwww",
+    "wwsssssssssswewwwwwwwwwwwww",
+    "wwssssssssssewwwkkkwwwkkkww",
+    "wwwssssssswwewwiiwwppwwiiww",
+    "ewwwwwwwwwwwwewwwwwwwwwwww.",
+    ".ewwwwwwwswwwwesswwwwwwss..",
+    "..eeeeessswwwwwwwswwwww....",
   ],
   pal: CAT,
 };
@@ -221,38 +232,61 @@ export const TAXI: Sprite = {
 
 const CROW = {
   k: "#23242e",
-  g: "#5c6072", // the house crow's grey neck
-  l: "#3b3e4d",
+  g: "#7b8096", // the house crow's grey neck
+  l: "#474a5c", // light on the wing
   b: "#0f1016",
   e: "#ffffff",
 };
-/** a house crow, flying left */
+/** a house crow, flying left: wings up, level, down. The body stays on the same rows, so only the wing beats */
 export const CROWS: Sprite[] = [
   {
     rows: [
-      ".......lk.......",
-      ".......lkk......",
-      ".......llkk.....",
-      "..kkk..llkkk....",
-      ".kekggggllkkk...",
-      "bbkkgggllkkkkkk.",
-      "....gkkkkkkkkkkk",
-      "......kkkkk...kk",
+      "...........kk.......",
+      "..........kkl.......",
+      ".........kkkl.......",
+      ".........kkkll......",
+      "..kkkk..kkkkll......",
+      ".kkekkkkkkkkll......",
+      "bbkkkkggkkkkkkk.....",
+      ".bbkkggggkkkkkkkkk..",
+      "....gggkkkkkkkkkkkkk",
+      "......kkkkkkk...kkkk",
+      "........bb..........",
     ],
     pal: CROW,
   },
   {
     rows: [
-      "................",
-      "................",
-      "..kkk...........",
-      ".kekggggkkkkk...",
-      "bbkkggglkkkkkkk.",
-      "....ggllkkkkkkkk",
-      "......llkkk...kk",
-      ".......lkkk.....",
-      "........lkk.....",
-      ".........k......",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "..kkkk.....kkkkkkk..",
+      ".kkekkkkkkkkkkllll..",
+      "bbkkkkggkkkkkll.....",
+      ".bbkkggggkkkkkkkkk..",
+      "....gggkkkkkkkkkkkkk",
+      "......kkkkkkk...kkkk",
+      "........bb..........",
+    ],
+    pal: CROW,
+  },
+  {
+    rows: [
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "..kkkk..............",
+      ".kkekkkkkkk.........",
+      "bbkkkkggkkkkkkk.....",
+      ".bbkkgggllkkkkkkkk..",
+      "....ggglllkkkkkkkkkk",
+      "......kkllkkk...kkkk",
+      "........lkkk........",
+      ".........lkkk.......",
+      "..........kkk.......",
+      "...........kk.......",
     ],
     pal: CROW,
   },

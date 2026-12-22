@@ -51,8 +51,8 @@ const STEP = 6;
 /** cells in one day of the streak */
 const DAY = 18;
 
-/** the cat's body inside its 24-cell drawing, kinder than the drawing */
-export const CAT_BOX = { x0: 7, x1: 19, stand: 11, duck: 7 };
+/** the cat's body inside its 27-cell drawing, kinder than the drawing */
+export const CAT_BOX = { x0: 7, x1: 21, stand: 13, duck: 8 };
 
 type Box = { x: number; y: number; w: number; h: number; solid: boolean };
 /** what can be hit or stood on. Solid: land on top, but don't run into its side. A ledge only catches a fall. */
@@ -66,13 +66,13 @@ export const BOXES: Record<Exclude<Kind, "bit">, Box[]> = {
     { x: 1, y: 0, w: 27, h: 7, solid: true },
     { x: 7, y: 7, w: 14, h: 5, solid: true },
   ],
-  crow: [{ x: 2, y: 1, w: 12, h: 4, solid: false }],
+  crow: [{ x: 2, y: 1, w: 15, h: 4, solid: false }],
   ledge: [{ x: 0, y: 0, w: 35, h: 4, solid: false }],
 };
 const LEDGE_TOP = 4;
 export const BIT_SIZE = 5;
 /** a crow at this height clears a ducking cat and not a standing one */
-const CROW_Y = 8;
+const CROW_Y = 9;
 /** crows set off once they are this close, so they never drift into the group before them */
 const CROW_NEAR = 118;
 
@@ -132,8 +132,8 @@ const GROUPS: { from: number; lay: (put: Put, x: number) => number }[] = [
     // a week, up on a ledge: jump for it or run underneath
     from: 0,
     lay: (put, x) => {
-      put("ledge", x, 17);
-      line(put, x, 23, 5);
+      put("ledge", x, 19);
+      line(put, x, 25, 5);
       return 35;
     },
   },
@@ -149,8 +149,8 @@ const GROUPS: { from: number; lay: (put: Put, x: number) => number }[] = [
     from: 74,
     lay: (put, x) => {
       put("bricks", x);
-      put("ledge", x + 26, 18);
-      line(put, x + 26, 24, 5);
+      put("ledge", x + 26, 19);
+      line(put, x + 26, 25, 5);
       put("cups", x + 38);
       return 61;
     },
@@ -228,8 +228,15 @@ function lay(w: World, to: number) {
 
 export const day = (w: World) => 1 + Math.floor(w.x / DAY);
 
-/** One fixed step. `view` is how many cells of the course are on screen ahead of the cat's left edge. */
-export function step(w: World, input: Input, dt: number, view: number) {
+/** One fixed step. `view` is how many cells of the course are on screen ahead of the cat's left edge; `behind`
+ * is how far back things are kept, which must reach past the screen's left edge. */
+export function step(
+  w: World,
+  input: Input,
+  dt: number,
+  view: number,
+  behind = 80,
+) {
   if (w.dead) return;
   w.t += dt;
   // a narrow screen shows less of what's coming, so it tops out slower
@@ -294,9 +301,9 @@ export function step(w: World, input: Input, dt: number, view: number) {
     if (o.kind === "bit") {
       // squares are picked up by the whole drawing, not just the body
       if (
-        w.x + 22 > o.x &&
+        w.x + 25 > o.x &&
         w.x + 2 < o.x + BIT_SIZE &&
-        w.y + 13 > o.y &&
+        w.y + 15 > o.y &&
         w.y < o.y + BIT_SIZE
       ) {
         o.got = true;
@@ -314,6 +321,6 @@ export function step(w: World, input: Input, dt: number, view: number) {
       return;
     }
   }
-  if (w.things.length && w.things[0].x < fromX - 80)
-    w.things = w.things.filter((o) => o.x > w.x - 80);
+  if (w.things.length && w.things[0].x < fromX - behind)
+    w.things = w.things.filter((o) => o.x > w.x - behind);
 }

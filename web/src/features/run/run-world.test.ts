@@ -107,11 +107,21 @@ describe("the run", () => {
       const c = newWorld(1);
       c.next = 1e9;
       c.things = [
-        { kind: "crow", x: CAT_BOX.x1 + 10, y: 8, vx: -14, got: false },
+        { kind: "crow", x: CAT_BOX.x1 + 10, y: 9, vx: -14, got: false },
       ];
       for (let i = 0; i < 120; i++) step(c, { ...IDLE, duck }, DT, 300);
       expect(c.dead).toBe(!duck);
     }
+  });
+
+  test("things stay on the course until they are past a wide screen's left edge", () => {
+    const w = newWorld(1);
+    w.next = 1e9;
+    w.things = [{ kind: "ledge", x: 60, y: 30, vx: 0, got: false }];
+    while (w.x < 60 + 230) step(w, IDLE, DT, 460, 235);
+    expect(w.things.length).toBe(1);
+    while (w.x < 60 + 240) step(w, IDLE, DT, 460, 235);
+    expect(w.things.length).toBe(0);
   });
 
   test("a square is counted once", () => {
