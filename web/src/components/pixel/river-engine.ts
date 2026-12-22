@@ -23,12 +23,16 @@ export type ToRiver =
     }
   | { type: "geo"; geo: Geo }
   | { type: "run"; run: boolean }
+  /** the run at the foot of the page turned the day: carry on from here */
+  | { type: "hour"; u: number }
   | { type: "still"; still: boolean };
 export type FromRiver =
   /** a frame of this size is on the canvas */
   | { type: "drawn"; width: number; height: number }
   /** text over the sky should be light (or ink); instant on the first frame */
   | { type: "dark"; dark: boolean; instant: boolean }
+  /** the moment of the day on show */
+  | { type: "hour"; u: number }
   /** no 2d canvas here: the page should run the scene itself */
   | { type: "failed" };
 
@@ -38,6 +42,8 @@ const EVERY_TOUCH = 100;
 /** a slow device spends at most 40% of one core here: the gap stretches with the cost of a frame, up to 5 a second */
 const SHARE = 2.5;
 const SLOWEST = 200;
+/** the hour is told in steps this small: a third of a second of the loop */
+const TELL = 0.002;
 
 export function createEngine(post: (m: FromRiver) => void) {
   let canvas: OffscreenCanvas | HTMLCanvasElement | null = null;
@@ -58,12 +64,20 @@ export function createEngine(post: (m: FromRiver) => void) {
   // the scene's own clock: it only runs while the scene does, so coming back after scrolling away picks up where it was
   let ran = 0;
   let since = 0;
+  /** the hour the clock counts from, and the one a still scene shows */
+  let start = START;
+  let rest = 0.3;
+  let told = -1;
   const seconds = () => (ran + (run ? performance.now() - since : 0)) / 1000;
 
   function draw(upper: boolean) {
     if (!R || !ctx || !img) return;
     const t = still ? 0 : seconds();
-    const u = pinned ?? (still ? 0.3 : (START + t / CYCLE) % 1);
+    const u = pinned ?? (still ? rest : (start + t / CYCLE) % 1);
+    if (Math.abs(u - told) >= TELL) {
+      told = u;
+      post({ type: "hour", u });
+    }
     for (const [from, to] of R.frame({ u, t, upper }))
       ctx.putImageData(img, 0, 0, 0, from, R.width, to - from);
     // white text when it reads better than ink over the sky actually behind it, with a margin so it never flickers
@@ -135,6 +149,11 @@ export function createEngine(post: (m: FromRiver) => void) {
         // a window being dragged sends many sizes: the running loop takes the latest; a resting scene draws it now
         next = m.geo;
         if (!run) build();
+      } else if (m.type === "hour") {
+        start = (((m.u - seconds() / CYCLE) % 1) + 1) % 1;
+        rest = m.u;
+        told = m.u;
+        if (!run) draw(true);
       } else if (m.type === "still") {
         still = m.still;
         if (still) setRun(false);

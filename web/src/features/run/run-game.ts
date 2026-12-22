@@ -1,7 +1,9 @@
 // Draws the run and feeds it the player's hands. Loaded only when the band comes near the screen (run-band.tsx). The rules
 // are in run-world.ts, the backdrop in run-scene.ts. The world moves in whole CSS pixels and each sprite sits on them.
+
+import { moveHour, skyHour } from "@/components/pixel/sky-hour";
 import { DARKNESS, lerp, lightAt, smooth } from "@/components/pixel/sky-model";
-import { type Phase, pinnedMoment } from "@/components/pixel/sky-phase";
+import { type Phase, pinnedMoment, START } from "@/components/pixel/sky-phase";
 import { slideWall } from "@/components/site/wall-slide";
 import * as art from "./run-art";
 import { bake, buildScene, type Geo, type Scene, veil } from "./run-scene";
@@ -51,9 +53,8 @@ type Leaving = {
 };
 
 const DT = 1 / 120;
-/** seconds for one day and night while running, and the hour it starts at (0.25 is noon) */
+/** seconds for one day and night while running; it starts from the hour the hero shows (sky-hour.ts) */
 const TURN = 84;
-const FROM = 0.17;
 
 /** how each hour's light falls on things near the cat */
 const TINT: Record<Phase, { rgb: string; k: number } | undefined> = {
@@ -112,6 +113,7 @@ export function createRun(
   let last = 0;
   let acc = 0;
   let clock = 0;
+  let hour = START;
   let hurtAt = 0;
   let onScreen = false;
   let dark = false;
@@ -193,7 +195,9 @@ export function createRun(
   const draw = () => {
     if (!ctx || !S) return;
     const { W, P, hz, gy } = geo;
-    const u = pinned ?? (FROM + (state === "idle" ? 0 : world.t / TURN)) % 1;
+    // only a run turns the day here; the rest of the time the light is the hero's
+    if (state !== "play") hour = skyHour() ?? hour;
+    const u = pinned ?? hour;
     const L = lightAt(u);
     const night = 1 - L.day;
     const mix = (fn: (ph: Phase) => void) => {
@@ -558,6 +562,10 @@ export function createRun(
     leaving = leaving.filter((s) => clock - s.t < 0.6);
     if (state !== "play") return;
     acc += dt;
+    if (state === "play" && pinned === null) {
+      hour = (hour + dt / TURN) % 1;
+      moveHour(hour);
+    }
     while (acc >= DT && state === "play") {
       acc -= DT;
       // kept until fully past the left edge, however wide the screen is
@@ -656,6 +664,8 @@ export function createRun(
   ro.observe(host);
   const io = new IntersectionObserver(([e]) => {
     onScreen = e.isIntersecting;
+    // a paused or still scene draws no frames of its own, and the hour may have moved on
+    if (onScreen) draw();
     kick();
   });
   io.observe(host);
@@ -673,8 +683,8 @@ export function createRun(
       leaving = [];
       play("meow");
       Object.assign(input, { jump: false, held: false, duck: false });
-      // paint the other hours' light one at a time now, so sunset doesn't stall the run
-      (["dusk", "night", "dawn"] as Phase[]).forEach((ph, i) => {
+      // paint the other hours' light one at a time now, so a change of light doesn't stall the run
+      (["dusk", "night", "dawn", "day"] as Phase[]).forEach((ph, i) => {
         setTimeout(() => S?.layers(ph), 60 + i * 120);
       });
       kick();
@@ -705,6 +715,7 @@ export function createRun(
       }
     },
     destroy() {
+      slideWall(null, 0);
       cancelAnimationFrame(raf);
       raf = -1;
       ro.disconnect();

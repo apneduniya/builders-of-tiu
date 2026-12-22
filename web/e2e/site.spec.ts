@@ -450,3 +450,30 @@ test("every kind of page has a share image of its own", async ({
   }
   expect(seen.size).toBe(9);
 });
+
+test("the river and the run share one hour, both ways", async ({ page }) => {
+  type Shared = Window & { __skyHour?: number };
+  const hour = () => page.evaluate(() => (window as Shared).__skyHour ?? -1);
+  await page.goto("./");
+  const hero = page.locator(".px-sky");
+  const run = page.locator(".px-run");
+  await expect(hero).toHaveAttribute("data-drawn", "");
+  await expect.poll(hour).toBeGreaterThan(0);
+  // midnight, as a run would leave it
+  await page.evaluate(() => {
+    (window as Shared).__skyHour = 0.7;
+    window.dispatchEvent(new Event("sky-hour"));
+  });
+  await expect(hero).toHaveAttribute("data-dark", "1");
+  await run.scrollIntoViewIfNeeded();
+  await expect(run).toHaveAttribute("data-dark", "");
+  // a run turns the day on from there, and the hero comes back in that light
+  const before = await hour();
+  await run.getByRole("button", { name: "Play" }).click();
+  await expect.poll(hour).toBeGreaterThan(before + 0.005);
+  const after = await hour();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(hero).toHaveAttribute("data-dark", "1");
+  expect(await hour()).toBeGreaterThanOrEqual(after);
+  expect(await hour()).toBeLessThan(after + 0.1);
+});

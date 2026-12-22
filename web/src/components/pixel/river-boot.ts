@@ -4,6 +4,7 @@
 import type { Plinth } from "./podium-art";
 import type { Engine, FromRiver, ToRiver } from "./river-engine";
 import type { Geo } from "./river-scene";
+import { noteHour, onHourMoved, skyHour } from "./sky-hour";
 import { pinnedMoment } from "./sky-phase";
 
 export type River = {
@@ -86,12 +87,27 @@ export function bootRiver(host: HTMLElement, src: string): River {
   let geoKey = "";
   let turn = 0;
   let still = 0;
+  /** the hour the scene last told or was given */
+  let hour: number | null = null;
 
   const running = () => visible && !scrolling && !paused && !document.hidden;
   const tell = () => send?.({ type: "run", run: running() });
 
+  /** the run turned the day: follow it, or catch up once back on screen */
+  const follow = () => {
+    const u = skyHour();
+    if (!visible || !send || u === null || u === hour) return;
+    hour = u;
+    send({ type: "hour", u });
+  };
+
   function hear(m: FromRiver) {
     if (stopped) return;
+    if (m.type === "hour") {
+      hour = m.u;
+      noteHour(m.u);
+      return;
+    }
     if (m.type === "dark") {
       // the slow colour change plays only while the sky turns, so it never slows the header's own hover
       if (!m.instant) {
@@ -203,6 +219,8 @@ export function bootRiver(host: HTMLElement, src: string): River {
   if (text) sizes.observe(text);
   const sight = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
+    // before the first frame the shared hour is another page's
+    if (hour !== null) follow();
     tell();
   });
   sight.observe(host);
@@ -222,6 +240,7 @@ export function bootRiver(host: HTMLElement, src: string): River {
       tell();
     }, 160);
   };
+  const unfollow = onHourMoved(follow);
   document.addEventListener("visibilitychange", tell);
   motion.addEventListener("change", onMotion);
   if (touch) window.addEventListener("scroll", onScroll, { passive: true });
@@ -243,6 +262,7 @@ export function bootRiver(host: HTMLElement, src: string): River {
       end();
       sizes.disconnect();
       sight.disconnect();
+      unfollow();
       document.removeEventListener("visibilitychange", tell);
       motion.removeEventListener("change", onMotion);
       window.removeEventListener("scroll", onScroll);
