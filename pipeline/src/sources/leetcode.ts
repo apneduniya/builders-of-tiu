@@ -3,7 +3,14 @@
 import { z } from "zod";
 
 const UA = "Mozilla/5.0 (compatible; tiu-leaderboard; +https://boogles.dev)";
-let last = 0;
+let next = 0;
+
+/** Waits for this caller's turn. The turn is taken before waiting, so callers side by side still go 2 s apart. */
+export async function turn(gap = 2_000) {
+  const at = Math.max(Date.now(), next);
+  next = at + gap;
+  if (at > Date.now()) await Bun.sleep(at - Date.now());
+}
 
 export const LeetCodeUser = z.object({
   username: z.string(),
@@ -37,9 +44,7 @@ const Q = `query($u:String!){
 }`;
 
 export async function fetchLeetCode(username: string): Promise<LeetCodeData | null> {
-  const wait = last + 2_000 - Date.now();
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  last = Date.now();
+  await turn();
   const res = await fetch("https://leetcode.com/graphql", {
     method: "POST",
     headers: { "Content-Type": "application/json", "User-Agent": UA, Referer: "https://leetcode.com" },
@@ -60,9 +65,7 @@ export async function fetchLeetCode(username: string): Promise<LeetCodeData | nu
 
 /** The profile summary ("About me"), for the claim check; null when the user doesn't exist. */
 export async function fetchLeetCodeSummary(username: string): Promise<string | null> {
-  const wait = last + 2_000 - Date.now();
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  last = Date.now();
+  await turn();
   const res = await fetch("https://leetcode.com/graphql", {
     method: "POST",
     headers: { "Content-Type": "application/json", "User-Agent": UA, Referer: "https://leetcode.com" },

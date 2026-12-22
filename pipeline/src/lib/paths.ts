@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..", "..", "..", "data");
@@ -30,6 +30,14 @@ export async function readJson<T>(file: string, fallback: T): Promise<T> {
   return (await f.exists()) ? ((await f.json()) as T) : fallback;
 }
 
-export async function writeJson(file: string, data: unknown) {
-  await Bun.write(file, JSON.stringify(data, null, 1));
+/** Written beside the file and swapped in, one write at a time, so a stopped job never leaves half a file. */
+export function writeJson(file: string, data: unknown): Promise<void> {
+  const text = JSON.stringify(data, null, 1);
+  const next = writing.catch(() => {}).then(async () => {
+    await Bun.write(`${file}.tmp`, text);
+    renameSync(`${file}.tmp`, file);
+  });
+  writing = next;
+  return next;
 }
+let writing: Promise<void> = Promise.resolve();
