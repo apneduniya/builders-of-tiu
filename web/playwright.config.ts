@@ -1,25 +1,37 @@
 import { execSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
 
-// Tests run against the packaged site in dist/ (served as it will be deployed). Reuses the Chromium already on this machine.
+// Tests run against the packaged site in dist/ (served as it will be deployed). See TESTING.md for when to run what.
+// Locally: one worker and the light headless shell already on this machine, so a run never starves the VPS.
+// CI: Playwright's own browser and the runner's cores.
+const CI = !!process.env.CI;
 const chrome =
   process.env.CHROME ||
-  execSync(
-    "ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | tail -1",
-    { shell: "/bin/bash" },
-  )
-    .toString()
-    .trim();
+  (CI
+    ? ""
+    : execSync(
+        "ls -d ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell 2>/dev/null | tail -1",
+        { shell: "/bin/bash" },
+      )
+        .toString()
+        .trim());
 const PORT = Number(process.env.E2E_PORT ?? 4318);
 
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
-  reporter: [["list"]],
+  workers: CI ? undefined : Number(process.env.E2E_WORKERS ?? 1),
+  retries: CI ? 1 : 0,
+  forbidOnly: CI,
+  reporter: CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
   use: {
     baseURL: `http://127.0.0.1:${PORT}${process.env.BASE_PATH ?? ""}/`,
+    trace: CI ? "on-first-retry" : "off",
     launchOptions: chrome
-      ? { executablePath: chrome, args: ["--no-sandbox"] }
+      ? {
+          executablePath: chrome,
+          args: ["--no-sandbox", "--disable-dev-shm-usage"],
+        }
       : undefined,
   },
   projects: [
@@ -30,11 +42,12 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
       },
     },
-    { name: "phone", use: { ...devices["Pixel 7"] } },
+    // phones run only the tests that behave differently there (tagged @phone)
+    { name: "phone", use: { ...devices["Pixel 7"] }, grep: /@phone/ },
   ],
   webServer: {
     command: `python3 -m http.server ${PORT} --bind 127.0.0.1 --directory dist`,
     port: PORT,
-    reuseExistingServer: true,
+    reuseExistingServer: !CI,
   },
 });

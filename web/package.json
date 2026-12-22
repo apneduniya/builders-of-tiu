@@ -10,10 +10,14 @@
     "format": "biome format --write",
     "typecheck": "node scripts/fonts.mjs && next typegen && tsc --noEmit && tsc -p tsconfig.worker.json",
     "test": "bun test src server",
-    "e2e": "playwright test",
-    "check": "bun run typecheck && bun run lint && bun run test && bun run dist && bun run e2e",
-    "dist": "node scripts/fonts.mjs && next build && node scripts/package.mjs",
-    "e2e:claims": "playwright test -c playwright.claims.config.ts",
+    "check:fast": "bun run typecheck && bun run lint && bun run test",
+    "check": "bun run check:fast && bun run dist && bun run e2e",
+    "dist": "node scripts/fonts.mjs && bash scripts/heavy.sh sh -c 'next build && node scripts/package.mjs'",
+    "dist:fixture": "bun run fixture && SNAPSHOT_PATH=$PWD/.fixture/snapshot.json ACTIVITY_PATH=$PWD/.fixture/activity.json bun run dist",
+    "fixture": "bun ../pipeline/src/fixture.ts .fixture",
+    "e2e": "bash scripts/heavy.sh playwright test",
+    "e2e:smoke": "bash scripts/heavy.sh playwright test --grep @smoke --project=desktop",
+    "e2e:claims": "bash scripts/heavy.sh playwright test -c playwright.claims.config.ts",
     "fonts": "node scripts/fonts.mjs"
   },
   "dependencies": {
