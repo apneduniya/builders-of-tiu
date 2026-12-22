@@ -256,10 +256,10 @@ export default function Method() {
           <h2 id="credits">Credits</h2>
           <p>
             Built by <a href="https://github.com/apneduniya">Adarsh Gupta</a>.
-            Type is General Sans, Pixelify Sans and Geist Mono. Pixel icons are
-            from Pixelarticons by Gerrit Halfmann (MIT), with the GitHub and
-            LeetCode marks drawn on the same grid. The level emblems and the
-            river scene are drawn for this site.
+            Type is General Sans, Bricolage Grotesque, Pixelify Sans and Geist
+            Mono. Pixel icons are from Pixelarticons by Gerrit Halfmann (MIT),
+            with the GitHub and LeetCode marks drawn on the same grid. The level
+            emblems and the river scene are drawn for this site.
           </p>
         </article>
         <nav aria-label="On this page" className="px-toc">

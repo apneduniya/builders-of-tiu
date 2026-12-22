@@ -57,7 +57,7 @@ export function Section({
         <div className="min-w-0 flex-1">
           <h2
             id={id ? `${id}-title` : undefined}
-            className="text-[22px] font-semibold tracking-[-0.03em]"
+            className="font-heading text-[22px] font-semibold tracking-[-0.03em]"
           >
             {title}
           </h2>

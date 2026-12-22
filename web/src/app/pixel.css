@@ -1,7 +1,7 @@
 /* Pixel system (Dec 2026, second pass). Our own layout (design/prototypes/strategy/STRATEGY.md); pixel craft
    lives in the icons (components/pixel/icons-data.ts) and one drawn scene behind the home podium. White page,
-   cool hairlines, grey only for hover and inputs, one blue for "you" and the active state. General Sans for UI,
-   Geist Mono for numbers, Pixelify Sans only for tiny tags. */
+   cool hairlines, grey only for hover and inputs, one blue for "you" and the active state. Bricolage Grotesque
+   for headings, General Sans for UI, Geist Mono for numbers, Pixelify Sans only for tiny tags. */
 :root {
   --px-ink: #111114;
   --px-ink-2: #45464d;
@@ -25,6 +25,7 @@
     0 1px 2px rgba(17, 17, 20, 0.04), 0 8px 24px -12px rgba(17, 17, 20, 0.12);
   --px-sans: var(--font-general), ui-sans-serif, system-ui, sans-serif;
   --px-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --px-display: var(--font-bricolage), var(--px-sans);
   --px-pixel: var(--font-pixelify), ui-monospace, monospace;
   /* motion: one set for the whole site. Out for things that arrive, spring for things that slide to a new place
      (a slight overshoot, no script). Colour changes take --px-t, presses --px-t-press. */
@@ -332,7 +333,7 @@ fieldset.px-tabs {
   padding: 7px 14px 7px 10px;
   gap: 9px;
   border-radius: 8px;
-  font: 550 19px / 1 var(--px-sans);
+  font: 600 19px / 1 var(--px-display);
   letter-spacing: -0.02em;
 }
 
@@ -350,7 +351,7 @@ fieldset.px-tabs {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font: 550 17px var(--px-sans);
+  font: 600 17px var(--px-display);
   letter-spacing: -0.02em;
   color: var(--px-ink);
   text-decoration: none;
@@ -460,8 +461,8 @@ fieldset.px-tabs {
 }
 .px-intro h1 {
   margin: 0;
-  font: 550 clamp(38px, 4.6vw, 60px) / 1 var(--px-sans);
-  letter-spacing: -0.045em;
+  font: 600 clamp(38px, 4.6vw, 60px) / 1 var(--px-display);
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 .px-nw {
@@ -548,14 +549,14 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   height: 100%;
 }
 .px-sky-text {
-  max-width: 560px;
-  padding-top: 52px;
+  max-width: 640px;
+  padding-top: 32px;
   color: var(--px-ink);
 }
 .px-sky h1 {
   margin: 0;
-  font: 550 clamp(44px, 5vw, 68px) / 1 var(--px-sans);
-  letter-spacing: -0.05em;
+  font: 600 clamp(44px, 5vw, 68px) / 1 var(--px-display);
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 .px-sky-text .px-kick,
@@ -564,18 +565,16 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   color: var(--px-ink);
 }
 .px-sky-text .px-kick {
-  margin-bottom: 16px;
+  margin: 18px 0 0;
 }
 .px-sky-text .px-kick .long {
   color: inherit;
 }
-.px-sky-text .px-kick i {
-  box-shadow: 0 0 0 2px #fff;
-}
 .px-sky-text .px-lede {
-  max-width: 29em;
-  margin-top: 16px;
+  max-width: 30em;
+  margin-top: 14px;
   font-size: 17px;
+  font-weight: 500;
 }
 /* numbers inside a sentence are data */
 .px-num {
@@ -1217,7 +1216,7 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 .px-rcard h2,
 .px-sec h2 {
   margin: 0 0 4px;
-  font: 600 17px var(--px-sans);
+  font: 600 17px var(--px-display);
   letter-spacing: -0.02em;
 }
 .px-sec h2 {
@@ -1484,8 +1483,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 }
 .px-phead h1 {
   margin: 0;
-  font: 550 clamp(32px, 4vw, 48px) / 1.02 var(--px-sans);
-  letter-spacing: -0.04em;
+  font: 600 clamp(32px, 4vw, 48px) / 1.02 var(--px-display);
+  letter-spacing: -0.035em;
 }
 .px-phead .claimed {
   margin-left: 10px;
@@ -1573,8 +1572,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   letter-spacing: -0.05em;
 }
 .px-stats .v.sm {
-  font: 600 26px / 1.2 var(--px-sans);
-  letter-spacing: -0.03em;
+  font: 600 26px / 1.2 var(--px-display);
+  letter-spacing: -0.02em;
 }
 .px-stats .v em {
   font: 500 16px var(--px-mono);
@@ -1628,7 +1627,7 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 }
 .px-facts h2 {
   margin: 6px 0 0;
-  font: 550 20px / 1.25 var(--px-sans);
+  font: 600 20px / 1.25 var(--px-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -2153,8 +2152,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 }
 .px-mdt h1 {
   margin: 0 0 20px;
-  font: 550 clamp(36px, 4.6vw, 60px) / 1 var(--px-sans);
-  letter-spacing: -0.045em;
+  font: 600 clamp(36px, 4.6vw, 60px) / 1 var(--px-display);
+  letter-spacing: -0.035em;
 }
 .px-mdt h2:not(.px-sec h2) {
   padding-top: 14px;
@@ -2168,13 +2167,13 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 }
 .px-mdt h2 {
   margin: 64px 0 12px;
-  font: 550 28px var(--px-sans);
-  letter-spacing: -0.035em;
+  font: 600 28px var(--px-display);
+  letter-spacing: -0.03em;
   scroll-margin-top: 24px;
 }
 .px-mdt h3 {
   margin: 28px 0 8px;
-  font: 550 19px var(--px-sans);
+  font: 600 19px var(--px-display);
   letter-spacing: -0.02em;
 }
 .px-mdt p,
@@ -2438,8 +2437,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 }
 .px-fcard h1 {
   margin: 0;
-  font: 550 clamp(28px, 3.6vw, 40px) / 1.05 var(--px-sans);
-  letter-spacing: -0.04em;
+  font: 600 clamp(28px, 3.6vw, 40px) / 1.05 var(--px-display);
+  letter-spacing: -0.035em;
 }
 .px-fcard .lead {
   margin: 14px 0 0;
@@ -2538,8 +2537,8 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
 }
 .px-settings-head h1 {
   margin: 0;
-  font: 450 clamp(40px, 6vw, 72px) / 0.98 var(--px-sans);
-  letter-spacing: -0.05em;
+  font: 600 clamp(40px, 6vw, 72px) / 0.98 var(--px-display);
+  letter-spacing: -0.035em;
 }
 .px-settings-head p {
   margin: 14px 0 0;

@@ -388,8 +388,8 @@
 .px-ev-h {
   margin: 28px 0 0;
   color: var(--px-ink-2);
-  font: 500 clamp(30px, 4.4vw, 48px) / 1.1 var(--px-sans);
-  letter-spacing: -0.035em;
+  font: 500 clamp(30px, 4.4vw, 48px) / 1.1 var(--px-display);
+  letter-spacing: -0.03em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }

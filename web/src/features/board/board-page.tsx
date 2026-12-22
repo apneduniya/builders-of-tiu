@@ -91,7 +91,7 @@ export function BoardPage({
     <>
       {hero ?? (
         <HeroBand
-          kicker={
+          status={
             <>
               <i aria-hidden />
               {/* one span after the square, so the flex gap sits only between square and text and the dot keeps

@@ -12,8 +12,8 @@
 }
 .px-lost h1 {
   margin: 32px 0 0;
-  font: 550 clamp(38px, 4.6vw, 60px) / 1 var(--px-sans);
-  letter-spacing: -0.045em;
+  font: 600 clamp(38px, 4.6vw, 60px) / 1 var(--px-display);
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 /* the likeliest students for a mistyped profile link (features/search/did-you-mean.tsx) */

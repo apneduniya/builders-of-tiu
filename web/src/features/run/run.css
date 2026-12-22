@@ -52,8 +52,8 @@
 .px-run h2 {
   margin: 0;
   color: var(--px-ink);
-  font: 550 48px / 1 var(--px-sans);
-  letter-spacing: -0.045em;
+  font: 600 48px / 1 var(--px-display);
+  letter-spacing: -0.035em;
 }
 .px-run h2 .n {
   font-variant-numeric: tabular-nums;
@@ -221,9 +221,9 @@
 }
 .px-run-score .day {
   color: var(--px-ink);
-  font: 550 48px / 1 var(--px-sans);
+  font: 600 48px / 1 var(--px-display);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
 }
 .px-run-score .day b {
   font-weight: inherit;

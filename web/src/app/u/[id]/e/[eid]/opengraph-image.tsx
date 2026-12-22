@@ -151,10 +151,11 @@ export default async function Image({
             flexWrap: "wrap",
             columnGap: 16,
             marginTop: 44,
+            fontFamily: "Bricolage Grotesque",
             fontSize: 58,
-            fontWeight: 400,
+            fontWeight: 500,
             lineHeight: 1.1,
-            letterSpacing: -2.2,
+            letterSpacing: -1.4,
             color: "#45464d",
           }}
         >
@@ -163,7 +164,7 @@ export default async function Image({
               // biome-ignore lint/suspicious/noArrayIndexKey: three fixed slots
               key={i}
               style={{
-                fontWeight: t === subject ? 600 : 400,
+                fontWeight: t === subject ? 600 : 500,
                 color: t === subject ? INK : "#45464d",
               }}
             >
@@ -211,7 +212,13 @@ export default async function Image({
               .filter(Boolean)
               .join(" · ")}
           </div>
-          <div style={{ display: "flex", fontWeight: 600 }}>
+          <div
+            style={{
+              display: "flex",
+              fontFamily: "Bricolage Grotesque",
+              fontWeight: 600,
+            }}
+          >
             builders of tiu
           </div>
         </div>
