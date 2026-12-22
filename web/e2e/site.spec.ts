@@ -205,7 +205,9 @@ test("'This is me' (or the signed-in owner) pins the person on the board", async
   }
   await page.goto("./");
   // the pinned "you" bar, and the row marked as yours
-  await expect(page.locator(".px-youbar")).toContainText("You · #6");
+  await expect(page.locator(".px-youbar .rk")).toHaveText("#6");
+  await expect(page.locator(".px-youbar")).toContainText(name!);
+  await expect(page.locator(".px-youbar")).not.toContainText("behind");
   await expect(
     page.locator(`[data-board-list] > li[data-name="${name}"] .px-you`),
   ).toBeVisible();

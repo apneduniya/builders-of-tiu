@@ -16,8 +16,8 @@ import { SlideThumb } from "@/components/site/slide-thumb";
 import { useMe } from "@/hooks/use-me";
 import { asset } from "@/lib/base";
 import { FIRST } from "@/lib/board";
-import { gapText } from "@/lib/format";
-import { LEVEL_NAME, LEVEL_ORDER, topPct } from "@/lib/levels";
+import { bq1, displayName } from "@/lib/format";
+import { LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { rowsWithBands } from "./board-row";
@@ -396,30 +396,20 @@ export function ClearFilters() {
   );
 }
 
-/** Your row, highlighted, and a pinned bar with the gap to the next place. "Me" is stored only in this browser. */
+/** Your row, highlighted, and the same row pinned to the foot of the screen, in the board's column order. It ends
+ *  up in screenshots, so it says what you stand out for; the gap to the next person is on the profile only.
+ *  "Me" is stored only in this browser. */
 export function MeBar({ board }: { board: BoardId }) {
   const me = useMe();
-  const [info, setInfo] = useState<{
-    row: Row;
-    ahead: Row | null;
-    total: number;
-  } | null>(null);
+  const [row, setRow] = useState<Row | null>(null);
   useEffect(() => {
-    if (!me) return setInfo(null);
+    if (!me) return setRow(null);
     let live = true;
     allRows(board).then(
       (all) => {
         if (!live) return;
-        const row = all.find((r) => r.id === me);
-        setInfo(
-          row?.rank
-            ? {
-                row,
-                ahead: all.find((r) => r.rank === row.rank! - 1) ?? null,
-                total: all.length,
-              }
-            : null,
-        );
+        const mine = all.find((r) => r.id === me);
+        setRow(mine?.rank ? mine : null);
       },
       () => undefined,
     );
@@ -427,28 +417,33 @@ export function MeBar({ board }: { board: BoardId }) {
       live = false;
     };
   }, [me, board]);
-  if (!info) return null;
-  const { row, ahead, total } = info;
+  if (!row) return null;
   const id = CSS.escape(row.id);
   return (
     <>
-      <style>{`[data-board-list] > li[data-id="${id}"] .px-row{background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}`}</style>
+      <style>{`[data-board-list] > li[data-id="${id}"] .px-row{--px-day0:#fff;background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}`}</style>
       <Link prefetch={false} href={`/u/${row.id}`} className="px-youbar">
+        <span className="rk">#{row.rank}</span>
         <Avatar
           id={row.id}
           name={row.name}
           has={row.avatar}
-          size={32}
+          size={36}
+          fluid
           className="px-av"
         />
-        <b>You · #{row.rank}</b>
-        <span>
-          BQ {row.bq.toFixed(1)} · top {topPct(row.rank!, total)}%
-          {ahead
-            ? ` · ${gapText(ahead.bq, row.bq, ahead.score, row.score)} behind #${ahead.rank}`
-            : ""}
+        <span className="tx">
+          <b>
+            <span className="t">{displayName(row.name)}</span>
+            <i className="px-you">You</i>
+          </b>
+          <span className="t">{row.why}</span>
         </span>
-        <em>Open</em>
+        <span className="bq">
+          <small>BQ</small> {bq1(row.bq)}
+        </span>
+        <PixelSprite name="arrowRight" size={18} />
+        <span className="px-sr">Open your profile</span>
       </Link>
     </>
   );
