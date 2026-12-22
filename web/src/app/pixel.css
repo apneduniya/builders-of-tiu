@@ -434,7 +434,40 @@ fieldset.px-tabs {
   color: var(--px-ink);
   text-wrap: balance;
 }
-/* on the same grid: how fresh the data is, then the wall's own caption over the end that is still being built */
+/* the page ends on a brick wall, one brick per student (components/site/wall.ts), edge to edge */
+.px-wall {
+  height: var(--h0);
+  overflow: hidden;
+  background: #c15236;
+}
+@media (min-width: 720px) {
+  .px-wall {
+    height: var(--h720);
+  }
+}
+@media (min-width: 1120px) {
+  .px-wall {
+    height: var(--h1120);
+  }
+}
+@media (min-width: 1720px) {
+  .px-wall {
+    height: var(--h1720);
+  }
+}
+@media (min-width: 2200px) {
+  .px-wall {
+    height: var(--h2200);
+  }
+}
+.px-wall canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+/* it stands on the ghat's stone, which carries the small print and closes the page */
+.px-foot-base {
+  background: linear-gradient(#8e7659 4px, #f2eadb 4px 8px, #e2d6bd 8px);
+}
 .px-foot-fine {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
@@ -449,55 +482,11 @@ fieldset.px-tabs {
 .px-foot-fine p {
   margin: 0;
 }
-.px-foot-fine a {
-  color: var(--px-ink-2);
+.px-foot-fine :is(a, .px-num) {
+  color: var(--px-ink);
 }
 .px-foot-fine .px-num {
   margin-right: 1px;
-}
-/* the page ends on a wall, one brick per student (components/site/wall.ts), standing on the ghat's stone */
-.px-wall {
-  max-width: 1208px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-.px-wall-in {
-  position: relative;
-  width: max-content;
-}
-.px-wall img {
-  display: block;
-  max-width: none;
-  image-rendering: pixelated;
-}
-.px-foot::after {
-  content: "";
-  display: block;
-  height: 16px;
-  background: linear-gradient(#f2eadb 4px, #d6c8ab 4px 12px, #b5a383 12px);
-}
-/* yours, in the board's blue for "you": the same brick, lit along the top and shaded at its end */
-.px-wall-you {
-  position: absolute;
-  background: var(--px-blue);
-  box-shadow:
-    inset calc(var(--cell) * -1) 0 #1f3fae,
-    inset 0 var(--cell) #86a2f8;
-}
-/* laid from the ground up, a course at a time, the first time it is seen */
-.px-wall-in[data-wait] {
-  clip-path: inset(100% 0 0);
-}
-.px-wall-in[data-lay] {
-  animation: px-lay 0.8s steps(var(--courses), end);
-}
-@keyframes px-lay {
-  from {
-    clip-path: inset(100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
 }
 
 /* board top: intro and search on the left, the top three on the right */
@@ -3201,8 +3190,7 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     gap: 16px;
   }
   .px-foot-in,
-  .px-foot-fine,
-  .px-wall {
+  .px-foot-fine {
     padding-inline: 16px;
   }
   .px-acts {

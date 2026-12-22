@@ -1,36 +1,30 @@
 import { expect, test } from "bun:test";
-import { brickOf, layWall, WALLS } from "./wall";
+import { heightFor, layWall, paintWall, WALLS } from "./wall";
 
-test("every wall has exactly one brick per student, inside its width", () => {
+test("the wall is a true rectangle of exactly one brick per student", () => {
   for (const size of WALLS)
-    for (const n of [0, 1, 34, 60, 307, 308, 325, 1200]) {
-      const { bricks, h } = layWall(size, n);
-      expect(bricks.length).toBe(n);
-      expect(new Set(bricks.map((b) => `${b.x},${b.y}`)).size).toBe(n);
-      const out = bricks.filter(
-        (b) => b.x + size.bl > size.w || b.y < 0 || b.y + size.bh > h,
-      );
-      expect(out).toEqual([]);
-    }
+    for (const n of [120, 306, 307, 308, 325, 640])
+      for (const w of [size.at, size.at - 13, size.at + 31]) {
+        const bricks = layWall(size, n, w);
+        expect(bricks.length).toBe(n);
+        expect(bricks.every((b) => b.w >= 2)).toBe(true);
+        const across = new Map<number, number>();
+        for (const b of bricks)
+          across.set(b.row, (across.get(b.row) ?? 0) + b.w);
+        expect([...across.values()].every((v) => v === w)).toBe(true);
+      }
 });
 
-test("no brick rests on air: each course is no longer than the one under it", () => {
-  for (const size of WALLS)
-    for (let n = 1; n < 700; n++) {
-      const per = new Map<number, number>();
-      for (const b of layWall(size, n).bricks)
-        per.set(b.y, (per.get(b.y) ?? 0) + 1);
-      const up = [...per].sort((a, b) => b[0] - a[0]).map(([, c]) => c);
-      expect(up.every((c, i) => i === 0 || c <= up[i - 1])).toBe(true);
-    }
-});
-
-test("your brick is always the same one, and never under the lettering", () => {
-  for (const size of WALLS) {
-    const { clear } = layWall(size, 307);
-    const mine = brickOf(size, 307, "someone");
-    expect(mine).toEqual(brickOf(size, 307, "someone"));
-    expect(clear.some((b) => b.x === mine?.x && b.y === mine.y)).toBe(true);
-  }
-  expect(brickOf(WALLS[0], 0, "someone")).toBeNull();
+test("only your own brick is blue, and only once you've picked yourself", () => {
+  const blue = (me: string | null) => {
+    const { out } = paintWall(WALLS[2], 307, 360, me);
+    let c = 0;
+    for (let i = 0; i < out.length; i += 4)
+      if (out[i] === 0x2f && out[i + 2] === 0xea) c++;
+    return c;
+  };
+  expect(blue(null)).toBe(0);
+  expect(blue("someone")).toBeGreaterThan(0);
+  expect(blue("someone")).toBeLessThan(60);
+  expect(heightFor(WALLS[2], 307)).toBe(59);
 });

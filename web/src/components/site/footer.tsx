@@ -1,11 +1,8 @@
 import Link from "next/link";
 import { PixelMark } from "@/components/pixel/mark";
-import { asset } from "@/lib/base";
 import { CLAIMS } from "@/lib/claims";
 import { snapshot } from "@/lib/data";
 import { ClockLine } from "./clock-line";
-import { WALLS } from "./wall";
-import { wallFile } from "./wall-art";
 import { WallView, YourBrickLine } from "./wall-view";
 
 export function SiteFooter() {
@@ -49,46 +46,21 @@ export function SiteFooter() {
           </a>
         </div>
       </nav>
-      <div className="px-foot-fine">
-        <p>
-          Public GitHub and LeetCode data, updated {updated} IST.{" "}
-          <Link href="/method#changelog">Scoring v{s.scoringVersion}</Link> is
-          open.
-          <ClockLine />
-        </p>
-        <p>
-          <b className="px-num">{n}</b> students, one brick each.
-          <YourBrickLine />
-        </p>
+      <WallView n={n} />
+      <div className="px-foot-base">
+        <div className="px-foot-fine">
+          <p>
+            Public GitHub and LeetCode data, updated {updated} IST.{" "}
+            <Link href="/method#changelog">Scoring v{s.scoringVersion}</Link> is
+            open.
+            <ClockLine />
+          </p>
+          <p>
+            <b className="px-num">{n}</b> students, one brick each.
+            <YourBrickLine />
+          </p>
+        </div>
       </div>
-      <WallView n={n}>
-        <picture>
-          {WALLS.map((size) => {
-            const { file, w, h } = wallFile(size, n);
-            const src = asset(`/wall/${file}`);
-            return size.min ? (
-              <source
-                key={size.min}
-                media={`(min-width: ${size.min}px)`}
-                srcSet={src}
-                width={w}
-                height={h}
-              />
-            ) : (
-              // biome-ignore lint/performance/noImgElement: a pixel drawing, already the exact size it is shown at
-              <img
-                key={size.min}
-                src={src}
-                width={w}
-                height={h}
-                alt=""
-                loading="lazy"
-                decoding="async"
-              />
-            );
-          })}
-        </picture>
-      </WallView>
     </footer>
   );
 }
