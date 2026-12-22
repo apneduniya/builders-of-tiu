@@ -54,7 +54,14 @@ export const FeedEvent = z.object({
 });
 export type FeedEvent = z.infer<typeof FeedEvent>;
 
-export const Feed = z.object({ schema: z.literal(1), generatedAt: z.string(), days: z.number(), events: z.array(FeedEvent) });
+export const Feed = z.object({
+  schema: z.literal(1),
+  generatedAt: z.string(),
+  days: z.number(),
+  events: z.array(FeedEvent),
+  /** events older than the feed window, kept a year so shared links keep working (archiveFeed); not listed anywhere */
+  archive: z.array(FeedEvent).optional(),
+});
 export type Feed = z.infer<typeof Feed>;
 
 const DAY = 86_400_000;
@@ -229,4 +236,40 @@ export function buildFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFil
   const feed: Feed = { schema: 1, generatedAt: new Date(now).toISOString(), days: FEED_DAYS, events: kept };
   Feed.parse(feed);
   return feed;
+}
+
+/** How long a shared event link keeps working. */
+export const ARCHIVE_DAYS = 365;
+
+/**
+ * Can this event still be shown in public? The person must still be listed, and the work it points at must still be
+ * visible as public in today's data: the person's own repo (marked public), or a merged PR into that repo (marked
+ * public). If today's data can't confirm it, the event is dropped: a repo made private looks exactly like one that
+ * is missing, because the fetch only sees other people's public repos.
+ */
+export function stillPublic(e: FeedEvent, people: PersonRaw[], snap: Snapshot): boolean {
+  const p = snap.people.find((x) => x.id === e.person);
+  if (!p) return false;
+  if (e.kind === "level" || e.kind === "leetcode" || e.kind === "claimed") return true;
+  const raw = p.ghId ? people.find((x) => x.github?.user.id === p.ghId)?.github : undefined;
+  if (!raw || !e.repo) return false;
+  const repo = e.repo.toLowerCase();
+  if (e.kind === "pr") return raw.prs.some((pr) => pr.repository.nameWithOwner.toLowerCase() === repo && pr.repository.isPrivate === false);
+  return raw.user.repositories.nodes.some((r) => `${raw.user.login}/${r.name}`.toLowerCase() === repo && r.isPrivate === false);
+}
+
+/**
+ * The year of events behind the 30-day feed, for share links: last run's feed and archive, minus anything still
+ * inside the window (the fresh feed decides those), anything older than a year, and anything no longer public.
+ */
+export function archiveFeed(fresh: Feed, prev: Feed | null, people: PersonRaw[], snap: Snapshot, now = Date.now()): FeedEvent[] {
+  const windowStart = istDay(new Date(now - FEED_DAYS * DAY).toISOString());
+  const oldest = istDay(new Date(now - ARCHIVE_DAYS * DAY).toISOString());
+  const current = new Set(fresh.events.map((e) => e.id));
+  const out = new Map<string, FeedEvent>();
+  for (const e of [...(prev?.events ?? []), ...(prev?.archive ?? [])]) {
+    if (current.has(e.id) || out.has(e.id) || e.date >= windowStart || e.date < oldest) continue;
+    if (stillPublic(e, people, snap)) out.set(e.id, e);
+  }
+  return [...out.values()].sort((a, b) => b.date.localeCompare(a.date));
 }

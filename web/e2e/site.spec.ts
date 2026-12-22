@@ -18,7 +18,7 @@ test("board renders ranked rows, podium and tabs with no errors", async ({
   );
   await expect(
     page.getByRole("navigation", { name: "Boards" }).getByRole("link"),
-  ).toHaveCount(3);
+  ).toHaveCount(2); // GitHub and LeetCode (the Graduates tab was dropped on 22 Dec 2026)
   await expect(
     page
       .getByRole("list", { name: "ranked students" })
@@ -243,6 +243,37 @@ test("feed links say what they are and open elsewhere", async ({ page }) => {
     .locator(".px-fd-mk img")
     .evaluateAll((els) => els.map((e) => e.getAttribute("src") ?? "")))
     expect(src).toMatch(/^\/(.*\/)?favicons\//);
+});
+
+test("RSS lists the feed, and each item opens the event's own page", async ({
+  page,
+  request,
+}) => {
+  const res = await request.get("activity.xml");
+  expect(res.ok()).toBe(true);
+  const xml = await res.text();
+  expect(xml).toContain("<rss");
+  const link = xml.match(/<item>[\s\S]*?<link>([^<]+)<\/link>/)?.[1];
+  if (!link) return; // no events in this snapshot
+  const path = new URL(link).pathname.replace(/^\//, "");
+  expect(path).toMatch(/^u\/[^/]+\/e\/[^/]+\/$/);
+  const errors = errorsOf(page);
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    /\/e\/[^/]+\/opengraph-image/,
+  );
+  const a11y = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+    .analyze();
+  expect(
+    a11y.violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => v.id),
+  ).toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 for (const path of ["./", "leetcode/", "method/", "activity/"]) {

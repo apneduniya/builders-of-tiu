@@ -47,31 +47,50 @@ export function FeedChips({
   kind: Kind | null;
   onSelect?: (k: Kind | null) => void;
 }) {
+  // Before the page's script loads (the static fallback), chips are plain links to ?kind=, so a tap still filters:
+  // the page reloads filtered (the early script in page.tsx). After it loads, buttons filter in place.
+  // a render function, not a component: a component defined here would remount on every render and drop focus
+  const chip = (k: Kind | null, children: React.ReactNode) => {
+    const on = kind === k;
+    const className = on ? "px-chip on" : "px-chip";
+    if (!onSelect)
+      return (
+        <a
+          key={k ?? "all"}
+          href={k ? `?kind=${k}` : "./"}
+          data-k={k ?? ""}
+          className={className}
+          aria-current={on || undefined}
+        >
+          {children}
+        </a>
+      );
+    return (
+      <button
+        key={k ?? "all"}
+        type="button"
+        data-k={k ?? ""}
+        className={className}
+        aria-pressed={on}
+        onClick={() => onSelect(k === null || on ? null : k)}
+      >
+        {children}
+      </button>
+    );
+  };
   return (
     <fieldset className="px-fd-chips">
       <legend className="px-sr">Show</legend>
-      <button
-        type="button"
-        data-k=""
-        className={kind ? "px-chip" : "px-chip on"}
-        aria-pressed={!kind}
-        onClick={() => onSelect?.(null)}
-      >
-        All
-      </button>
-      {KINDS.filter((k) => counts[k] > 0 || k === kind).map((k) => (
-        <button
-          key={k}
-          type="button"
-          data-k={k}
-          className={kind === k ? "px-chip on" : "px-chip"}
-          aria-pressed={kind === k}
-          onClick={() => onSelect?.(kind === k ? null : k)}
-        >
-          {LABEL[k]}
-          <span className="px-fd-n">{counts[k]}</span>
-        </button>
-      ))}
+      {chip(null, "All")}
+      {KINDS.filter((k) => counts[k] > 0 || k === kind).map((k) =>
+        chip(
+          k,
+          <>
+            {LABEL[k]}
+            <span className="px-fd-n">{counts[k]}</span>
+          </>,
+        ),
+      )}
     </fieldset>
   );
 }

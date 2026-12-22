@@ -10,7 +10,7 @@ import { type DayRanks, type History, historyDir, movement, rankSeries, readHist
 import { LEVELS, type Level, type Person, Snapshot as SnapshotSchema, type Snapshot } from "./schema";
 import { join } from "node:path";
 import { syncFavicons } from "./favicons";
-import { buildFeed, type Feed } from "./feed";
+import { archiveFeed, buildFeed, type Feed } from "./feed";
 import { captureState, readStates, type StateDay, stateDir, writeState } from "./feed-state";
 import { bq, githubScore, leetcodeScore, levelKey, SCORING_VERSION } from "./score";
 import { githubStats, topRepos, why } from "./stats";
@@ -270,6 +270,10 @@ async function main() {
     if (site && !site.up) Object.assign(e, { kind: "started", live: null, icon: null });
     else e.icon = site?.icon ?? null;
   }
+  // a year of older events behind the feed, so shared event links keep working (feed.ts archiveFeed)
+  const prevFeed = await readJson<Feed | null>(paths.activity, null);
+  feed.archive = archiveFeed(feed, prevFeed, people, snapshot, now);
+  assertNoPII(feed, "activity feed");
   await writeJson(paths.activity, feed);
   await writeDay(hdir, snapshot.generatedAt.slice(0, 10), ranks);
   await writeReview(people, snapshot, joinLines(claimsFile));

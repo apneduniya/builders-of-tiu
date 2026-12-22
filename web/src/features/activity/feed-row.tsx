@@ -8,6 +8,7 @@ import type { FeedItem } from "@/lib/feed";
 import { LEVEL_NAME } from "@/lib/levels";
 import type { Level } from "@/lib/types";
 import "./activity.css";
+import { ShareEvent } from "./share-event";
 
 /** "21 Dec" for a YYYY-MM-DD day. The feed is built once a day, so dates, never "2h ago". */
 export function shortDay(date: string) {
@@ -67,7 +68,7 @@ function WorkLink({
 const prNumber = (url: string | null) => url?.match(/\/pull\/(\d+)/)?.[1];
 
 /** The links under a row: the live site and the code for projects, the PR (or the repo) for merged PRs. */
-function Links({ e, first }: { e: FeedItem; first?: boolean }) {
+export function Links({ e, first }: { e: FeedItem; first?: boolean }) {
   if (e.kind === "claimed" || e.kind === "level") return null;
   if (e.kind === "leetcode")
     return e.url ? (
@@ -131,21 +132,26 @@ const host = (url: string) => {
 
 const repoName = (repo: string | null) => repo?.split("/")[1] ?? "";
 
-/** The row as plain text: the tooltip for the side card, where the sentence can be clamped. */
-function sentence(e: FeedItem) {
-  const what =
-    e.kind === "pr"
-      ? `${e.count > 1 ? `got ${e.count} PRs` : "got a PR"} merged into ${e.repo}`
-      : e.kind === "claimed"
-        ? "claimed their profile"
-        : e.kind === "level"
-          ? `reached ${LEVEL_NAME[e.level as Level] ?? e.level} on ${e.board === "leetcode" ? "LeetCode" : "GitHub"}`
-          : e.kind === "leetcode"
-            ? milestone(e)
-            : e.kind === "stars"
-              ? `reached ${e.value} stars on ${repoName(e.repo)}`
-              : `${e.kind} ${repoName(e.repo)}`;
-  return [`${e.name} ${what}`, e.text].filter(Boolean).join(". ");
+/** What they did, as plain text without the name ("got a PR merged into acme/docs"). */
+export function what(e: FeedItem) {
+  return e.kind === "pr"
+    ? `${e.count > 1 ? `got ${e.count} PRs` : "got a PR"} merged into ${e.repo}`
+    : e.kind === "claimed"
+      ? "claimed their profile"
+      : e.kind === "level"
+        ? `reached ${LEVEL_NAME[e.level as Level] ?? e.level} on ${e.board === "leetcode" ? "LeetCode" : "GitHub"}`
+        : e.kind === "leetcode"
+          ? milestone(e)
+          : e.kind === "stars"
+            ? `reached ${e.value} stars on ${repoName(e.repo)}`
+            : `${e.kind} ${repoName(e.repo)}`;
+}
+
+/** The row as plain text: the tooltip for the side card, and the share text. */
+export function sentence(e: FeedItem, withText = true) {
+  return [`${e.name} ${what(e)}`, withText ? e.text : null]
+    .filter(Boolean)
+    .join(". ");
 }
 
 /** "Passed 250 problems on LeetCode" and friends, as plain text. */
@@ -159,7 +165,7 @@ function milestone(e: FeedItem) {
 }
 
 /** What they did, on its own line under the name (Layers-style title and subtitle), so it gets the full width. */
-function Action({ e }: { e: FeedItem }) {
+export function Action({ e }: { e: FeedItem }) {
   switch (e.kind) {
     case "pr":
       return (
@@ -244,6 +250,7 @@ export function FeedRow({
             <time className="px-fd-date" dateTime={e.date}>
               {shortDay(e.date)}
             </time>
+            <ShareEvent person={e.person} id={e.id} text={sentence(e, false)} />
           </div>
           {text && <div className="px-fd-text">{text}</div>}
           <Links e={e} />
@@ -280,10 +287,12 @@ export function FeedRow({
               <LevelEmblem level={e.personLevel} label animate />
             )}
           </Link>
-          {date && (
+          {date ? (
             <time className="px-fd-date" dateTime={e.date}>
               {shortDay(e.date)}
             </time>
+          ) : (
+            <ShareEvent person={e.person} id={e.id} text={sentence(e, false)} />
           )}
         </div>
         <div className="px-fd-line">

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { publicFeed } from "../src/build";
 import type { ClaimsFile } from "../src/claims";
 import { faviconFile, iconLinks, pngFromIco, privateAddress } from "../src/favicons";
-import { buildFeed, cleanText, istDay, liveUrl } from "../src/feed";
+import { archiveFeed, buildFeed, cleanText, istDay, liveUrl } from "../src/feed";
 import type { PersonRaw } from "../src/fetch";
 import type { Snapshot } from "../src/schema";
 import type { GitHubUser, PullRequest, Repo } from "../src/sources/github";
@@ -206,4 +206,33 @@ describe("favicons", () => {
     expect(pngFromIco(bmp)).toBeNull();
   });
   test("file names are safe", () => expect(faviconFile("My-App.Vercel.app")).toBe("my-app-vercel-app.png"));
+});
+
+describe("share archive", () => {
+  const now = NOW;
+  const fresh = (events: ReturnType<typeof buildFeed>["events"]) => ({ schema: 1 as const, generatedAt: "", days: 30, events });
+  const old = (o: Partial<ReturnType<typeof buildFeed>["events"][number]>) =>
+    ({ id: "x1", date: "2026-10-01", at: "2026-10-01T00:00:00Z", person: "alice", kind: "started", repo: "alice/rail-tracker", text: null, url: null, live: null, count: 1, lang: null, stars: null, ...o }) as ReturnType<typeof buildFeed>["events"][number];
+
+  test("keeps aged-out events whose work is still public", () => {
+    const prev = fresh([old({})]);
+    const kept = archiveFeed(fresh([]), prev, [person([repo()], [])], listed, now);
+    expect(kept.map((e) => e.id)).toEqual(["x1"]);
+  });
+  test("drops them when the repo went private or is gone, or the person left", () => {
+    const prev = fresh([old({})]);
+    expect(archiveFeed(fresh([]), prev, [person([repo({ isPrivate: true })], [])], listed, now)).toEqual([]);
+    expect(archiveFeed(fresh([]), prev, [person([], [])], listed, now)).toEqual([]);
+    expect(archiveFeed(fresh([]), prev, [person([repo()], [])], snap([]), now)).toEqual([]);
+  });
+  test("a merged PR stays while a public PR into that repo is still in the data", () => {
+    const prev = fresh([old({ kind: "pr", repo: "acme/docs" })]);
+    expect(archiveFeed(fresh([]), prev, [person([], [pr()])], listed, now)).toHaveLength(1);
+    expect(archiveFeed(fresh([]), prev, [person([], [pr({ isPrivate: true })])], listed, now)).toHaveLength(0);
+  });
+  test("leaves the 30-day window to the fresh feed, and forgets after a year", () => {
+    const inWindow = old({ id: "w", date: "2026-12-10" }); // dropped from today's feed = no longer true
+    const ancient = old({ id: "a", date: "2025-11-01" });
+    expect(archiveFeed(fresh([]), fresh([inWindow, ancient]), [person([repo()], [])], listed, now)).toEqual([]);
+  });
 });

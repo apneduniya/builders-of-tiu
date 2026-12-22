@@ -95,6 +95,13 @@ Left out on purpose: rank climbs (see Decisions), single LeetCode solves (too fr
 - No auto-scrolling list like Superteam's. It fights reduced-motion settings and screen readers. Use a static list, and at most a one-time stagger on first paint (`choreograph`), which is turned off under `prefers-reduced-motion`.
 - Empty day: "Quiet day. Last activity was Tuesday." Never leave the card blank.
 
+## Share links (phase 3)
+
+- **Every event has its own page** at `/u/<person>/e/<event>/`, with a share image that says what they did (the subject heavier), the project description or PR title under it, and where and when. The page leads with the person, then the sentence, the links to the work and a Share button.
+- **Links keep working for a year.** `activity.json` carries an `archive` of events that aged out of the 30-day window, for up to 365 days. Each run re-checks them: an archived event is dropped once the person is no longer listed, or once today's data can't confirm its repo is public (a repo made private looks exactly like a missing one to the fetch, so it can't be told apart and is dropped).
+- **Share in rows** is a quiet icon at the right of each row on `/activity` and on profiles. It opens the phone's share sheet, or copies the link and says so. The home card has no room for it.
+- **RSS** at `/activity.xml` lists the 30-day feed, each item linking to the event's page.
+
 ## Opting out
 
 **No switch** (decided while building phase 2, 22 Dec 2026). Adarsh removed the "Show me on the board" switch on 18 Dec 2026: "opt-out stays with Adarsh, by hand". A feed-only switch would bring back what was removed, so it wasn't built. People who'd rather not be listed are told to message Adarsh. The suppress list takes them off the board, and so off the feed, the next morning, because the feed only shows listed people.
@@ -105,7 +112,8 @@ Left out on purpose: rank climbs (see Decisions), single LeetCode solves (too fr
 |---|---|---|
 | **1** (built 22 Dec 2026, branch `activity-feed`) | `mergedAt` fetch, `activity.json` with events 1–3 and 6, rail card, `/activity` page, PII guard, tests | ~1 day |
 | **2** (built 22 Dec 2026, branch `activity-p2`) | state snapshots, events 4, 5 and 7, profile strip (no settings switch: see Opting out) | ~1 day |
-| **Later** | weekly digest page and OG card, per-event share cards, RSS, weekly WhatsApp post drafted by the butler for Adarsh to approve | ~1 day |
+| **3** (built 22 Dec 2026, branch `activity-p3`) | share page and share image per event (`/u/<id>/e/<event>/`), kept a year through an archive behind the 30-day feed; Share on `/activity` and profile rows; RSS at `/activity.xml` | ~1 day |
+| **Later** | weekly digest page and share image; weekly WhatsApp post drafted by the butler for Adarsh to approve | ~1 day |
 
 ## Success measures
 
