@@ -4,7 +4,6 @@
 import { noise1, smooth } from "@/components/pixel/sky-model";
 
 export type Brick = { x: number; y: number; w: number };
-export type Box = { x: number; y: number; w: number; h: number };
 
 /** a course's height, mortar included, so n bricks about twice as long as they are high cover the wall */
 export const courseFor = (n: number, w: number, h: number) =>
@@ -60,43 +59,20 @@ const FACE = ["#893824", "#863623", "#8d3a26", "#833421"].map(rgb);
 const LIT = rgb("#933f2a");
 const SHADE = rgb("#7b3320");
 const MORTAR = rgb("#732e1d");
-const BLUE = ["#86a2f8", "#2f5bea", "#1f3fae"].map(rgb);
 const UNDER = ["#4f1d12", "#672817"].map(rgb); // the floor's shadow on the first course
 // the ghat's stone by day, from the river's own ramp (sky-model.ts)
 const FLOOR = ["#e2d3b5", "#d3c19e", "#c8b390", "#ab936f", "#84705a"].map(rgb);
 
-/** the whole wall, one pixel per cell; `me` is the student whose brick is blue, on a brick no words cover */
-export function paintWall(
-  n: number,
-  w: number,
-  h: number,
-  me: string | null,
-  words: Box[] = [],
-) {
+/** the whole wall, one pixel per cell */
+export function paintWall(n: number, w: number, h: number) {
   const out = new Uint8ClampedArray(w * h * 4);
   const set = (x: number, y: number, c: number[]) => {
     if (x < 0 || y < 0 || x >= w || y >= h) return;
     out.set([c[0], c[1], c[2], 255], (y * w + x) * 4);
   };
   const { uy, bricks } = layWall(n, w, h);
-  const clear = bricks.filter(
-    (b) =>
-      b.y >= 2 &&
-      b.x > 0 &&
-      b.x + b.w < w &&
-      !words.some(
-        (t) =>
-          b.x < t.x + t.w + 2 &&
-          b.x + b.w > t.x - 2 &&
-          b.y < t.y + t.h + 1 &&
-          b.y + uy > t.y - 1,
-      ),
-  );
-  const mine = me && clear.length ? clear[hash(me) % clear.length] : null;
-
   bricks.forEach((b, i) => {
-    const [lit, face, shade] =
-      b === mine ? BLUE : [LIT, FACE[hash(`brick ${i}`) % FACE.length], SHADE];
+    const face = FACE[hash(`brick ${i}`) % FACE.length];
     for (let j = 0; j < uy; j++)
       for (let q = 0; q < b.w; q++)
         set(
@@ -105,9 +81,9 @@ export function paintWall(
           j === uy - 1 || q === b.w - 1
             ? MORTAR
             : j === 0
-              ? lit
+              ? LIT
               : q === b.w - 2
-                ? shade
+                ? SHADE
                 : face,
         );
   });
@@ -115,7 +91,7 @@ export function paintWall(
     set(x, 0, UNDER[0]);
     set(x, 1, UNDER[1]);
   }
-  return { w, h, out, found: mine !== null };
+  return { w, h, out };
 }
 
 /** rows of the floor: how far it takes to come out of the page's white, then the slab the river scene's cat runs on */

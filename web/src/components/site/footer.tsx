@@ -1,23 +1,18 @@
 import Link from "next/link";
+import { Heart } from "@/components/pixel/heart";
 import { PixelMark } from "@/components/pixel/mark";
 import { CLAIMS } from "@/lib/claims";
-import { snapshot } from "@/lib/data";
-import { ClockLine } from "./clock-line";
-import { WallView, YourBrickLine } from "./wall-view";
+import { people, person } from "@/lib/data";
+import { Avatar } from "./avatar";
+import { WallView } from "./wall-view";
+
+const MAKER = "apneduniya";
 
 export function SiteFooter() {
-  const s = snapshot();
-  const n = s.people.length;
-  const updated = new Date(s.generatedAt).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
+  const maker = person(MAKER);
   return (
     <footer className="px-foot">
-      <WallView n={n}>
+      <WallView n={people().length}>
         <nav aria-label="Footer" className="px-foot-in">
           <div>
             <Link href="/" className="px-brand">
@@ -25,9 +20,6 @@ export function SiteFooter() {
               Builders of TIU
             </Link>
             <p>TIU students, ranked on what they ship.</p>
-            <p className="by">
-              Built by <a href="https://github.com/apneduniya">Adarsh Gupta</a>.
-            </p>
           </div>
           <div>
             <h2>Boards</h2>
@@ -44,18 +36,15 @@ export function SiteFooter() {
             </a>
           </div>
         </nav>
-        <div className="px-foot-fine">
-          <p>
-            Public GitHub and LeetCode data, updated {updated} IST.{" "}
-            <Link href="/method#changelog">Scoring v{s.scoringVersion}</Link> is
-            open.
-            <ClockLine />
-          </p>
-          <p>
-            <b className="px-num">{n}</b> students, one brick each.
-            <YourBrickLine />
-          </p>
-        </div>
+        <p className="px-foot-by">
+          <span>Built with</span> <Heart /> <span>by</span>{" "}
+          <a href="https://thatsmeadarsh.com/">
+            {maker?.avatar && (
+              <Avatar id={MAKER} name={maker.name} has size={24} />
+            )}
+            <span>Adarsh Gupta</span>
+          </a>
+        </p>
       </WallView>
     </footer>
   );

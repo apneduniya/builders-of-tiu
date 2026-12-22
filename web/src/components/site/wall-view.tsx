@@ -1,7 +1,6 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
-import { useMe } from "@/hooks/use-me";
 import { FLOOR_H, paintFloor, paintWall } from "./wall";
 import { setWall } from "./wall-slide";
 
@@ -21,16 +20,14 @@ function put(
 }
 
 /**
- * The footer's brick, behind its content (`children`) and as tall as it, with your brick in blue once you've said which
- * student you are. On the boards the river's floor lies straight on it; other pages get a floor of their own that comes
- * out of the page's white.
+ * The footer's brick, behind its content (`children`) and as tall as it. On the boards the river's floor lies straight on
+ * it; other pages get a floor of their own that comes out of the page's white.
  */
 export function WallView({ n, children }: { n: number; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const floor = useRef<HTMLCanvasElement>(null);
   const wall = useRef<HTMLCanvasElement>(null);
   const shade = useRef<HTMLDivElement>(null);
-  const me = useMe();
 
   useEffect(() => {
     const el = box.current;
@@ -50,18 +47,9 @@ export function WallView({ n, children }: { n: number; children: ReactNode }) {
       const h = Math.ceil(at.height / px);
       if (was === `${w} ${h} ${px}`) return;
       was = `${w} ${h} ${px}`;
-      const words = [...el.querySelectorAll("a, p, h2")].map((t) => {
-        const r = t.getBoundingClientRect();
-        return {
-          x: (r.left - at.left) / px,
-          y: (r.top - at.top) / px,
-          w: r.width / px,
-          h: r.height / px,
-        };
-      });
       put(parts.floor, 1, paintFloor(w, px));
       // twice over, so it can go by without an end while the cat runs
-      put(parts.canvas, px, paintWall(n, w, h, me, words), 2);
+      put(parts.canvas, px, paintWall(n, w, h), 2);
       parts.canvas.style.transform = "";
       setWall({ ...parts, period: w * px });
     };
@@ -71,7 +59,7 @@ export function WallView({ n, children }: { n: number; children: ReactNode }) {
       sizes.disconnect();
       setWall(null);
     };
-  }, [n, me]);
+  }, [n]);
 
   return (
     <>
@@ -85,9 +73,4 @@ export function WallView({ n, children }: { n: number; children: ReactNode }) {
       </div>
     </>
   );
-}
-
-/** the end of the wall's caption, for someone who has picked their profile */
-export function YourBrickLine() {
-  return useMe() ? <> Yours is blue.</> : null;
 }
