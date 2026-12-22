@@ -4,6 +4,7 @@ import { river } from "@/components/pixel/river-bundle";
 import { RiverSky } from "@/components/pixel/river-sky";
 import { PHASE_SCRIPT } from "@/components/pixel/sky-script";
 import { Avatar } from "@/components/site/avatar";
+import { InlineScript } from "@/components/site/inline-script";
 import { bq1, displayName } from "@/lib/format";
 import type { Row } from "@/lib/types";
 
@@ -33,10 +34,7 @@ export function HeroBand({
   return (
     <section className="px-sky" suppressHydrationWarning>
       {/* for a pinned moment (?sky=), sets light text before first paint, so text and sky agree from the start */}
-      <script
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed inline script, no user input
-        dangerouslySetInnerHTML={{ __html: PHASE_SCRIPT }}
-      />
+      <InlineScript code={PHASE_SCRIPT} />
       <RiverSky src={scene.src} />
       <div className="px-wrap px-sky-in">
         <div className="px-sky-text">
@@ -77,10 +75,7 @@ export function HeroBand({
         )}
       </div>
       {/* last, once everything it measures is in place: starts the scene without waiting for React */}
-      <script
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: our own script, bundled at build time, no user input
-        dangerouslySetInnerHTML={{ __html: scene.inline }}
-      />
+      <InlineScript code={scene.inline} />
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { InlineScript } from "@/components/site/inline-script";
 import { FeedChips, FeedFilter } from "@/features/activity/feed-filter";
 import { FeedRow } from "@/features/activity/feed-row";
 import { FEED_KINDS, zeroCounts } from "@/features/activity/kinds";
@@ -98,10 +99,7 @@ export default function Activity() {
               </div>
             ) : null}
             {items.length ? (
-              <script
-                // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed string, no data
-                dangerouslySetInnerHTML={{ __html: FILTER_EARLY }}
-              />
+              <InlineScript code={FILTER_EARLY} />
             ) : (
               <p className="px-fd-empty">
                 Nothing in the last {n} days yet. The feed fills in with the
