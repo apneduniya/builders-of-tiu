@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Tip } from "./advice";
-import { bqOf, payoff } from "./payoff";
+import { bqGain, bqOf, payoff } from "./payoff";
 
 const tip = (key: string, points: number, max: number, detail = ""): Tip => ({
   part: { key, label: key, points, max, detail },
@@ -42,4 +42,15 @@ test("nothing to promise at #1", () => {
 
 test("the BQ curve meets the pipeline's anchors", () => {
   expect([0, 10, 25, 50, 75, 100].map(bqOf)).toEqual([0, 4, 6, 8, 9, 10]);
+});
+
+test("with no rank to gain, says the BQ and no more weeks than it takes", () => {
+  const detail = "38 more weeks with only private or uncounted work";
+  const t = tip("consistency", 6.3, 16, detail);
+  expect(bqGain({ score: 82.5, bq: 9.3 }, t)).toEqual({
+    bq: 9.4,
+    what: "6 more public weeks",
+  });
+  // a part no amount is known for promises nothing
+  expect(bqGain({ score: 50, bq: 8 }, tip("rating", 0, 10))).toBeNull();
 });

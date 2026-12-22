@@ -13,7 +13,7 @@ import { ProfileActions } from "@/features/claim/profile-actions";
 import { AroundMark } from "@/features/profile/around-mark";
 import { CalendarSnake } from "@/features/profile/calendar-snake";
 import { FieldChart } from "@/features/profile/field-chart";
-import { LevelClimb } from "@/features/profile/level-climb";
+import { NextStep } from "@/features/profile/next-step";
 import { byPicture, ProjectCard } from "@/features/profile/project-card";
 import { RankChart } from "@/features/profile/rank-chart";
 import { ShareButton } from "@/features/profile/share-button";
@@ -24,7 +24,7 @@ import { people, person, rows, snapshot } from "@/lib/data";
 import { personFeed } from "@/lib/feed";
 import { displayName, nf, siteLabel } from "@/lib/format";
 import { LEVEL_BAND, LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
-import { payoff } from "@/lib/payoff";
+import { bqGain, payoff } from "@/lib/payoff";
 import type { BoardId, Part, Person } from "@/lib/types";
 
 export const dynamicParams = false;
@@ -177,10 +177,21 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           field.filter((r) => r.id !== p.id).map((r) => r.score),
         )
       : null;
-  const middle = field[Math.floor(field.length / 2)];
+  const more = main && tip && !pay ? bqGain(main, tip) : null;
+  const gain = pay
+    ? {
+        what: pay.what,
+        from: `#${main!.rank}`,
+        to: `#${pay.rank}`,
+        note: "if nobody else moves",
+      }
+    : more && {
+        what: more.what,
+        from: main!.bq.toFixed(1),
+        to: more.bq.toFixed(1),
+        note: "builder quotient",
+      };
   const next = main ? nextLevel(main.bq) : null;
-  // at the top there is no next level: say how few are there
-  const atTop = rows(mainBoard).filter((r) => r.level === "top").length;
   const lcGap = l && g ? gapLine(p, "leetcode") : null;
   const lcTip = l && g ? fastestWayUp(l.parts) : null;
   const around = main?.rank
@@ -329,50 +340,22 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             </div>
           </div>
         )}
-        {main && (
-          <div className={tip ? "px-facts" : "px-facts one"}>
-            {tip && (
-              <div>
-                <small>Next step</small>
-                <h2>
-                  <PartIcon part={tip.part.key} size={24} />
-                  <span>{tip.step}</span>
-                </h2>
-                <p>{tip.text}</p>
-              </div>
-            )}
-            <div>
-              {pay ? (
-                <>
-                  <small>With {pay.what}</small>
-                  <span className="mv">
-                    #{main.rank}
-                    <i aria-hidden>→</i>
-                    <span className="px-sr"> to </span>
-                    <em>#{pay.rank}</em>
-                    <span className="px-meta">if nobody else moves</span>
-                  </span>
-                </>
-              ) : (
-                <small>Everyone on the board</small>
-              )}
-              <FieldChart
-                all={field.map((r) => r.bq)}
-                bq={main.bq}
-                to={pay?.bq}
-              />
-              <span className="px-meta ax">
-                <span>BQ 0</span>
-                <span>
-                  {pay
-                    ? `${field.length} students by BQ`
-                    : `the middle student is at ${middle.bq.toFixed(1)}`}
-                </span>
-                <span>10</span>
-              </span>
-            </div>
+        {main?.rank && (
+          <div className="px-stand">
+            <h2>
+              Everyone on the board
+              <small>Each square is a student</small>
+            </h2>
+            <FieldChart
+              rows={field}
+              board={mainBoard}
+              id={p.id}
+              level={main.level}
+              to={pay ?? undefined}
+            />
           </div>
         )}
+        {tip && <NextStep tip={tip} gain={gain} />}
       </section>
       <section className="px-wrap">
         <div className="px-pgrid">
@@ -398,52 +381,38 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     <AroundMark id={p.id} />
                   </section>
                 )}
-                {main && (
+                {/* at the top there is no next level, and the drawing above already shows the climb */}
+                {main && next && (
                   <section className="px-rcard" aria-labelledby="level-title">
-                    {next ? (
-                      <>
-                        <h2 id="level-title" className="px-wkh">
-                          Next level: {LEVEL_NAME[next.level]}
-                          <small>{next.gap} BQ to go</small>
-                        </h2>
-                        <div
-                          className="px-seg20"
-                          role="img"
-                          aria-label={`${Math.round(((main.bq - next.from) / (next.at - next.from)) * 100)}% of the way to ${LEVEL_NAME[next.level]}`}
-                        >
-                          {Array.from({ length: 20 }, (_, i) => (
-                            <i
-                              // biome-ignore lint/suspicious/noArrayIndexKey: fixed 20 steps
-                              key={i}
-                              className={
-                                i <
-                                Math.round(
-                                  ((main.bq - next.from) /
-                                    (next.at - next.from)) *
-                                    20,
-                                )
-                                  ? "on"
-                                  : undefined
-                              }
-                            />
-                          ))}
-                        </div>
-                        <p className="px-meta">
-                          {LEVEL_NAME[main.level]} {next.from} →{" "}
-                          {LEVEL_NAME[next.level]} {next.at}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <h2 id="level-title" className="px-wkh">
-                          Top level
-                          <small>
-                            {atTop} of {mainN} students
-                          </small>
-                        </h2>
-                        <LevelClimb bq={main.bq} />
-                      </>
-                    )}
+                    <h2 id="level-title" className="px-wkh">
+                      Next level: {LEVEL_NAME[next.level]}
+                      <small>{next.gap} BQ to go</small>
+                    </h2>
+                    <div
+                      className="px-seg20"
+                      role="img"
+                      aria-label={`${Math.round(((main.bq - next.from) / (next.at - next.from)) * 100)}% of the way to ${LEVEL_NAME[next.level]}`}
+                    >
+                      {Array.from({ length: 20 }, (_, i) => (
+                        <i
+                          // biome-ignore lint/suspicious/noArrayIndexKey: fixed 20 steps
+                          key={i}
+                          className={
+                            i <
+                            Math.round(
+                              ((main.bq - next.from) / (next.at - next.from)) *
+                                20,
+                            )
+                              ? "on"
+                              : undefined
+                          }
+                        />
+                      ))}
+                    </div>
+                    <p className="px-meta">
+                      {LEVEL_NAME[main.level]} {next.from} →{" "}
+                      {LEVEL_NAME[next.level]} {next.at}
+                    </p>
                   </section>
                 )}
               </div>

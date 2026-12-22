@@ -43,6 +43,28 @@ export function bqOf(points: number) {
 
 export type Payoff = { rank: number; bq: number; what: string };
 
+/** What `n` more of the next step comes to, at the least: the new score, and the amount in words. */
+function plan(score: number, tip: Tip) {
+  const { key, points } = tip.part;
+  const unit = UNIT[key];
+  const privateWeeks =
+    key === "consistency" && /only private/.test(tip.part.detail);
+  const stars = 10 ** (points / 6) - 1; // Impact is 6 × log10(1 + stars and forks)
+  return {
+    most: unit?.most ?? (key === "impact" ? STARS_MOST : 0),
+    after: (n: number) => {
+      const add = unit
+        ? n * unit.points * (privateWeeks ? 0.75 : 1) // those weeks already count a quarter
+        : 6 * Math.log10(1 + stars + n) - points;
+      return score + Math.min(add, tip.gain);
+    },
+    what: (n: number) =>
+      unit
+        ? `${n} more ${n === 1 ? unit.one : unit.many}`
+        : `${n} more ${n === 1 ? "star" : "stars"}`,
+  };
+}
+
 /**
  * The smallest amount of the next step that moves this person up, and the rank it earns if nobody else moves.
  * Ties count against them, so it never promises too much. Null when no fair amount does (always at #1).
@@ -53,26 +75,24 @@ export function payoff(
   /** everyone else's score on the board */
   others: number[],
 ): Payoff | null {
-  const { key, points } = tip.part;
-  const unit = UNIT[key];
-  const privateWeeks =
-    key === "consistency" && /only private/.test(tip.part.detail);
-  const stars = 10 ** (points / 6) - 1; // Impact is 6 × log10(1 + stars and forks)
-  const most = unit?.most ?? (key === "impact" ? STARS_MOST : 0);
+  const { most, after, what } = plan(me.score, tip);
   for (let n = 1; n <= most; n++) {
-    const add = unit
-      ? n * unit.points * (privateWeeks ? 0.75 : 1) // those weeks already count a quarter
-      : 6 * Math.log10(1 + stars + n) - points;
-    const score = me.score + Math.min(add, tip.gain);
+    const score = after(n);
     const rank = 1 + others.filter((s) => s >= score).length;
-    if (rank < me.rank)
-      return {
-        rank,
-        bq: bqOf(score),
-        what: unit
-          ? `${n} more ${n === 1 ? unit.one : unit.many}`
-          : `${n} more ${n === 1 ? "star" : "stars"}`,
-      };
+    if (rank < me.rank) return { rank, bq: bqOf(score), what: what(n) };
   }
   return null;
+}
+
+/** For someone no fair amount moves up: the smallest amount that gets the most BQ a fair amount can. */
+export function bqGain(
+  me: { score: number; bq: number },
+  tip: Tip,
+): Omit<Payoff, "rank"> | null {
+  const { most, after, what } = plan(me.score, tip);
+  const bq = bqOf(after(most));
+  if (!most || bq <= me.bq) return null;
+  let n = 1;
+  while (bqOf(after(n)) < bq) n++;
+  return { bq, what: what(n) };
 }
