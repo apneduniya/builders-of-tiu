@@ -20,8 +20,8 @@ export function limitWait(h: Headers, now = Date.now()): number {
   return Math.max(5_000, Math.min(after || reset, 15 * 60_000));
 }
 
-export async function gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
-  for (let attempt = 0; attempt < 4; attempt++) {
+export async function gql<T>(query: string, variables: Record<string, unknown>, tries = 4): Promise<T> {
+  for (let attempt = 0; attempt < tries; attempt++) {
     const res = await fetch("https://api.github.com/graphql", {
       method: "POST",
       headers: { Authorization: `bearer ${await getToken()}`, "User-Agent": UA, "Content-Type": "application/json" },
@@ -131,14 +131,15 @@ export const GitHubUser = z.object({
 });
 export type GitHubUser = z.infer<typeof GitHubUser>;
 
-const userQuery = (repos: number) => `query($l:String!){ user(login:$l){
+const HISTORY = "defaultBranchRef{target{... on Commit{history(author:{id:$id}, first:1){totalCount nodes{committedDate}}}}}";
+const userQuery = (perRepo: string) => `query($l:String!,$id:ID!){ user(login:$l){
   id login name bio company location websiteUrl createdAt
   followers{totalCount}
   socialAccounts(first:10){nodes{provider url}}
-  repositories(ownerAffiliations:OWNER, first:${repos}, orderBy:{field:PUSHED_AT,direction:DESC}){ totalCount nodes{
+  repositories(ownerAffiliations:OWNER, first:100, orderBy:{field:PUSHED_AT,direction:DESC}){ totalCount nodes{
     name isFork isPrivate isArchived isTemplate stargazerCount forkCount createdAt pushedAt homepageUrl diskUsage description
     primaryLanguage{name} languages(first:6){edges{size node{name}}}
-    defaultBranchRef{target{... on Commit{history(author:{id:$id}, first:1){totalCount nodes{committedDate}}}}} } }
+    ${perRepo} } }
   contributionsCollection{ restrictedContributionsCount contributionCalendar{ totalContributions weeks{contributionDays{contributionCount date}} } }
   organizations(first:20){nodes{login}}
 }}`;
@@ -147,17 +148,34 @@ export async function fetchUser(login: string): Promise<GitHubUser> {
   // history(author:{id}) needs the node id, so resolve it first (cheap).
   const idq = await gql<{ user: { id: string } | null }>(`query($l:String!){user(login:$l){id}}`, { l: login });
   if (!idq.user) throw new NotFound(login);
-  for (const size of [100, 60, 30]) {
-    try {
-      const q = userQuery(size).replace("query($l:String!)", "query($l:String!,$id:ID!)");
-      const d = await gql<{ user: unknown }>(q, { l: login, id: idq.user.id });
-      return GitHubUser.parse(d.user);
-    } catch (e) {
-      if (e instanceof NotFound) throw e;
-      if (size === 30) throw e;
-    }
+  const vars = { l: login, id: idq.user.id };
+  try {
+    return GitHubUser.parse((await gql<{ user: unknown }>(userQuery(HISTORY), vars, 2)).user);
+  } catch (e) {
+    if (e instanceof NotFound) throw e;
   }
-  throw new Error("unreachable");
+  // GitHub gives up after 10 s, and counting someone's commits in every repo can take longer (a fork of Linux alone does).
+  // So: the repos first, then the commit counts a few repos at a time.
+  const { user } = await gql<{ user: { repositories: { nodes: { id: string; defaultBranchRef: unknown }[] } } }>(
+    userQuery("id").replace("$id:ID!", "").replace("$l:String!,", "$l:String!"),
+    { l: login },
+  );
+  const repos = user.repositories.nodes;
+  const count = async (some: typeof repos): Promise<void> => {
+    try {
+      const q = `query($ids:[ID!]!,$id:ID!){ nodes(ids:$ids){ ... on Repository{ id ${HISTORY} } } }`;
+      const d = await gql<{ nodes: ({ id: string; defaultBranchRef: unknown } | null)[] }>(q, { ids: some.map((r) => r.id), id: vars.id }, 2);
+      for (const r of some) r.defaultBranchRef = d.nodes.find((n) => n?.id === r.id)?.defaultBranchRef ?? null;
+    } catch (e) {
+      if (some.length > 1) for (const r of some) await count([r]);
+      else {
+        console.error(`github ${login}: no commit count for one repo (${(e as Error).message})`);
+        some[0]!.defaultBranchRef = null;
+      }
+    }
+  };
+  for (let i = 0; i < repos.length; i += 8) await count(repos.slice(i, i + 8));
+  return GitHubUser.parse(user);
 }
 
 export async function fetchMergedOutsidePRs(login: string): Promise<{ total: number; prs: PullRequest[] }> {
