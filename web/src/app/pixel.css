@@ -491,6 +491,17 @@ fieldset.px-tabs {
   /* its own layer: a redraw repaints the canvas only, never the text and figures above it */
   will-change: transform;
 }
+/* the scene arrives over the plain CSS sky a moment after the page: it fades in rather than popping. The placeholder
+   bricks stay underneath until it has, so there is never a gap */
+@media (prefers-reduced-motion: no-preference) {
+  .px-sky-cv {
+    opacity: 0;
+    transition: opacity 0.24s ease-out;
+  }
+  .px-sky[data-drawn] .px-sky-cv {
+    opacity: 1;
+  }
+}
 body:has(.px-sky) .px-header {
   background: transparent;
 }
@@ -650,6 +661,13 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
 .px-sky[data-drawn] .px-figs .blk {
   background: none;
   box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .px-sky[data-drawn] .px-figs .blk {
+    transition:
+      background-color 0s 0.24s,
+      box-shadow 0s 0.24s;
+  }
 }
 .px-figs [data-place="1"] .blk {
   --cells: 20;

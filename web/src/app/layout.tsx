@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Pixelify_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import { EmblemFrameSprite } from "@/components/pixel/emblem-sprite";
+import { StepLoops } from "@/components/pixel/step-loops";
 import { AwayTitle } from "@/components/site/away-title";
 import { SiteFooter } from "@/components/site/footer";
 import { Grab } from "@/components/site/grab";
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="px-page flex min-h-dvh flex-col">
         <IconSprite />
         <EmblemFrameSprite />
+        <StepLoops />
         <Grab />
         <a
           href="#main"

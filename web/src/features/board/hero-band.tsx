@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { river } from "@/components/pixel/river-bundle";
 import { RiverSky } from "@/components/pixel/river-sky";
-import { PHASE_SCRIPT } from "@/components/pixel/sky-model";
+import { PHASE_SCRIPT } from "@/components/pixel/sky-script";
 import { Avatar } from "@/components/site/avatar";
 import { bq1, displayName } from "@/lib/format";
 import type { Row } from "@/lib/types";
@@ -27,14 +28,15 @@ export function HeroBand({
   top: Row[];
   label: string;
 }) {
+  const scene = river();
   return (
     <section className="px-sky" suppressHydrationWarning>
-      {/* sets data-phase from the visitor's clock before first paint, so text and sky agree from the start */}
+      {/* for a pinned moment (?sky=), sets light text before first paint, so text and sky agree from the start */}
       <script
         // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed inline script, no user input
         dangerouslySetInnerHTML={{ __html: PHASE_SCRIPT }}
       />
-      <RiverSky />
+      <RiverSky src={scene.src} />
       <div className="px-wrap px-sky-in">
         <div className="px-sky-text">
           <p className="px-kick">{kicker}</p>
@@ -73,6 +75,11 @@ export function HeroBand({
           </ol>
         )}
       </div>
+      {/* last, once everything it measures is in place: starts the scene without waiting for React */}
+      <script
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: our own script, bundled at build time, no user input
+        dangerouslySetInnerHTML={{ __html: scene.inline }}
+      />
     </section>
   );
 }
