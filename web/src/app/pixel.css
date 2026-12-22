@@ -411,7 +411,7 @@ fieldset.px-tabs {
   --sky-horizon: 344px;
   --sky-ghat: 52px;
   --sky-fade: 44px;
-  --sky-sun-x: 0.8;
+  --sky-arc: 0.72;
   position: relative;
   overflow: clip;
   height: 540px;
@@ -603,30 +603,9 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   --cells: 13;
 }
 
-/* the time of day (set before first paint by the hero's inline script, then kept by the scene) */
-.px-sky[data-phase="dawn"] {
-  background: linear-gradient(
-    #93acd8,
-    #fde3bf calc(var(--sky-horizon) - 2px),
-    #e9cdbb var(--sky-horizon),
-    #7f90b9 calc(100% - var(--sky-fade) - var(--sky-ghat)),
-    #dbc6ae calc(100% - var(--sky-fade) - var(--sky-ghat)),
-    #dbc6ae calc(100% - var(--sky-fade)),
-    transparent
-  );
-}
-.px-sky[data-phase="dusk"] {
-  background: linear-gradient(
-    #2b3466,
-    #f6ad68 calc(var(--sky-horizon) - 2px),
-    #d7957a var(--sky-horizon),
-    #34355b calc(100% - var(--sky-fade) - var(--sky-ghat)),
-    #a9877f calc(100% - var(--sky-fade) - var(--sky-ghat)),
-    #a9877f calc(100% - var(--sky-fade)),
-    transparent
-  );
-}
-.px-sky[data-phase="night"] {
+/* night falls in a loop (components/pixel/river-sky.tsx): the scene sets data-dark when it is dark enough, and the text
+   and the header change with it (the plinths are drawn into the scene and relight with it) */
+.px-sky[data-dark] {
   background: linear-gradient(
     #0a1130,
     #28396f calc(var(--sky-horizon) - 2px),
@@ -637,49 +616,52 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
     transparent
   );
 }
-.px-sky:is([data-phase="dusk"], [data-phase="night"]) .px-sky-text h1 {
+.px-sky-text h1,
+.px-sky-text :is(.px-kick, .px-lede, .px-claimlink),
+.px-sky-text .px-num,
+.px-figs .blk,
+.px-header :is(.px-brand, .px-nav > a.l, .px-find, kbd, .px-mm-btn) {
+  transition:
+    color 1.2s ease,
+    background-color 1.2s ease,
+    border-color 1.2s ease,
+    box-shadow 1.2s ease;
+}
+.px-sky[data-dark] .px-sky-text h1,
+.px-sky[data-dark] .px-sky-text .px-num {
   color: #fff;
 }
-.px-sky:is([data-phase="dusk"], [data-phase="night"])
-  .px-sky-text
-  :is(.px-kick, .px-lede, .px-claimlink) {
+.px-sky[data-dark] .px-sky-text :is(.px-kick, .px-lede, .px-claimlink) {
   color: rgb(255 255 255 / 0.84);
 }
-.px-sky:is([data-phase="dusk"], [data-phase="night"]) .px-sky-text .px-num {
-  color: #fff;
+/* the sky behind the text is never quite dark when the switch happens: a soft dark edge keeps light text readable */
+.px-sky[data-dark] .px-sky-text :is(h1, .px-kick, .px-lede) {
+  text-shadow: 0 1px 3px rgb(20 20 50 / 0.45);
 }
-/* dusk's lower sky is bright: a soft dark edge keeps light text readable on it */
-.px-sky[data-phase="dusk"] .px-sky-text :is(h1, .px-kick, .px-lede) {
-  text-shadow: 0 1px 3px rgb(35 25 60 / 0.6);
-}
-body:has(.px-sky:is([data-phase="dusk"], [data-phase="night"]))
-  .px-header
-  :is(kbd, .px-mm-btn) {
-  border-color: rgb(255 255 255 / 0.3);
-  background: rgb(255 255 255 / 0.12);
-  color: #fff;
-}
-/* the header sits on the sky: light text once it is dark out */
-body:has(.px-sky:is([data-phase="dusk"], [data-phase="night"])) .px-header {
+body:has(.px-sky[data-dark]) .px-header {
   --px-ink: #fff;
   --px-ink-3: rgb(255 255 255 / 0.72);
   color: #fff;
 }
-body:has(.px-sky:is([data-phase="dusk"], [data-phase="night"]))
-  .px-header
-  .px-find {
+body:has(.px-sky[data-dark]) .px-header .px-find {
   background: rgb(255 255 255 / 0.14);
   color: rgb(255 255 255 / 0.78);
 }
-body:has(.px-sky:is([data-phase="dusk"], [data-phase="night"]))
-  .px-header
-  .px-nav
-  > a.l:hover,
-body:has(.px-sky:is([data-phase="dusk"], [data-phase="night"]))
-  .px-header
-  .px-nav
-  > a.l[aria-current="page"] {
+body:has(.px-sky[data-dark]) .px-header .px-nav > a.l:hover,
+body:has(.px-sky[data-dark]) .px-header .px-nav > a.l[aria-current="page"] {
   background: rgb(255 255 255 / 0.16);
+}
+body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-sky-text *,
+  .px-figs .blk,
+  .px-header * {
+    transition: none;
+  }
 }
 
 /* board */
@@ -2510,8 +2492,7 @@ body:has(.px-sky:is([data-phase="dusk"], [data-phase="night"]))
     --sky-horizon: 350px;
     --sky-ghat: 42px;
     --sky-fade: 36px;
-    --sky-sun-x: 0.8;
-    --sky-sun-y: 0.8;
+    --sky-arc: 0.26;
     height: 560px;
   }
   .px-sky-text {

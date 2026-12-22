@@ -2,17 +2,20 @@
 
 // The board's hero scene: the Hooghly at Kolkata in pixels, full width behind the header and the hero, after boat.dev.
 // Drawn at low resolution (one scene pixel = P CSS pixels) and scaled up with pixelated rendering, so every edge sits on a
-// whole cell. The time of day follows the visitor's clock (dawn, day, dusk, night; `?sky=` pins one): at dusk and night
-// the far bank and the bridge turn to silhouettes and their lights come on, stars come out and the moon rises.
-// Static parts (sky, sun or moon, the far bank with its towers, houses, temple and dome, the cantilever bridge, the ghat
-// and the dissolving bottom edge) are drawn once per size and phase. Per frame only the moving parts are drawn: clouds in
-// two layers, birds, stars and windows that twinkle, the river breaking up the reflections, light on the water and
-// country boats drifting and bobbing. Motion is constant and slow (linear, whole-cell steps); it pauses off screen and in
-// a hidden tab, and under reduced motion one still frame is drawn.
+// whole cell.
+//
+// A day turns in a loop (sky-phase.ts): the sun rises at the right, arcs up and sets behind the bridge, the moon follows.
+// The whole scene relights as it goes. Four keyframe paintings (dawn, day, dusk, night) of the static parts (sky, the far
+// bank, the bridge, the water, the reflections, the ghat) are built once per size and crossfaded by the sun's height.
+// Everything that follows the light is drawn per frame: the sun or moon on its arc with its halo, a haze along the horizon
+// when it is low, its path on the water, stars fading in, windows lighting one by one, the bridge's lamps coming on in a
+// cascade, every light stretching into the river; and the ambient motion: clouds in two layers, birds, glints, boats.
+// About 20 frames a second on its own layer; it pauses off screen and in a hidden tab, and under reduced motion one still
+// daytime frame is drawn. The host gets data-dark once night falls, so text and header switch to light.
 import { useEffect, useRef } from "react";
 import { drawPlinths, type Plinth } from "./podium-art";
 import { PALETTES, type Pal } from "./sky-palette";
-import { currentPhase, type Phase } from "./sky-phase";
+import { CYCLE, type Phase, pinnedMoment, START } from "./sky-phase";
 
 type RGB = [number, number, number];
 const rgb = (h: string): RGB => [
@@ -20,6 +23,20 @@ const rgb = (h: string): RGB => [
   Number.parseInt(h.slice(3, 5), 16),
   Number.parseInt(h.slice(5, 7), 16),
 ];
+const mix = (a: string, b: string, f: number) => {
+  const x = rgb(a);
+  const y = rgb(b);
+  return `rgb(${Math.round(x[0] + (y[0] - x[0]) * f)},${Math.round(x[1] + (y[1] - x[1]) * f)},${Math.round(x[2] + (y[2] - x[2]) * f)})`;
+};
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (e0: number, e1: number, v: number) => {
+  const t = clamp((v - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+};
+
+const LAMP = "#ffd27a";
+const LAMP_REFL = "#e8b25a";
+const RED = "#ff6b5e";
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(
   (v) => (v + 0.5) / 16,
@@ -52,8 +69,6 @@ function noise1(seed: number) {
 const K_SKY = 0;
 const K_BANK = 1;
 const K_BRIDGE = 2;
-const K_ORB = 3;
-const K_LIGHT = 4;
 
 /** A pixel buffer with a "kind" per pixel, so reflections know what they mirror and stars know where the sky is. */
 class Raster {
@@ -133,22 +148,25 @@ type Geo = {
   gt: number;
   ft: number;
   textW: number;
-  phase: Phase;
+  arc: number;
   plinths: Plinth[];
 };
-type Dot = { x: number; y: number; phase: number; c?: string };
-type Streak = Dot & { len: number };
-type Cloud = { x: number; y: number; sprite: HTMLCanvasElement; speed: number };
+/** a light that switches on as night falls (th: how dark it has to be) */
+type Light = { x: number; y: number; th: number; phase: number; red?: boolean };
+type Star = { x: number; y: number; th: number; phase: number; c: string };
+type Streak = { x: number; y: number; len: number; phase: number; hi: boolean };
+type CloudMeta = { x: number; y: number; speed: number };
 type Boat = {
   x: number;
   y: number;
   len: number;
   speed: number;
-  sail: string;
+  sail: number;
   phase: number;
 };
 
 // ---- the far bank: towers behind, then houses, a domed building and a temple, then trees ----
+// Geometry never depends on the palette: every keyframe draws the same bank, so crossfades line up.
 function drawBank(
   bg: Raster,
   g: Geo,
@@ -158,12 +176,10 @@ function drawBank(
   bridgeX: number,
 ) {
   const { W, hz } = g;
-  const lights: Dot[] = [];
-  const lit = (x: number, y: number, share: number) => {
-    if (pal.lamp && r() < share) {
-      bg.set(x, y, pal.lamp, K_LIGHT);
-      lights.push({ x, y, phase: r() * 6.28 });
-    } else bg.set(x, y, pal.window, K_BANK);
+  const lights: Light[] = [];
+  const win = (x: number, y: number, keep: boolean) => {
+    bg.set(x, y, pal.window, K_BANK);
+    if (keep) lights.push({ x, y, th: 0, phase: 0 });
   };
   // far modern towers, in the sky's colour
   let x = Math.floor(r() * 10);
@@ -174,7 +190,10 @@ function drawBank(
     if (r() < 0.35) bg.rect(x + (w >> 1), hz - h - 2, 1, 2, pal.tower);
     for (let wy = hz - h + 2; wy < hz - 2; wy += 2)
       for (let wx = x + 1; wx < x + w - 1; wx += 2)
-        if (pal.lamp && r() < pal.lights * 0.35) lit(wx, wy, 1);
+        if (r() < 0.3) {
+          bg.set(wx, wy, pal.tower);
+          lights.push({ x: wx, y: wy, th: 0, phase: 0 });
+        }
     x += w + 3 + Math.floor(r() * 16);
   }
   // a low line of far trees along the whole bank
@@ -208,12 +227,12 @@ function drawBank(
       }
       bg.rect(cx, hz - h - 7, 1, 2, pal.templeTip);
       for (let wx = x + 1; wx < x + w - 1; wx += 2)
-        for (let wy = hz - h + 2; wy < hz - 1; wy += 2) lit(wx, wy, pal.lights);
+        for (let wy = hz - h + 2; wy < hz - 1; wy += 2) win(wx, wy, true);
       x += w + 2;
       continue;
     }
     if (Math.abs(x - templeAt) < 6) {
-      // a riverside temple: a plinth and three spires, the middle one tallest
+      // a riverside temple: a plinth and three spires, the middle one tallest, a lamp at its door
       const w = 13;
       bg.rect(x, hz - 4, w, 4, pal.temple);
       bg.rect(x + w - 1, hz - 4, 1, 4, pal.houseSide);
@@ -227,10 +246,9 @@ function drawBank(
       spire(x + 6, 10, 3);
       spire(x + 2, 6, 2);
       spire(x + 10, 6, 2);
-      if (pal.lamp) {
-        bg.set(x + 6, hz - 2, pal.lamp, K_LIGHT);
-        lights.push({ x: x + 6, y: hz - 2, phase: 0 });
-      }
+      lights.push({ x: x + 6, y: hz - 2, th: 0, phase: 0 });
+      lights.push({ x: x + 2, y: hz - 2, th: 0, phase: 0 });
+      lights.push({ x: x + 10, y: hz - 2, th: 0, phase: 0 });
       x += w + 2;
       continue;
     }
@@ -243,7 +261,7 @@ function drawBank(
     bg.rect(x - (r() < 0.5 ? 0 : 1), hz - h - 1, w + 1, 1, pal.houseSide); // parapet
     if (r() < 0.2) bg.rect(x + 1, hz - h - 3, 2, 2, pal.houseSide); // a water tank
     for (let wy = hz - h + 2; wy < hz - 1; wy += 2)
-      for (let wx = x + 1; wx < x + w - 1; wx += 2) lit(wx, wy, pal.lights);
+      for (let wx = x + 1; wx < x + w - 1; wx += 2) win(wx, wy, r() < 0.6);
     x += w + 1 + Math.floor(r() * 5);
   }
   // tree clumps in front of the houses: rounded crowns
@@ -258,18 +276,20 @@ function drawBank(
     bg.rect(tx + (cw >> 1), hz - 1, 1, 1, pal.tree);
     tx += cw + 5 + Math.floor(r() * 16);
   }
-  // the embankment line
   for (let i = 0; i < W; i++) bg.set(i, hz - 1, pal.bank);
   return lights;
 }
 
 // ---- the bridge: a cantilever truss after Howrah Bridge ----
-function drawBridge(bg: Raster, g: Geo, pal: Pal) {
-  const { W, hz } = g;
-  const lights: Dot[] = [];
+function bridgeSpan(W: number) {
   const L = Math.max(90, W * 0.56);
   const bx0 = Math.round(W - L * 0.9);
-  const bx1 = Math.round(bx0 + L);
+  return { L, bx0, bx1: Math.round(bx0 + L) };
+}
+function drawBridge(bg: Raster, g: Geo, pal: Pal) {
+  const { W, hz } = g;
+  const lights: Light[] = [];
+  const { L, bx0, bx1 } = bridgeSpan(W);
   const deck = hz - 4;
   const T = hz - Math.round(Math.min(hz * 0.32, W * 0.17, 34));
   const a = Math.round(bx0 + L * 0.24);
@@ -283,10 +303,8 @@ function drawBridge(bg: Raster, g: Geo, pal: Pal) {
     const m = (x - a) / (b - a);
     return T + (mid - T) * Math.sin(Math.PI * m) ** 0.7;
   };
-  // deck
   bg.rect(bx0 - 4, deck, bx1 - bx0 + 8, 1, pal.steel, K_BRIDGE);
   bg.rect(bx0 - 4, deck + 1, bx1 - bx0 + 8, 1, pal.steelD, K_BRIDGE);
-  // truss: a top chord, verticals every 3 cells and alternating diagonals
   let prev = Math.round(chord(bx0));
   for (let x = bx0; x <= bx1; x++) {
     const y = Math.round(chord(x));
@@ -307,12 +325,10 @@ function drawBridge(bg: Raster, g: Geo, pal: Pal) {
       bg.line(xm, ym, x + 6, deck - 1, pal.steel, K_BRIDGE);
     }
   }
-  // a second, lower chord gives the truss its depth
   for (let x = bx0; x <= bx1; x++) {
     const y = Math.round(chord(x) + (deck - chord(x)) * 0.5);
     if (deck - chord(x) > 6) bg.set(x, y, pal.steelD, K_BRIDGE);
   }
-  // towers: two legs with X bracing, a cap, and piers down to the water
   for (const tx of [a, b]) {
     bg.rect(tx - 2, T - 1, 1, hz - T + 1, pal.steelD, K_BRIDGE);
     bg.rect(tx + 2, T - 1, 1, hz - T + 1, pal.steelD, K_BRIDGE);
@@ -322,51 +338,20 @@ function drawBridge(bg: Raster, g: Geo, pal: Pal) {
     }
     bg.rect(tx - 3, T - 2, 7, 1, pal.steelD, K_BRIDGE);
     bg.rect(tx - 3, deck + 2, 7, hz - deck - 2, pal.steelD, K_BRIDGE);
-    if (pal.lamp) {
-      bg.set(tx, T - 3, "#ff6b5e", K_LIGHT);
-      lights.push({ x: tx, y: T - 3, phase: 0, c: "#ff6b5e" });
-    }
+    lights.push({ x: tx, y: T - 3, th: 0.25, phase: 0, red: true });
   }
-  if (pal.lamp) {
-    // lamps along the deck and the top chord
-    for (let x = bx0; x < bx1; x += 3) {
-      bg.set(x, deck - 1, pal.lamp, K_LIGHT);
-      lights.push({ x, y: deck - 1, phase: x * 0.37 });
-    }
-    for (let x = bx0 + 2; x < bx1; x += 6) {
-      const y = Math.round(chord(x)) - 1;
-      bg.set(x, y, pal.lamp, K_LIGHT);
-      lights.push({ x, y, phase: x * 0.21 });
-    }
-  }
-  return { lights, x0: bx0 };
-}
-
-function drawOrb(bg: Raster, g: Geo, pal: Pal) {
-  const { W, hz } = g;
-  const ox = Math.round(W * pal.orbX);
-  const oy = Math.round(hz * pal.orbY);
-  const sr = Math.max(3, Math.round(Math.min(hz * 0.045, 6)));
-  const hr = sr * (pal.moon ? 3.4 : 2.8);
-  const halo = rgb(pal.halo);
-  for (let y = Math.floor(oy - hr); y <= oy + hr; y++)
-    for (let x = Math.floor(ox - hr); x <= ox + hr; x++) {
-      if (y >= hz) continue;
-      const d = Math.hypot(x - ox, (y - oy) * 1.1);
-      if (d <= sr) {
-        // the moon is a crescent: take a bite out of the disc
-        if (
-          pal.moon &&
-          Math.hypot(x - ox - sr * 0.55, y - oy + sr * 0.35) < sr * 0.92
-        )
-          continue;
-        bg.set(x, y, pal.orb, K_ORB);
-      } else if (d < hr) {
-        const k = (1 - (d - sr) / (hr - sr)) ** 1.7;
-        if (k > bayer(x, y)) bg.set(x, y, halo, K_SKY);
-      }
-    }
-  return { ox, oy };
+  // lamps along the deck and the top chord come on in a cascade from the near bank
+  const n = Math.ceil((bx1 - bx0) / 3);
+  for (let i = 0, x = bx0; x < bx1; x += 3, i++)
+    lights.push({ x, y: deck - 1, th: 0.32 + (i / n) * 0.2, phase: x * 0.37 });
+  for (let x = bx0 + 2; x < bx1; x += 6)
+    lights.push({
+      x,
+      y: Math.round(chord(x)) - 1,
+      th: 0.42 + ((x - bx0) / L) * 0.2,
+      phase: x * 0.21,
+    });
+  return lights;
 }
 
 // ---- clouds: puffy three-tone cumulus near, thin streaks far ----
@@ -384,22 +369,20 @@ function cumulus(pal: Pal, r: () => number, scale: number) {
     circles.push([cx, -Math.round(rad * (0.3 + r() * 0.3)), rad]);
   }
   const maxR = Math.max(...circles.map((c) => c[2]));
-  const base = 0;
   const w = cx + maxR + 2;
   const top = Math.min(...circles.map((c) => c[1] - c[2]));
-  const h = base - top + 1;
+  const h = -top + 1;
   const ras = new Raster(w, h);
   ras.clearAll();
   const [lit, body, shade] = pal.cloud.map(rgb);
-  for (let y = top; y <= base; y++)
+  for (let y = top; y <= 0; y++)
     for (let x = 0; x < w; x++) {
       let hit: [number, number, number] | null = null;
       for (const c of circles)
-        if ((x - c[0]) ** 2 + (y - c[1]) ** 2 <= c[2] * c[2]) {
+        if ((x - c[0]) ** 2 + (y - c[1]) ** 2 <= c[2] * c[2])
           if (!hit || c[1] - c[2] < hit[1] - hit[2]) hit = c;
-        }
       if (!hit) continue;
-      const fromBase = base - y;
+      const fromBase = -y;
       const fromTop = y - (hit[1] - hit[2]);
       let c = body;
       if (fromBase === 0) c = shade;
@@ -422,18 +405,21 @@ function streak(pal: Pal, r: () => number) {
   return ras.canvas();
 }
 
-function buildStatic(g: Geo, pal: Pal, seed: number) {
+/** one keyframe: the static scene in one palette */
+function buildKey(g: Geo, pal: Pal, seed: number, phase: Phase) {
   const { W, H, hz, gt, ft } = g;
   const r = rng(seed);
+  // the sky alone, then the land (bank, bridge, water) on a clear layer, so the sun and moon can pass behind the land
+  const skyR = new Raster(W, hz);
+  skyR.ramp(0, hz, pal.sky, K_SKY);
   const bg = new Raster(W, H);
-  bg.ramp(0, hz, pal.sky, K_SKY);
-  const orb = drawOrb(bg, g, pal);
-  const bridgePlan = Math.round(W - Math.max(90, W * 0.56) * 0.9);
-  const bankLights = drawBank(bg, g, pal, r, seed, bridgePlan);
-  const bridge = drawBridge(bg, g, pal);
+  bg.clearAll();
+  const { bx0 } = bridgeSpan(W);
+  const bankLights = drawBank(bg, g, pal, r, seed, bx0);
+  const bridgeLights = drawBridge(bg, g, pal);
   bg.ramp(hz, gt, pal.water, 9);
 
-  // reflection: the bank and bridge mirrored into the water in water tones, lights as long vertical streaks
+  // the bank and bridge mirrored into the water, in water tones, fading with depth
   const refl = new Raster(W, H);
   refl.clearAll();
   for (let y = hz; y < gt; y++) {
@@ -446,48 +432,8 @@ function buildStatic(g: Geo, pal: Pal, seed: number) {
         refl.set(x, y, pal.refl, 1);
     }
   }
-  const lights = [...bankLights, ...bridge.lights];
-  if (pal.lamp)
-    for (const l of lights) {
-      const my = hz + (hz - 1 - l.y);
-      const len = 2 + Math.round((hz - l.y) * 0.35);
-      for (let k = 0; k < len; k++) {
-        const y = my + k - Math.round(len / 2);
-        if (y > hz && y < gt && bayer(l.x, y) < 0.85 - k / (len + 2))
-          refl.set(l.x, y, l.c ?? pal.lampRefl, 1);
-      }
-    }
 
-  // the sun's or moon's path on the water
-  const path: Streak[] = [];
-  for (let y = hz + 1; y < gt - 1; y += 2) {
-    const spread = 2 + (y - hz) * 0.55;
-    path.push({
-      x: orb.ox - spread / 2 + r() * spread * 0.4,
-      y,
-      len: Math.max(2, Math.round(spread * (0.3 + r() * 0.5))),
-      phase: r() * 6.28,
-    });
-  }
-
-  // stars, only where the sky shows
-  const stars: Dot[] = [];
-  const nStars = Math.round((pal.stars * W * hz) / 190);
-  for (let i = 0; i < nStars; i++) {
-    const x = Math.floor(r() * W);
-    const y = Math.floor(r() * hz * (pal.moon ? 0.7 : 0.4));
-    // keep the sky behind the title and subtitle quiet
-    if (x < g.textW && y > hz * 0.2 && r() < 0.8) continue;
-    if (bg.kindAt(x, y) === K_SKY)
-      stars.push({
-        x,
-        y,
-        phase: r() * 6.28,
-        c: r() < 0.25 ? "#c9d6ff" : "#ffffff",
-      });
-  }
-
-  // ghat steps in front, then the dissolving edge into the page
+  // the ghat in front, then the dissolving edge into the page
   const front = new Raster(W, H);
   front.clearAll();
   const steps = pal.stone.length;
@@ -507,10 +453,11 @@ function buildStatic(g: Geo, pal: Pal, seed: number) {
   for (let x = 0; x < W; x++)
     if (x % 3 !== 1) front.set(x, gt - 1, pal.foam, 0);
   const n3 = noise1(seed + 11);
+  const er = rng(seed + 13);
   const span = Math.max(4, H - ft);
   for (let x = 0; x < W; x++) {
     const edge =
-      ft + Math.round(n3(x / 3.5) * span * 0.55 + (r() < 0.2 ? r() * 3 : 0));
+      ft + Math.round(n3(x / 3.5) * span * 0.55 + (er() < 0.2 ? er() * 3 : 0));
     for (let y = ft - 2; y < H; y++) {
       const t = (y - (ft - 2)) / Math.max(1, edge - (ft - 2) + 4);
       const keep = y < edge ? 1 - t * 0.55 : 0.45 - (y - edge) * 0.12;
@@ -536,27 +483,69 @@ function buildStatic(g: Geo, pal: Pal, seed: number) {
     },
     g.plinths,
     pal,
-    g.phase,
+    phase,
   );
 
-  // moving things
+  // cloud sprites in this palette (same shapes in every keyframe)
   const cr = rng(seed + 21);
-  const clouds: Cloud[] = [];
-  const near = Math.max(2, Math.round(W / 85));
-  const far = Math.max(3, Math.round(W / 60));
+  const { far, near } = cloudCounts(W);
+  const clouds: HTMLCanvasElement[] = [];
+  for (let i = 0; i < far; i++) clouds.push(streak(pal, cr));
+  for (let i = 0; i < near; i++)
+    clouds.push(cumulus(pal, cr, W < 200 ? 0.8 : 1));
+
+  return {
+    sky: skyR.canvas(),
+    bg: bg.canvas(),
+    refl: refl.canvas(),
+    front: front.canvas(),
+    clouds,
+    lights: [...bankLights, ...bridgeLights],
+    land: bg,
+  };
+}
+const cloudCounts = (W: number) => ({
+  far: Math.max(3, Math.round(W / 60)),
+  near: Math.max(2, Math.round(W / 85)),
+});
+
+/** what every keyframe shares: where the lights, stars, clouds, boats and glints are */
+function buildShared(g: Geo, seed: number, key: ReturnType<typeof buildKey>) {
+  const { W, hz, gt } = g;
+  // lights switch on at their own darkness, so a bank fills with windows one by one
+  const lr = rng(seed + 51);
+  const lights = key.lights.map((l) => ({
+    ...l,
+    th: l.th || 0.3 + lr() * 0.55,
+    phase: l.phase || lr() * 6.28,
+  }));
+  const sr = rng(seed + 61);
+  const stars: Star[] = [];
+  const nStars = Math.round((W * hz) / 170);
+  for (let i = 0; i < nStars; i++) {
+    const x = Math.floor(sr() * W);
+    const y = Math.floor(sr() * hz * 0.72);
+    const th = 0.45 + sr() * 0.5;
+    const ph = sr() * 6.28;
+    const c = sr() < 0.25 ? "#c9d6ff" : "#ffffff";
+    if (x < g.textW && y > hz * 0.18 && sr() < 0.85) continue;
+    if (key.land.px[(y * W + x) * 4 + 3] === 0)
+      stars.push({ x, y, th, phase: ph, c });
+  }
+  const cr = rng(seed + 71);
+  const { far, near } = cloudCounts(W);
   const cspan = W + 80;
+  const clouds: CloudMeta[] = [];
   for (let i = 0; i < far; i++)
     clouds.push({
       x: (i / far) * cspan + cr() * 30,
       y: Math.round((0.1 + cr() * 0.4) * hz),
-      sprite: streak(pal, cr),
       speed: 0.8,
     });
   for (let i = 0; i < near; i++)
     clouds.push({
       x: (i / near) * cspan + cr() * 40,
       y: Math.round((0.18 + cr() * 0.32) * hz),
-      sprite: cumulus(pal, cr, W < 200 ? 0.8 : 1),
       speed: 1.7 + cr() * 0.6,
     });
   const br = rng(seed + 31);
@@ -569,7 +558,7 @@ function buildStatic(g: Geo, pal: Pal, seed: number) {
       y: Math.round(hz + 3 + d * (depth - 7)),
       len: Math.round(7 + d * 9),
       speed: (0.6 + br() * 0.9) * (0.6 + d * 0.7) * (br() < 0.5 ? -1 : 1),
-      sail: pal.sail[i % pal.sail.length],
+      sail: i,
       phase: br() * 6.28,
     };
   });
@@ -581,23 +570,68 @@ function buildStatic(g: Geo, pal: Pal, seed: number) {
       y: hz + 1 + Math.floor(gr() * (depth - 2)),
       len: 2 + Math.floor(gr() * 5),
       phase: gr() * 6.28,
-      c: gr() < 0.7 ? pal.glint[0] : pal.glint[1],
+      hi: gr() >= 0.7,
     }),
   );
-  // a few windows that go dark and light again
-  const blink = pal.lamp ? bankLights.filter((_, i) => i % 9 === 4) : [];
+  const pr = rng(seed + 81);
+  const path: Streak[] = [];
+  for (let y = hz + 1; y < gt - 1; y += 2) {
+    const spread = 2 + (y - hz) * 0.55;
+    path.push({
+      x: -spread / 2 + pr() * spread * 0.4,
+      y,
+      len: Math.max(2, Math.round(spread * (0.3 + pr() * 0.5))),
+      phase: pr() * 6.28,
+      hi: false,
+    });
+  }
+  return { lights, stars, clouds, boats, glints, path };
+}
 
-  return {
-    bg: bg.canvas(),
-    refl: refl.canvas(),
-    front: front.canvas(),
-    path,
-    stars,
-    clouds,
-    boats,
-    glints,
-    blink,
-  };
+/** a soft dithered disc, for halos and the low-sun haze; rx/ry are radii in scene pixels */
+function glowSprite(rx: number, ry: number, color: string, power = 1.6) {
+  const w = Math.ceil(rx) * 2 + 1;
+  const h = Math.ceil(ry) * 2 + 1;
+  const ras = new Raster(w, h);
+  ras.clearAll();
+  const c = rgb(color);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const d = Math.hypot((x - w / 2) / rx, (y - h / 2) / ry);
+      const k = (1 - d) ** power;
+      if (d < 1 && k > bayer(x, y)) ras.set(x, y, c, 0);
+    }
+  return ras.canvas();
+}
+
+// ---- the light: where the sun or the moon is at time u (0 sunrise, 0.25 noon, 0.5 sunset, 0.75 midnight) ----
+const KEYS: Phase[] = ["night", "dawn", "day", "dusk"];
+/** how dark each keyframe's sky is behind the text: light text above 0.5 */
+const DARKNESS: Record<Phase, number> = {
+  day: 0,
+  dawn: 0.1,
+  dusk: 0.8,
+  night: 1,
+};
+function lightAt(u: number) {
+  const s = Math.sin(2 * Math.PI * u); // the sun's height, -1..1
+  const rising = Math.cos(2 * Math.PI * u) > 0;
+  let a: Phase = "day";
+  let b: Phase = "day";
+  let f = 0;
+  if (s <= -0.28) a = b = "night";
+  else if (s < 0.28) {
+    if (rising) {
+      if (s < 0) [a, b, f] = ["night", "dawn", (s + 0.28) / 0.28];
+      else [a, b, f] = ["dawn", "day", s / 0.28];
+    } else if (s >= 0) [a, b, f] = ["dusk", "day", s / 0.28];
+    else [a, b, f] = ["night", "dusk", (s + 0.28) / 0.28];
+  }
+  const night = smooth(0.18, -0.2, s);
+  // the body that is up, and how far along its arc it is
+  const moon = u >= 0.5;
+  const p = (moon ? u - 0.5 : u) / 0.5;
+  return { s, a, b, f, night, moon, p };
 }
 
 export function RiverSky({ seed = 11 }: { seed?: number }) {
@@ -609,13 +643,15 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
     const ctx = cv?.getContext("2d");
     if (!cv || !host || !ctx) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let phase: Phase = (host.dataset.phase as Phase) || currentPhase();
-    let pal = PALETTES[phase];
+    const pinned = pinnedMoment();
     let geo: Geo | null = null;
-    let L: ReturnType<typeof buildStatic> | null = null;
+    let keys: Record<Phase, ReturnType<typeof buildKey>> | null = null;
+    let shared: ReturnType<typeof buildShared> | null = null;
+    let glows: Record<string, HTMLCanvasElement> = {};
     let raf = 0;
     let visible = true;
     let last = 0;
+    let dark = host.dataset.dark === "1";
     const t0 = performance.now();
 
     const layout = () => {
@@ -627,8 +663,6 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       const P = num("--sky-px", 4);
       const W = Math.ceil(cw / P);
       const H = Math.ceil(ch / P);
-      // hidden or not laid out yet: wait for the ResizeObserver to call again with a real size
-      if (!(W > 0 && H > 0)) return;
       const hz = Math.round(num("--sky-horizon", ch * 0.6) / P);
       const ft = H - Math.round(num("--sky-fade", 40) / P);
       const gt = ft - Math.round(num("--sky-ghat", 48) / P);
@@ -638,7 +672,7 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         : Math.round(W * 0.45);
       // each plinth placeholder becomes cells; its foot snaps to the nearest step edge so it stands on a tread
       const hr = host.getBoundingClientRect();
-      const sh = Math.max(2, Math.floor((ft - gt) / pal.stone.length));
+      const sh = Math.max(2, Math.floor((ft - gt) / PALETTES.day.stone.length));
       const plinths: Plinth[] = [];
       for (const el of host.querySelectorAll<HTMLElement>(".px-figs .blk")) {
         const b = el.getBoundingClientRect();
@@ -648,51 +682,173 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         const h = Math.round(b.height / P);
         let foot = Math.round((b.bottom - hr.top) / P);
         const k = Math.round((foot - gt) / sh);
-        if (k >= 0 && k < pal.stone.length) foot = gt + k * sh;
+        if (k >= 0 && k < PALETTES.day.stone.length) foot = gt + k * sh;
         const place = Number(el.closest("li")?.dataset.place) || 0;
         plinths.push({ x, y: foot - h, w, h, place });
       }
-      geo = { W, H, hz, gt, ft, textW, phase, plinths };
+      geo = {
+        W,
+        H,
+        hz,
+        gt,
+        ft,
+        textW,
+        arc: num("--sky-arc", 0.72),
+        plinths,
+      };
       cv.width = W;
       cv.height = H;
       cv.style.width = `${W * P}px`;
       cv.style.height = `${H * P}px`;
-      L = buildStatic(geo, pal, seed);
+      const built = {} as Record<Phase, ReturnType<typeof buildKey>>;
+      for (const k of KEYS) built[k] = buildKey(geo, PALETTES[k], seed, k);
+      keys = built;
+      shared = buildShared(geo, seed, built.night);
+      const sr = Math.max(3, Math.round(Math.min(hz * 0.045, 6)));
+      glows = {
+        sun: glowSprite(sr * 3, sr * 2.8, "#fff6dc"),
+        sunLow: glowSprite(sr * 4.2, sr * 3.6, "#ffd9a6", 1.3),
+        haze: glowSprite(W * 0.34, hz * 0.32, "#ffd09a", 1.05),
+        moon: glowSprite(sr * 3.6, sr * 3.3, "#4f66ad", 1.5),
+      };
       host.dataset.drawn = "";
       draw(performance.now(), true);
     };
 
     const draw = (now: number, force = false) => {
-      if (!geo || !L) return;
-      // ~20 frames a second is plenty for drifting pixels and keeps the work tiny
+      if (!geo || !keys || !shared) return;
       if (!force && now - last < 50) return;
       last = now;
       const t = still.matches ? 0 : (now - t0) / 1000;
-      const { W, H, hz, gt } = geo;
+      const u =
+        pinned !== null
+          ? pinned
+          : still.matches
+            ? 0.3
+            : (START + t / CYCLE) % 1;
+      const L = lightAt(u);
+      const A = keys[L.a];
+      const B = keys[L.b];
+      const pa = PALETTES[L.a];
+      const pb = PALETTES[L.b];
+      const col = (k: "hull" | "hullD") => mix(pa[k], pb[k], L.f);
+      const bird = pa.bird ?? pb.bird ?? "#3f6684";
+      const { W, H, hz, gt, arc } = geo;
+
+      // text and header follow how dark the sky behind them is (not the hour), with hysteresis so they never flicker
+      const shade = DARKNESS[L.a] + (DARKNESS[L.b] - DARKNESS[L.a]) * L.f;
+      const nowDark = dark ? shade > 0.42 : shade > 0.58;
+      if (nowDark !== dark) {
+        dark = nowDark;
+        if (dark) host.dataset.dark = "1";
+        else delete host.dataset.dark;
+      }
+
       ctx.clearRect(0, 0, W, H);
-      ctx.drawImage(L.bg, 0, 0);
-      for (const s of L.stars) {
-        const on = Math.sin(t * 1.1 + s.phase);
-        if (on < -0.55) continue;
-        ctx.fillStyle = s.c ?? "#fff";
-        ctx.globalAlpha = on > 0.4 ? 1 : 0.55;
+      ctx.globalAlpha = 1;
+      ctx.drawImage(A.sky, 0, 0);
+      if (L.f > 0) {
+        ctx.globalAlpha = L.f;
+        ctx.drawImage(B.sky, 0, 0);
+        ctx.globalAlpha = 1;
+      }
+
+      // stars fade in as it gets dark, each at its own moment, and twinkle
+      for (const s of shared.stars) {
+        const a = smooth(s.th, s.th + 0.12, L.night);
+        if (a <= 0) continue;
+        const tw = Math.sin(t * 1.1 + s.phase);
+        if (tw < -0.6) continue;
+        ctx.globalAlpha = a * (tw > 0.4 ? 1 : 0.55);
+        ctx.fillStyle = s.c;
         ctx.fillRect(s.x, s.y, 1, 1);
       }
       ctx.globalAlpha = 1;
-      for (const b of L.blink) {
-        if (Math.sin(t * 0.35 + b.phase * 3) > 0.6) {
-          ctx.fillStyle = pal.houseSide;
-          ctx.fillRect(b.x, b.y, 1, 1);
+
+      // the sun or moon on its arc at the right: up from the horizon, over, and down behind the bridge
+      // the arc rises and sets inside the bridge's open middle span (sunset through Howrah's truss), peaking between
+      const ox = Math.round(W * (0.8 + 0.075 * Math.cos(Math.PI * L.p)));
+      const oy = Math.round(hz - Math.sin(Math.PI * L.p) * arc * hz + 2);
+      const el = Math.sin(Math.PI * L.p); // 0 at the horizon, 1 at the top
+      const sr = Math.max(3, Math.round(Math.min(hz * 0.045, 6)));
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, hz - 1);
+      ctx.clip();
+      if (!L.moon) {
+        const low = 1 - smooth(0.05, 0.45, el);
+        const gs = low > 0.5 ? glows.sunLow : glows.sun;
+        ctx.globalAlpha = 0.9;
+        ctx.drawImage(gs, ox - gs.width / 2, oy - gs.height / 2);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = low > 0.5 ? "#ffe2a6" : "#fffbea";
+        for (let y = -sr; y <= sr; y++) {
+          const hw = Math.round(Math.sqrt(sr * sr - y * y));
+          ctx.fillRect(ox - hw, oy + y, hw * 2 + 1, 1);
         }
+      } else {
+        const g = glows.moon;
+        ctx.globalAlpha = 0.6 * L.night;
+        ctx.drawImage(g, ox - g.width / 2, oy - g.height / 2);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#f6f2dc";
+        for (let y = -sr; y <= sr; y++)
+          for (let x = -sr; x <= sr; x++) {
+            if (x * x + y * y > sr * sr) continue;
+            // a crescent: the disc less an offset disc
+            if (Math.hypot(x - sr * 0.55, y + sr * 0.35) < sr * 0.92) continue;
+            ctx.fillRect(ox + x, oy + y, 1, 1);
+          }
       }
+      ctx.restore();
+      // clouds: far streaks slow, near cumulus faster, both leftward, wrapping round
       const span = W + 80;
-      for (const c of L.clouds) {
+      shared.clouds.forEach((c, i) => {
         const x = Math.round(
           ((((c.x - t * c.speed) % span) + span) % span) - 60,
         );
-        ctx.drawImage(c.sprite, x, c.y);
+        ctx.globalAlpha = 1;
+        ctx.drawImage(A.clouds[i], x, c.y);
+        if (L.f > 0) {
+          ctx.globalAlpha = L.f;
+          ctx.drawImage(B.clouds[i], x, c.y);
+        }
+      });
+      ctx.globalAlpha = 1;
+      // the land in front of the sky: the sun and moon rise and set behind the bank and the bridge
+      ctx.drawImage(A.bg, 0, 0);
+      if (L.f > 0) {
+        ctx.globalAlpha = L.f;
+        ctx.drawImage(B.bg, 0, 0);
+        ctx.globalAlpha = 1;
       }
-      if (pal.bird)
+      // a low sun throws a wide haze over the horizon, washing the far bank and the bridge (boat.dev's big moment)
+      if (!L.moon) {
+        const low = 1 - smooth(0.04, 0.5, Math.sin(Math.PI * L.p));
+        if (low > 0) {
+          const hzS = glows.haze;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, W, hz + 2);
+          ctx.clip();
+          ctx.globalAlpha = low * 0.75;
+          ctx.drawImage(hzS, ox - hzS.width / 2, hz - hzS.height / 2);
+          ctx.globalAlpha = low * 0.9;
+          const core = glows.sunLow;
+          ctx.drawImage(
+            core,
+            ox - core.width / 2,
+            Math.min(hz, oy) - core.height / 2,
+          );
+          ctx.restore();
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      // birds by day
+      if (L.night < 0.5) {
+        ctx.fillStyle = bird;
+        ctx.globalAlpha = 1 - L.night * 2;
         for (let b = 0; b < 2; b++) {
           const bx = Math.round(
             ((t * (2.4 + b) + b * W * 0.45) % (W + 30)) - 15,
@@ -701,38 +857,90 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
             hz * (0.22 + b * 0.12) + Math.sin(t * 0.7 + b) * 1.5,
           );
           const up = Math.floor(t * 3 + b) % 2 === 0;
-          ctx.fillStyle = pal.bird;
           ctx.fillRect(bx + 1, by, 1, 1);
           ctx.fillRect(bx, by + (up ? -1 : 0), 1, 1);
           ctx.fillRect(bx + 2, by + (up ? -1 : 0), 1, 1);
         }
+        ctx.globalAlpha = 1;
+      }
+
+      // lights: windows, the temple's lamps, the bridge, each on at its own darkness
+      const on: Light[] = [];
+      for (const l of shared.lights) {
+        const a = smooth(l.th, l.th + 0.06, L.night);
+        if (a <= 0) continue;
+        if (l.red) {
+          if (Math.sin(t * 2.2 + l.x) < 0) continue;
+          ctx.fillStyle = RED;
+        } else {
+          // a few windows go dark and light again
+          if (l.phase > 5.9 && Math.sin(t * 0.4 + l.x) > 0.7) continue;
+          ctx.fillStyle = LAMP;
+        }
+        ctx.globalAlpha = a;
+        ctx.fillRect(l.x, l.y, 1, 1);
+        on.push(l);
+      }
+      ctx.globalAlpha = 1;
+
       // the river breaks up the reflections row by row
       for (let y = hz; y < gt; y++) {
         const depth = (y - hz) / Math.max(1, gt - hz);
         const dx = Math.round(
           Math.sin(y * 0.9 + t * 1.7) * (0.6 + depth * 1.6),
         );
-        ctx.drawImage(L.refl, 0, y, W, 1, dx, y, W, 1);
+        ctx.globalAlpha = 1;
+        ctx.drawImage(A.refl, 0, y, W, 1, dx, y, W, 1);
+        if (L.f > 0) {
+          ctx.globalAlpha = L.f;
+          ctx.drawImage(B.refl, 0, y, W, 1, dx, y, W, 1);
+        }
       }
-      for (const gl of L.glints) {
-        const on = Math.sin(t * 1.3 + gl.phase);
-        if (on < 0.2) continue;
+      ctx.globalAlpha = 1;
+      // every light stretches into the water
+      ctx.fillStyle = LAMP_REFL;
+      for (const l of on) {
+        const my = hz + (hz - 1 - l.y);
+        const len = 2 + Math.round((hz - l.y) * 0.3);
+        ctx.fillStyle = l.red ? RED : LAMP_REFL;
+        for (let k = 0; k < len; k += 2) {
+          const y = my + k - (len >> 1);
+          if (y <= hz || y >= gt) continue;
+          const dx = Math.round(Math.sin(y * 0.9 + t * 1.7) * 1.2);
+          ctx.globalAlpha = 0.85 - k / (len + 2);
+          ctx.fillRect(l.x + dx, y, 1, 1);
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // glints, and the light's path on the water under the sun or moon
+      for (const gl of shared.glints) {
+        const o = Math.sin(t * 1.3 + gl.phase);
+        if (o < 0.2) continue;
         const x = Math.round((((gl.x - t * 0.8) % W) + W) % W);
-        ctx.fillStyle = gl.c ?? pal.glint[0];
-        ctx.fillRect(x, gl.y, on > 0.7 ? gl.len : Math.max(1, gl.len - 2), 1);
+        ctx.fillStyle = gl.hi
+          ? mix(pa.glint[1], pb.glint[1], L.f)
+          : mix(pa.glint[0], pb.glint[0], L.f);
+        ctx.fillRect(x, gl.y, o > 0.7 ? gl.len : Math.max(1, gl.len - 2), 1);
       }
-      ctx.fillStyle = pal.path;
-      for (const sp of L.path) {
-        if (Math.sin(t * 2.1 + sp.phase) < -0.3) continue;
-        ctx.fillRect(
-          Math.round(sp.x + Math.sin(t + sp.phase) * 1.2),
-          sp.y,
-          sp.len,
-          1,
-        );
+      const strength = L.moon ? 0.75 * L.night : 0.35 + 0.65 * (1 - el);
+      if (oy < hz) {
+        ctx.fillStyle = L.moon ? "#c9d2ef" : el < 0.4 ? "#ffd59a" : "#f1fbff";
+        for (const sp of shared.path) {
+          if (Math.sin(t * 2.1 + sp.phase) < -0.3) continue;
+          ctx.globalAlpha = strength;
+          ctx.fillRect(
+            Math.round(ox + sp.x + Math.sin(t + sp.phase) * 1.2),
+            sp.y,
+            sp.len,
+            1,
+          );
+        }
+        ctx.globalAlpha = 1;
       }
+
       // country boats: a dark hull with a raised bow and stern, a sail, a lantern after dark
-      for (const b of L.boats) {
+      for (const b of shared.boats) {
         const s2 = W + 40;
         const x = Math.round(((((b.x + t * b.speed) % s2) + s2) % s2) - 20);
         const y = b.y + (Math.sin(t * 1.1 + b.phase) > 0.35 ? 1 : 0);
@@ -741,51 +949,62 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         ctx.fillStyle = "rgba(20,30,60,0.3)";
         ctx.fillRect(x + 1, y + 2, b.len - 2, 1);
         ctx.fillRect(x + 2, y + 4, b.len - 4, 1);
-        ctx.fillStyle = pal.hull;
+        ctx.fillStyle = col("hull");
         ctx.fillRect(x, y, b.len, 1);
         ctx.fillRect(dir > 0 ? x + b.len : x - 1, y - 1, 1, 1);
         ctx.fillRect(dir > 0 ? x - 1 : x + b.len, y - 1, 1, 1);
-        ctx.fillStyle = pal.hullD;
+        ctx.fillStyle = col("hullD");
         ctx.fillRect(x + 1, y + 1, b.len - 2, 1);
         const mast = x + Math.round(b.len * 0.5);
         ctx.fillRect(mast, y - sailH - 1, 1, sailH + 1);
-        ctx.fillStyle = b.sail;
+        ctx.fillStyle = mix(
+          pa.sail[b.sail % pa.sail.length],
+          pb.sail[b.sail % pb.sail.length],
+          L.f,
+        );
         for (let k = 0; k < sailH; k++) {
           const w = Math.max(1, Math.round((k + 1) * 0.55));
           ctx.fillRect(dir > 0 ? mast + 1 : mast - w, y - sailH + k, w, 1);
         }
-        if (pal.lamp) {
-          ctx.fillStyle = pal.lamp;
+        const lantern = smooth(0.35, 0.5, L.night);
+        if (lantern > 0) {
+          ctx.globalAlpha = lantern;
+          ctx.fillStyle = LAMP;
           ctx.fillRect(dir > 0 ? x + b.len - 1 : x, y - 1, 1, 1);
-          ctx.fillStyle = pal.lampRefl;
+          ctx.fillStyle = LAMP_REFL;
           ctx.fillRect(dir > 0 ? x + b.len - 1 : x, y + 3, 1, 2);
+          ctx.globalAlpha = 1;
         }
       }
-      ctx.drawImage(L.front, 0, 0);
+
+      ctx.drawImage(A.front, 0, 0);
+      if (L.f > 0) {
+        ctx.globalAlpha = L.f;
+        ctx.drawImage(B.front, 0, 0);
+        ctx.globalAlpha = 1;
+      }
     };
 
     const loop = (now: number) => {
       draw(now);
       raf =
-        visible && !document.hidden && !still.matches
+        visible && !document.hidden && !still.matches && pinned === null
           ? requestAnimationFrame(loop)
+          : 0;
+    };
+    // a pinned moment still has moving water and clouds
+    const loopPinned = (now: number) => {
+      draw(now);
+      raf =
+        visible && !document.hidden && !still.matches
+          ? requestAnimationFrame(loopPinned)
           : 0;
     };
     const start = () => {
       if (!raf && visible && !document.hidden && !still.matches)
-        raf = requestAnimationFrame(loop);
+        raf = requestAnimationFrame(pinned !== null ? loopPinned : loop);
     };
-    // the hour turns: check once a minute and redraw the scene for the new time of day
-    const tick = window.setInterval(() => {
-      const p = currentPhase();
-      if (p === phase) return;
-      phase = p;
-      pal = PALETTES[p];
-      host.dataset.phase = p;
-      layout();
-    }, 60_000);
 
-    host.dataset.phase = phase;
     layout();
     start();
     const ro = new ResizeObserver(() => layout());
@@ -804,7 +1023,6 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
     still.addEventListener("change", onMotion);
     return () => {
       cancelAnimationFrame(raf);
-      window.clearInterval(tick);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);
