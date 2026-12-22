@@ -37,9 +37,9 @@ function feed(): Feed {
   return cached;
 }
 
-export function feedItems(): FeedItem[] {
+function withPeople(events: FeedEvent[]): FeedItem[] {
   const byId = new Map(people().map((p) => [p.id, p]));
-  return feed().events.flatMap((e) => {
+  return events.flatMap((e) => {
     const p = byId.get(e.person);
     return p
       ? [
@@ -54,6 +54,16 @@ export function feedItems(): FeedItem[] {
       : [];
   });
 }
+
+/** The last 30 days: the feed, the side card, the profile strip. */
+export const feedItems = (): FeedItem[] => withPeople(feed().events);
+
+/** Every event that has a share page: the last 30 days plus the year-long archive behind them. */
+export const shareableItems = (): FeedItem[] =>
+  withPeople([...feed().events, ...(feed().archive ?? [])]);
+
+export const feedEvent = (person: string, id: string) =>
+  shareableItems().find((e) => e.person === person && e.id === id) ?? null;
 
 /** Events for the side card: work only (claims stay on /activity), newest first, at most one per person. */
 export function feedHighlights(n: number): FeedItem[] {

@@ -11,10 +11,12 @@ export const metadata: Metadata = {
   title: "Activity",
   description:
     "What TIU students are building: pull requests merged into other people's repos, new projects and launches, from the daily update.",
+  // the RSS feed, for readers and bots that look for it
+  alternates: { types: { "application/rss+xml": "/activity.xml" } },
 };
 
 /** Applies ?kind= to the list before React loads, so a shared filtered link never shows every row first. */
-const FILTER_EARLY = `(function(){var k=new URLSearchParams(location.search).get("kind");if(${JSON.stringify(FEED_KINDS)}.indexOf(k)<0)return;document.getElementById("feed-list").dataset.filter=k;document.querySelectorAll(".px-fd-chips [data-k]").forEach(function(b){var on=b.getAttribute("data-k")===k;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))})})()`;
+const FILTER_EARLY = `(function(){var k=new URLSearchParams(location.search).get("kind");if(${JSON.stringify(FEED_KINDS)}.indexOf(k)<0)return;document.getElementById("feed-list").dataset.filter=k;document.querySelectorAll(".px-fd-chips [data-k]").forEach(function(b){var on=b.getAttribute("data-k")===k;b.classList.toggle("on",on);b.tagName==="BUTTON"?b.setAttribute("aria-pressed",String(on)):on?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current")})})()`;
 
 /** "Mon 21 Dec" */
 function dayLabel(date: string) {

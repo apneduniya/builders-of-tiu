@@ -20,6 +20,12 @@
   Content-Type: image/png
 /u/*/opengraph-image
   Content-Type: image/png
+/u/*/e/*/opengraph-image
+  Content-Type: image/png
+
+/activity.xml
+  Content-Type: application/rss+xml; charset=utf-8
+  Cache-Control: public, max-age=3600
 
 /me/*
   X-Robots-Tag: noindex
