@@ -10,6 +10,7 @@
 // country boats drifting and bobbing. Motion is constant and slow (linear, whole-cell steps); it pauses off screen and in
 // a hidden tab, and under reduced motion one still frame is drawn.
 import { useEffect, useRef } from "react";
+import { drawPlinths, type Plinth } from "./podium-art";
 import { PALETTES, type Pal } from "./sky-palette";
 import { currentPhase, type Phase } from "./sky-phase";
 
@@ -132,6 +133,8 @@ type Geo = {
   gt: number;
   ft: number;
   textW: number;
+  phase: Phase;
+  plinths: Plinth[];
 };
 type Dot = { x: number; y: number; phase: number; c?: string };
 type Streak = Dot & { len: number };
@@ -515,6 +518,27 @@ function buildStatic(g: Geo, pal: Pal, seed: number) {
     }
   }
 
+  // the top three's plinths, on the same grid as the ghat they stand on
+  drawPlinths(
+    {
+      set: (x, y, c) => front.set(x, y, c, 0),
+      get: (x, y) => {
+        const i = (y * W + x) * 4;
+        return [front.px[i], front.px[i + 1], front.px[i + 2], front.px[i + 3]];
+      },
+      dim: (x, y, k) => {
+        if (x < 0 || y < 0 || x >= W || y >= H) return;
+        const i = (y * W + x) * 4;
+        if (!front.px[i + 3]) return; // only on the ghat, never the river behind
+        for (let c = 0; c < 3; c++)
+          front.px[i + c] = Math.round(front.px[i + c] * k);
+      },
+    },
+    g.plinths,
+    pal,
+    g.phase,
+  );
+
   // moving things
   const cr = rng(seed + 21);
   const clouds: Cloud[] = [];
@@ -612,12 +636,29 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
       const textW = text
         ? Math.round(text.getBoundingClientRect().right / P)
         : Math.round(W * 0.45);
-      geo = { W, H, hz, gt, ft, textW };
+      // each plinth placeholder becomes cells; its foot snaps to the nearest step edge so it stands on a tread
+      const hr = host.getBoundingClientRect();
+      const sh = Math.max(2, Math.floor((ft - gt) / pal.stone.length));
+      const plinths: Plinth[] = [];
+      for (const el of host.querySelectorAll<HTMLElement>(".px-figs .blk")) {
+        const b = el.getBoundingClientRect();
+        if (!b.width) continue;
+        const x = Math.round((b.left - hr.left) / P);
+        const w = Math.round((b.right - hr.left) / P) - x;
+        const h = Math.round(b.height / P);
+        let foot = Math.round((b.bottom - hr.top) / P);
+        const k = Math.round((foot - gt) / sh);
+        if (k >= 0 && k < pal.stone.length) foot = gt + k * sh;
+        const place = Number(el.closest("li")?.dataset.place) || 0;
+        plinths.push({ x, y: foot - h, w, h, place });
+      }
+      geo = { W, H, hz, gt, ft, textW, phase, plinths };
       cv.width = W;
       cv.height = H;
       cv.style.width = `${W * P}px`;
       cv.style.height = `${H * P}px`;
       L = buildStatic(geo, pal, seed);
+      host.dataset.drawn = "";
       draw(performance.now(), true);
     };
 

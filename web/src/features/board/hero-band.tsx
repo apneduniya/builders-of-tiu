@@ -8,7 +8,7 @@ import type { Row } from "@/lib/types";
 
 /**
  * The board's opening, full width and behind the header: the river at Kolkata, drawn and moving (`RiverSky`). Title and
- * subtitle sit on the sky at the left; the top three stand small on stone plinths on the ghat at the right; the scene ends
+ * subtitle sit on the sky at the left; the top three stand small on brick plinths on the ghat at the right; the scene ends
  * in a pixel edge that dissolves into the page. The markup is in rank order (screen readers and Tab go 1, 2, 3); CSS
  * stands them 2, 1, 3.
  */

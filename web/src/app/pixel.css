@@ -513,7 +513,8 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
 .px-figs {
   position: absolute;
   right: 0;
-  bottom: calc(var(--sky-fade) + var(--sky-ghat) - 18px);
+  /* on the first step's tread: three cells under the ghat's top edge */
+  bottom: calc(var(--sky-fade) + var(--sky-ghat) - var(--sky-px) * 3px);
   display: grid;
   grid-template-columns: repeat(3, 146px);
   align-items: end;
@@ -578,47 +579,32 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
     text-underline-offset: 2px;
   }
 }
-/* sandstone plinths from the ghat: a medal-coloured cap, a lit top edge, a shaded right side, the place carved in */
+/* the plinths themselves are drawn into the scene (components/pixel/podium-art.ts): brick under a lime coping, a
+   gold, silver or bronze plaque with the place, a sandstone footing. These boxes only hold their size in whole scene cells (--cells) so the
+   names sit on them; until the scene paints (or without script) they show as plain brick. */
 .px-figs .blk {
-  display: grid;
-  place-items: start center;
   width: 100%;
-  padding-top: 13px;
-  border: 3px solid #111114;
-  background: var(--stone);
-  box-shadow:
-    inset 0 5px 0 var(--cap),
-    inset 0 7px 0 var(--stone-hi),
-    inset -6px 0 0 var(--stone-side);
-  color: var(--stone-carve);
-  font: 600 20px / 1 var(--px-pixel);
-  text-shadow: 0 1px 0 var(--stone-hi);
+  height: calc(var(--cells) * var(--sky-px) * 1px);
+  background: #c9573a;
+  box-shadow: inset 0 calc(var(--sky-px) * 2px) 0 #f2ebdc;
+  font-size: 0; /* the place is carved into the drawing; the number here is for the fallback's markup only */
+}
+.px-sky[data-drawn] .px-figs .blk {
+  background: none;
+  box-shadow: none;
 }
 .px-figs [data-place="1"] .blk {
-  --cap: #e6b73a;
-  height: 62px;
+  --cells: 20;
 }
 .px-figs [data-place="2"] .blk {
-  --cap: #c4cbd5;
-  height: 50px;
+  --cells: 16;
 }
 .px-figs [data-place="3"] .blk {
-  --cap: #c98a52;
-  height: 40px;
+  --cells: 13;
 }
 
 /* the time of day (set before first paint by the hero's inline script, then kept by the scene) */
-.px-sky {
-  --stone: #e2d6bd;
-  --stone-hi: #f3ecdd;
-  --stone-side: #c8b795;
-  --stone-carve: #a48f6a;
-}
 .px-sky[data-phase="dawn"] {
-  --stone: #e6d2bd;
-  --stone-hi: #f6e6d6;
-  --stone-side: #c9ad97;
-  --stone-carve: #a98a74;
   background: linear-gradient(
     #93acd8,
     #fde3bf calc(var(--sky-horizon) - 2px),
@@ -630,10 +616,6 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   );
 }
 .px-sky[data-phase="dusk"] {
-  --stone: #b8968a;
-  --stone-hi: #cdae9e;
-  --stone-side: #94766f;
-  --stone-carve: #7a5d5c;
   background: linear-gradient(
     #2b3466,
     #f6ad68 calc(var(--sky-horizon) - 2px),
@@ -645,10 +627,6 @@ body:has(.px-sky) .px-header .px-nav > a.l[aria-current="page"] {
   );
 }
 .px-sky[data-phase="night"] {
-  --stone: #5f5e77;
-  --stone-hi: #75748e;
-  --stone-side: #4a4962;
-  --stone-carve: #3a394f;
   background: linear-gradient(
     #0a1130,
     #28396f calc(var(--sky-horizon) - 2px),
