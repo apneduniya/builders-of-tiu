@@ -3862,8 +3862,9 @@ body:has(.px-sky[data-dark]) .px-header {
     margin-top: 4px;
   }
 }
-/* the header on narrow phones: the logo steps down to 2px cells, still whole */
-@media (max-width: 374px) {
+/* the header on narrow phones: the logo steps down to 2px cells, still whole. Up to 399px, because with claims on the
+   account button is in the row too. */
+@media (max-width: 399px) {
   .px-bar {
     gap: 8px;
   }
@@ -3881,6 +3882,22 @@ body:has(.px-sky[data-dark]) .px-header {
   .px-header .px-brand .px-spr {
     width: 24px;
     height: 24px;
+  }
+}
+/* on the smallest phones the account button leaves no room for the search field's word: its icon stays, and the word is
+   still read out */
+@media (max-width: 349px) {
+  .px-hrail:has(> a) .px-find {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+  }
+  .px-hrail:has(> a) .px-find .t {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 /* the smallest phones: the hero's title and subtitle each take a line more, so the far bank moves down with them and

@@ -31,7 +31,7 @@ cd "$ROOT/web"
 bun install --frozen-lockfile || echo "site packages: install failed, using what is there"
 SITE_URL=https://tiu.boogles.dev bun run dist || fail "site build"
 # own port: 4318 is every session's default, and a parallel run there kills this one's static server
-E2E_WORKERS=2 E2E_PORT=4391 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
+E2E_PORT=4391 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
 bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
 

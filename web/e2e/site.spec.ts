@@ -63,7 +63,7 @@ test("styles are intact: responsive rows and no stray 'You' badges @smoke @phone
 test("layout holds from small phones to wide screens: no sideways scroll, square photos, whole podium names @phone", async ({
   page,
 }) => {
-  test.slow(); // five pages at six widths
+  test.slow(); // five pages at seven widths
   await page.goto("./");
   const profile = await page
     .locator(".px-row a.px-nm")
@@ -77,7 +77,7 @@ test("layout holds from small phones to wide screens: no sideways scroll, square
     profile,
   ]) {
     if (path !== "./") await page.goto(path ?? "./");
-    for (const width of [320, 390, 641, 768, 1024, 1440]) {
+    for (const width of [320, 375, 390, 641, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const faults = await page.evaluate(() => {
         const out: string[] = [];
@@ -490,7 +490,7 @@ test("the cat wakes when poked, and finds its way back to bed after being droppe
   await cat.scrollIntoViewIfNeeded();
   await expect(asleep).toBeAttached();
   await cat.press("Enter");
-  await expect(says).toHaveText(/hello|up/i);
+  await expect(says).toHaveText(/hello|up/i, { timeout: 20_000 }); // its yawn runs by frames, slow on a busy machine
   const at = await cat.boundingBox();
   if (!at) throw new Error("no cat");
   await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
@@ -498,7 +498,7 @@ test("the cat wakes when poked, and finds its way back to bed after being droppe
   await page.mouse.move(500, 200, { steps: 5 });
   await expect(cat).toHaveAttribute("data-held", "");
   await page.mouse.up();
-  await expect(says).toHaveText("That hurt.");
+  await expect(says).toHaveText("That hurt.", { timeout: 20_000 });
   await expect(asleep).toBeAttached({ timeout: 45_000 });
   expect(errors).toEqual([]);
 });
