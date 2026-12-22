@@ -1862,6 +1862,9 @@ body:has(.px-sky[data-dark]) .px-header {
    space, and on the pointer's far side the photo or the next rank. One set for three squares to a line, one for two. */
 .px-field .at[data-per="2"] {
   visibility: hidden; /* not display: a resize would play the entrance again */
+  position: absolute; /* clipped to the drawing: marks nobody sees must not make the page scroll sideways */
+  inset: 0;
+  overflow: clip;
 }
 .px-field .at > * {
   position: absolute;
@@ -2146,9 +2149,14 @@ body:has(.px-sky[data-dark]) .px-header {
   }
   .px-field .at[data-per="3"] {
     visibility: hidden;
+    position: absolute;
+    inset: 0;
+    overflow: clip;
   }
   .px-field .at[data-per="2"] {
     visibility: visible;
+    position: static;
+    overflow: visible;
   }
   .px-field .hov,
   .px-field[data-under3] .hov {
