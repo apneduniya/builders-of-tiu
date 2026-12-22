@@ -47,6 +47,7 @@ export function ClaimResult() {
           )}
           <a
             href="https://github.com/logout"
+            target="_blank"
             rel="noopener noreferrer"
             className={secondaryButton}
           >

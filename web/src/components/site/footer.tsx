@@ -31,14 +31,22 @@ export function SiteFooter() {
             <h2>About</h2>
             <Link href="/method">How ranking works</Link>
             {CLAIMS && <Link href="/me">Manage your profile</Link>}
-            <a href="https://github.com/apneduniya/builders-of-tiu">
+            <a
+              href="https://github.com/apneduniya/builders-of-tiu"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Source code
             </a>
           </div>
         </nav>
         <p className="px-foot-by">
           <span>Built with</span> <Heart /> <span>by</span>{" "}
-          <a href="https://thatsmeadarsh.com/">
+          <a
+            href="https://thatsmeadarsh.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {maker?.avatar && (
               <Avatar id={MAKER} name={maker.name} has size={24} />
             )}

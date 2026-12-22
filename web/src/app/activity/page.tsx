@@ -143,8 +143,14 @@ export default function Activity() {
               {/* opt-outs are by hand (the board switch was removed on 18 Dec 2026) */}
               <p>
                 Rather not be listed? Message{" "}
-                <a href="https://github.com/apneduniya">Adarsh Gupta</a> to be
-                taken off the board and this feed.
+                <a
+                  href="https://github.com/apneduniya"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Adarsh Gupta
+                </a>{" "}
+                to be taken off the board and this feed.
               </p>
             </section>
           </aside>
