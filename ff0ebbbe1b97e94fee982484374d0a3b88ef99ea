@@ -1,0 +1,1 @@
+Correction to the message: the old version of this test was not run at 4 workers. Only the new one was, and on that loaded box (load ~20) it timed out even on page.goto. At 2 workers both old and new passed 12/12.
