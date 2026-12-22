@@ -20,7 +20,40 @@ function Arrow({ up }: { up: boolean }) {
   );
 }
 
-/** Rank change over 7 days (rows) or 30 (Climbers). Arrows and numbers are visual; screen readers get the sentence. */
+/** A change as an arrow and a number. Both are visual; screen readers get `label`. */
+export function Delta({
+  d,
+  label,
+  className,
+}: {
+  d: number;
+  label: string;
+  className?: string;
+}) {
+  if (d === 0)
+    return (
+      <span className={cn("text-[11px] text-faint", className)}>
+        <span aria-hidden="true">–</span>
+        <span className="sr-only">{label}</span>
+      </span>
+    );
+  const up = d > 0;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-0.5 font-mono text-[11px] tabular-nums",
+        up ? "text-up" : "text-down",
+        className,
+      )}
+    >
+      <Arrow up={up} />
+      <span aria-hidden="true">{Math.abs(d)}</span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+/** Rank change over 7 days (rows) or 30 (Climbers). */
 export function Movement({
   move,
   range,
@@ -43,25 +76,9 @@ export function Movement({
     );
   const d = move[range];
   if (d == null) return null;
-  if (d === 0)
-    return (
-      <span className={cn("text-[11px] text-faint", className)}>
-        <span aria-hidden="true">–</span>
-        <span className="sr-only">No change {SPAN[range]}</span>
-      </span>
-    );
-  const up = d > 0;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-0.5 font-mono text-[11px] tabular-nums",
-        up ? "text-up" : "text-down",
-        className,
-      )}
-    >
-      <Arrow up={up} />
-      <span aria-hidden="true">{Math.abs(d)}</span>
-      <span className="sr-only">{`${up ? "Up" : "Down"} ${Math.abs(d)} places ${SPAN[range]}`}</span>
-    </span>
-  );
+  const label =
+    d === 0
+      ? `No change ${SPAN[range]}`
+      : `${d > 0 ? "Up" : "Down"} ${Math.abs(d)} places ${SPAN[range]}`;
+  return <Delta d={d} label={label} className={className} />;
 }
