@@ -189,7 +189,7 @@ function drawBank(
     const w = 3 + Math.floor(r() * 4);
     const h = 7 + Math.floor(r() * Math.min(14, hz * 0.18));
     bg.rect(x, hz - h, w, h, pal.tower);
-    if (r() < 0.35) bg.rect(x + (w >> 1), hz - h - 2, 1, 2, pal.tower);
+    r(); // (was an antenna: a 1-cell stick read as a glitch)
     for (let wy = hz - h + 2; wy < hz - 2; wy += 2)
       for (let wx = x + 1; wx < x + w - 1; wx += 2)
         if (r() < 0.08) {
@@ -205,53 +205,8 @@ function drawBank(
     for (let y = hz - h; y < hz; y++) bg.set(i, y, pal.bankFar);
   }
   // riverside buildings
-  const domeAt = Math.round(W * 0.13);
-  const templeAt = Math.round(W * 0.36);
   x = Math.floor(r() * 4);
   while (x < bridgeX + 8) {
-    if (Math.abs(x - domeAt) < 6) {
-      // a colonial block with a central dome
-      const w = 15;
-      const h = 7;
-      bg.rect(x, hz - h, w, h, pal.house[0]);
-      bg.rect(x + w - 1, hz - h, 1, h, pal.houseSide);
-      bg.rect(x, hz - h - 1, w, 1, pal.houseSide);
-      const cx = x + 7;
-      for (let dy = 0; dy <= 4; dy++) {
-        const half = Math.round(Math.sqrt(16 - (4 - dy) ** 2));
-        bg.rect(
-          cx - half,
-          hz - h - 1 - (4 - dy) - 1,
-          half * 2 + 1,
-          1,
-          pal.temple,
-        );
-      }
-      bg.rect(cx, hz - h - 7, 1, 2, pal.templeTip);
-      for (let wx = x + 1; wx < x + w - 1; wx += 2)
-        for (let wy = hz - h + 2; wy < hz - 1; wy += 2) win(wx, wy, true);
-      x += w + 2;
-      continue;
-    }
-    if (Math.abs(x - templeAt) < 6) {
-      // a riverside temple: a plinth and three spires, the middle one tallest, a lamp at its door
-      const w = 13;
-      bg.rect(x, hz - 4, w, 4, pal.temple);
-      bg.rect(x + w - 1, hz - 4, 1, 4, pal.houseSide);
-      const spire = (cx: number, h: number, half: number) => {
-        for (let k = 0; k < h; k++) {
-          const hw = Math.max(0, Math.round(half * (1 - k / h)));
-          bg.rect(cx - hw, hz - 5 - k, hw * 2 + 1, 1, pal.temple);
-        }
-        bg.set(cx, hz - 5 - h, pal.templeTip);
-      };
-      spire(x + 6, 10, 3);
-      spire(x + 2, 6, 2);
-      spire(x + 10, 6, 2);
-      lights.push({ x: x + 6, y: hz - 2, th: 0, phase: 0 });
-      x += w + 2;
-      continue;
-    }
     const tall = r() < 0.25;
     const w = 5 + Math.floor(r() * 8);
     const h = tall ? 8 + Math.floor(r() * 5) : 4 + Math.floor(r() * 4);
@@ -354,7 +309,7 @@ function drawBridge(bg: Raster, g: Geo, pal: Pal) {
   return lights;
 }
 
-// ---- clouds: puffy three-tone cumulus near, thin streaks far ----
+// ---- clouds: puffy three-tone cumulus, small and faint far away ----
 function cumulus(pal: Pal, r: () => number, scale: number) {
   const k = 3 + Math.floor(r() * 3);
   const circles: [number, number, number][] = [];
@@ -392,18 +347,6 @@ function cumulus(pal: Pal, r: () => number, scale: number) {
     }
   return ras.canvas();
 }
-function streak(pal: Pal, r: () => number) {
-  const rows = 1 + Math.floor(r() * 2);
-  const len = 14 + Math.floor(r() * 28);
-  const ras = new Raster(len + 8, rows);
-  ras.clearAll();
-  for (let j = 0; j < rows; j++) {
-    const off = j * (2 + Math.floor(r() * 4));
-    const l = Math.max(6, len - j * (6 + Math.floor(r() * 6)));
-    for (let i = 0; i < l; i++) ras.set(off + i, j, pal.streak, 0);
-  }
-  return ras.canvas();
-}
 
 /** one keyframe: the static scene in one palette */
 function buildKey(g: Geo, pal: Pal, seed: number, phase: Phase) {
@@ -418,6 +361,8 @@ function buildKey(g: Geo, pal: Pal, seed: number, phase: Phase) {
   const bankLights = drawBank(bg, g, pal, r, seed, bx0);
   const bridgeLights = drawBridge(bg, g, pal);
   bg.ramp(hz, gt, pal.water, 9);
+  // and on below the ghat's line, down to the dissolving edge, a touch deeper
+  bg.ramp(gt, H, pal.water.slice(-2), 9);
 
   // the bank and bridge mirrored into the water, in water tones, fading with depth
   const refl = new Raster(W, H);
@@ -436,32 +381,75 @@ function buildKey(g: Geo, pal: Pal, seed: number, phase: Phase) {
   // the ghat in front, then the dissolving edge into the page
   const front = new Raster(W, H);
   front.clearAll();
+  // stone steps: a thin lit tread, a riser that gets deeper towards the viewer, a soft shadow under each lip, the
+  // stone's own speckle instead of ruled joints, and the lowest step darkened where the river wets it
   const steps = pal.stone.length;
   const sh = Math.max(2, Math.floor((ft - gt) / steps));
+  const top = rgb(pal.stoneTop);
+  const edge = rgb(pal.stoneEdge);
+  const wet = rgb(pal.refl);
+  const blend = (a: RGB, b: RGB, f: number): RGB => [
+    Math.round(a[0] + (b[0] - a[0]) * f),
+    Math.round(a[1] + (b[1] - a[1]) * f),
+    Math.round(a[2] + (b[2] - a[2]) * f),
+  ];
+  const hash = (x: number, y: number) => {
+    const v = Math.sin(x * 127.1 + y * 311.7 + seed) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const crack = noise1(seed + 17);
+  // the ghat sits under the podium: from a little left of the first plinth to the right edge (full width on phones)
+  const gx = g.plinths.length
+    ? Math.max(0, Math.min(...g.plinths.map((p) => p.x)) - 12)
+    : Math.round(W * 0.55);
   for (let s = 0; s < steps; s++) {
     const y0 = gt + s * sh;
     const y1 = s === steps - 1 ? H : y0 + sh;
-    const c = rgb(pal.stone[s]);
+    const face = rgb(pal.stone[s]);
+    const tread = blend(face, top, 0.75);
+    const dark = blend(face, edge, 0.55);
+    // each lower step reaches further out into the river, so the ghat's end is a staircase
+    const xs = Math.max(0, gx - s * 4);
     for (let y = y0; y < y1; y++)
-      for (let x = 0; x < W; x++) front.set(x, y, c, 0);
-    for (let x = 0; x < W; x++) front.set(x, y0, pal.stoneTop, 0);
-    for (let x = 0; x < W; x++) front.set(x, y0 + 1, pal.stoneEdge, 0);
-    const off = (s * 7) % 13;
-    for (let x = off; x < W; x += 19 + ((x * 7) % 5))
-      front.rect(x, y0 + 2, 1, sh - 2, pal.stoneEdge, 0);
+      for (let x = xs; x < W; x++) {
+        let c = face;
+        if (y === y0) c = tread;
+        else if (y === y0 + 1) c = blend(face, top, 0.3);
+        else if (y === y1 - 1 && s < steps - 1 && bayer(x, y) < 0.5) c = dark;
+        else {
+          const h = hash(x, y);
+          if (h < 0.05) c = blend(face, edge, 0.35);
+          else if (h > 0.97) c = blend(face, top, 0.45);
+        }
+        // the water's edge: the first step is wet and darker, fading up the riser
+        if (s === 0 && y - y0 < 3) c = blend(c, wet, 0.35 - (y - y0) * 0.1);
+        // the step's open end catches less light
+        if (x === xs && xs > 0) c = blend(c, edge, 0.5);
+        front.set(x, y, c, 0);
+      }
+    // a few irregular joints between slabs, only on the riser
+    for (
+      let x = Math.max(0, gx - s * 4) + 5 + s * 7;
+      x < W;
+      x += 26 + Math.round(crack(x / 9 + s) * 22)
+    )
+      for (let y = y0 + 2; y < y1 - 1; y++)
+        if (bayer(x, y) < 0.75) front.set(x, y, blend(face, edge, 0.45), 0);
   }
-  for (let x = 0; x < W; x++)
-    if (x % 3 !== 1) front.set(x, gt - 1, pal.foam, 0);
+  // the dissolving edge into the page: a mask punched out of the whole scene at the end of each frame, so the river
+  // and the ghat both break up into the page (boat.dev's divider)
+  const holes = new Raster(W, H);
+  holes.clearAll();
   const n3 = noise1(seed + 11);
   const er = rng(seed + 13);
   const span = Math.max(4, H - ft);
   for (let x = 0; x < W; x++) {
-    const edge =
+    const e =
       ft + Math.round(n3(x / 3.5) * span * 0.55 + (er() < 0.2 ? er() * 3 : 0));
     for (let y = ft - 2; y < H; y++) {
-      const t = (y - (ft - 2)) / Math.max(1, edge - (ft - 2) + 4);
-      const keep = y < edge ? 1 - t * 0.55 : 0.45 - (y - edge) * 0.12;
-      if (keep < bayer(x, y)) front.px[(y * W + x) * 4 + 3] = 0;
+      const t = (y - (ft - 2)) / Math.max(1, e - (ft - 2) + 4);
+      const keep = y < e ? 1 - t * 0.55 : 0.45 - (y - e) * 0.12;
+      if (keep < bayer(x, y)) holes.set(x, y, [0, 0, 0], 0);
     }
   }
 
@@ -490,7 +478,7 @@ function buildKey(g: Geo, pal: Pal, seed: number, phase: Phase) {
   const cr = rng(seed + 21);
   const { far, near } = cloudCounts(W);
   const clouds: HTMLCanvasElement[] = [];
-  for (let i = 0; i < far; i++) clouds.push(streak(pal, cr));
+  for (let i = 0; i < far; i++) clouds.push(cumulus(pal, cr, 0.45));
   for (let i = 0; i < near; i++)
     clouds.push(cumulus(pal, cr, W < 200 ? 0.8 : 1));
 
@@ -499,6 +487,9 @@ function buildKey(g: Geo, pal: Pal, seed: number, phase: Phase) {
     bg: bg.canvas(),
     refl: refl.canvas(),
     front: front.canvas(),
+    holes: holes.canvas(),
+    gx,
+    sh,
     clouds,
     lights: [...bankLights, ...bridgeLights],
     land: bg,
@@ -569,7 +560,7 @@ function buildShared(g: Geo, seed: number, key: ReturnType<typeof buildKey>) {
     { length: Math.round((W * depth) / 70) },
     () => ({
       x: gr() * W,
-      y: hz + 1 + Math.floor(gr() * (depth - 2)),
+      y: hz + 1 + Math.floor(gr() * (g.ft - hz - 2)),
       len: 2 + Math.floor(gr() * 5),
       phase: gr() * 6.28,
       hi: gr() >= 0.7,
@@ -813,16 +804,18 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
           }
       }
       ctx.restore();
-      // clouds: far streaks slow, near cumulus faster, both leftward, wrapping round
+      // clouds: small faint puffs far away drift slowly, nearer cumulus faster, both leftward, wrapping round
       const span = W + 80;
+      const nFar = cloudCounts(W).far;
       shared.clouds.forEach((c, i) => {
         const x = Math.round(
           ((((c.x - t * c.speed) % span) + span) % span) - 60,
         );
-        ctx.globalAlpha = 1;
+        const k = i < nFar ? 0.55 : 1;
+        ctx.globalAlpha = k;
         ctx.drawImage(A.clouds[i], x, c.y);
         if (L.f > 0) {
-          ctx.globalAlpha = L.f;
+          ctx.globalAlpha = L.f * k;
           ctx.drawImage(B.clouds[i], x, c.y);
         }
       });
@@ -989,12 +982,30 @@ export function RiverSky({ seed = 11 }: { seed?: number }) {
         }
       }
 
+      // small waves lapping along the ghat's edge and at the end of each step
+      ctx.fillStyle = mix(pa.foam, pb.foam, L.f);
+      for (let x = A.gx; x < W; x++) {
+        const w = Math.sin(x * 0.31 + t * 1.4) + Math.sin(x * 0.11 - t * 0.8);
+        if (w > 1.05) ctx.fillRect(x, gt - 1, 1, 1);
+        else if (w > 0.55 && (x & 1) === 0) ctx.fillRect(x, gt - 2, 1, 1);
+      }
+      if (A.gx > 0)
+        for (let k = 0; k < 4; k++) {
+          const xs = A.gx - k * 4 - 1;
+          const y = gt + k * A.sh + 1;
+          if (Math.sin(t * 1.6 + k * 1.3) > -0.2) ctx.fillRect(xs, y, 1, 1);
+          if (Math.sin(t * 1.6 + k * 1.3 + 1.5) > 0.3)
+            ctx.fillRect(xs - 1, y + 1, 1, 1);
+        }
       ctx.drawImage(A.front, 0, 0);
       if (L.f > 0) {
         ctx.globalAlpha = L.f;
         ctx.drawImage(B.front, 0, 0);
         ctx.globalAlpha = 1;
       }
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.drawImage(A.holes, 0, 0);
+      ctx.globalCompositeOperation = "source-over";
     };
 
     const loop = (now: number) => {
