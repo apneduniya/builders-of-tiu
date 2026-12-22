@@ -241,20 +241,21 @@ describe("snapshot v2", () => {
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("bob", "Techno India University"), raw("carol", "TIU Kolkata")], {}, [], NOW, history).snapshot;
     const a = s.people.find((p) => p.id === "alice")!;
     const c = s.people.find((p) => p.id === "carol")!;
-    expect(a.gh!.move.d7).toBe(2 - a.gh!.rank!); // second of the two still ranked; "gone" doesn't count
+    const bob = s.people.find((p) => p.id === "bob")!;
+    expect(a.gh!.move.d7).toBe(2 - (a.gh!.rank! < bob.gh!.rank! ? 1 : 2)); // against bob alone: "gone" left, carol is new
     expect(a.gh!.move.isNew).toBe(false);
     expect(c.gh!.move.isNew).toBe(true);
     expect(a.gh!.history.at(-1)).toEqual([today, a.gh!.rank!]);
   });
-  // the person's own last contribution was `weeks` weeks ago
-  const lastBuilt = (login: string, weeks: number): PersonRaw => {
+  // the person contributed on one day in each of these weeks (counted back from now)
+  const built = (login: string, ...weeks: number[]): PersonRaw => {
     const r = raw(login, "Techno India University");
-    const date = new Date(NOW - weeks * 7 * 86_400_000).toISOString().slice(0, 10);
-    r.github!.user.contributionsCollection = { restrictedContributionsCount: 0, contributionCalendar: { totalContributions: 3, weeks: [{ contributionDays: [{ contributionCount: 3, date }] }] } };
+    const contributionDays = weeks.map((w) => ({ contributionCount: 3, date: new Date(NOW - w * 7 * 86_400_000).toISOString().slice(0, 10) }));
+    r.github!.user.contributionsCollection = { restrictedContributionsCount: 0, contributionCalendar: { totalContributions: 3, weeks: [{ contributionDays }] } };
     return r;
   };
-  test("nothing for 12 weeks: listed with a score, but no rank, and not counted on the board", () => {
-    const { snapshot: s, ranks } = buildSnapshot([lastBuilt("old", 13), lastBuilt("alice", 11)], {}, [], NOW);
+  test("built in fewer than 3 of the last 12 weeks: listed with a score, but no rank, and not counted on the board", () => {
+    const { snapshot: s, ranks } = buildSnapshot([built("old", 1, 2, 13), built("alice", 1, 6, 11)], {}, [], NOW);
     const old = s.people.find((p) => p.id === "old")!;
     expect(old.gh!.rank).toBeNull();
     expect(old.gh!.score).toBeGreaterThan(0);
@@ -264,16 +265,37 @@ describe("snapshot v2", () => {
     expect(Object.values(s.board.levels.github).reduce((a, b) => a + b, 0)).toBe(1);
     expect(ranks.old).toEqual([null, null]);
   });
-  test("a verified private week keeps a claimed person on the board", () => {
-    const p = lastBuilt("alice", 20);
+  test("three busy days in one week are one week", () => {
+    const p = built("alice", 2);
+    const sunday = Date.parse("2026-11-29");
+    p.github!.user.contributionsCollection.contributionCalendar.weeks = [{ contributionDays: [0, 3, 6].map((d) => ({ contributionCount: 9, date: new Date(sunday + d * 86_400_000).toISOString().slice(0, 10) })) }];
+    expect(buildSnapshot([p], {}, [], Date.parse("2026-12-17T12:00:00Z")).snapshot.people[0]!.gh!.rank).toBeNull();
+  });
+  test("a verified private week counts towards a claimed person's three", () => {
+    const p = built("alice", 4, 5);
+    expect(buildSnapshot([p], {}, [], NOW).snapshot.people[0]!.gh!.rank).toBeNull();
     p.github!.activity = { repos: [], otherDays: [], starRate: {}, fetchedAt: "", verifiedPrivateWeeks: ["2026-12-06"] };
     expect(buildSnapshot([p], {}, [], NOW).snapshot.people[0]!.gh!.rank).toBe(1);
   });
   test("people who left the board move nobody up", () => {
     const weekAgo = new Date(NOW - 8 * 86_400_000).toISOString().slice(0, 10);
     const history = [{ date: weekAgo, ranks: { old: [1, null] as [number, null], alice: [2, null] as [number, null] } }];
-    const s = buildSnapshot([lastBuilt("old", 13), raw("alice", "Techno India University")], {}, [], NOW, history).snapshot;
+    const s = buildSnapshot([built("old", 13), raw("alice", "Techno India University")], {}, [], NOW, history).snapshot;
     expect(s.people.find((p) => p.id === "alice")!.gh!.move.d7).toBe(0);
+  });
+  test("people who joined the board push nobody down, on the arrows or the chart", () => {
+    const weekAgo = new Date(NOW - 8 * 86_400_000).toISOString().slice(0, 10);
+    const all = ["ann", "ben", "cat", "dan", "eve", "fay"].map((l) => raw(l, "Techno India University"));
+    const today = buildSnapshot(all, {}, [], NOW).ranks;
+    const order = Object.keys(today).sort((a, b) => today[a]![0]! - today[b]![0]!);
+    // a week ago only the last two of today's six were there, the other way round
+    const [fifth, sixth] = [order[4]!, order[5]!];
+    const history = [{ date: weekAgo, ranks: { [sixth]: [1, null] as [number, null], [fifth]: [2, null] as [number, null] } }];
+    const s = buildSnapshot(all, {}, [], NOW, history).snapshot;
+    const gh = (id: string) => s.people.find((p) => p.id === id)!.gh!;
+    expect([gh(fifth).move.d7, gh(sixth).move.d7]).toEqual([1, -1]);
+    expect(gh(fifth).history.map(([, r]) => r)).toEqual([6, 5]);
+    expect(gh(order[0]!).move.d7).toBeNull();
   });
   test("a second run on the same day marks nobody as new", () => {
     const today = new Date(NOW).toISOString().slice(0, 10);

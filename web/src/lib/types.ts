@@ -27,7 +27,7 @@ export type Row = {
   claimed: boolean;
   year: string | null;
   dept: string | null;
-  /** null: resting, nothing new on this board lately (docs/SCORING.md, "Boards and ranks") */
+  /** null: resting, not building on this board lately (docs/SCORING.md, "Boards and ranks") */
   rank: number | null;
   /** points out of 100 (sum of the parts) */
   score: number;

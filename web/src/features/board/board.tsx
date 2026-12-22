@@ -25,7 +25,7 @@ import { rowsWithBands } from "./board-row";
 
 // The first 50 rows are server-rendered HTML. Filters and "you" act on them through CSS and data
 // attributes; the rest of the board is fetched as one static JSON file only when someone filters or asks for it.
-// People with nothing new in 12 weeks are "resting": they hold no rank and show only under "Everyone".
+// People who built in fewer than 3 of the last 12 weeks are "resting": they hold no rank and show only under "Everyone".
 const SHOWS = ["active", "everyone"] as const;
 type Show = (typeof SHOWS)[number];
 const SHOW_LABEL: Record<Show, string> = {
@@ -390,10 +390,8 @@ export function RestingNote({ board }: { board: BoardId }) {
   return (
     <p className="px-bqnote">
       {board === "github"
-        ? "Resting means nothing new on GitHub in the last 12 weeks."
-        : "Resting means nothing solved on LeetCode in the last 90 days."}{" "}
-      They keep their score, and get a rank again the day after they&apos;re
-      back.
+        ? "Resting means active on GitHub in fewer than 3 of the last 12 weeks. They keep their score, and get a rank in their third active week."
+        : "Resting means nothing solved on LeetCode in the last 90 days. They keep their score, and get a rank again the day after they're back."}
     </p>
   );
 }
