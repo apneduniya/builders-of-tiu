@@ -1,22 +1,28 @@
-/* 404 (not-found.tsx): an empty podium whose places read 4, 0, 4, one line, two ways out. Left-aligned on the main column
-   like every other page title. */
-.px-404 {
-  padding-top: 40px;
+/* 404 (not-found.tsx): an empty contribution graph across the page with 404 in it (components/pixel/empty-year.tsx), one
+   line, two ways out. The words start on the main column like every other page title, and so do the digits. */
+.px-lost {
   padding-bottom: 96px;
 }
-.px-404 h1 {
-  margin: 40px 0 0;
+/* 20 rows of squares; the digits are 25 squares wide, so --sq keeps them inside the smallest phone's column */
+.px-year {
+  --sq: 20px;
+  display: block;
+  width: 100%;
+  height: calc(20 * var(--sq));
+}
+.px-lost h1 {
+  margin: 32px 0 0;
   font: 550 clamp(38px, 4.6vw, 60px) / 1 var(--px-sans);
   letter-spacing: -0.045em;
   text-wrap: balance;
 }
-.px-404-go {
+.px-lost-go {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 32px;
 }
-.px-404-go kbd {
+.px-lost-go kbd {
   display: inline-grid;
   place-items: center;
   min-width: 20px;
@@ -28,12 +34,19 @@
   color: var(--px-ink-3);
 }
 @media (max-width: 640px) {
-  .px-404 {
-    padding-top: 24px;
+  .px-lost {
     padding-bottom: 64px;
   }
+  .px-year {
+    --sq: 14px;
+  }
   /* no keyboard to press / on; without the hint both buttons fit on one line */
-  .px-404-go kbd {
+  .px-lost-go kbd {
     display: none;
+  }
+}
+@media (max-width: 380px) {
+  .px-year {
+    --sq: 11px;
   }
 }
