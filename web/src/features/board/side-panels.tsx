@@ -7,7 +7,7 @@ import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import type { Level, Row } from "@/lib/types";
 import { climbers } from "./climbers";
 import { Num } from "./hero-band";
-import { Movement } from "./movement";
+import { Delta, Movement } from "./movement";
 import { pile } from "./solved";
 import { columnPaths, compared, type Week } from "./week";
 
@@ -62,17 +62,22 @@ const span = (a: string, b: string) =>
 
 /** Who showed up this week: a column per day, a square per student. Names are in the feed card above it. */
 export function WeekCard({ week }: { week: Week }) {
-  const { days, active } = week;
+  const { days, active, before } = week;
   const busiest = Math.max(...days.map((d) => d.students));
+  const pushed = `${active === 1 ? "student" : "students"} pushed code`;
   return (
     <section className="px-rcard" aria-labelledby="week-title">
       <h2 id="week-title" className="px-wkh">
         This week
         <small>{span(days[0]!.date, days.at(-1)!.date)}</small>
       </h2>
-      <p className="px-wkl">
-        <Num>{active}</Num> {active === 1 ? "student" : "students"} pushed code,{" "}
-        {compared(week)}.
+      {/* the count on the left, its change on the right, each over its own label */}
+      <p className="px-wkq">
+        <b>{active}</b>
+        <span className="sr-only">{pushed}, </span>
+        <Delta d={active - before} label={compared(week)} />
+        <span aria-hidden>{pushed}</span>
+        <small aria-hidden>vs last week</small>
       </p>
       <div className="px-wkd">
         <ol>
