@@ -8,14 +8,11 @@ import { noteHour, onHourMoved, skyHour } from "./sky-hour";
 import { pinnedMoment } from "./sky-phase";
 
 export type River = {
-  readonly paused: boolean;
-  setPaused(to: boolean): void;
   stop(): void;
 };
 /** the hero section, once a scene has been started in it */
 export type RiverHost = HTMLElement & { __river?: River };
 
-const KEY = "sky-paused";
 /** steps of the ghat (river-scene.ts) */
 const STEPS = 4;
 
@@ -74,10 +71,6 @@ export function bootRiver(host: HTMLElement, src: string): River {
   const box = host.querySelector(".px-sky-box") ?? host;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const touch = window.matchMedia("(pointer: coarse)").matches;
-  let paused = false;
-  try {
-    paused = localStorage.getItem(KEY) === "1";
-  } catch {}
   let visible = true;
   let scrolling = false;
   let stopped = false;
@@ -90,7 +83,7 @@ export function bootRiver(host: HTMLElement, src: string): River {
   /** the hour the scene last told or was given */
   let hour: number | null = null;
 
-  const running = () => visible && !scrolling && !paused && !document.hidden;
+  const running = () => visible && !scrolling && !document.hidden;
   const tell = () => send?.({ type: "run", run: running() });
 
   /** the run turned the day: follow it, or catch up once back on screen */
@@ -247,16 +240,6 @@ export function bootRiver(host: HTMLElement, src: string): River {
   look();
 
   return {
-    get paused() {
-      return paused;
-    },
-    setPaused(to) {
-      paused = to;
-      try {
-        localStorage.setItem(KEY, to ? "1" : "0");
-      } catch {}
-      tell();
-    },
     stop() {
       stopped = true;
       end();

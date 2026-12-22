@@ -511,7 +511,6 @@ body:has(.px-run) .px-floor {
 .px-foot-by img {
   border-radius: 7px;
 }
-
 /* board top: intro and search on the left, the top three on the right */
 .px-hero {
   display: grid;
@@ -858,29 +857,6 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   .px-sky-text *,
   .px-header * {
     transition: none;
-  }
-  .px-sky-pause {
-    display: none;
-  }
-}
-/* a quiet pause for the moving scene, over the mist at the bottom left, on the page's gutter */
-.px-sky-pause {
-  position: absolute;
-  left: max(24px, calc((100% - 1160px) / 2));
-  bottom: 14px;
-  z-index: 1;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--px-ink-3);
-  font: 500 12.5px var(--px-sans);
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .px-sky-pause:hover {
-    background: var(--px-wash);
-    color: var(--px-ink);
   }
 }
 
@@ -3442,10 +3418,6 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
     margin-right: 3px;
     color: rgb(255 255 255 / 0.7);
     font-family: var(--px-sans);
-  }
-  .px-sky-pause {
-    left: 12px;
-    bottom: 8px;
   }
 }
 

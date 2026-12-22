@@ -12,55 +12,35 @@
 //
 // It never runs on the page's own thread and doesn't wait for React: an inline script at the end of the hero measures it
 // and hands a canvas to a worker (river-boot.ts, river-engine.ts). This component picks that scene up, starts one itself
-// when the hero arrives by a link instead of a page load, and holds the Pause button. The scene rests off screen, in a
-// hidden tab, while a finger scrolls and when paused; reduced motion gets one still daytime frame. The hero gets
-// data-drawn once the scene shows and data-dark while its sky wants light text.
-import { useEffect, useRef, useState } from "react";
-import { bootRiver, type River, type RiverHost } from "./river-boot";
+// when the hero arrives by a link instead of a page load. The scene rests off screen, in a hidden tab and while a finger
+// scrolls; reduced motion gets one still daytime frame. The hero gets data-drawn once the scene shows and data-dark while
+// its sky wants light text.
+import { useEffect, useRef } from "react";
+import { bootRiver, type RiverHost } from "./river-boot";
 
 export function RiverSky({ src }: { src: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const river = useRef<River | null>(null);
-  // a scene that moves beside text needs a way to stop it (WCAG 2.2.2); the choice is remembered on this device
-  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const host = box.current?.parentElement as RiverHost | null | undefined;
     if (!host) return;
     const scene = host.__river ?? bootRiver(host, src);
     host.__river = scene;
-    river.current = scene;
-    setPaused(scene.paused);
     return () => {
       scene.stop();
       host.__river = undefined;
-      river.current = null;
     };
   }, [src]);
 
+  // the canvas is added here by river-boot.ts, often before React: its children are never React's
   return (
-    <>
-      {/* the canvas is added here by river-boot.ts, often before React: its children are never React's */}
-      <div
-        ref={box}
-        className="px-sky-box"
-        aria-hidden
-        suppressHydrationWarning
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: an empty string, so React leaves the contents alone
-        dangerouslySetInnerHTML={{ __html: "" }}
-      />
-      <button
-        type="button"
-        className="px-sky-pause"
-        aria-pressed={paused}
-        aria-label="Pause the river"
-        onClick={() => {
-          river.current?.setPaused(!paused);
-          setPaused(!paused);
-        }}
-      >
-        {paused ? "Play" : "Pause"}
-      </button>
-    </>
+    <div
+      ref={box}
+      className="px-sky-box"
+      aria-hidden
+      suppressHydrationWarning
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: an empty string, so React leaves the contents alone
+      dangerouslySetInnerHTML={{ __html: "" }}
+    />
   );
 }
