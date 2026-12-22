@@ -3,6 +3,7 @@ import type { Candidate } from "./discover";
 import { findLeetCodeUsernames, findLinkedIn } from "./link";
 import { readClaims } from "./build";
 import { paths, readJson, writeJson } from "./lib/paths";
+import { pool } from "./lib/pool";
 import {
   type Activity,
   fetchActivity,
@@ -25,7 +26,11 @@ export type PersonRaw = {
 };
 
 const FRESH_MS = 20 * 3_600_000;
+/** People fetched at once. GitHub locks us out for 5 minutes when we ask for too much in one minute: 8 did, 4 did not (22 Dec 2026). */
+const AT_ONCE = 4;
 const fresh = (iso?: string) => !!iso && Date.now() - Date.parse(iso) < FRESH_MS;
+
+const keyOf = (c: Candidate) => (c.github ? c.github.toLowerCase() : `lc:${c.leetcode![0]!.toLowerCase()}`);
 
 async function main() {
   const all = await readJson<Candidate[]>(paths.candidates, []);
@@ -40,14 +45,15 @@ async function main() {
   }
   // ONLY=key1,key2 refreshes just those people (the hourly claims job); everyone else is carried over as cached
   const only = process.env.ONLY ? new Set(process.env.ONLY.split(",").map((k) => k.trim().toLowerCase()).filter(Boolean)) : null;
-  const cands = only ? all.filter((c) => only.has(c.github ? c.github.toLowerCase() : `lc:${c.leetcode![0]!.toLowerCase()}`)) : all;
-  const out: PersonRaw[] = [];
-  let i = 0;
+  const cands = only ? all.filter((c) => only.has(keyOf(c))) : all;
+  const done = new Map<string, PersonRaw>();
   let lcFailures = 0;
+  // in candidate order, whoever finished first; then everyone not reached yet, as they were
+  const fetched = () => cands.flatMap((c) => done.get(keyOf(c)) ?? []);
+  const soFar = () => [...fetched(), ...[...prev.values()].filter((p) => !done.has(p.key))];
 
-  for (const c of cands) {
-    i++;
-    const key = c.github ? c.github.toLowerCase() : `lc:${c.leetcode![0]!.toLowerCase()}`;
+  await pool(cands, AT_ONCE, async (c) => {
+    const key = keyOf(c);
     const p: PersonRaw = prev.get(key) ?? { key, sources: [], leetcode: [] };
     p.sources = c.sources;
 
@@ -116,15 +122,15 @@ async function main() {
       }
     }
     p.leetcode = lc;
-    out.push(p);
-    if (i % 10 === 0) {
-      console.log(`${i}/${cands.length}`);
-      await writeJson(paths.people, out.concat([...prev.values()].filter((x) => !out.some((o) => o.key === x.key))));
+    done.set(key, p);
+    if (done.size % 50 === 0) {
+      console.log(`${done.size}/${cands.length}`);
+      await writeJson(paths.people, soFar());
     }
-  }
+  });
+  const out = fetched();
   if (only) {
-    const done = new Set(out.map((o) => o.key));
-    await writeJson(paths.people, [...prev.values()].map((p) => (done.has(p.key) ? out.find((o) => o.key === p.key)! : p)).concat(out.filter((o) => !prev.has(o.key))));
+    await writeJson(paths.people, [...prev.values()].map((p) => done.get(p.key) ?? p).concat(out.filter((o) => !prev.has(o.key))));
     console.log(`refreshed ${out.length} of ${all.length} people (ONLY)`);
     return;
   }

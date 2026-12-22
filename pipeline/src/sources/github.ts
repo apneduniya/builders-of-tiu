@@ -13,6 +13,13 @@ async function getToken() {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** How long GitHub asks us to wait: `retry-after` for bursts, else until the hourly allowance resets. */
+export function limitWait(h: Headers, now = Date.now()): number {
+  const after = Number(h.get("retry-after")) * 1000;
+  const reset = Number(h.get("x-ratelimit-reset")) * 1000 - now;
+  return Math.max(5_000, Math.min(after || reset, 15 * 60_000));
+}
+
 export async function gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await fetch("https://api.github.com/graphql", {
@@ -24,13 +31,16 @@ export async function gql<T>(query: string, variables: Record<string, unknown>):
     if (res?.ok) {
       const body = (await res.json()) as { data?: T; errors?: { message: string; type?: string }[] };
       if (body.data && !body.errors?.length) return body.data;
+      if (body.errors?.some((e) => e.type === "RATE_LIMITED")) {
+        await sleep(limitWait(res.headers));
+        continue;
+      }
       if (body.errors?.some((e) => e.type === "NOT_FOUND")) throw new NotFound(body.errors[0]!.message);
       if (body.data) return body.data; // partial data is still usable
       throw new Error(body.errors?.map((e) => e.message).join("; ") ?? "GraphQL error");
     }
     if (res && (res.status === 403 || res.status === 429)) {
-      const reset = Number(res.headers.get("x-ratelimit-reset") ?? 0) * 1000;
-      await sleep(Math.max(5_000, Math.min(reset - Date.now(), 15 * 60_000)));
+      await sleep(limitWait(res.headers));
     } else {
       await sleep(2_000 * (attempt + 1));
     }
