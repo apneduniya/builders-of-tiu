@@ -1402,6 +1402,60 @@ body:has(.px-sky[data-dark]) .px-header :is(kbd, .px-mm-btn) {
   }
 }
 /* the pinned "you" bar: your board row on ink, in the row's column order */
+/* Problems solved: a pile of squares by difficulty, then its key. Pointing at a difficulty, in either, picks it out. */
+.px-lcs {
+  max-width: 300px;
+  margin-top: 16px;
+}
+.px-lcs svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+/* an unseen stroke covers the 1px gaps, so the highlight holds as the pointer crosses them */
+.px-lcs path {
+  stroke: transparent;
+  stroke-width: 1px;
+  pointer-events: all;
+}
+.px-lcs ul {
+  display: flex;
+  justify-content: space-between;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.px-lcs li span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 12.5px / 1.4 var(--px-sans);
+  color: var(--px-ink-3);
+}
+.px-lcs li i {
+  width: 8px;
+  height: 8px;
+}
+.px-lcs li b {
+  display: block;
+  margin-top: 2px;
+  font: 500 15px / 1.3 var(--px-mono);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.px-lcs .px-cap {
+  margin-top: 10px;
+}
+.px-lcs :is(path, li) {
+  transition: opacity var(--px-t);
+}
+@media (hover: hover) {
+  .px-lcs:has([data-d="easy"]:hover) [data-d]:not([data-d="easy"]),
+  .px-lcs:has([data-d="medium"]:hover) [data-d]:not([data-d="medium"]),
+  .px-lcs:has([data-d="hard"]:hover) [data-d]:not([data-d="hard"]) {
+    opacity: 0.3;
+  }
+}
 .px-youbar {
   position: fixed;
   inset-inline: 16px;

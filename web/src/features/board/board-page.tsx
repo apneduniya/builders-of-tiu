@@ -15,7 +15,7 @@ import {
 import { BoardHead, rowsWithBands } from "./board-row";
 import { BoardTabs } from "./board-tabs";
 import { HeroBand, Num } from "./hero-band";
-import { LevelsCard, WeekCard } from "./side-panels";
+import { LevelsCard, SolvedCard, WeekCard } from "./side-panels";
 
 // Layout: design/prototypes/strategy/STRATEGY.md (board) and design/prototypes/hero (Dec 2026, direction B). A short band of
 // sky: title and subtitle on the left, the top three on the ghat steps at the right; the board starts inside the first screen.
@@ -84,6 +84,11 @@ export function BoardPage({
   const n = counts[board];
   const bandCounts: Partial<Record<Level, number>> = {};
   for (const r of data) bandCounts[r.level] = (bandCounts[r.level] ?? 0) + 1;
+  // a LeetCode row's activity is its easy, medium and hard counts
+  const solved: [number, number, number] = [0, 0, 0];
+  if (board === "leetcode")
+    for (const r of data)
+      for (const i of [0, 1, 2] as const) solved[i] += r.activity[i] ?? 0;
   const levelCounts =
     board === "leetcode" ? s.board.levels.leetcode : s.board.levels.github;
 
@@ -184,14 +189,7 @@ export function BoardPage({
             {board === "github" && <FeedCard />}
             {board === "github" && <WeekCard week={thisWeek()} />}
             {board === "leetcode" && (
-              <section className="px-rcard">
-                <h2>
-                  {s.board.totals.solved.toLocaleString("en-IN")} problems
-                </h2>
-                <p>
-                  Solved between the {counts.leetcode} students on this board.
-                </p>
-              </section>
+              <SolvedCard split={solved} students={counts.leetcode} />
             )}
             <LevelsCard counts={levelCounts} total={n} />
             {board === "leetcode" && (

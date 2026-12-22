@@ -4,6 +4,7 @@ import { CLAIMS } from "@/lib/claims";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import type { Level } from "@/lib/types";
 import { Num } from "./hero-band";
+import { pile } from "./solved";
 import { columnPaths, compared, type Week } from "./week";
 
 /** Five levels as a ladder: what each means and how many people are on it. */
@@ -106,6 +107,58 @@ export function WeekCard({ week }: { week: Week }) {
           Each square is a student who pushed that day. Darker means more.
         </p>
       </div>
+    </section>
+  );
+}
+
+const DIFFICULTY = ["easy", "medium", "hard"] as const;
+
+/** What the board has solved together: a square per few problems, easy at the foot and hard on top. */
+export function SolvedCard({
+  split,
+  students,
+}: {
+  /** easy, medium and hard solved, across the board */
+  split: [number, number, number];
+  students: number;
+}) {
+  const total = split[0] + split[1] + split[2];
+  const { unit, width, height, paths } = pile(split);
+  return (
+    <section className="px-rcard" aria-labelledby="solved-title">
+      <h2 id="solved-title">{total.toLocaleString("en-IN")} problems</h2>
+      <p className="px-wkl">
+        Solved between the <Num>{students}</Num> students on this board.
+      </p>
+      {total > 0 && (
+        <div className="px-lcs">
+          <svg
+            viewBox={`0 0 ${width} ${height}`}
+            width={width}
+            height={height}
+            shapeRendering="crispEdges"
+            aria-hidden
+          >
+            {DIFFICULTY.map((d, i) => (
+              <path key={d} data-d={d} d={paths[i]} fill={`var(--lc-${d})`} />
+            ))}
+          </svg>
+          <ul>
+            {DIFFICULTY.map((d, i) => (
+              <li key={d} data-d={d}>
+                <span>
+                  <i style={{ background: `var(--lc-${d})` }} aria-hidden />
+                  {d[0]!.toUpperCase() + d.slice(1)}
+                </span>
+                <b>{split[i]!.toLocaleString("en-IN")}</b>
+              </li>
+            ))}
+          </ul>
+          <p className="px-cap">
+            Each square is {unit === 1 ? "one problem" : `${unit} problems`}.
+          </p>
+        </div>
+      )}
     </section>
   );
 }
