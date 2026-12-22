@@ -8,7 +8,7 @@ import {
   parseAsStringLiteral,
   useQueryState,
 } from "nuqs";
-import { useEffect, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
@@ -27,7 +27,7 @@ import { rowsWithBands } from "./board-row";
 // attributes; the rest of the board is fetched as one static JSON file only when someone filters or asks for it.
 // People who built in fewer than 3 of the last 12 weeks are "resting": they hold no rank and show only under "Everyone".
 const SHOWS = ["active", "everyone"] as const;
-type Show = (typeof SHOWS)[number];
+export type Show = (typeof SHOWS)[number];
 const SHOW_LABEL: Record<Show, string> = {
   active: "Active",
   everyone: "Everyone",
@@ -380,6 +380,18 @@ export function BoardToolbar({
         </p>
       </div>
     </>
+  );
+}
+
+function Shown(views: Record<Show, ReactNode>) {
+  return views[useFilters().show];
+}
+/** Anything that counts people, drawn for whoever the board is showing. The HTML ships with "Active". */
+export function ByShow(views: Record<Show, ReactNode>) {
+  return (
+    <Suspense fallback={views.active}>
+      <Shown {...views} />
+    </Suspense>
   );
 }
 
