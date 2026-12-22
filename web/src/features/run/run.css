@@ -248,6 +248,12 @@
   font: 500 17px / 1 var(--px-mono);
   font-variant-numeric: tabular-nums;
 }
+.px-run-score .row .spare {
+  display: none;
+}
+.px-run-score[data-spare] .row .spare {
+  display: inline-flex;
+}
 /* how close this run is to the best one, in whole scene pixels; gold once it is passed */
 .px-run-score .best i {
   flex: none;

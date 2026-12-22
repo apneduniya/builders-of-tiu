@@ -292,6 +292,119 @@ export const CROWS: Sprite[] = [
   },
 ];
 
+/** a Kolkata tram, one car, cream over maroon. The roof is what the cat runs on; the pole above it is behind the cat */
+export const TRAM: Sprite = {
+  rows: [
+    "............................................kk..........................",
+    "..........................................kk............................",
+    "........................................kk..............................",
+    "......................................kk................................",
+    "....................................kk..................................",
+    "..hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh..",
+    ".cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccs.",
+    ".ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss.",
+    ".cGGcnGgggncGGgggcGGgggcGGgggcGGgggcGGgggcGGgggcGGgggcGGgggccnGgggncccs.",
+    ".cGGcnGgggncGGgggcGGgggcGGgggcGGgggcGGgggcGGgggcGGgggcGGgggccnGgggncccs.",
+    ".cggcnggggncGggggcGggggcGggggcGggggcGggggcGggggcGggggcGggggccnggggncccs.",
+    ".cggcnggggncGggggcGggggcGggggcGggggcGggggcGggggcGggggcGggggccnggggncccs.",
+    ".ccccnggggnccccccccccccccccccccccccccccccccccccccccccccccccccnggggncccc.",
+    ".llllnnnnnnllllllllllllllllllllllllllllllllllllllllllllllllllnnnnnnllld.",
+    ".mwwmnnnnnnmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmnnnnnnmmmd.",
+    ".mmmmnnnnnnmyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyymnnnnnnmmmd.",
+    ".dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.",
+    "......kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk......",
+    "............kttk....kttk........................kttk....kttk............",
+    ".............kk......kk..........................kk......kk.............",
+  ],
+  pal: {
+    h: "#fffaf0",
+    c: "#f1e6cc",
+    s: "#cbb994",
+    g: "#5f8296",
+    G: "#cfe6ee",
+    n: "#5a2730",
+    l: "#b5525c",
+    m: "#94404b",
+    d: "#64262f",
+    y: "#e8c36a",
+    w: "#fff3c4",
+    k: "#2a262e",
+    t: "#8b8e99",
+  },
+};
+
+const CARD = {
+  l: "#e6bf8b",
+  c: "#cf9f66",
+  d: "#a87642",
+  k: "#6f4a26",
+  t: "#f3e3c2",
+  p: "#35b558",
+};
+/** a parcel on a string of its own; knocked from below, its flaps fall open */
+export const PARCEL: Sprite = {
+  rows: [
+    "lllllttlllllk",
+    "lccccttcccccd",
+    "lccccttcccccd",
+    "lccccttcccccd",
+    "lcccccccccccd",
+    "lccppcccccccd",
+    "lccppcccttccd",
+    "lcccccccttccd",
+    "lcccccccccccd",
+    "lcccccccccccd",
+    "kdddddddddddk",
+  ],
+  pal: CARD,
+};
+export const PARCEL_OPEN: Sprite = {
+  rows: [
+    "lllllttlllllk",
+    "lccccttcccccd",
+    "lccccttcccccd",
+    "lcccccccccccd",
+    "lccppcccccccd",
+    "lccppcccttccd",
+    "lcccccccttccd",
+    "lcccccccccccd",
+    "kkkkkkkkkkkkk",
+    "ld.........dd",
+    "ld.........dd",
+  ],
+  pal: CARD,
+};
+
+/** ilish, the river's own fish */
+export const FISH: Sprite = {
+  rows: [
+    ".....bbbb.....",
+    "...bbllllbb..b",
+    "..bllllllllbbb",
+    ".kllwwwwwlllb.",
+    ".llwwwwwwwwbbb",
+    "..owwwwwwo...b",
+    "....oooo......",
+  ],
+  pal: {
+    b: "#5f7ea6",
+    l: "#a9c1dc",
+    w: "#f3f7fc",
+    o: "#c3cede",
+    k: "#1d2433",
+  },
+};
+
+/** the few glyphs the score pops need, 3 by 5 */
+export const GLYPHS: Record<string, string[]> = {
+  "+": ["...", ".x.", "xxx", ".x.", "..."],
+  "1": [".x.", "xx.", ".x.", ".x.", "xxx"],
+  "2": ["xx.", "..x", ".x.", "x..", "xxx"],
+  "3": ["xx.", "..x", ".x.", "..x", "xx."],
+  "4": ["x.x", "x.x", "xxx", "..x", "..x"],
+  "8": ["xxx", "x.x", "xxx", "x.x", "xxx"],
+};
+
 /** one day of contributions; the four are GitHub's greens, light to deep */
 export const GREENS = ["#9be9a8", "#40c463", "#30a14e", "#216e39"];
 export const BIT: Sprite = {

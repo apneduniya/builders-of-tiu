@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
-  CAT_BOX,
+  crowHeight,
   day,
   type Input,
   newWorld,
+  PARCEL_Y,
   step,
   type World,
 } from "./run-world";
@@ -12,7 +13,12 @@ const DT = 1 / 120;
 const IDLE: Input = { jump: false, held: false, duck: false };
 const copy = (w: World): World => ({
   ...w,
-  things: w.things.map((o) => ({ ...o })),
+  // only what the cat could reach in that time
+  things: w.things
+    .filter((o) => o.kind !== "bit" && o.x > w.x - 80 && o.x < w.x + 280)
+    .map((o) => ({ ...o })),
+  next: 1e9,
+  happened: [],
   // looking ahead must not change the course
   rand: () => 0.5,
 });
@@ -63,6 +69,10 @@ function play(seed: number, view: number, seconds: number) {
     }
     step(w, { ...act, jump: pressed }, DT, view);
     pressed = false;
+    // a course has to be fair without help
+    w.spare = false;
+    w.safe = 0;
+    w.happened.length = 0;
   }
   return w;
 }
@@ -75,18 +85,18 @@ describe("the run", () => {
     expect(day(w)).toBeLessThan(10);
   });
 
-  test("the course can always be run, on a wide screen and on a phone", () => {
-    for (const view of [320, 118])
-      for (let seed = 1; seed <= 6; seed++) {
+  for (const [screen, view] of [
+    ["a wide screen", 320],
+    ["a phone", 118],
+  ] as const)
+    for (let seed = 1; seed <= 8; seed++)
+      test(`course ${seed} can be run for 90 s on ${screen}`, () => {
         const w = play(seed, view, 90);
-        expect({ seed, view, dead: w.dead, t: Math.round(w.t) }).toEqual({
-          seed,
-          view,
+        expect({ dead: w.dead, t: Math.round(w.t) }).toEqual({
           dead: false,
           t: 90,
         });
-      }
-  });
+      }, 30_000);
 
   test("the cat can land on a taxi and a crow passes over a duck", () => {
     const w = newWorld(1);
@@ -106,10 +116,8 @@ describe("the run", () => {
     for (const duck of [true, false]) {
       const c = newWorld(1);
       c.next = 1e9;
-      c.things = [
-        { kind: "crow", x: CAT_BOX.x1 + 10, y: 9, vx: -14, got: false },
-      ];
-      for (let i = 0; i < 120; i++) step(c, { ...IDLE, duck }, DT, 300);
+      c.things = [{ kind: "crow", x: 120, y: 0, vx: -30, got: false }];
+      for (let i = 0; i < 360; i++) step(c, { ...IDLE, duck }, DT, 300);
       expect(c.dead).toBe(!duck);
     }
   });
@@ -122,6 +130,60 @@ describe("the run", () => {
     expect(w.things.length).toBe(1);
     while (w.x < 60 + 240) step(w, IDLE, DT, 460, 235);
     expect(w.things.length).toBe(0);
+  });
+
+  const drop = (things: World["things"], y = 24) => {
+    const w = newWorld(1);
+    Object.assign(w, { next: 1e9, things, y, vy: -1, onGround: false });
+    return w;
+  };
+  const thing = (kind: World["things"][number]["kind"], x: number, y = 0) => ({
+    kind,
+    x,
+    y,
+    vx: 0,
+    got: false,
+  });
+
+  test("landing on cups smashes them and bounces, and a chain is worth more", () => {
+    const w = drop([thing("cups", 12), thing("cups", 34)]);
+    for (let i = 0; i < 160; i++) step(w, IDLE, DT, 300);
+    expect(w.dead).toBe(false);
+    expect(
+      w.happened.filter((h) => h.what === "smash").map((h) => h.n),
+    ).toEqual([1, 2]);
+    expect(w.bits).toBe(3);
+  });
+
+  test("a jump under a parcel opens it once", () => {
+    const w = newWorld(1);
+    Object.assign(w, { next: 1e9, things: [thing("parcel", 14, PARCEL_Y)] });
+    w.rand = () => 0.9;
+    for (let i = 0; i < 120; i++)
+      step(w, { jump: i === 0, held: true, duck: false }, DT, 300);
+    expect(w.happened.filter((h) => h.what === "open").length).toBe(1);
+    expect(w.bits).toBe(3);
+  });
+
+  test("a fish forgives one crash, not two", () => {
+    const w = newWorld(1);
+    Object.assign(w, { next: 1e9, spare: true });
+    w.things = [thing("bricks", 30), thing("bricks", 190)];
+    for (let i = 0; i < 240; i++) step(w, IDLE, DT, 300);
+    expect(w.dead).toBe(false);
+    expect(w.spare).toBe(false);
+    for (let i = 0; i < 360; i++) step(w, IDLE, DT, 300);
+    expect(w.dead).toBe(true);
+  });
+
+  test("a crow is always moving, high at first and level at the end", () => {
+    expect(crowHeight(200)).toBeGreaterThan(30);
+    expect(crowHeight(50)).toBe(9);
+    const w = newWorld(1);
+    w.things = [{ ...thing("crow", 400), vx: -30 }];
+    w.next = 1e9;
+    step(w, IDLE, DT, 300);
+    expect(w.things[0].x).toBeLessThan(400);
   });
 
   test("a square is counted once", () => {

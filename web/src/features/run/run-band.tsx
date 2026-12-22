@@ -45,6 +45,25 @@ function Tally({
         <b ref={out}>{bits}</b>
         <span className="px-sr"> commits</span>
       </span>
+      {/* shown while a fish is held (data-spare) */}
+      <span className="spare">
+        <svg
+          viewBox="0 0 14 7"
+          width={28}
+          height={14}
+          shapeRendering="crispEdges"
+          aria-hidden
+        >
+          <path
+            fill="#5f7ea6"
+            d="M5 0h4v1h2v1h2v-1h1v5h-1v-1h-2v-1h1v-1h-1v-1h-2v-1h-4v1h-2v-1h2z"
+          />
+          <path fill="#a9c1dc" d="M5 1h4v1h2v2h-2v-1h-5v1h-1v1h-2v-2h1v-1h3z" />
+          <path fill="#f3f7fc" d="M4 3h5v1h2v1h-2v1h-6v-1h-1v-1h2z" />
+          <path fill="#1d2433" d="M1 3h1v1h-1z" />
+        </svg>
+        Spare life
+      </span>
       {best > 0 && (
         <span className="best">
           <PixelSprite name="trophy" size={18} />
@@ -98,6 +117,7 @@ export function RunBand() {
     target.current = readBest();
     score.current?.style.setProperty("--p", "0");
     score.current?.removeAttribute("data-record");
+    score.current?.removeAttribute("data-spare");
     go("play");
     run.current.start(Math.floor(Math.random() * 1e9));
     stage.current?.focus({ preventScroll: true });
@@ -129,7 +149,7 @@ export function RunBand() {
         const { createRun } = await import("./run-game");
         if (gone) return;
         run.current = createRun(cv, el, {
-          onCount(day, bits) {
+          onCount(day, bits, spare) {
             if (dayOut.current) dayOut.current.textContent = String(day);
             const out = bitsOut.current;
             if (out && out.textContent !== String(bits)) {
@@ -143,6 +163,7 @@ export function RunBand() {
                 );
             }
             const el = score.current;
+            el?.toggleAttribute("data-spare", spare);
             if (el && target.current) {
               el.style.setProperty(
                 "--p",
@@ -291,8 +312,8 @@ export function RunBand() {
               <>
                 <h2 id="run-title">Keep the streak.</h2>
                 <p>
-                  Wake the cat and run the riverside. Jump the taxis, duck the
-                  crows, collect a commit a day.
+                  Wake the cat. Land on tea cups and crows, ride the tram, knock
+                  parcels open from below.
                 </p>
               </>
             )}

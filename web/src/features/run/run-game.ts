@@ -6,6 +6,7 @@ import * as art from "./run-art";
 import { bake, buildScene, type Geo, type Scene, veil } from "./run-scene";
 import {
   day,
+  type Happening,
   type Input,
   type Kind,
   newWorld,
@@ -15,10 +16,38 @@ import {
 
 export type RunState = "idle" | "play" | "pause" | "over";
 type Hooks = {
-  onCount: (day: number, bits: number) => void;
+  onCount: (day: number, bits: number, spare: boolean) => void;
   onOver: (day: number, bits: number) => void;
 };
-type Sound = "jump" | "bit" | "hit" | "year";
+type Sound =
+  | "jump"
+  | "bit"
+  | "hit"
+  | "year"
+  | "smash"
+  | "stomp"
+  | "open"
+  | "meow";
+/** a loose bit of something: a shard, a feather, dust */
+type Fleck = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  g: number;
+  t: number;
+  life: number;
+  c: string;
+  size: number;
+};
+/** a sprite or a number on its way out */
+type Leaving = {
+  x: number;
+  y: number;
+  t: number;
+  name?: Name;
+  text?: string;
+};
 
 const DT = 1 / 120;
 /** seconds for one day and night while running, and the hour it starts at (0.25 is noon) */
@@ -48,6 +77,10 @@ const SPRITES = {
   bricks: art.BRICKS,
   ledge: art.LEDGE,
   taxi: art.TAXI,
+  tram: art.TRAM,
+  parcel: art.PARCEL,
+  opened: art.PARCEL_OPEN,
+  fish: art.FISH,
   crow0: art.CROWS[0],
   crow1: art.CROWS[1],
   crow2: art.CROWS[2],
@@ -81,7 +114,8 @@ export function createRun(
   let onScreen = false;
   let dark = false;
   let shown = "";
-  let sparks: { x: number; y: number; t: number; c: string }[] = [];
+  let flecks: Fleck[] = [];
+  let leaving: Leaving[] = [];
   let audio: AudioContext | null = null;
   let sound = false;
 
@@ -95,6 +129,23 @@ export function createRun(
         [1320, 1320, 0.05, 0.09],
       ],
       hit: [[220, 60, 0, 0.28]],
+      smash: [
+        [1500, 500, 0, 0.05],
+        [900, 260, 0.03, 0.09],
+      ],
+      stomp: [
+        [260, 140, 0, 0.06],
+        [420, 760, 0.05, 0.1],
+      ],
+      open: [
+        [392, 392, 0, 0.06],
+        [523, 523, 0.06, 0.06],
+        [784, 784, 0.12, 0.12],
+      ],
+      meow: [
+        [520, 880, 0, 0.12],
+        [880, 560, 0.12, 0.24],
+      ],
       year: [
         [523, 523, 0, 0.09],
         [659, 659, 0.09, 0.09],
@@ -292,26 +343,41 @@ export function createRun(
       ctx.fillRect(at(x), gy * P, w * P, P);
       ctx.globalAlpha = 1;
     };
-    // up, level, down, level
-    const flap = ([0, 1, 2, 1] as const)[Math.floor(clock * 9) % 4];
     const wide: Record<Kind, number> = {
       cups: 14,
       bricks: 14,
       taxi: 30,
+      tram: 72,
+      parcel: 13,
       crow: 20,
       ledge: 35,
       bit: 5,
     };
     for (const o of world.things) {
-      if (o.got || o.x - cam > W - catX || o.x - cam < -catX - 40) continue;
+      if (o.got && o.kind !== "parcel") continue;
+      if (o.x - cam > W - catX || o.x - cam < -catX - 80) continue;
       if (o.kind === "bit") {
         const bob = still.matches
           ? 0
           : Math.round(Math.sin(clock * 3 + o.x * 0.12) * 0.8);
         put("bit", o.x, o.y + bob);
-      } else if (o.kind === "crow")
-        put(`crow${flap}`, o.x, o.y - (flap === 2 ? 3 : 0));
-      else {
+      } else if (o.kind === "crow") {
+        // wings beat hard while it holds its height and spread out for the glide down; the body rises on each downbeat
+        const gliding = o.x - cam > 72 && o.x - cam < 138;
+        const beat = Math.floor(clock * (gliding ? 5 : 14) + o.vx) % 4;
+        const f = gliding ? 1 : ([0, 1, 2, 1] as const)[((beat % 4) + 4) % 4];
+        put(
+          `crow${f}`,
+          o.x,
+          Math.round(o.y) - (f === 2 ? 3 : 0) + (f === 2 ? 1 : 0),
+        );
+        if (o.y < 26) contact(o.x + 4, 11, 0.24 * (1 - o.y / 30));
+      } else if (o.kind === "parcel") {
+        const bob = still.matches
+          ? 0
+          : Math.round(Math.sin(clock * 2.2 + o.x) * 0.9);
+        put(o.got ? "opened" : "parcel", o.x, o.y + (o.got ? 0 : bob));
+      } else {
         if (o.kind !== "ledge") contact(o.x + 1, wide[o.kind] - 1, 0.35);
         if (o.kind === "taxi" && beam && night > 0.4) {
           ctx.globalAlpha = smooth(0.4, 0.8, night);
@@ -320,6 +386,19 @@ export function createRun(
         }
         put(o.kind, o.x, o.y);
       }
+    }
+
+    // shards and feathers fly behind the cat, never over its face
+    for (const f of flecks) {
+      const k = clock - f.t;
+      ctx.fillStyle = f.c;
+      const y = Math.max(0, f.y + f.vy * k - f.g * k * k);
+      ctx.fillRect(
+        at(f.x + f.vx * k),
+        Math.round(gy - 1 - y) * P,
+        f.size * P,
+        P,
+      );
     }
 
     // the cat
@@ -340,8 +419,8 @@ export function createRun(
       if (world.ducking && !world.onGround) n = "duck0";
     }
     if (world.y < 20) contact(cam + 4, 17, 0.32 * (1 - world.y / 20));
-    // while it hangs in the stretched pose the drawing has no feet on its last row
-    put(n, cam, lift);
+    // forgiven: it blinks for as long as nothing can hurt it
+    if (world.safe <= 0 || Math.floor(clock * 14) % 2 === 0) put(n, cam, lift);
     if (state === "idle") {
       const zs = still.matches
         ? [0.35, 0.7]
@@ -357,60 +436,139 @@ export function createRun(
       }
       ctx.globalAlpha = 1;
     }
-    for (const s of sparks) {
-      const k = (clock - s.t) / 0.28;
-      ctx.fillStyle = s.c;
-      for (const [dx, dy] of [
-        [-1, -1],
-        [1, -1],
-        [-1, 1],
-        [1, 1],
-      ]) {
-        const d = 1 + Math.round(k * 3);
-        ctx.fillRect(at(s.x + dx * d), Math.round(gy - s.y - dy * d) * P, P, P);
+    for (const s of leaving) {
+      const k = clock - s.t;
+      if (s.name === "fish")
+        put("fish", cam + 6, world.y + 18 + Math.min(6, k * 30));
+      else if (s.name) put(s.name, s.x + k * 30, s.y + 60 * k - 260 * k * k);
+      if (s.text) {
+        const top = Math.round(world.y + 14 + Math.min(8, k * 36));
+        [...s.text].forEach((ch, i) => {
+          art.GLYPHS[ch]?.forEach((row, y) => {
+            for (let x = 0; x < 3; x++) {
+              if (row[x] !== "x") continue;
+              const px = at(cam + s.x + i * 4 + x);
+              const py = (gy - top + y) * P;
+              ctx.fillStyle = dark ? "#ffffff" : "#0e2a3e";
+              ctx.fillRect(px, py, P, P);
+            }
+          });
+        });
       }
     }
-
     ctx.drawImage(scene.topMist, 0, 0);
     ctx.drawImage(scene.footMist, 0, ft * P);
+  };
+
+  // ---- what the rules report, as something to see and hear ----
+  const scatter = (
+    n: number,
+    x: number,
+    y: number,
+    colours: string[],
+    push: number,
+    g: number,
+    life: number,
+    size = 1,
+  ) => {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random();
+      flecks.push({
+        x,
+        y,
+        vx: Math.cos(a) * push * (0.5 + Math.random()) + world.speed * 0.3,
+        vy: Math.abs(Math.sin(a)) * push * (0.6 + Math.random()),
+        g,
+        t: clock,
+        life: life * (0.7 + Math.random() * 0.6),
+        c: colours[i % colours.length],
+        size: 1 + (i % 3 === 0 ? size - 1 : 0),
+      });
+    }
+  };
+  const react = (h: Happening) => {
+    // beside the cat's ears, travelling with it
+    const say = () => leaving.push({ x: 28, y: 0, t: clock, text: `+${h.n}` });
+    if (h.what === "jump") {
+      play("jump");
+      scatter(4, h.x + 6, h.y, ["#fff6e4"], 14, 30, 0.22);
+    } else if (h.what === "land")
+      scatter(5, h.x + 13, h.y, ["#fff6e4", "#e6d6b8"], 20, 40, 0.24);
+    else if (h.what === "bit") {
+      play("bit");
+      scatter(4, h.x + 2, h.y + 2, ["#8df0a4", "#35b558"], 22, 20, 0.26);
+    } else if (h.what === "smash") {
+      play("smash");
+      const { r, c, d, s } = art.CUPS.pal;
+      scatter(16, h.x + 7, 4, [r, c, d, s], 46, 150, 0.55, 2);
+      say();
+    } else if (h.what === "stomp") {
+      play("stomp");
+      leaving.push({ x: h.x, y: h.y, t: clock, name: "crow0" });
+      scatter(
+        10,
+        h.x + 9,
+        h.y + 4,
+        ["#23242e", "#474a5c", "#7b8096"],
+        26,
+        14,
+        0.7,
+        2,
+      );
+      say();
+    } else if (h.what === "open") {
+      play("open");
+      scatter(
+        8,
+        h.x + 6,
+        h.y,
+        ["#8df0a4", "#35b558", "#1c7a38"],
+        34,
+        90,
+        0.5,
+        2,
+      );
+      say();
+    } else if (h.what === "fish") {
+      play("open");
+      leaving.push({ x: h.x, y: h.y, t: clock, name: "fish" });
+    } else if (h.what === "saved") {
+      play("meow");
+      scatter(
+        12,
+        h.x + 13,
+        h.y + 8,
+        ["#a9c1dc", "#f3f7fc", "#5f7ea6"],
+        40,
+        90,
+        0.5,
+        2,
+      );
+    }
   };
 
   // ---- time ----
   const advance = (dt: number) => {
     clock += dt;
-    sparks = sparks.filter((s) => clock - s.t < 0.28);
+    flecks = flecks.filter((f) => clock - f.t < f.life);
+    leaving = leaving.filter((s) => clock - s.t < 0.6);
     if (state !== "play") return;
     acc += dt;
     while (acc >= DT && state === "play") {
       acc -= DT;
-      const { bits, onGround } = world;
       // kept until fully past the left edge, however wide the screen is
-      step(world, input, DT, geo.W - catX, catX + 60);
+      step(world, input, DT, geo.W - catX, catX + 80);
       input.jump = false;
-      if (onGround && !world.onGround && world.vy > 0) play("jump");
-      if (!onGround && world.onGround)
-        for (const dx of [5, 17])
-          sparks.push({
-            x: world.x + dx,
-            y: world.y + 1,
-            t: clock,
-            c: "#fff6e4",
-          });
-      if (world.bits !== bits) {
-        play("bit");
-        sparks.push({
-          x: world.x + 18,
-          y: world.y + 9,
-          t: clock,
-          c: "#8df0a4",
-        });
-      }
+      for (const h of world.happened) react(h);
+      world.happened.length = 0;
       const d = day(world);
-      const now = `${d}/${world.bits}`;
+      const now = `${d}/${world.bits}/${world.spare}`;
       if (now !== shown) {
-        if (d === 365 && !shown.startsWith("365/")) play("year");
+        // every hundred days, and a full year
+        if (d > 1 && (d % 100 === 0 || d === 365) && !shown.startsWith(`${d}/`))
+          play("year");
         shown = now;
-        hooks.onCount(d, world.bits);
+        hooks.onCount(d, world.bits, world.spare);
       }
       if (world.dead) {
         state = "over";
@@ -424,7 +582,7 @@ export function createRun(
     onScreen &&
     !document.hidden &&
     (state === "play" ||
-      (state === "over" && clock - hurtAt < 0.6) ||
+      (state === "over" && clock - hurtAt < 0.8) ||
       (state !== "pause" && !still.matches));
   const frame = (now: number) => {
     raf = 0;
@@ -508,7 +666,9 @@ export function createRun(
       state = "play";
       acc = 0;
       shown = "";
-      sparks = [];
+      flecks = [];
+      leaving = [];
+      play("meow");
       Object.assign(input, { jump: false, held: false, duck: false });
       // paint the other hours' light one at a time now, so sunset doesn't stall the run
       (["dusk", "night", "dawn"] as Phase[]).forEach((ph, i) => {
