@@ -7,7 +7,7 @@ import {
   shareImage,
   Wordmark,
 } from "@/features/og/card";
-import { people, person, rows, snapshot } from "@/lib/data";
+import { everyone, people, person, snapshot } from "@/lib/data";
 import { bq1, displayName } from "@/lib/format";
 import { LEVEL_NAME } from "@/lib/levels";
 
@@ -38,7 +38,7 @@ export default async function Image({
   ]);
   // the board's own line on what they stand out for
   const why =
-    rows(p.gh ? "github" : "leetcode").find((r) => r.id === p.id)?.why ??
+    everyone(p.gh ? "github" : "leetcode").find((r) => r.id === p.id)?.why ??
     "Just getting started";
   // people send this to friends, so it only says what they'd be glad to: a newcomer's has no score, rank or week count
   const fresh = !b || b.level === "newcomer";
@@ -131,9 +131,11 @@ export default async function Image({
                 letterSpacing: -0.3,
               }}
             >
-              <span style={{ fontSize: 40, fontWeight: 600 }}>
-                {b.rank ? `#${b.rank} of ${of}` : "Not ranked yet"}
-              </span>
+              {b.rank && (
+                <span style={{ fontSize: 40, fontWeight: 600 }}>
+                  {`#${b.rank} of ${of}`}
+                </span>
+              )}
               <span>{`${LEVEL_NAME[b.level]} on ${p.gh ? "GitHub" : "LeetCode"}`}</span>
             </div>
           </div>

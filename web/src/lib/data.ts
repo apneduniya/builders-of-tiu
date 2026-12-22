@@ -35,6 +35,7 @@ function toRow(p: Person, board: "gh" | "lc"): Row | null {
     linkedin: p.linkedin,
     website: p.website,
     avatar: p.avatar,
+    claimed: p.claimed,
     year: p.year,
     dept: p.dept,
     rank: b.rank,
@@ -65,13 +66,20 @@ function toRow(p: Person, board: "gh" | "lc"): Row | null {
   };
 }
 
-export function rows(board: BoardId): Row[] {
-  const all = people();
+/** The board: everyone who holds a rank, in order. */
+export const rows = (board: BoardId): Row[] =>
+  everyone(board).filter((r) => r.rank != null);
+
+/** The board, then everyone resting (no rank), best score first. */
+export function everyone(board: BoardId): Row[] {
   const key = board === "github" ? "gh" : "lc";
-  return all
-    .filter((p) => p[key]?.rank != null)
-    .map((p) => toRow(p, key)!)
-    .sort((a, b) => a.rank! - b.rank!);
+  return people()
+    .flatMap((p) => toRow(p, key) ?? [])
+    .sort(
+      (a, b) =>
+        (a.rank ?? Number.POSITIVE_INFINITY) -
+          (b.rank ?? Number.POSITIVE_INFINITY) || b.score - a.score,
+    );
 }
 
 /** The snapshot's last 7 days across everyone on GitHub, and how many were active the week before. */
@@ -94,6 +102,7 @@ export function searchIndex(): SearchEntry[] {
     github: p.github,
     leetcode: p.leetcode,
     avatar: p.avatar,
+    claimed: p.claimed,
     gh: p.gh?.rank ?? null,
     lc: p.lc?.rank ?? null,
     bq: (p.gh ?? p.lc)?.bq ?? null,

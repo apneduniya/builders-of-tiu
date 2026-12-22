@@ -848,23 +848,12 @@
   }
 }
 
-/* Board list: filtering, movement range and "you" are CSS over server-rendered rows (features/board/board.tsx). */
+/* Board list: filtering and "you" are CSS over server-rendered rows (features/board/board.tsx). */
 [data-board-list] [data-you] {
   display: none;
 }
 [data-board-list] > li:last-child {
   border-bottom: 0;
-}
-[data-board-list] [data-mv]:not([data-mv="d7"]) {
-  display: none;
-}
-:has(#board-list[data-range="d30"]) [data-board-list] [data-mv="d30"],
-:has(#board-list[data-range="d365"]) [data-board-list] [data-mv="d365"] {
-  display: inline;
-}
-:has(#board-list[data-range="d30"]) [data-board-list] [data-mv="d7"],
-:has(#board-list[data-range="d365"]) [data-board-list] [data-mv="d7"] {
-  display: none;
 }
 #board-empty {
   display: none;

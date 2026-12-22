@@ -20,16 +20,21 @@ import { LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { rowsWithBands } from "./board-row";
-import type { Range } from "./movement";
 
-// The first 50 rows are server-rendered HTML. Filters, range and "you" act on them through CSS and data
+// The first 50 rows are server-rendered HTML. Filters and "you" act on them through CSS and data
 // attributes; the rest of the board is fetched as one static JSON file only when someone filters or asks for it.
-const RANGES = ["d7", "d30", "d365"] as const;
-const RANGE_LABEL: Record<Range, string> = {
-  d7: "7 days",
-  d30: "30 days",
-  d365: "1 year",
+// People with nothing new in 12 weeks are "resting": they hold no rank and show only under "Everyone".
+const SHOWS = ["active", "everyone"] as const;
+type Show = (typeof SHOWS)[number];
+const SHOW_LABEL: Record<Show, string> = {
+  active: "Active",
+  everyone: "Everyone",
 };
+/** The file lists the board first, then the resting; "Everyone" is one list by score (ties keep the board's order). */
+const listFor = (all: Row[], show: Show) =>
+  show === "active"
+    ? all.filter((r) => r.rank != null)
+    : [...all].sort((a, b) => b.score - a.score);
 
 const cache = new Map<BoardId, Promise<Row[]>>();
 const allRows = (board: BoardId) => {
@@ -49,9 +54,12 @@ const allRows = (board: BoardId) => {
 // Asks MoreRows to draw the rest of the board, then go to this row.
 const GO = "board:go";
 const rowOf = (id: string) =>
-  document.querySelector<HTMLElement>(
-    `[data-board-list] > li[data-id="${CSS.escape(id)}"]`,
-  );
+  // "Everyone" hides the first list and draws its own, so the same person can be on the page twice
+  [
+    ...document.querySelectorAll<HTMLElement>(
+      `[data-board-list] > li[data-id="${CSS.escape(id)}"]`,
+    ),
+  ].find((li) => li.offsetParent);
 /** Brings a row to the middle of the screen and moves focus to it. Glides when it is close; a far row is a cut,
  *  because hundreds of rows flying past tell you nothing. */
 const goToRow = (li: HTMLElement) => {
@@ -65,9 +73,9 @@ const goToRow = (li: HTMLElement) => {
 };
 
 const useFilters = () => {
-  const [range, setRange] = useQueryState(
-    "range",
-    parseAsStringLiteral(RANGES).withDefault("d7"),
+  const [show, setShow] = useQueryState(
+    "show",
+    parseAsStringLiteral(SHOWS).withDefault("active"),
   );
   const [levels, setLevels] = useQueryState(
     "level",
@@ -82,8 +90,8 @@ const useFilters = () => {
     parseAsArrayOf(parseAsString).withDefault([]),
   );
   return {
-    range,
-    setRange,
+    show,
+    setShow,
     levels,
     setLevels,
     years,
@@ -108,6 +116,9 @@ const countLevels = (list: Row[]) => {
 };
 const sel = (attr: string, values: string[]) =>
   values.map((v) => `[data-${attr}="${CSS.escape(v)}"]`).join(",");
+
+const SEGMENT =
+  "relative cursor-pointer rounded-[9px] px-3 py-1.5 text-[13px] has-[:focus-visible]:outline-2";
 
 function Options({
   title,
@@ -148,11 +159,13 @@ function Options({
  *  screenshots, so it says your place and never a gap. "Me" is stored only in this browser. */
 function YouChip({
   board,
+  show,
   levels,
   years,
   depts,
 }: {
   board: BoardId;
+  show: Show;
   levels: string[];
   years: string[];
   depts: string[];
@@ -165,8 +178,7 @@ function YouChip({
     allRows(board).then(
       (all) => {
         if (!live) return;
-        const mine = all.find((r) => r.id === me);
-        setRow(mine?.rank ? mine : null);
+        setRow(all.find((r) => r.id === me) ?? null);
       },
       () => undefined,
     );
@@ -187,13 +199,14 @@ function YouChip({
         className="px-av"
       />
       <span className="px-you">You</span>{" "}
-      <span className="rk">#{row.rank}</span>
+      {row.rank ? <span className="rk">#{row.rank}</span> : "Resting"}
     </>
   );
   return (
     <>
       <style>{`[data-board-list] > li[data-id="${id}"] .px-row{--px-day0:#fff;background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}`}</style>
-      {matches(row, levels, years, depts) ? (
+      {(row.rank || show === "everyone") &&
+      matches(row, levels, years, depts) ? (
         <button
           type="button"
           className="px-chip px-youchip"
@@ -207,7 +220,7 @@ function YouChip({
           <span className="px-sr">go to your row</span>
         </button>
       ) : (
-        // a filter hides your row, so there is nowhere to go on this page
+        // your row isn't in this list (a filter, or you're resting), so there is nowhere to go on this page
         <Link
           prefetch={false}
           href={`/u/${row.id}`}
@@ -223,25 +236,20 @@ function YouChip({
 
 export function BoardToolbar({
   board,
-  total,
-  hasHistory,
+  totals,
   yearOptions,
   deptOptions,
 }: {
   board: BoardId;
-  total: number;
-  hasHistory: boolean;
+  totals: Record<Show, number>;
   yearOptions: string[];
   deptOptions: string[];
 }) {
   const f = useFilters();
+  const total = totals[f.show];
   const active = f.levels.length + f.years.length + f.depts.length;
   const [shown, setShown] = useState<number | null>(null);
 
-  useEffect(() => {
-    const list = document.getElementById("board-list");
-    if (list) list.dataset.range = f.range;
-  }, [f.range]);
   // Place the native popover under its button (no anchor positioning needed, works in every browser).
   useEffect(() => {
     const pop = document.getElementById("board-filter");
@@ -272,14 +280,16 @@ export function BoardToolbar({
       (all) =>
         live &&
         setShown(
-          all.filter((r) => matches(r, f.levels, f.years, f.depts)).length,
+          listFor(all, f.show).filter((r) =>
+            matches(r, f.levels, f.years, f.depts),
+          ).length,
         ),
       () => undefined,
     );
     return () => {
       live = false;
     };
-  }, [board, active, f.levels, f.years, f.depts]);
+  }, [board, active, f.show, f.levels, f.years, f.depts]);
 
   const hide = [
     f.levels.length && `[data-board-list] > li:not(${sel("level", f.levels)})`,
@@ -308,7 +318,6 @@ export function BoardToolbar({
       off: () => toggle(f.depts, f.setDepts, v),
     })),
   ];
-  const showRange = hasHistory;
 
   return (
     <>
@@ -319,6 +328,7 @@ export function BoardToolbar({
       <div className="tools">
         <YouChip
           board={board}
+          show={f.show}
           levels={f.levels}
           years={f.years}
           depts={f.depts}
@@ -373,26 +383,23 @@ export function BoardToolbar({
             <PixelSprite name="close" />
           </button>
         ))}
-        {showRange && (
+        {totals.everyone > totals.active && (
           <fieldset className="px-tabs m-0 border-0">
-            <legend className="px-sr">movement over</legend>
-            {RANGES.map((r) => (
-              <label
-                key={r}
-                className="relative cursor-pointer rounded-[9px] px-3 py-1.5 text-[13px] has-[:focus-visible]:outline-2"
-              >
+            <legend className="px-sr">who to show</legend>
+            {SHOWS.map((s) => (
+              <label key={s} className={SEGMENT}>
                 <input
                   type="radio"
-                  name="range"
-                  value={r}
-                  checked={f.range === r}
-                  onChange={() => f.setRange(r)}
+                  name="show"
+                  value={s}
+                  checked={f.show === s}
+                  onChange={() => f.setShow(s)}
                   className="sr-only"
                 />
-                {RANGE_LABEL[r]}
+                {SHOW_LABEL[s]}
               </label>
             ))}
-            <SlideThumb group="range" active={f.range} />
+            <SlideThumb group="show" active={f.show} />
           </fieldset>
         )}
         <p className="px-status" aria-live="polite">
@@ -411,6 +418,21 @@ export function BoardToolbar({
   );
 }
 
+/** Who "Everyone" adds, in one line, while it is on. */
+export function RestingNote({ board }: { board: BoardId }) {
+  const { show } = useFilters();
+  if (show === "active") return null;
+  return (
+    <p className="px-bqnote">
+      {board === "github"
+        ? "Resting means nothing new on GitHub in the last 12 weeks."
+        : "Resting means nothing solved on LeetCode in the last 90 days."}{" "}
+      They keep their score, and get a rank again the day after they&apos;re
+      back.
+    </p>
+  );
+}
+
 /** What the HTML ships with: the same toolbar, idle until the URL is read. */
 export function BoardToolbarStatic() {
   return (
@@ -423,15 +445,19 @@ export function BoardToolbarStatic() {
   );
 }
 
-/** Rows after the first 50: loaded and drawn only when filtering or "Show all" needs them. */
+/** Rows after the first 50: loaded and drawn only when filtering or "Show all" needs them. "Everyone" draws the whole
+ *  list here, resting people among the rest, in place of the first 50. */
 export function MoreRows({ board, total }: { board: BoardId; total: number }) {
   const f = useFilters();
+  const everyone = f.show === "everyone";
   const filtered = f.levels.length + f.years.length + f.depts.length > 0;
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState<Row[] | null>(null);
-  const rest = all ? all.slice(FIRST) : null;
+  const list = all && listFor(all, f.show);
+  const start = everyone ? 0 : FIRST;
   const [failed, setFailed] = useState(false);
-  const want = open || filtered;
+  const want = open || filtered || everyone;
+  const none = !everyone && total <= FIRST;
   const [goal, setGoal] = useState<string | null>(null);
   useEffect(() => {
     const go = (e: Event) => {
@@ -448,26 +474,33 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
     setGoal(null);
   }, [goal, all]);
   useEffect(() => {
-    if (!want || all || total <= FIRST) return;
+    if (!want || all || none) return;
     allRows(board).then(
       (rows) => setAll(rows),
       () => setFailed(true),
     );
-  }, [want, all, board, total]);
+  }, [want, all, board, none]);
 
-  if (total <= FIRST) return null;
-  if (want && rest)
+  if (none) return null;
+  if (want && list)
     return (
-      <ol data-board-list aria-label="more ranked students" className="px-lb">
-        {rowsWithBands(
-          rest,
-          board,
-          FIRST,
-          countLevels(all ?? []),
-          all?.[FIRST - 1]?.level ?? null,
-          total,
-        )}
-      </ol>
+      <>
+        {everyone && <style>{"#board-list{display:none}"}</style>}
+        <ol
+          data-board-list
+          aria-label={everyone ? "all students" : "more ranked students"}
+          className="px-lb"
+        >
+          {rowsWithBands(
+            list.slice(start),
+            board,
+            start,
+            countLevels(list),
+            list[start - 1]?.level ?? null,
+            list.length,
+          )}
+        </ol>
+      </>
     );
   if (want)
     return (

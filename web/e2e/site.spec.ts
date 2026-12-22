@@ -261,6 +261,59 @@ test("the 'You' chip: draws the rest of the board to reach a far row, and opens 
   ).toHaveAttribute("href", new RegExp(`/u/${far.id}/?$`));
 });
 
+test("Active is the default; Everyone adds the resting, without a rank, and lives in the URL @smoke @phone", async ({
+  page,
+}) => {
+  const all: { id: string; rank: number | null }[] = await (
+    await page.request.get("./rows/github")
+  ).json();
+  const resting = all.filter((r) => r.rank == null);
+  expect(resting.length).toBeGreaterThan(0);
+  await page.goto("./");
+  const rows = page.locator("[data-board-list] > li[data-id]:visible");
+  await expect(rows).toHaveCount(50);
+  await expect(page.locator("li[data-resting]")).toHaveCount(0);
+  await page
+    .getByRole("group", { name: "who to show" })
+    .getByText("Everyone")
+    .click();
+  await expect(page).toHaveURL(/show=everyone/);
+  await expect(rows).toHaveCount(all.length);
+  const rest = page.locator("li[data-resting]");
+  await expect(rest).toHaveCount(resting.length);
+  await expect(rest.first()).toContainText("Resting");
+  const a11y = await new AxeBuilder({ page })
+    .include("[data-board-list]:not(#board-list)")
+    .analyze();
+  expect(a11y.violations).toEqual([]);
+  await page.getByText("Active", { exact: true }).click();
+  await expect(rows).toHaveCount(50);
+  // a resting person's profile says so, and how they come back
+  await page.goto(`./u/${resting[0].id}/`);
+  await expect(page.locator(".px-stats")).toContainText("Resting");
+});
+
+test("a claimed person has the blue tick on the board and on their profile", async ({
+  page,
+}) => {
+  const all: { id: string; rank: number | null; claimed: boolean }[] = await (
+    await page.request.get("./rows/github")
+  ).json();
+  const who = all.find((r) => r.claimed && r.rank && r.rank <= 50);
+  test.skip(!who, "nobody in the first 50 has claimed yet");
+  const tick = { name: /^Claimed/ };
+  await page.goto("./");
+  await expect(
+    page
+      .locator(`#board-list > li[data-id="${who!.id}"]`)
+      .getByRole("img", tick),
+  ).toBeVisible();
+  await page.goto(`./u/${who!.id}/`);
+  await expect(
+    page.getByRole("heading", { level: 1 }).getByRole("img", tick),
+  ).toBeVisible();
+});
+
 test("methodology renders the published scoring rules", async ({ page }) => {
   await page.goto("method/");
   await expect(

@@ -1,12 +1,13 @@
 // Step 3: decide who is publishable, score them, and write the public snapshot from an allow-list of fields.
 import YAML from "yaml";
+import { githubActive, leetcodeActive } from "./active";
 import { applyClaims, ClaimsFile, joinLines } from "./claims";
 import { type PrivateWork, privateWorkPath } from "./private-work";
 import type { PersonRaw } from "./fetch";
 import { atLeast, best, linkedInUrl, linkGitHubLeetCode, portfolioUrl, classFromText, tiuFromOrgs, tiuFromText, type Claim } from "./link";
 import { paths, readJson, writeJson } from "./lib/paths";
 import { type AvatarSource, syncAvatars } from "./avatars";
-import { type DayRanks, type History, historyDir, movement, rankSeries, readHistory, scrub, writeDay } from "./history";
+import { amongRanked, type DayRanks, type History, historyDir, movement, rankSeries, readHistory, scrub, writeDay } from "./history";
 import { LEVELS, type Level, type Person, Snapshot as SnapshotSchema, type Snapshot } from "./schema";
 import { join } from "node:path";
 import { syncFavicons } from "./favicons";
@@ -63,7 +64,7 @@ export function decide(p: PersonRaw, manual: Manual): { tiu: Claim | null; lc: {
   return { tiu, lc };
 }
 
-type Raw = { p: PersonRaw; row: Person; ghRaw: ReturnType<typeof githubScore> | null; lcRaw: ReturnType<typeof leetcodeScore> | null; created: number };
+type Raw = { p: PersonRaw; row: Person; ghRaw: ReturnType<typeof githubScore> | null; lcRaw: ReturnType<typeof leetcodeScore> | null; created: number; active: { gh: boolean; lc: boolean } };
 
 const emptyMove = { d7: null, d30: null, d365: null, isNew: false };
 
@@ -139,14 +140,14 @@ export function buildSnapshot(
           }
         : null,
     };
-    raws.push({ p, row, ghRaw: gh, lcRaw: lcs, created: u ? Date.parse(u.createdAt) : now });
+    raws.push({ p, row, ghRaw: gh, lcRaw: lcs, created: u ? Date.parse(u.createdAt) : now, active: { gh: !!p.github && githubActive(p.github, now), lc: !!lcData && leetcodeActive(lcData, now) } });
   }
 
-  // Ranks per board: everyone listed is ranked. Ties: the board's tiebreak part, then the older account.
+  // Ranks per board, among people active on it (active.ts); the rest are resting, with no rank. Ties: the board's tiebreak part, then the older account.
   const partOf = (b: { parts: { key: string; points: number }[] } | null, key: string) => b?.parts.find((x) => x.key === key)?.points ?? 0;
   const assign = (board: "gh" | "lc", tieKey: string) => {
     raws
-      .filter((r) => r.row[board])
+      .filter((r) => r.row[board] && r.active[board])
       .sort((a, b) => b.row[board]!.score - a.row[board]!.score || partOf(b.row[board], tieKey) - partOf(a.row[board], tieKey) || a.created - b.created)
       .forEach((r, i) => (r.row[board]!.rank = i + 1));
   };
@@ -155,14 +156,15 @@ export function buildSnapshot(
 
   const ranks: DayRanks = {};
   for (const { row } of raws) ranks[row.id] = [row.gh?.rank ?? null, row.lc?.rank ?? null];
+  const past = amongRanked(history, ranks);
   for (const { row } of raws) {
     if (row.gh) {
-      row.gh.move = movement(history, today, row.id, 0, row.gh.rank);
-      row.gh.history = rankSeries(history, today, row.id, 0, row.gh.rank);
+      row.gh.move = movement(past, today, row.id, 0, row.gh.rank);
+      row.gh.history = rankSeries(past, today, row.id, 0, row.gh.rank);
     }
     if (row.lc) {
-      row.lc.move = movement(history, today, row.id, 1, row.lc.rank);
-      row.lc.history = rankSeries(history, today, row.id, 1, row.lc.rank);
+      row.lc.move = movement(past, today, row.id, 1, row.lc.rank);
+      row.lc.history = rankSeries(past, today, row.id, 1, row.lc.rank);
     }
   }
 
@@ -170,7 +172,7 @@ export function buildSnapshot(
   rows.sort((a, b) => (a.gh?.rank ?? 1e9) - (b.gh?.rank ?? 1e9) || (a.lc?.rank ?? 1e9) - (b.lc?.rank ?? 1e9) || a.name.localeCompare(b.name));
   const countLevels = (board: "gh" | "lc") => {
     const c = Object.fromEntries(LEVELS.map((l) => [l, 0])) as Record<Level, number>;
-    for (const r of rows) if (r[board]) c[r[board]!.level]++;
+    for (const r of rows) if (r[board]?.rank != null) c[r[board]!.level]++;
     return c;
   };
   const weeks = 12;
@@ -185,8 +187,8 @@ export function buildSnapshot(
     board: {
       counts: {
         listed: rows.length,
-        rankedGithub: rows.filter((r) => r.gh).length,
-        rankedLeetcode: rows.filter((r) => r.lc).length,
+        rankedGithub: rows.filter((r) => r.gh?.rank != null).length,
+        rankedLeetcode: rows.filter((r) => r.lc?.rank != null).length,
       },
       levels: { github: countLevels("gh"), leetcode: countLevels("lc") },
       totals: {

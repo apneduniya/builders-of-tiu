@@ -1,9 +1,10 @@
 // Scoring, as published in docs/SCORING.md. Pure functions so every rule is unit-tested.
+import { leetcodeActive } from "./active";
 import { buildWeeks, weekIndex } from "./activity";
 import type { Activity, GitHubUser, PullRequest, Repo } from "./sources/github";
 import type { LeetCodeData } from "./sources/leetcode";
 
-export const SCORING_VERSION = "0.4.1";
+export const SCORING_VERSION = "0.5";
 
 /**
  * BQ (Builder Quotient): points out of 100 read on a 10-point curve, so the number means what students expect
@@ -194,7 +195,7 @@ export function leetcodeScore(d: LeetCodeData, now = Date.now()): Score {
     }
   }
   const pContests = cap((c?.attendedContestsCount ?? 0) / 2, 10);
-  const recent = d.recentAcTimestamps.some((t) => now - t * 1000 < 90 * DAY);
+  const recent = leetcodeActive(d, now);
   const pRecency = recent ? 5 : 0;
 
   const parts: Part[] = [

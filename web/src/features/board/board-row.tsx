@@ -7,6 +7,7 @@ import {
   type RowIcon,
   SpriteIcon,
 } from "@/components/site/sprite";
+import { ClaimedTick } from "@/features/claim/claimed-tick";
 import { bq1, displayName, nf } from "@/lib/format";
 import { LEVEL_BAND, LEVEL_NAME } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
@@ -57,7 +58,7 @@ function Diff({ split }: { split: number[] }) {
   );
 }
 
-// Server-rendered. Filtering, the movement range and the "you" highlight are CSS over these data attributes
+// Server-rendered. Filtering and the "you" highlight are CSS over these data attributes
 // (features/board/board.tsx), so the browser hydrates no per-row JavaScript. Columns: pixel.css .px-row.
 export function BoardRow({
   row,
@@ -88,6 +89,7 @@ export function BoardRow({
       data-year={row.year ?? ""}
       data-dept={row.dept ?? ""}
       data-rank={row.rank ?? ""}
+      data-resting={row.rank == null ? "" : undefined}
       data-score={row.score}
       data-bq={row.bq}
       data-name={row.name}
@@ -99,17 +101,19 @@ export function BoardRow({
       <div className="px-row">
         <span className={row.rank && row.rank <= 3 ? "px-rk med" : "px-rk"}>
           <span data-rank-num>
-            <span className="px-sr">rank </span>
-            {row.rank ?? "–"}
-          </span>
-          {!row.move.isNew &&
-            (["d7", "d30", "d365"] as const).map((r) =>
-              row.move[r] == null ? null : (
-                <span key={r} data-mv={r}>
-                  <Movement move={row.move} range={r} />
-                </span>
-              ),
+            {row.rank ? (
+              <>
+                <span className="px-sr">rank </span>
+                {row.rank}
+              </>
+            ) : (
+              <>
+                <span aria-hidden>–</span>
+                <span className="px-sr">no rank</span>
+              </>
             )}
+          </span>
+          {!row.move.isNew && <Movement move={row.move} range="d7" />}
         </span>
         <Avatar
           id={row.id}
@@ -124,6 +128,8 @@ export function BoardRow({
               the handle lives on the profile and in search. "Stands out for" sits under it (.px-why). */}
           <b>
             <span className="t">{displayName(row.name)}</span>
+            {row.claimed && <ClaimedTick />}
+            {row.rank == null && <span className="px-rest">Resting</span>}
             <span className="px-you">You</span>
             {marks.length > 0 && (
               <span className="px-mk">

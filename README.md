@@ -36,4 +36,4 @@ bun run e2e:claims      # after `NEXT_PUBLIC_CLAIMS=1 bun run dist`: the whole f
 
 ## Design
 - Product context: `PRODUCT.md` · design system: `DESIGN.md` · component sources: `design/COMPONENTS.md`
-- Blue marks only the active control, "you" and #1. Charts use GitHub greens, LeetCode's difficulty colours and greys.
+- Blue marks only the active control, "you", #1 and the claimed tick. Charts use GitHub greens, LeetCode's difficulty colours and greys.

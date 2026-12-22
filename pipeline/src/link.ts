@@ -31,7 +31,11 @@ export function findLeetCodeUsernames(text: string): string[] {
 
 export function findLinkedIn(text: string): string[] {
   const out = new Set<string>();
-  for (const m of text.matchAll(LI_RE)) out.add(decodeURIComponent(m[1]!).replace(/\/$/, "").toLowerCase());
+  for (const m of text.matchAll(LI_RE)) {
+    const slug = decodeURIComponent(m[1]!).replace(/\/$/, "").toLowerCase();
+    // README templates nobody filled in: linkedin.com/in/your-link, /in/your-username
+    if (!/^(your|my)-?_?(link|linkedin|username|name|profile|id)$|^(username|yourusername)$/.test(slug)) out.add(slug);
+  }
   return [...out];
 }
 

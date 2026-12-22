@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { LevelEmblem } from "@/components/pixel/emblem";
+import { Avatar } from "@/components/site/avatar";
 import { CLAIMS } from "@/lib/claims";
+import { displayName } from "@/lib/format";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
-import type { Level } from "@/lib/types";
+import type { Level, Row } from "@/lib/types";
+import { climbers } from "./climbers";
 import { Num } from "./hero-band";
+import { Movement } from "./movement";
 import { pile } from "./solved";
 import { columnPaths, compared, type Week } from "./week";
 
@@ -107,6 +111,37 @@ export function WeekCard({ week }: { week: Week }) {
           Each square is a student who pushed that day. Darker means more.
         </p>
       </div>
+    </section>
+  );
+}
+
+/** The biggest climbs, wherever they started: the one list a newcomer can top. */
+export function ClimbersCard({ rows }: { rows: Row[] }) {
+  const c = climbers(rows);
+  if (!c) return null;
+  return (
+    <section className="px-rcard" aria-labelledby="climb-title">
+      <h2 id="climb-title">Climbers {c.when}</h2>
+      <p>The biggest moves up the board, from any level.</p>
+      <ul className="px-climb">
+        {c.rows.map((r) => (
+          <li key={r.id}>
+            <Avatar
+              id={r.id}
+              name={r.name}
+              has={r.avatar}
+              size={32}
+              fluid
+              className="px-av"
+            />
+            <Link prefetch={false} href={`/u/${r.id}`}>
+              {displayName(r.name)}
+            </Link>
+            <span>now #{r.rank}</span>
+            <Movement move={r.move} range={c.range} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

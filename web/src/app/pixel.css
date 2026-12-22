@@ -288,7 +288,7 @@
     opacity: 1;
   }
 }
-/* the movement range switch (only once rank history exists) */
+/* Active or Everyone */
 fieldset.px-tabs {
   gap: 2px;
   padding: 2px;
@@ -1160,6 +1160,80 @@ body:has(.px-sky[data-dark]) .px-header {
   flex: none;
   color: var(--px-ink-3);
 }
+/* the claimed tick (features/claim/claimed-tick.tsx) */
+.px-tick {
+  display: inline-flex;
+  flex: none;
+}
+.px-tick svg {
+  fill: var(--px-blue);
+}
+.px-tick path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.px-nm b .px-tick {
+  margin-left: -3px;
+}
+/* resting: listed under "Everyone", with a score and no rank */
+.px-rest {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--px-wash-2);
+  color: var(--px-ink-2);
+  font: 500 11px var(--px-pixel);
+}
+.px-lb > li[data-resting] :is(.px-nm b .t, .px-bqv) {
+  color: var(--px-ink-3);
+}
+.px-lb > li[data-resting] .px-av {
+  filter: grayscale(1);
+}
+.px-climb {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.px-climb li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto 36px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+}
+.px-climb .px-av {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.px-climb a {
+  overflow: hidden;
+  color: var(--px-ink);
+  font-weight: 550;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.px-climb a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.px-climb li > span {
+  color: var(--px-ink-3);
+  font-size: 13px;
+  text-align: right;
+}
+.px-climb li > span:last-child {
+  justify-content: flex-end;
+}
 .px-lvm {
   display: none;
   flex: none;
@@ -1609,7 +1683,13 @@ body:has(.px-sky[data-dark]) .px-header {
 }
 .px-phead .claimed {
   margin-left: 10px;
-  vertical-align: middle;
+}
+.px-phead .claimed svg {
+  width: 0.7em;
+  height: 0.7em;
+}
+.px-phead .claimed .px-tick {
+  vertical-align: -0.04em;
 }
 .px-sub {
   margin: 8px 0 0;

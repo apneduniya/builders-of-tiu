@@ -1,7 +1,8 @@
 import type { Move } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export type Range = "d7" | "d30" | "d365";
+export type Range = "d7" | "d30";
+const SPAN: Record<Range, string> = { d7: "in 7 days", d30: "in 30 days" };
 
 function Arrow({ up }: { up: boolean }) {
   return (
@@ -19,7 +20,7 @@ function Arrow({ up }: { up: boolean }) {
   );
 }
 
-/** Rank change over the chosen range. Arrows and numbers are visual; screen readers get the sentence. */
+/** Rank change over 7 days (rows) or 30 (Climbers). Arrows and numbers are visual; screen readers get the sentence. */
 export function Movement({
   move,
   range,
@@ -46,7 +47,7 @@ export function Movement({
     return (
       <span className={cn("text-[11px] text-faint", className)}>
         <span aria-hidden="true">–</span>
-        <span className="sr-only">No change</span>
+        <span className="sr-only">No change {SPAN[range]}</span>
       </span>
     );
   const up = d > 0;
@@ -60,7 +61,7 @@ export function Movement({
     >
       <Arrow up={up} />
       <span aria-hidden="true">{Math.abs(d)}</span>
-      <span className="sr-only">{`${up ? "Up" : "Down"} ${Math.abs(d)} places`}</span>
+      <span className="sr-only">{`${up ? "Up" : "Down"} ${Math.abs(d)} places ${SPAN[range]}`}</span>
     </span>
   );
 }
