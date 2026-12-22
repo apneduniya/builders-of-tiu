@@ -137,8 +137,22 @@ test("level filter narrows the board and lives in the URL", async ({
   // the filter popover closes on Escape; the list updates through CSS
   await expect(page.locator("#board-filter")).toBeHidden();
   const visible = rows.filter({ visible: true });
-  await expect.poll(() => visible.count()).toBeGreaterThan(0);
-  await expect.poll(() => visible.count()).toBeLessThan(50);
+  // only Strong people, and as many as the page says; no fixed number, since the board keeps growing
+  await expect(
+    page
+      .getByRole("list", { name: "ranked students" })
+      .locator('> li[data-id]:not([data-level="strong"])')
+      .filter({ visible: true }),
+  ).toHaveCount(0);
+  await expect
+    .poll(async () => {
+      const said = (await page.locator("body").innerText()).match(
+        /(\d+)\s+of\s+(\d+)\s+shown/,
+      );
+      const n = await visible.count();
+      return n > 0 && Number(said?.[1]) === n && n < Number(said?.[2]);
+    })
+    .toBe(true);
   await page.reload();
   await expect(
     page.getByRole("button", { name: "Remove filter Strong" }),
