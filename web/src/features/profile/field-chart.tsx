@@ -2,16 +2,79 @@ import { LevelEmblem } from "@/components/pixel/emblem";
 import { Avatar } from "@/components/site/avatar";
 import { LEVEL_NAME } from "@/lib/levels";
 import type { BoardId, Level, Row } from "@/lib/types";
-import { fieldOf, OPEN, type Place, STEP } from "./field";
+import {
+  fieldOf,
+  type Layout,
+  layoutOf,
+  type Mark,
+  type Per,
+  STEP,
+} from "./field";
 import { FieldHover } from "./field-hover";
 
-const at = ({ col, pos }: Place) =>
-  ({ "--c": col, "--x": pos }) as React.CSSProperties;
+const at = (m: Mark, p: { x: number; y: number } = m) =>
+  ({ "--l": m.from, "--x": p.x, "--y": p.y }) as React.CSSProperties;
+
+/** The marked squares, their pointers, the photo and the next rank, for one number of squares to a line. */
+function Marks({
+  per,
+  layout: { me, to },
+  person: p,
+  rank,
+}: {
+  per: Per;
+  layout: Layout;
+  person: Row;
+  rank?: number;
+}) {
+  return (
+    <div className="at" data-per={per} aria-hidden>
+      <i className={to ? "me" : "me end"} style={at(me)} />
+      {to && <i className="to" style={at(to)} />}
+      <span
+        className={to ? "ptr" : "ptr end"}
+        data-side={me.side}
+        style={at(me)}
+      />
+      {to?.box && (
+        <span
+          className="ptr end"
+          data-side={to.side}
+          // side by side under the axis, two pointers would run into each other
+          hidden={me.side === "down" && beside(me, to, per)}
+          style={at(to)}
+        />
+      )}
+      {me.box && (
+        <span className="who" data-side={me.side} style={at(me, me.box)}>
+          <Avatar id={p.id} name={p.name} has={p.avatar} size={32} fluid />
+        </span>
+      )}
+      {to?.box && (
+        <span
+          className="rk"
+          data-side={to.side}
+          style={
+            {
+              ...at(to, to.box),
+              "--ml": me.from,
+              "--mx": me.x,
+            } as React.CSSProperties
+          }
+        >
+          #{rank}
+        </span>
+      )}
+    </div>
+  );
+}
+const beside = (a: Mark, b: Mark, per: Per) =>
+  a.from === b.from && b.x - a.x < (per === 3 ? 2 : 3);
 
 /**
- * Everyone on the board by BQ, a square per student, under the level they are on. This person stands on the bottom
- * line with their photo under them; the place their next step earns is an open green square with its rank. With no
- * move to make, their own square is the green one.
+ * Everyone on the board by BQ, a square per student, under the level they are on. This person's photo points at their
+ * square from wherever there is room (layoutOf); the place their next step earns is an open green square with its rank.
+ * With no move to make, their own square is the green one.
  */
 export function FieldChart({
   rows,
@@ -31,9 +94,18 @@ export function FieldChart({
   const i = rows.findIndex((r) => r.id === id);
   const p = rows[i];
   if (!p) return null;
-  const field = fieldOf(rows, i, to?.bq);
+  const field = fieldOf(rows, i, to);
+  const three = layoutOf(field, 3);
+  const two = layoutOf(field, 2);
   return (
-    <div className="px-field">
+    <div
+      className="px-field"
+      style={
+        { "--head3": three.head, "--head2": two.head } as React.CSSProperties
+      }
+      data-under3={three.me.side === "down" || undefined}
+      data-under2={two.me.side === "down" || undefined}
+    >
       <ul className="lv">
         {field.levels.map((l) => (
           <li
@@ -54,23 +126,29 @@ export function FieldChart({
           </li>
         ))}
       </ul>
-      <FieldHover cols={field.cols} board={board}>
+      <FieldHover
+        cols={{ 3: three.cols, 2: two.cols }}
+        levels={field.levels}
+        board={board}
+      >
         <div
           className="sq"
           role="img"
           aria-label={`${rows.length} students by BQ, from 0 to 10, one square each. ${p.name} is at ${p.bq.toFixed(1)}${to ? ` and would be at ${to.bq.toFixed(1)}, #${to.rank}` : ""}.`}
         >
-          {field.levels.flatMap((l) =>
-            field.cols.slice(l.from, l.to).map((c, j) => {
-              const n = l.from + j;
-              return (
+          {field.levels.map((l) => (
+            <div
+              key={l.level}
+              data-lv={l.level}
+              style={{ gridColumn: `${l.from + 1} / ${l.to + 1}` }}
+            >
+              {field.cols.slice(l.from, l.to).map((c, j) => (
                 <div
-                  key={n}
-                  data-lv={l.level}
-                  data-first={j === 0 || undefined}
+                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed 40 columns
+                  key={l.from + j}
                   style={
                     {
-                      "--c": n,
+                      "--c": l.from + j,
                       // the pile goes up a whole line at a time, three squares to a line (two on phones)
                       "--up3": `steps(${Math.max(1, Math.ceil(c.length / 3))})`,
                       "--up2": `steps(${Math.max(1, Math.ceil(c.length / 2))})`,
@@ -78,48 +156,16 @@ export function FieldChart({
                   }
                 >
                   {c.map((k) => (
-                    <i
-                      key={k}
-                      className={
-                        k === OPEN
-                          ? "to"
-                          : k === i
-                            ? field.to
-                              ? "me"
-                              : "me end"
-                            : undefined
-                      }
-                    />
+                    <i key={k} />
                   ))}
                 </div>
-              );
-            }),
-          )}
+              ))}
+            </div>
+          ))}
         </div>
+        <Marks per={3} layout={three} person={p} rank={to?.rank} />
+        <Marks per={2} layout={two} person={p} rank={to?.rank} />
       </FieldHover>
-      <div className="at" aria-hidden>
-        <span className={field.to ? "ptr" : "ptr end"} style={at(field.me)} />
-        <span className="who" style={at(field.me)}>
-          <Avatar id={p.id} name={p.name} has={p.avatar} size={32} fluid />
-        </span>
-        {field.to && to && (
-          <>
-            <span className="ptr end" style={at(field.to)} />
-            <span
-              className="rk"
-              style={
-                {
-                  ...at(field.to),
-                  "--mc": field.me.col,
-                  "--mx": field.me.pos,
-                } as React.CSSProperties
-              }
-            >
-              #{to.rank}
-            </span>
-          </>
-        )}
-      </div>
     </div>
   );
 }

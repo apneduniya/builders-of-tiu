@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { Avatar } from "@/components/site/avatar";
 import { loadIndex } from "@/features/search/search-index";
 import type { BoardId, SearchEntry } from "@/lib/types";
-import { nearest, OPEN } from "./field";
+import { COLS, type Field, nearest, OPEN, type Per } from "./field";
 
 type Hot = {
   i: number;
@@ -24,10 +24,13 @@ const HALF = 120; // about half the longest label
  */
 export function FieldHover({
   cols,
+  levels,
   board,
   children,
 }: {
-  cols: number[][];
+  /** the columns as they stand, three squares to a line and two */
+  cols: Record<Per, number[][]>;
+  levels: Field["levels"];
   board: BoardId;
   children: React.ReactNode;
 }) {
@@ -51,23 +54,27 @@ export function FieldHover({
     const r = box.getBoundingClientRect();
     const size = first.offsetWidth;
     const step = size + 1;
-    const width = r.width / cols.length;
-    const per = Number(getComputedStyle(box).getPropertyValue("--per"));
-    const at = nearest(
-      cols,
-      (e.clientX - r.left) / width,
+    const width = r.width / COLS;
+    const per = Number(getComputedStyle(box).getPropertyValue("--per")) as Per;
+    const at = e.clientX - r.left;
+    const level = levels.findLast((l) => l.from * width <= at);
+    if (!level) return setHot(null);
+    const here = cols[per].slice(level.from, level.to);
+    const start = level.from * width;
+    const hit = nearest(
+      here,
+      (at - start) / step,
       (r.bottom - e.clientY) / step,
       per,
-      (per * step) / width,
     );
-    const i = at ? cols[at.col]![at.k]! : OPEN;
-    if (!at || i === OPEN) return setHot(null);
+    const i = hit ? here[hit.col]![hit.k]! : OPEN;
+    if (!hit || i === OPEN) return setHot(null);
     if (i === hot?.i) return;
-    const x = at.col * width + (at.k % per) * step;
+    const x = start + (hit.col * per + (hit.k % per)) * step;
     setHot({
       i,
       x,
-      y: r.height - Math.floor(at.k / per) * step - size,
+      y: r.height - Math.floor(hit.k / per) * step - size,
       size,
       side: x < HALF ? "left" : x > r.width - HALF ? "right" : undefined,
     });

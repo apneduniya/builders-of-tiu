@@ -1595,6 +1595,7 @@ body:has(.px-sky[data-dark]) .px-header {
   object-fit: cover;
 }
 .px-idname {
+  overflow-wrap: anywhere; /* a name typed as one long word, on a small phone */
   grid-area: name;
 }
 .px-phead h1 {
@@ -1735,14 +1736,18 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-field > * {
   --s: 9px;
   --per: 3;
-  --i: 3px;
-  --face: 32px;
+  --face: calc(4 * var(--s) - 1px);
+  --head: var(--head3);
   --col: calc(100cqw / 40);
 }
 @container (max-width: 1159px) {
   .px-field > * {
+    --s: 8px;
+  }
+}
+@container (max-width: 959px) {
+  .px-field > * {
     --s: 7px;
-    --i: 2px;
   }
 }
 @container (max-width: 859px) {
@@ -1750,24 +1755,26 @@ body:has(.px-sky[data-dark]) .px-header {
     --s: 6px;
   }
 }
-@container (max-width: 739px) {
-  .px-field > * {
-    --s: 4px;
-    --i: 1px;
-    --open: 1px;
-    --face: 28px;
-  }
-}
-@container (max-width: 499px) {
+@container (max-width: 719px) {
   .px-field > * {
     --per: 2;
-    --face: 24px;
+    --face: calc(6 * var(--s) - 1px);
+    --head: var(--head2);
+  }
+}
+@container (max-width: 479px) {
+  .px-field > * {
+    --s: 5px;
+  }
+}
+@container (max-width: 399px) {
+  .px-field > * {
+    --s: 4px;
   }
 }
 @container (max-width: 319px) {
   .px-field > * {
     --s: 3px;
-    --i: 0px;
   }
 }
 .px-field .lv,
@@ -1806,13 +1813,24 @@ body:has(.px-sky[data-dark]) .px-header {
 }
 .px-field .hov {
   position: relative;
-  margin-top: 12px;
+  /* room for a photo over the tallest pile, and under the axis when that is where it goes */
+  margin: calc(12px + var(--head) * var(--s)) 0 18px;
 }
-.px-field .sq {
+.px-field[data-under3] .hov {
+  margin-bottom: calc(var(--face) + 14px); /* it stands on the plate */
+}
+/* inside a level every gap is the same 1px, so white space only ever means the next level (or nobody) */
+.px-field .sq,
+.px-field .sq > div {
   align-items: end;
 }
 .px-field .sq > div {
   display: flex;
+  gap: 1px;
+}
+.px-field .sq > div > div {
+  display: flex;
+  flex: none;
   flex-wrap: wrap-reverse;
   gap: 1px;
   width: calc(var(--per) * var(--s) - 1px);
@@ -1840,94 +1858,125 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-field [data-lv="top"] {
   --lv: #ffc61a;
 }
-.px-field .sq i.me {
+/* the marks: a square (--x, --y, in squares from its level's start and the axis), its stepped pointer, 12px with its
+   space, and on the pointer's far side the photo or the next rank. One set for three squares to a line, one for two. */
+.px-field .at[data-per="2"] {
+  visibility: hidden; /* not display: a resize would play the entrance again */
+}
+.px-field .at > * {
+  position: absolute;
+  bottom: calc(var(--y) * var(--s));
+  left: calc(var(--l) * var(--col) + var(--x) * var(--s));
+}
+.px-field .at > i {
+  width: calc(var(--s) - 1px);
+  height: calc(var(--s) - 1px);
   background: var(--px-ink);
 }
-.px-field .sq i.end {
+.px-field .at > i.end {
   background: var(--up);
 }
-/* under the axis: a stepped pointer on each marked square, the photo, and the rank the next step earns */
-.px-field .at {
-  position: relative;
-  height: calc(var(--face) + 14px); /* the photo stands on the plate */
+/* the next step's place is open, because nobody stands there yet */
+.px-field .at > i.to {
+  background: #fff;
+  box-shadow: inset 0 0 0 clamp(1px, calc(var(--s) - 5px), 2px) var(--up);
 }
-.px-field .at > span {
-  /* the middle of the square at column --c, place --x */
-  --mid: calc(
-    var(--c) *
-    var(--col) +
-    var(--x) *
-    var(--s) +
-    (var(--s) - 1px) /
-    2
-  );
-  position: absolute;
-}
+/* three steps of 2px, 2, 6 and 10px wide, the narrow one on the square's side; centred on its square */
 .px-field .ptr {
-  top: 4px;
-  left: calc(var(--mid) - (var(--s) - 1px) / 2);
-  width: calc(var(--s) - 1px);
+  width: 10px;
   height: 6px;
-  color: var(--px-ink);
+  margin: 0 0 calc(var(--s) + 2px) calc((var(--s) - 1px) / 2 - 5px);
+  background: var(--px-ink);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 2px,
+    8px 2px,
+    8px 4px,
+    6px 4px,
+    6px 100%,
+    4px 100%,
+    4px 4px,
+    2px 4px,
+    2px 2px,
+    0 2px
+  );
 }
 .px-field .ptr.end {
-  color: var(--up);
+  background: var(--up);
 }
-.px-field .ptr::before,
-.px-field .ptr::after {
-  content: "";
-  position: absolute;
-  background: currentColor;
+.px-field .ptr[data-side="down"] {
+  margin-bottom: -10px;
+  rotate: 180deg;
 }
-/* three steps, each a cell wider: the first on the axis side, then the other two as one stepped shape */
-.px-field .ptr::before {
-  top: 0;
-  inset-inline: var(--i);
-  height: 2px;
+.px-field .ptr[data-side="right"] {
+  margin: 0 0 calc((var(--s) - 1px) / 2 - 3px) calc(var(--s) - 1px);
+  rotate: 90deg;
 }
-.px-field .ptr::after {
-  top: 2px;
-  bottom: 0;
-  inset-inline: calc(var(--i) - 4px);
-  clip-path: polygon(
-    2px 0,
-    calc(100% - 2px) 0,
-    calc(100% - 2px) 50%,
-    100% 50%,
-    100% 100%,
-    0 100%,
-    0 50%,
-    2px 50%
-  );
-}
-.px-field .who {
-  top: 14px;
-  left: clamp(
-    0px,
-    calc(var(--mid) - var(--face) / 2),
-    calc(100cqw - var(--face))
-  );
+.px-field .ptr[data-side="left"] {
+  margin: 0 0 calc((var(--s) - 1px) / 2 - 3px) -10px;
+  rotate: -90deg;
 }
 .px-field .who > * {
   display: block;
   width: var(--face);
   height: var(--face);
-  border-radius: 8px 8px 0 0;
-}
-/* the next step's place is open, because nobody stands there yet */
-.px-field .sq i.to {
-  background: none;
-  box-shadow: inset 0 0 0 var(--open, 2px) var(--up);
+  border-radius: 22%;
 }
 .px-field .rk {
-  top: 13px;
-  left: max(
-    calc(var(--mid) - 5px),
-    calc(var(--mc) * var(--col) + var(--mx) * var(--s) + var(--face) / 2 + 8px)
-  );
-  font: 600 14px / 18px var(--px-mono);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: calc(6 * var(--s));
+  font: 600 14px / 16px var(--px-mono);
   letter-spacing: -0.03em;
+  white-space: nowrap;
   color: var(--up);
+}
+.px-field :is(.who, .rk)[data-side="up"] {
+  margin-bottom: 11px;
+}
+.px-field :is(.who, .rk)[data-side="right"] {
+  margin-left: 11px;
+}
+.px-field :is(.who, .rk)[data-side="left"] {
+  margin-left: -12px;
+  transform: translateX(-100%);
+}
+.px-field .rk[data-side="right"] {
+  justify-content: flex-start;
+}
+.px-field .rk[data-side="left"] {
+  justify-content: flex-end;
+}
+/* under the axis: the photo inside the column's edges, the rank clear of it */
+.px-field .who[data-side="down"] {
+  bottom: auto;
+  top: calc(100% + 14px);
+  left: clamp(
+    0px,
+    calc(
+      var(--l) *
+      var(--col) +
+      var(--x) *
+      var(--s) +
+      (var(--s) - 1px - var(--face)) /
+      2
+    ),
+    calc(100cqw - var(--face))
+  );
+}
+.px-field .who[data-side="down"] > * {
+  border-radius: 8px 8px 0 0;
+}
+.px-field .rk[data-side="down"] {
+  bottom: auto;
+  top: calc(100% + 13px);
+  left: max(
+    calc(var(--l) * var(--col) + var(--x) * var(--s) - 5px),
+    calc(var(--ml) * var(--col) + var(--mx) * var(--s) + var(--face) / 2 + 8px)
+  );
+  width: auto;
 }
 .px-field .lk {
   position: absolute;
@@ -2065,10 +2114,10 @@ body:has(.px-sky[data-dark]) .px-header {
     translate: 0 6px;
   }
 }
-.px-field .at > span {
+.px-field .at > * {
   animation: px-stand 0.24s var(--px-ease-out) 0.62s backwards;
 }
-.px-field .at > :is(.rk, .who + .ptr) {
+.px-field .at > :is(.to, .rk, .ptr ~ .ptr) {
   animation-delay: 0.78s;
 }
 /* Strong and Top are a tenth of the scale each: the counts go under the names, then the names go */
@@ -2090,14 +2139,32 @@ body:has(.px-sky[data-dark]) .px-header {
     gap: 3px;
   }
 }
-@container (max-width: 499px) {
-  .px-field .sq > div {
+/* two squares to a line */
+@container (max-width: 719px) {
+  .px-field .sq > div > div {
     animation-timing-function: var(--up2);
+  }
+  .px-field .at[data-per="3"] {
+    visibility: hidden;
+  }
+  .px-field .at[data-per="2"] {
+    visibility: visible;
+  }
+  .px-field .hov,
+  .px-field[data-under3] .hov {
+    margin-bottom: 18px;
+  }
+  .px-field[data-under2] .hov {
+    margin-bottom: calc(var(--face) + 14px);
+  }
+  .px-field .rk {
+    width: calc(9 * var(--s));
+    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .px-field .sq > div,
-  .px-field .at > span {
+  .px-field .sq > div > div,
+  .px-field .at > * {
     animation: none;
   }
 }
