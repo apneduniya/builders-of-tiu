@@ -1,16 +1,10 @@
-/* The settings page (/me). Two columns on the site's grid: the 300px rail says whose page it is (their place on the
-   podium) and where you are in it; the main column is the title and the settings. After dusk.bot, a setting is an
-   object, never a line of text: a tile with its mark, its name, how it stands and one control. */
+/* The settings page (/me). Each section says what it is in the rail's 300px on the left and holds its settings on the
+   right, so names, tiles and controls meet the header's own edges. After dusk.bot, a setting is an object, never a line
+   of text: a tile with its mark, its name, how it stands and one control. */
 .px-set {
-  display: grid;
-  grid-template-columns: var(--px-rail-w) minmax(0, 1fr);
-  grid-template-areas: "rail head" "rail main";
-  grid-template-rows: auto 1fr;
-  gap: 28px var(--px-col-gap);
   padding-top: 40px;
 }
 .px-set > .head {
-  grid-area: head;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -33,31 +27,28 @@
 .px-set > .head .px-msg {
   flex: 0 0 100%;
 }
-.px-set > .rail {
-  grid-area: rail;
-  position: sticky;
-  top: 24px;
-  align-self: start;
-  display: grid;
-  gap: 24px;
-}
-.px-set > .rail .px-toc {
-  position: relative;
-  top: 0;
-}
 .px-set > .main {
-  grid-area: main;
   display: grid;
-  align-content: start;
-  gap: 44px;
-  min-width: 0;
+  gap: 48px;
+  margin-top: 32px;
 }
 .px-set .px-sec {
-  min-width: 0;
+  display: grid;
+  grid-template-columns: var(--px-rail-w) minmax(0, 1fr);
+  gap: 16px var(--px-col-gap);
+  align-items: start;
+  padding-top: 20px;
   scroll-margin-top: 24px;
 }
-.px-set .px-sec > p {
-  max-width: 72ch;
+.px-set .about h2 {
+  margin: 0 0 6px;
+  font: 600 22px / 1.2 var(--px-display);
+  letter-spacing: -0.03em;
+}
+.px-set .about p {
+  margin: 0;
+  color: var(--px-text);
+  font-size: 14.5px;
   text-wrap: pretty;
 }
 .px-set .note {
@@ -68,71 +59,10 @@
   font-size: 15px;
 }
 
-/* the builder card */
-.px-bcard {
-  overflow: hidden;
-  border-radius: var(--px-r-xl);
-  background: var(--px-wash);
-}
-.px-bcard .scene {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  height: 264px;
-  padding-bottom: 16px;
-  background: #8ec8ee url("./river-card.png") -44px 0 no-repeat;
-  image-rendering: pixelated;
-}
-/* the stone ledge the welcome's podium stands on */
-.px-bcard .scene::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 16px;
-  background: linear-gradient(#e3d3b4 4px, #c4ad88 4px 12px, #a89069 12px);
-}
-.px-bcard .px-pav {
-  width: 116px;
-  height: 116px;
-  margin: 0;
-  border-radius: 0;
-  image-rendering: auto;
-}
-.px-bcard canvas {
-  display: block;
-  width: 184px;
-  height: auto;
-  image-rendering: pixelated;
-}
-.px-bcard .who {
-  padding: 14px 16px 16px;
-}
-.px-bcard p {
-  margin: 0;
-}
-.px-bcard .nm {
-  font: 600 20px / 1.2 var(--px-display);
-  letter-spacing: -0.025em;
-  overflow-wrap: anywhere;
-}
-.px-bcard .nm .px-tick {
-  margin-left: 2px;
-  vertical-align: -2px;
-}
-.px-bcard .tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}
-
 /* a group of settings: tiles with the page showing between them */
 .px-tiles {
   display: grid;
   gap: 2px;
-  margin-top: 16px;
   overflow: hidden;
   border-radius: var(--px-r-xl);
 }
@@ -208,41 +138,12 @@
 }
 
 @media (max-width: 980px) {
-  .px-set {
+  .px-set .px-sec {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "head" "rail" "main";
-    grid-template-rows: none;
-    gap: 20px;
+    padding-top: 14px;
   }
-  .px-set > .rail {
-    position: static;
-    gap: 16px;
-    min-width: 0;
-  }
-  /* on its side: the picture, then who */
-  .px-bcard {
-    display: grid;
-    grid-template-columns: 128px minmax(0, 1fr);
-  }
-  .px-bcard .scene {
-    height: 100%;
-    min-height: 132px;
-    padding-bottom: 12px;
-    background-position: -76px -56px;
-  }
-  .px-bcard .scene::after {
-    height: 12px;
-    background: linear-gradient(#e3d3b4 4px, #c4ad88 4px 8px, #a89069 8px);
-  }
-  .px-bcard .px-pav {
-    width: 60px;
-    height: 60px;
-  }
-  .px-bcard canvas {
-    width: 92px;
-  }
-  .px-bcard .who {
-    align-self: center;
+  .px-set .about p {
+    max-width: 72ch;
   }
 }
 @media (max-width: 640px) {
@@ -275,6 +176,7 @@
   }
   .px-set > .main {
     gap: 36px;
+    margin-top: 20px;
   }
   /* a field or a pair of buttons takes the tile's full width; one short button stays at the right */
   .px-tile {

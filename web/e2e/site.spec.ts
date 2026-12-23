@@ -657,6 +657,40 @@ test("the run: Play starts it, Space stays in the game, Escape pauses, a crash o
   await expect(again).toBeFocused({ timeout: 15_000 });
 });
 
+test("the students page links to every profile, and search lists only those with something on them", async ({
+  page,
+  request,
+}) => {
+  await page.goto("students/");
+  const ids = await page
+    .locator(".px-az-group li a")
+    .evaluateAll((as) =>
+      as.map((a) => a.getAttribute("href")?.match(/\/u\/([^/]+)/)?.[1] ?? ""),
+    );
+  const all = await (await request.get("search-index.json")).json();
+  expect(ids.toSorted()).toEqual(all.map((p: { id: string }) => p.id).sort());
+  const map = await (await request.get("sitemap.xml")).text();
+  const listed = new Set(
+    [...map.matchAll(/\/u\/([^/<]+)\//g)].map((m) => m[1] ?? ""),
+  );
+  expect(listed.size).toBeGreaterThan(0);
+  for (const id of [
+    ...ids.filter((i) => listed.has(i)).slice(0, 3),
+    ...ids.filter((i) => !listed.has(i)).slice(0, 3),
+  ]) {
+    const html = await (await request.get(`u/${id}/`)).text();
+    expect(/<meta name="robots" content="noindex/.test(html), id).toBe(
+      !listed.has(id),
+    );
+  }
+  await page
+    .getByRole("navigation", { name: "Letters" })
+    .getByRole("link")
+    .last()
+    .click();
+  await expect(page.locator(".px-az-group").last()).toBeInViewport();
+});
+
 test("RSS lists the feed, and each item opens the event's own page", async ({
   page,
   request,
@@ -688,7 +722,7 @@ test("RSS lists the feed, and each item opens the event's own page", async ({
   expect(errors).toEqual([]);
 });
 
-for (const path of ["./", "leetcode/", "method/", "activity/"]) {
+for (const path of ["./", "leetcode/", "method/", "activity/", "students/"]) {
   test(`no serious accessibility violations on ${path}${path === "./" ? " @smoke @phone" : ""}`, async ({
     page,
   }) => {
@@ -724,6 +758,7 @@ test("every kind of page has a share image of its own", async ({
     "leetcode/",
     "activity/",
     "method/",
+    "students/",
     "me/",
     "claim/join/",
     "claim/result/",
@@ -739,7 +774,7 @@ test("every kind of page has a share image of its own", async ({
     expect(png.subarray(1, 4).toString(), path).toBe("PNG");
     seen.add(png.toString("base64"));
   }
-  expect(seen.size).toBe(9);
+  expect(seen.size).toBe(10);
 });
 
 test("the river and the run share one hour, both ways", async ({ page }) => {
@@ -917,6 +952,58 @@ test("signed in, the header shows who you are and opens Manage profile and Log o
   await panel.getByRole("button", { name: "Log out" }).click();
   await expect(page.locator(".px-hrail > .px-connect")).toBeVisible();
   await expect(button).toHaveCount(0);
+});
+
+test("the board's toolbar: one height, one text style, and your chip on the same line", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const claims = (await page.locator(".px-hrail > .px-connect").count()) > 0;
+  test.skip(!claims, "built with claims off");
+  const all = (await (
+    await page.request.get("./search-index.json")
+  ).json()) as { id: string; gh: number | null }[];
+  const ranked = all.find((p) => p.gh)!;
+  await page.context().addCookies([
+    {
+      name: "bt_in",
+      value: ranked.id,
+      domain: new URL(page.url()).hostname,
+      path: "/",
+    },
+  ]);
+  await page.reload();
+  await expect(page.locator(".px-youchip")).toBeVisible();
+  // the widest rank the real board has, whatever the fixture's size
+  await page.locator(".px-youchip .rk").evaluate((el) => {
+    el.textContent = "#188";
+  });
+  for (const width of [320, 360, 375, 390, 430, 640, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const got = await page.evaluate(() => {
+      const box = (q: string) =>
+        document.querySelector(q)!.getBoundingClientRect();
+      const text = (q: string) => {
+        const s = getComputedStyle(document.querySelector(q)!);
+        return `${s.fontSize} ${s.fontWeight}`;
+      };
+      const parts = [".px-filter", ".tools .px-tabs", ".px-youchip"];
+      return {
+        heights: [".px-bhead nav", ...parts].map((q) => box(q).height),
+        lines: new Set(parts.map((q) => Math.round(box(q).top))).size,
+        same: text(".tools .px-tabs label") === text(".px-bhead nav a"),
+        filter: box(".px-filter").width === 44,
+        over: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    expect(got, `at ${width}px`).toEqual({
+      heights: [44, 44, 44, 44],
+      lines: 1,
+      same: true,
+      filter: width <= 640,
+      over: 0,
+    });
+  }
 });
 
 test("header buttons stay readable at night", async ({ page }) => {

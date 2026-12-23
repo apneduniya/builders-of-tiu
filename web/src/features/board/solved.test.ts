@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { pile, unitFor } from "./solved";
+import { PER_LINE_WIDE, pile, unitFor } from "./solved";
 
 test("a square stands for a round number of problems, and the pile keeps its height", () => {
   expect(unitFor(40)).toBe(1);
@@ -15,6 +15,15 @@ test("squares follow the split, fill the rail's width and start at the floor", (
   expect(p.width).toBe(300);
   expect(p.paths[0]).toStartWith(`M0 ${p.height - 6}h6`);
   expect(p.paths.map((d) => d.split("M").length - 1)).toEqual(p.squares);
+});
+
+test("the wide pile draws the same squares on fewer lines", () => {
+  const split = [3938, 4589, 882];
+  const [rail, wide] = [pile(split), pile(split, PER_LINE_WIDE)];
+  expect(wide.squares).toEqual(rail.squares);
+  expect(wide.unit).toBe(rail.unit);
+  expect(wide.width).toBe(601);
+  expect(wide.height).toBeLessThan(rail.height);
 });
 
 test("a few hard problems still show, and none draws nothing", () => {

@@ -273,21 +273,6 @@ test.describe
       );
     });
 
-    test("the section you pick keeps the marker, even one too low to reach the top", async ({
-      page,
-    }) => {
-      const nav = page
-        .getByRole("navigation", { name: "Settings sections" })
-        .first();
-      for (const name of ["Private work", "Links", "Unclaim"]) {
-        await nav.getByRole("link", { name }).click();
-        await expect(nav.locator("[aria-current]")).toHaveText(name);
-      }
-      // Back returns to the section before, and the marker goes with it
-      await page.goBack();
-      await expect(nav.locator("[aria-current]")).toHaveText("Links");
-    });
-
     test("LeetCode links only with the code in the summary", async ({
       page,
       request,
@@ -426,9 +411,14 @@ test.describe
     });
 
     test("settings on a phone @phone", async ({ page }) => {
-      await expect(
-        page.getByRole("navigation", { name: "Settings sections" }).last(),
-      ).toBeVisible();
+      // every section in reach, and nothing hanging off the side
+      for (const name of ["About you", "Links", "Private work"])
+        await expect(page.getByRole("heading", { name })).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
       expect(await serious(page)).toEqual([]);
     });
 

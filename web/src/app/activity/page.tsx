@@ -9,9 +9,9 @@ import { snapshot } from "@/lib/data";
 import { type FeedItem, feedDays, feedItems } from "@/lib/feed";
 
 export const metadata: Metadata = {
-  title: "Activity",
+  title: "What Techno India University students are building",
   description:
-    "What TIU students are building: pull requests merged into other people's repos, new projects and launches, from the daily update.",
+    "The latest from TIU coders: pull requests merged into other people's repos, new projects and launches, from the daily update.",
   // the RSS feed, for readers and bots that look for it
   alternates: {
     canonical: "./",

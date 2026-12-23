@@ -26,7 +26,7 @@ export function Point({
   );
 }
 
-/** Settings section: the site's open section, an ink rule and a heading, then what it says and holds. */
+/** Settings section: the site's open section, an ink rule, what it is, then what it holds. */
 export function Section({
   id,
   title,
@@ -40,8 +40,10 @@ export function Section({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="px-sec">
-      <h2 id={`${id}-title`}>{title}</h2>
-      <p>{description}</p>
+      <div className="about">
+        <h2 id={`${id}-title`}>{title}</h2>
+        <p>{description}</p>
+      </div>
       {children}
     </section>
   );

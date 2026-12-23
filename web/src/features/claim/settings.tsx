@@ -8,7 +8,6 @@ import { useEffect, useId, useState } from "react";
 import { PartIcon } from "@/components/pixel/part-icon";
 import { SceneCard } from "@/components/pixel/scene-card";
 import { PixelSprite } from "@/components/pixel/sprite";
-import { Contents } from "@/components/site/contents";
 import {
   APP_INSTALL_URL,
   classOptions,
@@ -19,7 +18,6 @@ import { siteLabel } from "@/lib/format";
 import { claimIndexQuery, type IndexPerson, meQuery } from "@/lib/query";
 import { syncSession } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { BuilderCard } from "./builder-card";
 import { ApiError, call, type Me } from "./client";
 import { LeetCodeDialog } from "./leetcode-dialog";
 import { inputClass, primaryButton, Section, Select } from "./parts";
@@ -28,13 +26,6 @@ import { useLogOut } from "./use-log-out";
 import "./settings.css";
 
 type OnChange = (patch: Partial<Me>) => void;
-
-const SECTIONS = [
-  ["about", "About you"],
-  ["links", "Links"],
-  ["private", "Private work"],
-  ["unclaim", "Unclaim"],
-] as const;
 
 export function Settings() {
   const client = useQueryClient();
@@ -127,12 +118,6 @@ function Ready({
   person: IndexPerson | null;
   onChange: OnChange;
 }) {
-  const name = person?.name ?? me.login;
-  const claimed = new Date(me.claimedAt).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    timeZone: "Asia/Kolkata",
-  });
   const out = useLogOut();
   return (
     <div className="px-wrap px-set">
@@ -162,16 +147,6 @@ function Ready({
           </p>
         )}
       </header>
-      <div className="rail">
-        <BuilderCard
-          id={me.personId}
-          name={name}
-          avatar={!!person?.avatar}
-          number={me.number}
-          claimed={claimed}
-        />
-        <Contents entries={SECTIONS} label="Settings sections" chips />
-      </div>
       <div className="main">
         {!person && (
           <output className="note">
