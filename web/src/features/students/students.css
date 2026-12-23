@@ -1,0 +1,136 @@
+/* /students: everyone by name, after Wikipedia's A to Z lists, in the activity page's frame. The letter sits in the
+   same 112px column as a day does there, with an ink rule over each group; names run down the columns. */
+.px-az {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
+  gap: var(--px-col-gap);
+  align-items: start;
+  padding-top: 24px;
+  padding-bottom: 64px;
+}
+.px-az-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0 0 24px;
+}
+.px-az-nav a {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--px-ink-2);
+  font: 500 15px var(--px-sans);
+  text-decoration: none;
+}
+/* the first letter starts on the page's left edge, not inside its own box */
+.px-az-nav a:first-child {
+  justify-items: start;
+  width: 24px; /* WCAG 2.2 target size */
+}
+.px-az-group {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 0 24px;
+  padding-bottom: 28px;
+  border-top: 1px solid var(--px-ink);
+}
+.px-az-group h2 {
+  margin: 0;
+  padding-top: 12px;
+  font: 600 20px / 28px var(--px-display);
+  scroll-margin-top: 16px;
+}
+.px-az-group ul {
+  margin: 0;
+  padding: 10px 0 0;
+  list-style: none;
+  columns: 3;
+  column-gap: 20px;
+}
+.px-az-group li {
+  break-inside: avoid;
+}
+.px-az-group li a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  color: var(--px-ink);
+  font-size: 15px;
+  line-height: 20px;
+  text-decoration: none;
+}
+.px-az-group li a > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.px-az-group small {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--px-ink-3);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* a shared name keeps its line; the GitHub name goes under it when both don't fit */
+.px-az-group li a:has(small) {
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0 5px;
+}
+.px-az-group small {
+  max-width: 100%;
+}
+@media (hover: hover) {
+  .px-az-nav a:hover {
+    color: var(--px-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .px-az-group li a:hover > span:first-child {
+    text-decoration: underline;
+    text-decoration-color: var(--px-line-2);
+    text-underline-offset: 3px;
+  }
+}
+/* the rail's first ink rule lies on the first letter's rule, under the letters (36px + 24px) */
+@media (min-width: 981px) {
+  .px-az > .px-rail {
+    position: sticky;
+    top: 56px;
+    margin-top: calc(36px + 24px);
+  }
+}
+@media (max-width: 980px) {
+  .px-az {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .px-az-nav {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+  .px-az-nav a,
+  .px-az-nav a:first-child {
+    justify-items: center;
+    width: auto;
+    height: 44px;
+    background: var(--px-wash);
+    border: 1px solid #fff;
+  }
+  .px-az-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .px-az-group ul {
+    padding-top: 4px;
+    columns: 2;
+    column-gap: 16px;
+  }
+  .px-az-group li a {
+    min-height: 44px;
+  }
+}
