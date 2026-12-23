@@ -27,7 +27,7 @@ function Marker({ e }: { e: FeedItem }) {
   if (e.kind === "level")
     return <LevelEmblem level={e.level as Level} size={16} />;
   if (e.kind === "leetcode") return <PixelMark name="leetcode" size={18} />;
-  if (e.kind === "claimed") return <ClaimedTick size={18} />;
+  if (e.kind === "claimed") return <ClaimedTick />;
   return <PartIcon part={PART[e.kind]} size={18} />;
 }
 

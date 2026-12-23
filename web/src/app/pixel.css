@@ -1155,16 +1155,6 @@ body:has(.px-sky[data-dark]) .px-header {
   display: inline-flex;
   flex: none;
 }
-.px-tick svg {
-  fill: var(--px-blue);
-}
-.px-tick path {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 2.3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .px-nm b .px-tick {
   margin-left: -3px;
 }
@@ -1707,12 +1697,18 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-phead .claimed {
   margin-left: 10px;
 }
-.px-phead .claimed svg {
-  width: 0.7em;
-  height: 0.7em;
-}
+/* centred on the capitals; whole pixels a cell, so it steps down with the name instead of scaling */
 .px-phead .claimed .px-tick {
-  vertical-align: -0.04em;
+  vertical-align: calc((0.7em - 32px) / 2);
+}
+@media (max-width: 900px) {
+  .px-phead .claimed svg {
+    width: 24px;
+    height: 24px;
+  }
+  .px-phead .claimed .px-tick {
+    vertical-align: calc((0.7em - 24px) / 2);
+  }
 }
 .px-sub {
   margin: 8px 0 0;

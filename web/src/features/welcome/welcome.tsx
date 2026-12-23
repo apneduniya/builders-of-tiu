@@ -198,7 +198,7 @@ function Honour({
                   priority
                 />
                 <span className="tick">
-                  <ClaimedTick size={44} />
+                  <ClaimedTick size={48} />
                 </span>
               </button>
               <p className="plq">
