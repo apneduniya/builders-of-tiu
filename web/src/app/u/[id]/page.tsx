@@ -7,6 +7,7 @@ import { PartIcon } from "@/components/pixel/part-icon";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { InlineScript } from "@/components/site/inline-script";
+import { JsonLd } from "@/components/site/json-ld";
 import { PersonTimeline } from "@/features/activity/person-timeline";
 import { BoardRow } from "@/features/board/board-row";
 import { ClaimedTick } from "@/features/claim/claimed-tick";
@@ -31,6 +32,7 @@ import { personFeed } from "@/lib/feed";
 import { displayName, nf, siteLabel } from "@/lib/format";
 import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
 import { bqGain, payoff } from "@/lib/payoff";
+import { profileLd } from "@/lib/structured-data";
 import type { BoardId, Part, Person } from "@/lib/types";
 
 export const dynamicParams = false;
@@ -262,6 +264,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
 
   return (
     <>
+      <JsonLd data={profileLd(p, s.generatedAt)} />
       <InlineScript code={VIEW_SCRIPT} />
       {/* without scripts there is no switch to press, so show everything */}
       <noscript>

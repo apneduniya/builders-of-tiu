@@ -38,7 +38,7 @@ Trust boundaries: (a) external APIs → pipeline, (b) private store → public s
 |---|---|---|
 | Visitors' IPs leak to GitHub/LeetCode through hotlinked images | Avatars mirrored at build (ADR 0005); CSP `img-src 'self' data:` | build |
 | Repo descriptions, names and bios render as HTML | React text only; no `dangerouslySetInnerHTML`; outbound links built from usernames, never from free text | build |
-| Third-party scripts | None. No analytics with personal tracking; fonts self-hosted via `next/font` | build |
+| Third-party scripts | None loaded from other sites. Analytics is bundled and sent through our own address (3e); fonts self-hosted via `next/font` | build |
 | Clickjacking / sniffing | `_headers` on the host: CSP `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` | build |
 | Rank history reveals who was suppressed | History files hold ids and ranks only; suppressed ids are deleted from every history file on the next run | build |
 | Going public publishes students' names | Deploy only after Adarsh approves host and domain; private review first (PRD riskiest assumption) | open |
@@ -64,6 +64,19 @@ New boundary: **visitors → claim API** (Pages Functions on the same origin, on
 | Data kept after unclaim | Unclaim deletes the claim, any LeetCode code and any join request in one batch | build |
 | Verified private work reading code or employer repos | GitHub App with Metadata: read only; installation kept only when it is on the student's own user account; only their own non-fork private repos are read; only week dates are stored; removing or unclaiming uninstalls or drops it (ADR 0008) | build |
 | Claim data reaching the public repo | `claims.json` is exported to `data/private/` (0600, git-ignored); only the public fields it changes reach the snapshot, under the same allow-list and PII guard | build |
+
+## 3e. Delta for visit counts and PostHog (23 Dec 2026)
+Adarsh asked for visit records (whole site and per profile) and PostHog before launch. New boundary: **visitors → PostHog**, through `/api/p` on our own address.
+
+| Risk | Mitigation | Status |
+|---|---|---|
+| Counting visits turns into tracking people | Our own table holds totals per page and day. "Already counted today" is a hash keyed with a secret that changes every day; those rows are deleted after the day. No IP, cookie or account is stored | build |
+| PostHog builds profiles of students, some under 18 | Cookieless mode, `person_profiles: "never"`, no `identify()`, no session recording, nothing stored in the browser | build |
+| Visitors' addresses reach PostHog | The address and browser name are passed on, because the cookieless daily count needs them. Turn on "Discard client IP data" in the PostHog project so they aren't kept | open |
+| Session cookies leaking to PostHog | The pass-through copies four named headers and never cookies or authorization (tested) | build |
+| The pass-through used as an open proxy | POST from our own pages to the event endpoints only; 1 MB cap | build |
+| Private pages in analytics | No click capture on settings, claim or welcome pages; query strings dropped except `utm_*` and `ref` | build |
+| Inflated counts | Crawlers and link previews left out, owners don't count on their own profile, 3,000 views an hour per address. Counts are for us, not a ranking input | accepted |
 
 ## 4. Review
 Review before launch and after adding each new college. Open accepted risks: LeetCode's unofficial API; self-declared TIU claims.

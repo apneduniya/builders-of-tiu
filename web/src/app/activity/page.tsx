@@ -13,7 +13,10 @@ export const metadata: Metadata = {
   description:
     "What TIU students are building: pull requests merged into other people's repos, new projects and launches, from the daily update.",
   // the RSS feed, for readers and bots that look for it
-  alternates: { types: { "application/rss+xml": "/activity.xml" } },
+  alternates: {
+    canonical: "./",
+    types: { "application/rss+xml": "/activity.xml" },
+  },
 };
 
 /** Applies ?kind= to the list before React loads, so a shared filtered link never shows every row first. */
