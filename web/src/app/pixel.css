@@ -1621,13 +1621,25 @@ body:has(.px-sky[data-dark]) .px-header {
 }
 /* Problems solved: a pile of squares by difficulty, then its key. Pointing at a difficulty, in either, picks it out. */
 .px-lcs {
-  max-width: 300px;
+  container-type: inline-size;
   margin-top: 16px;
 }
+/* always the card's full width: 43 squares to a line in the rail and on phones, 86 where the card is wider */
 .px-lcs svg {
   display: block;
-  max-width: 100%;
+  width: 100%;
   height: auto;
+}
+.px-lcs svg + svg {
+  display: none;
+}
+@container (min-width: 480px) {
+  .px-lcs svg:has(+ svg) {
+    display: none;
+  }
+  .px-lcs svg + svg {
+    display: block;
+  }
 }
 /* an unseen stroke covers the 1px gaps, so the highlight holds as the pointer crosses them */
 .px-lcs path {
