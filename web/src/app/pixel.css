@@ -835,7 +835,7 @@ body:has(.px-sky) .px-header {
   :is(h1, .px-kick, .px-lede, .px-claimlink, .px-num),
 body:has(.px-sky[data-turning])
   .px-header
-  :is(.px-brand, .px-nav > a.l, .px-find, .px-mm-btn) {
+  :is(.px-brand, .px-nav > a.l, .px-find, .px-connect, .px-me, .px-mm-btn) {
   transition:
     color 1.2s ease,
     background-color 1.2s ease,
@@ -866,7 +866,7 @@ body:has(.px-sky[data-dark]) .px-header {
   color: #fff;
 }
 /* white at every hour, so what is on it stays ink when the header's text turns white */
-.px-header .px-hrail > .acct {
+.px-header .px-hrail > :is(.px-me, .px-mm-btn) {
   --px-ink: #111114;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3359,72 +3359,57 @@ html[data-view="all"] .px-full {
 }
 
 /* search dialog */
-/* header search: a name plate like the podium's (white, one 2px outline with stepped corners, the key on an ink end
-   cell) and opens the palette. The same white plate at every hour, so its colours are fixed; only the outline turns
-   white on a dark sky (--plate-edge), or the ink cell would melt into the night. It stays inside the rail's edges. */
-.px-find,
-.px-nav .px-mm-btn {
+/* header search opens the palette: its icon on a name plate like the podium's (white, one 2px outline with stepped
+   corners). The same white plate at every hour, so its colours are fixed; only the outline turns white on a dark sky
+   (--plate-edge). */
+/* every control in the rail (search, Connect GitHub, your photo, the phone menu) is this one box, at every width:
+   44px with its outline. Only the account control stretches. */
+.px-nav .px-hrail > :is(.px-find, .px-connect, .px-me, .px-mm-btn) {
+  box-sizing: border-box;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  margin: 2px;
   border: 0;
   border-radius: 0;
-  background: #fff;
   box-shadow:
     0 -2px var(--plate-edge, #111114),
     0 2px var(--plate-edge, #111114),
     -2px 0 var(--plate-edge, #111114),
     2px 0 var(--plate-edge, #111114);
 }
+.px-find,
+.px-me,
+.px-nav .px-mm-btn {
+  background: #fff;
+}
 .px-find {
-  display: inline-flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  height: 40px;
-  margin: 2px;
-  padding: 0 0 0 10px;
-  color: #6b6c74;
-  font: 500 14px var(--px-sans);
-  text-align: left;
-  cursor: text;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.15s;
 }
 .px-find .px-spr {
   color: #111114;
 }
-/* with the account button beside it, the key and the button give up some padding so the label is read in full */
+/* over 900px the account control takes the rest of the rail, signed in or out, so nothing moves when you connect */
 @media (min-width: 901px) {
-  .px-hrail:has(> a) {
-    gap: 8px;
-  }
-  .px-hrail:has(> a) .px-find {
-    gap: 6px;
-  }
-  .px-hrail:has(> a) .px-find kbd {
-    width: 28px;
-  }
-  .px-hrail > .acct:not(.px-mm-btn) {
-    padding-inline: 11px;
+  .px-nav .px-hrail > :is(.px-connect, .px-me) {
+    flex: 1;
+    width: auto;
+    min-width: 0;
   }
 }
-/* signed out, "Connect GitHub" is the bar's one action. Two labels don't fit the rail, and half a search bar looks
-   broken, so search is its icon (as on phones) and the button takes the rest, edge to edge with the rail below. It is
-   the search plate's twin in ink, with the same stepped outline, so the pair reads as one object. */
+/* signed out, "Connect GitHub" is the bar's one action: the search plate's twin in ink, with the same stepped outline.
+   Signed in, the same box holds who you are (features/claim/account.css). */
 .px-hrail > .px-connect {
   display: inline-flex;
-  flex: 1;
   align-items: center;
   justify-content: center;
   gap: 9px;
-  height: 40px;
-  margin: 2px;
   background: #111114;
-  box-shadow:
-    0 -2px var(--plate-edge, #111114),
-    0 2px var(--plate-edge, #111114),
-    -2px 0 var(--plate-edge, #111114),
-    2px 0 var(--plate-edge, #111114);
   color: #fff;
   --brand-gh: #fff;
   font: 550 15px var(--px-sans);
@@ -3436,71 +3421,12 @@ html[data-view="all"] .px-full {
     background: #2b2c33;
   }
 }
-.px-hrail:has(> .px-connect) {
-  gap: 10px;
-}
-.px-hrail:has(> .px-connect) .px-find {
-  flex: none;
-  justify-content: center;
-  width: 40px;
-  padding: 0;
-  cursor: pointer;
-}
-.px-hrail:has(> .px-connect) .px-find .t {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.px-hrail:has(> .px-connect) .px-find kbd {
-  display: none;
-}
 @media (max-width: 900px) {
-  .px-hrail > .px-connect {
-    flex: none;
-    width: 40px;
-  }
   .px-hrail > .px-connect .lg {
     display: none;
   }
 }
-/* below that there is no room for the whole bar, so it is the icon alone, never part of the label (which is still read
-   out); the account button does the same */
-@media (max-width: 900px) {
-  .px-hrail .px-find {
-    flex: none;
-    justify-content: center;
-    width: 40px;
-    padding: 0;
-    cursor: pointer;
-  }
-  .px-hrail .px-find .t {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .px-hrail .px-find kbd,
-  .px-hrail > .acct .lg {
-    display: none;
-  }
-  .px-hrail > .acct .sm {
-    display: inline-flex;
-  }
-  .px-hrail > .acct:not(.px-mm-btn) {
-    justify-content: center;
-    width: 40px;
-    padding: 0;
-  }
-}
-.px-find .t {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-}
-.px-find kbd,
+
 .px-pal kbd {
   display: inline-grid;
   place-items: center;
@@ -3513,27 +3439,17 @@ html[data-view="all"] .px-full {
   color: var(--px-ink-3);
   font: 500 11px var(--px-mono);
 }
-.px-find kbd {
-  align-self: stretch;
-  width: 36px;
-  height: auto;
-  border: 0;
-  border-radius: 0;
-  background: #111114;
-  color: #fff;
-  font-size: 14px;
-}
 @media (hover: hover) {
   .px-find:hover {
     background: #f4f4f6;
     color: #111114;
   }
 }
-.px-find:active {
+.px-hrail > :is(.px-find, .px-connect, .px-me, .px-mm-btn):active {
+  scale: none;
   transform: translateY(1px);
 }
-.px-find:focus-visible,
-.px-nav .px-mm-btn:focus-visible {
+.px-hrail > :is(.px-find, .px-connect, .px-me, .px-mm-btn):focus-visible {
   outline: 2px solid var(--px-blue);
   outline-offset: 4px;
 }
@@ -3874,11 +3790,6 @@ html[data-view="all"] .px-full {
     width: auto;
     margin-left: 0;
   }
-  .px-nav .acct {
-    width: 40px;
-    justify-content: center;
-    padding: 0;
-  }
   .px-foot-in {
     grid-template-columns: 1fr 1fr;
   }
@@ -4162,7 +4073,12 @@ html[data-view="all"] .px-full {
     flex-direction: column;
   }
   .px-figs .bq {
-    padding: 2px 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 6px;
+    font-size: 13px;
   }
   .px-bgrid {
     margin-top: 36px;
@@ -4295,9 +4211,8 @@ html[data-view="all"] .px-full {
     height: auto;
     overflow: visible;
     clip-path: none;
-    margin-right: 3px;
     color: rgb(255 255 255 / 0.7);
-    font-family: var(--px-sans);
+    font: 500 11px / 1 var(--px-sans);
   }
 }
 
@@ -4366,6 +4281,11 @@ html[data-view="all"] .px-full {
 /* the smallest phones: the hero's title and subtitle each take a line more, so the far bank moves down with them and
    the "Updated" line stays on open sky (12 scene cells of 3px) */
 @media (max-width: 343px) {
+  /* three buttons and the name inside the 16px edges */
+  .px-header .px-brand {
+    gap: 6px;
+    font-size: 16px;
+  }
   .px-sky {
     --sky-horizon: 386px;
     height: 656px;
