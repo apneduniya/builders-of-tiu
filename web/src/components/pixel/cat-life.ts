@@ -1,4 +1,4 @@
-// The activity card's cat, awake (DESIGN.md, "The cat has a life"). Asleep it is the server's drawing and costs nothing;
+// The boards' cat, awake (DESIGN.md, "The cat has a life"). Asleep it is the server's drawing and costs nothing;
 // this takes over when someone hovers, pets, pokes or picks it up, and hands back when it lies down again. Loaded by
 // cat-wakes.tsx when the card is near the screen.
 import { landing, landsOnLedge, patience, strokes } from "./cat-mind";
