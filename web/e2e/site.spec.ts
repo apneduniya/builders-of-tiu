@@ -992,12 +992,12 @@ test("the board's toolbar: one height, one text style, and your chip on the same
         heights: [".px-bhead nav", ...parts].map((q) => box(q).height),
         lines: new Set(parts.map((q) => Math.round(box(q).top))).size,
         same: text(".tools .px-tabs label") === text(".px-bhead nav a"),
-        filter: box(".px-filter").width === 44,
+        filter: box(".px-filter").width === 40,
         over: document.documentElement.scrollWidth - window.innerWidth,
       };
     });
     expect(got, `at ${width}px`).toEqual({
-      heights: [44, 44, 44, 44],
+      heights: [40, 40, 40, 40], // 44 with the outline
       lines: 1,
       same: true,
       filter: width <= 640,
