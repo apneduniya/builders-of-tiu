@@ -31,7 +31,7 @@ export function UnclaimDialog() {
           Unclaim profile
         </button>
       </DialogTrigger>
-      <DialogContent className="px-dlg gap-0 p-0 sm:max-w-[520px]">
+      <DialogContent className="px-dlg px-plates gap-0 p-0 sm:max-w-[520px]">
         <div className="p-6">
           <DialogTitle className="px-dlg-t">Unclaim your profile?</DialogTitle>
           <DialogDescription className="mt-2 text-[15px] text-muted-foreground">

@@ -468,6 +468,16 @@ test.describe
     });
 
     test("settings on a phone @phone", async ({ page }) => {
+      // every control is the header's plate: one height, square, whatever it does
+      const boxes = await page
+        .locator("main .px-btn, main .px-inp")
+        .evaluateAll((all) =>
+          all.map((e) => {
+            const css = getComputedStyle(e);
+            return `${e.getBoundingClientRect().height} ${css.borderRadius}`;
+          }),
+        );
+      expect(new Set(boxes)).toEqual(new Set(["40 0px"]));
       // every section in reach, and nothing hanging off the side
       for (const name of ["About you", "Links", "Private work"])
         await expect(page.getByRole("heading", { name })).toBeVisible();

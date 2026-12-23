@@ -67,14 +67,16 @@ export function Settings() {
         <p className="mt-1 text-[15px] text-muted-foreground">
           Check your connection and try again.
         </p>
-        <button
-          type="button"
-          className="px-btn mt-5"
-          disabled={isFetching}
-          onClick={() => refetch()}
-        >
-          Try again
-        </button>
+        <div className="mt-5">
+          <button
+            type="button"
+            className="px-btn"
+            disabled={isFetching}
+            onClick={() => refetch()}
+          >
+            Try again
+          </button>
+        </div>
       </Center>
     );
   if (me === null)
@@ -85,7 +87,7 @@ export function Settings() {
           Connect your GitHub to edit your profile. If you haven&apos;t claimed
           it yet, or you aren&apos;t on the board, this gets you there too.
         </p>
-        <form action="/api/auth/start" method="get" style={{ marginTop: 26 }}>
+        <form action="/api/auth/start" method="get">
           <input type="hidden" name="mode" value="signin" />
           <button type="submit" className={primaryButton}>
             <PixelSprite name="github" size={18} /> Connect GitHub
@@ -104,7 +106,7 @@ export function Settings() {
 
 function Center({ children }: { children: React.ReactNode }) {
   return (
-    <output className="mx-auto flex min-h-[50vh] max-w-sm flex-col items-center justify-center px-4 text-center">
+    <output className="px-plates mx-auto flex min-h-[50vh] max-w-sm flex-col items-center justify-center px-4 text-center">
       {children}
     </output>
   );
@@ -121,7 +123,7 @@ function Ready({
 }) {
   const out = useLogOut();
   return (
-    <div className="px-wrap px-set">
+    <div className="px-wrap px-set px-plates">
       <Notices />
       <header className="head">
         <h1>Your profile</h1>

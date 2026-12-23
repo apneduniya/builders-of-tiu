@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { cn } from "@/lib/utils";
 
 /** One line of an explanatory list: faint 15px icon, 13px text, optional quieter tail. */
@@ -60,10 +60,10 @@ export function Select({
   return (
     <span className="px-sel">
       <select {...props} className={cn(inputClass, className)} />
-      <ChevronDown size={16} aria-hidden />
+      <PixelSprite name="chevron" size={12} />
     </span>
   );
 }
-export const checkboxClass = "size-5 shrink-0 accent-foreground";
+export const checkboxClass = "px-box";
 export const primaryButton = "px-btn dark wide";
 export const secondaryButton = "px-btn wide";

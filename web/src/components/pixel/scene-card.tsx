@@ -9,7 +9,7 @@ export function SceneCard({
   return (
     <section className="px-wrap">
       <div className="px-fposter">
-        <div className="px-fcard">{children}</div>
+        <div className="px-fcard px-plates">{children}</div>
       </div>
     </section>
   );

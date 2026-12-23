@@ -112,7 +112,7 @@ export function LeetCodeDialog({
           {me.challenge?.queued ? "Check" : "Link"}
         </button>
       </DialogTrigger>
-      <DialogContent className="px-dlg gap-0 p-0 sm:max-w-[520px]">
+      <DialogContent className="px-dlg px-plates gap-0 p-0 sm:max-w-[520px]">
         <div className="p-6">
           <DialogTitle className="px-dlg-t">Link your LeetCode</DialogTitle>
           <DialogDescription className="mt-2 text-[15px] text-muted-foreground">
@@ -157,7 +157,7 @@ export function LeetCodeDialog({
               Paste this into{" "}
               <b className="font-medium">Edit profile → Summary</b> on LeetCode
               {ch && (
-                <div className="mt-2 flex items-center gap-2.5 rounded-[12px] border border-dashed border-line-2 py-2 pr-2 pl-3.5">
+                <div className="mt-2 flex items-center gap-2.5 border-2 border-dashed border-line-2 py-1.5 pr-1.5 pl-3.5">
                   <code className="font-mono text-lg tracking-[0.06em]">
                     {ch.code}
                   </code>
@@ -243,7 +243,7 @@ function Step({
     >
       <span
         aria-hidden
-        className="mt-px grid size-[22px] place-items-center rounded-full border border-line-2 font-mono text-[12px] font-medium"
+        className="mt-px grid size-[22px] place-items-center bg-muted font-mono text-[12px] font-medium"
       >
         {n}
       </span>
