@@ -48,7 +48,7 @@ export function ViewSwitch() {
     show(pickView(location.search, saved));
   }, []);
   return (
-    <fieldset className="px-tabs px-view m-0 border-0">
+    <fieldset className="px-tabs px-view">
       <legend className="px-sr">how much to show</legend>
       {(["simple", "all"] as const).map((v) => (
         <label key={v}>
