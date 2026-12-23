@@ -54,7 +54,7 @@ export async function generateMetadata({
     .filter(Boolean)
     .join(", ");
   return {
-    title: p.name,
+    title: `${p.name}, Techno India University`,
     description:
       `${p.name} at Techno India University${ranks ? `: ${ranks}` : ""}. ${p.gh?.why ?? p.lc?.why ?? ""}`.trim(),
   };

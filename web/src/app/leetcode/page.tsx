@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { BoardPage } from "@/features/board/board-page";
 
 export const metadata: Metadata = {
-  title: "LeetCode board",
+  title: "Techno India University LeetCode leaderboard",
   description:
-    "TIU students ranked on LeetCode: problems solved by difficulty, contest rating and recent practice.",
+    "Techno India University (TIU) students ranked on LeetCode: problems solved by difficulty, contest rating and recent practice.",
 };
 
 export default function LeetCode() {

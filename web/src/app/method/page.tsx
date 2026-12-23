@@ -13,7 +13,7 @@ import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 export const metadata: Metadata = {
   title: "How ranking works",
   description:
-    "Every filter and weight behind the TIU GitHub and LeetCode boards, published in full.",
+    "Every filter and weight behind the Techno India University GitHub and LeetCode boards, published in full.",
 };
 
 // docs/SCORING.md is the single source: the page renders it, so the site and the rules can't drift apart.
