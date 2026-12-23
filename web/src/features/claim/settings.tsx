@@ -4,10 +4,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { PartIcon } from "@/components/pixel/part-icon";
 import { SceneCard } from "@/components/pixel/scene-card";
 import { PixelSprite } from "@/components/pixel/sprite";
+import { Notices, notify } from "@/components/site/notice";
 import {
   APP_INSTALL_URL,
   classOptions,
@@ -121,6 +122,7 @@ function Ready({
   const out = useLogOut();
   return (
     <div className="px-wrap px-set">
+      <Notices />
       <header className="head">
         <h1>Your profile</h1>
         <div className="do">
@@ -220,7 +222,7 @@ function Tile({
   );
 }
 
-type Result = { ok: boolean; message: string; field?: string } | null;
+type Failure = { message: string; field?: string } | null;
 
 function SaveButton({ busy }: { busy: boolean }) {
   return (
@@ -237,31 +239,28 @@ function SaveButton({ busy }: { busy: boolean }) {
   );
 }
 
-/** What became of the last save, or that there is something to save. An error stays until the next try. */
+/** What went wrong with the last save, or that there is something to save. An error stays until the next try. */
 function SaveNote({
   id,
   dirty,
-  result,
-  rest = "",
+  failure,
+  rest,
 }: {
   id?: string;
   dirty: boolean;
-  result: Result;
+  failure: Failure;
   /** what it says when there is nothing to report */
-  rest?: string;
+  rest: string;
 }) {
-  if (result && !result.ok)
+  if (failure)
     return (
       <span id={id} role="alert" className="px-msg text-destructive">
-        {result.message}
+        {failure.message}
       </span>
     );
   return (
-    <output
-      id={id}
-      className={cn("px-msg", !dirty && (result ? "text-up" : "rest"))}
-    >
-      {dirty ? "Not saved yet" : result ? result.message : rest}
+    <output id={id} className={cn("px-msg", !dirty && "rest")}>
+      {dirty ? "Not saved yet" : rest}
     </output>
   );
 }
@@ -269,8 +268,7 @@ function SaveNote({
 function useSave(onChange: OnChange) {
   const client = useQueryClient();
   const m = useMutation({
-    mutationFn: (patch: Record<string, unknown>) =>
-      call<Me>("/api/me", { method: "PATCH", body: JSON.stringify(patch) }),
+    mutationFn: patchMe,
     // only what was sent: the other sections may have an answer of their own on the way
     onSuccess: (me, patch) =>
       onChange(
@@ -283,19 +281,92 @@ function useSave(onChange: OnChange) {
         client.setQueryData(meQuery.queryKey, null);
     },
   });
-  const result: Result = m.isSuccess
-    ? { ok: true, message: "Saved" }
-    : m.error
-      ? {
-          ok: false,
-          message: m.error.message,
-          field: m.error instanceof ApiError ? m.error.field : undefined,
-        }
-      : null;
+  const failure: Failure = m.error && {
+    message: m.error.message,
+    field: m.error instanceof ApiError ? m.error.field : undefined,
+  };
   const save = (patch: Record<string, unknown>, onSaved?: (me: Me) => void) => {
     if (!m.isPending) m.mutate(patch, { onSuccess: onSaved });
   };
-  return { busy: m.isPending, result, save };
+  return { busy: m.isPending, failure, save };
+}
+
+const patchMe = (patch: Record<string, unknown>) =>
+  call<Me>("/api/me", { method: "PATCH", body: JSON.stringify(patch) });
+
+/**
+ * A choice from a list, saved the moment it is made and said in a notice that can undo it. Picks made while one is on
+ * its way wait, and only the last is sent (arrow keys run through a closed list one by one). A pick that couldn't be
+ * saved goes back to what is kept, so the list never shows something that isn't true.
+ */
+function usePick({
+  field,
+  name,
+  saved,
+  toValue,
+  onChange,
+}: {
+  field: "classOf" | "dept";
+  name: string;
+  saved: string;
+  toValue: (pick: string) => string | number;
+  onChange: OnChange;
+}) {
+  const client = useQueryClient();
+  const [draft, setDraft] = useDraft(saved);
+  const wanted = useRef(saved);
+  const sending = useRef(false);
+  const pick = async (next: string, undoing = false) => {
+    setDraft(next);
+    wanted.current = next;
+    if (sending.current) return;
+    sending.current = true;
+    const before = saved;
+    let kept = saved;
+    try {
+      while (wanted.current !== kept) {
+        const sent = wanted.current;
+        const now = await patchMe({ [field]: sent ? toValue(sent) : null });
+        await onChange({ [field]: now[field] });
+        kept = sent;
+      }
+      if (kept !== before)
+        notify({
+          id: field,
+          tone: "ok",
+          title: undoing
+            ? `${name} put back`
+            : kept
+              ? `${name} saved`
+              : `${name} cleared`,
+          text: "Board updates within the hour.",
+          action: undoing
+            ? undefined
+            : { label: "Undo", run: () => again.current(before, true) },
+        });
+    } catch (e) {
+      const lost = wanted.current;
+      setDraft(kept);
+      if (e instanceof ApiError && e.status === 401)
+        client.setQueryData(meQuery.queryKey, null);
+      else
+        notify({
+          id: field,
+          tone: "error",
+          title: `${name} not saved`,
+          text: (e as Error).message,
+          action: { label: "Try again", run: () => again.current(lost) },
+        });
+    } finally {
+      sending.current = false;
+    }
+  };
+  // a notice outlives the render it came from, and has to act on what is saved by then
+  const again = useRef(pick);
+  useEffect(() => {
+    again.current = pick;
+  });
+  return [draft, pick] as const;
 }
 
 /** A field being edited. It follows the saved value (changed in another tab, say) until the owner types in it. */
@@ -310,30 +381,29 @@ function useDraft(saved: string) {
 }
 
 function AboutSection({ me, onChange }: { me: Me; onChange: OnChange }) {
-  const [classOf, setClassOf] = useDraft(me.classOf ? String(me.classOf) : "");
-  const [dept, setDept] = useDraft(me.dept ?? "");
-  const { busy, result, save } = useSave(onChange);
+  const [classOf, pickClass] = usePick({
+    field: "classOf",
+    name: "Graduating year",
+    saved: me.classOf ? String(me.classOf) : "",
+    toValue: Number,
+    onChange,
+  });
+  const [dept, pickDept] = usePick({
+    field: "dept",
+    name: "Department",
+    saved: me.dept ?? "",
+    toValue: String,
+    onChange,
+  });
   const id = useId();
   const y = classOf ? yearFromClass(Number(classOf)) : null; // null once the class has finished
-  const dirty =
-    classOf !== (me.classOf ? String(me.classOf) : "") ||
-    dept !== (me.dept ?? "");
   return (
     <Section
       id="about"
       title="About you"
       description="Shown on your profile and used by the board's year and department filters."
     >
-      <form
-        className="px-tiles"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save({
-            classOf: classOf ? Number(classOf) : null,
-            dept: dept || null,
-          });
-        }}
-      >
+      <div className="px-tiles">
         <Tile
           icon={<PartIcon part="cap" size={24} />}
           title="Graduating in"
@@ -343,9 +413,8 @@ function AboutSection({ me, onChange }: { me: Me; onChange: OnChange }) {
               id={`${id}-class`}
               name="classOf"
               value={classOf}
-              onChange={(e) => setClassOf(e.target.value)}
+              onChange={(e) => pickClass(e.target.value)}
               aria-describedby={`${id}-year`}
-              aria-invalid={result?.field === "classOf"}
             >
               <option value="">Not set</option>
               {classOptions().map((v) => (
@@ -373,8 +442,7 @@ function AboutSection({ me, onChange }: { me: Me; onChange: OnChange }) {
               id={`${id}-dept`}
               name="dept"
               value={dept}
-              onChange={(e) => setDept(e.target.value)}
-              aria-invalid={result?.field === "dept"}
+              onChange={(e) => pickDept(e.target.value)}
             >
               <option value="">Not set</option>
               {DEPARTMENTS.map((d) => (
@@ -387,11 +455,7 @@ function AboutSection({ me, onChange }: { me: Me; onChange: OnChange }) {
         >
           Classmates can filter the board by it.
         </Tile>
-        <div className="px-tile save">
-          <SaveNote dirty={dirty} result={result} rest="No changes to save" />
-          <SaveButton busy={busy} />
-        </div>
-      </form>
+      </div>
     </Section>
   );
 }
@@ -409,7 +473,7 @@ function LinksSection({
   onChange: OnChange;
 }) {
   const [linkedin, setLinkedin] = useDraft(linkedinLabel(me.linkedin));
-  const { busy, result, save } = useSave(onChange);
+  const { busy, failure, save } = useSave(onChange);
   const id = useId();
   const removeLc = useMutation({
     mutationFn: () => call("/api/me/leetcode/verify", { method: "DELETE" }),
@@ -468,12 +532,18 @@ function LinksSection({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            save({ linkedin: linkedin.trim() || null }, (now) =>
+            save({ linkedin: linkedin.trim() || null }, (now) => {
               // show it the way it was kept, unless they have typed on
               setLinkedin((d) =>
                 d === linkedin ? linkedinLabel(now.linkedin) : d,
-              ),
-            );
+              );
+              notify({
+                id: "linkedin",
+                tone: "ok",
+                title: now.linkedin ? "LinkedIn saved" : "LinkedIn removed",
+                text: "Profile updates within the hour.",
+              });
+            });
           }}
         >
           <Tile
@@ -494,7 +564,7 @@ function LinksSection({
                   spellCheck={false}
                   className={inputClass}
                   aria-describedby={`${id}-li-note`}
-                  aria-invalid={result?.field === "linkedin"}
+                  aria-invalid={failure?.field === "linkedin"}
                 />
                 <SaveButton busy={busy} />
               </>
@@ -503,7 +573,7 @@ function LinksSection({
             <SaveNote
               id={`${id}-li-note`}
               dirty={linkedin !== linkedinLabel(me.linkedin)}
-              result={result}
+              failure={failure}
               rest={me.linkedin ? "On your profile" : "Paste your profile link"}
             />
           </Tile>

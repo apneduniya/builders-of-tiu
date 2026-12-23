@@ -191,23 +191,81 @@ test.describe
       await signInOwner(page, request);
     });
 
-    test("about you saves and survives a reload", async ({ page }) => {
+    test("a pick from a list saves itself, says so, and survives a reload", async ({
+      page,
+    }) => {
       const about = page.locator("#about");
       await about.getByLabel("Graduating in").selectOption("2028");
       await expect(
         about.getByText(/Shows as \d(st|nd|rd|th) year/),
       ).toBeVisible();
+      await expect(page.getByText("Graduating year saved")).toBeVisible();
       await about.getByLabel("Department").selectOption("CSE");
-      await expect(about.getByText("Not saved yet")).toBeVisible();
-      await about.getByRole("button", { name: "Save" }).click();
-      await expect(about.getByText("Saved", { exact: true })).toBeVisible();
+      await expect(page.getByText("Department saved")).toBeVisible();
+      expect(await serious(page)).toEqual([]);
       await page.reload();
-      await expect(
-        page.locator("#about").getByLabel("Graduating in"),
-      ).toHaveValue("2028");
-      await expect(page.locator("#about").getByLabel("Department")).toHaveValue(
-        "CSE",
+      await expect(about.getByLabel("Graduating in")).toHaveValue("2028");
+      await expect(about.getByLabel("Department")).toHaveValue("CSE");
+    });
+
+    test("Undo puts the last pick back, on the server too", async ({
+      page,
+    }) => {
+      const dept = page.locator("#about").getByLabel("Department");
+      await expect(dept).toHaveValue("CSE");
+      await dept.selectOption("IT");
+      await expect(page.getByText("Department saved")).toBeVisible();
+      await page.getByRole("button", { name: "Undo" }).click();
+      await expect(page.getByText("Department put back")).toBeVisible();
+      await expect(dept).toHaveValue("CSE");
+      await page.reload();
+      await expect(dept).toHaveValue("CSE");
+    });
+
+    test("picks made while one is saving: the last one wins", async ({
+      page,
+    }) => {
+      const sent: string[] = [];
+      let letGo = () => {};
+      const held = new Promise<void>((done) => {
+        letGo = done;
+      });
+      await page.route("**/api/me", async (r) => {
+        if (r.request().method() === "PATCH") {
+          sent.push(r.request().postDataJSON().dept);
+          if (sent.length === 1) await held;
+        }
+        await r.fallback();
+      });
+      const dept = page.locator("#about").getByLabel("Department");
+      for (const d of ["IT", "ECE", "CSE", "IT"]) await dept.selectOption(d);
+      letGo();
+      await expect(page.getByText("Department saved")).toBeVisible();
+      for (const d of ["ECE", "CSE"]) await dept.selectOption(d);
+      await expect(dept).toHaveValue("CSE");
+      await expect(async () => {
+        const kept = await page.evaluate(() =>
+          fetch("/api/me").then((r) => r.json()),
+        );
+        expect(kept.dept).toBe("CSE");
+      }).toPass();
+      expect(sent.length).toBeLessThan(6); // not one request per pick
+    });
+
+    test("a pick that can't be saved goes back, and can be tried again", async ({
+      page,
+    }) => {
+      const dept = page.locator("#about").getByLabel("Department");
+      await page.route("**/api/me", (r) =>
+        r.request().method() === "PATCH" ? r.abort() : r.fallback(),
       );
+      await dept.selectOption("IT");
+      await expect(page.getByText("Department not saved")).toBeVisible();
+      await expect(dept).toHaveValue("CSE");
+      await page.unroute("**/api/me");
+      await page.getByRole("button", { name: "Try again" }).click();
+      await expect(page.getByText("Department saved")).toBeVisible();
+      await expect(dept).toHaveValue("IT");
     });
 
     test("a change saved in another tab arrives, without wiping what is being typed here", async ({
@@ -219,8 +277,7 @@ test.describe
       await second.goto("me/");
       const there = second.locator("#about");
       await there.getByLabel("Department").selectOption("ECE");
-      await there.getByRole("button", { name: "Save" }).click();
-      await expect(there.getByText("Saved", { exact: true })).toBeVisible();
+      await expect(second.getByText("Department saved")).toBeVisible();
       await page.evaluate(() =>
         document.dispatchEvent(
           new Event("visibilitychange", { bubbles: true }),
@@ -267,7 +324,7 @@ test.describe
         .getByLabel("LinkedIn")
         .fill("https://www.linkedin.com/in/test-person/");
       await links.getByRole("button", { name: "Save" }).click();
-      await expect(links.getByText("Saved", { exact: true })).toBeVisible();
+      await expect(page.getByText("LinkedIn saved")).toBeVisible();
       await expect(links.getByLabel("LinkedIn")).toHaveValue(
         "linkedin.com/in/test-person",
       );

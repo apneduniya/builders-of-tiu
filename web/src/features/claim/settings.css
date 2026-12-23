@@ -125,18 +125,6 @@
 .px-tile .ct .px-inp:not(select) {
   width: 280px;
 }
-/* the group's own Save, on the same edges: what it would do under the names, the button under the controls */
-.px-tile.save {
-  align-items: center;
-  min-height: 0;
-}
-.px-tile.save .px-msg {
-  grid-column: 2;
-}
-.px-tile.save .px-msg.rest {
-  font-weight: 400;
-}
-
 @media (max-width: 980px) {
   .px-set .px-sec {
     grid-template-columns: minmax(0, 1fr);
@@ -211,11 +199,11 @@
     padding: 0 8px;
   }
   /* too narrow for words beside a button */
-  .px-tile:not(.save) .ct {
+  .px-tile .ct {
     grid-column: 1 / -1;
     margin-top: 0;
   }
-  .px-tile:not(.save) .ct .px-btn:not(.dark) {
+  .px-tile .ct .px-btn:not(.dark) {
     flex: 1;
   }
 }
