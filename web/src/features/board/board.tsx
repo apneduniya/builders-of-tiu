@@ -11,6 +11,7 @@ import {
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { PixelSprite } from "@/components/pixel/sprite";
+import { AnchorPopover } from "@/components/site/anchor-popover";
 import { Avatar } from "@/components/site/avatar";
 import { CountTo } from "@/components/site/count-to";
 import { SlideThumb } from "@/components/site/slide-thumb";
@@ -226,30 +227,6 @@ export function BoardToolbar({
         ).length
       : null;
 
-  // Place the native popover under its button (no anchor positioning needed, works in every browser).
-  useEffect(() => {
-    const pop = document.getElementById("board-filter");
-    const btn = document.querySelector<HTMLElement>(
-      '[popovertarget="board-filter"]',
-    );
-    if (!pop || !btn) return;
-    const place = (e: Event) => {
-      if ((e as ToggleEvent).newState !== "open") return;
-      const r = btn.getBoundingClientRect();
-      const h = pop.offsetHeight;
-      const below = r.bottom + 6;
-      // open below the button, or above it when the screen has no room below
-      pop.style.top = `${below + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 6) : below}px`;
-      // a button on the right half opens its popover leftwards, so the panel stays over the content it belongs to
-      const w = pop.offsetWidth;
-      const left =
-        r.left + r.width / 2 > window.innerWidth / 2 ? r.right - w : r.left;
-      pop.style.left = `${Math.max(8, Math.min(left, window.innerWidth - w - 8))}px`;
-    };
-    pop.addEventListener("toggle", place);
-    return () => pop.removeEventListener("toggle", place);
-  }, []);
-
   const hide = [
     f.levels.length && `[data-board-list] > li:not(${sel("level", f.levels)})`,
     f.years.length && `[data-board-list] > li:not(${sel("year", f.years)})`,
@@ -301,6 +278,7 @@ export function BoardToolbar({
           <span className="lb">Filter</span>
           {active > 0 && <span>{active}</span>}
         </button>
+        <AnchorPopover id="board-filter" />
         <div id="board-filter" popover="auto" className="px-pop">
           <Options
             title="Level"

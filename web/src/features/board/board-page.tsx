@@ -17,6 +17,7 @@ import {
 } from "./board";
 import { BoardHead, rowsWithBands } from "./board-row";
 import { BoardTabs } from "./board-tabs";
+import { climbers } from "./climbers";
 import { HeroBand, Num } from "./hero-band";
 import { ClimbersCard, LevelsCard, SolvedCard, WeekCard } from "./side-panels";
 
@@ -211,15 +212,24 @@ export function BoardPage({
           </div>
           <aside className="px-rail" aria-label="about this board">
             {board === "github" && <FeedCard />}
-            <ClimbersCard rows={data} />
+            {/* the cat sleeps on each board's first side card: the feed on GitHub, this one or the next on LeetCode */}
+            <ClimbersCard rows={data} cat={board === "leetcode"} />
             {board === "github" && <WeekCard week={thisWeek()} />}
             {board === "leetcode" && (
               <ByShow
                 active={
-                  <SolvedCard split={solvedOf(data)} students={data.length} />
+                  <SolvedCard
+                    split={solvedOf(data)}
+                    students={data.length}
+                    cat={!climbers(data)}
+                  />
                 }
                 everyone={
-                  <SolvedCard split={solvedOf(all)} students={all.length} />
+                  <SolvedCard
+                    split={solvedOf(all)}
+                    students={all.length}
+                    cat={!climbers(data)}
+                  />
                 }
               />
             )}
