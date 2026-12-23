@@ -89,14 +89,6 @@ test("layout holds from small phones to wide screens: no sideways scroll, square
           const { width: w, height: h } = el.getBoundingClientRect();
           if (Math.abs(w - h) > 0.5) out.push(`photo ${w}x${h}`);
         }
-        // the search button: its whole label, or the icon alone (the label taken out of the row)
-        const label = document.querySelector(".px-find .t");
-        if (!label) out.push("no search button");
-        else if (
-          getComputedStyle(label).position !== "absolute" &&
-          label.scrollWidth > label.clientWidth
-        )
-          out.push("search label cut off");
         for (const el of document.querySelectorAll(".px-figs .nm"))
           if (el.scrollWidth > el.clientWidth + 1)
             out.push(`cut name ${el.textContent}`);
@@ -847,8 +839,84 @@ test("header controls are one size at every width, signed in or out", async ({
         expect(b.h, at).toBe(40);
         if (width <= 900) expect(b.w, at).toBe(40);
       }
+      // over 900px the account control has the same place before and after connecting
+      if (claims && width > 900)
+        expect(
+          boxes.map((b) => b.w),
+          at,
+        ).toEqual([40, 242]);
     }
   }
+});
+
+test("signed in, the header shows who you are and opens Manage profile and Log out @phone", async ({
+  page,
+}) => {
+  await page.goto("./");
+  test.skip(
+    (await page.locator(".px-hrail > .px-connect").count()) === 0,
+    "built with claims off",
+  );
+  const [first] = (await (
+    await page.request.get("./search-index.json")
+  ).json()) as { id: string; name: string; github: string }[];
+  await page.context().addCookies([
+    {
+      name: "bt_in",
+      value: first!.id,
+      domain: new URL(page.url()).hostname,
+      path: "/",
+    },
+  ]);
+  await page.reload();
+  const button = page.getByRole("button", {
+    name: `${first!.name} @${first!.github} Account menu`,
+  });
+  const panel = page.locator(".px-acct");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(panel).toBeHidden();
+
+  await button.click();
+  const manage = panel.getByRole("link", { name: "Manage profile" });
+  await expect(manage).toBeFocused();
+  await expect(manage).toHaveAttribute("href", /\/me\/?$/);
+  // under the button, on its right edge or the rail's, and inside the screen
+  const [b, p] = [(await button.boundingBox())!, (await panel.boundingBox())!];
+  const wide = page.viewportSize()!.width;
+  expect(p.y).toBeGreaterThan(b.y + b.height);
+  expect(p.x).toBeGreaterThanOrEqual(0);
+  expect(p.x + p.width).toBeLessThanOrEqual(wide);
+  if (wide > 900) {
+    expect(p.width).toBe(b.width);
+    expect(p.x).toBe(b.x);
+  } else await expect(panel.getByText(first!.name)).toBeVisible();
+  const { violations } = await new AxeBuilder({ page })
+    .include(".px-header")
+    .analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(button).toBeFocused();
+  await button.click();
+  // a press elsewhere closes it (on a phone the panel covers the title)
+  await page.locator(".px-sky-text .px-kick").click();
+  await expect(panel).toBeHidden();
+
+  // a log-out that didn't reach us says so, and leaves you signed in
+  await page.route("**/api/auth/signout", (r) => r.abort());
+  await button.click();
+  await panel.getByRole("button", { name: "Log out" }).click();
+  await expect(panel.getByRole("alert")).toContainText("still logged in");
+  // one that did clears the cookie, and the button is Connect GitHub again
+  await page.unroute("**/api/auth/signout");
+  await page.route("**/api/auth/signout", async (r) => {
+    await page.context().clearCookies();
+    await r.fulfill({ json: { ok: true } });
+  });
+  await panel.getByRole("button", { name: "Log out" }).click();
+  await expect(page.locator(".px-hrail > .px-connect")).toBeVisible();
+  await expect(button).toHaveCount(0);
 });
 
 test("header buttons stay readable at night", async ({ page }) => {

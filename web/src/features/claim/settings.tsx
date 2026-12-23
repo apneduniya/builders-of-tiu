@@ -37,6 +37,7 @@ import {
   Select,
 } from "./parts";
 import { UnclaimDialog } from "./unclaim-dialog";
+import { useLogOut } from "./use-log-out";
 
 type OnChange = (patch: Partial<Me>) => void;
 
@@ -142,17 +143,11 @@ function Ready({
     month: "short",
     timeZone: "Asia/Kolkata",
   });
-  const out = useMutation({
-    mutationFn: () => call("/api/auth/signout", { method: "POST" }),
-    onSuccess: () => {
-      syncSession();
-      window.location.assign("/");
-    },
-  });
-  const signOut = () => out.mutate();
+  const out = useLogOut();
+  const logOut = () => out.mutate();
   return (
     <div className="mx-auto grid max-w-[1200px] gap-6 px-4 pt-6 pb-10 sm:px-6 sm:pt-10 lg:grid-cols-[240px_minmax(0,760px)] lg:gap-12">
-      {/* side: who, sections, profile, sign out (desktop) */}
+      {/* side: who, sections, profile, log out (desktop) */}
       <aside className="hidden lg:block">
         <div className="sticky top-24">
           <div className="mb-5 flex items-center gap-3">
@@ -193,10 +188,10 @@ function Ready({
             )}
             <button
               type="button"
-              onClick={signOut}
+              onClick={logOut}
               className="rounded-lg px-2.5 py-1.5 text-left text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              Sign out
+              Log out
             </button>
           </div>
         </div>
@@ -230,10 +225,10 @@ function Ready({
               )}
               <button
                 type="button"
-                onClick={signOut}
+                onClick={logOut}
                 className="text-muted-foreground underline decoration-line-2 underline-offset-4"
               >
-                Sign out
+                Log out
               </button>
             </p>
           </div>
@@ -263,7 +258,7 @@ function Ready({
         )}
         {out.isError && (
           <p role="alert" className="text-sm text-destructive">
-            You're still signed in. {out.error.message}
+            You're still logged in. {out.error.message}
           </p>
         )}
 

@@ -59,11 +59,11 @@ export function SearchCommand() {
         onFocus={warm}
         aria-haspopup="dialog"
         aria-label="Find a student"
+        aria-keyshortcuts="/"
+        title="Find a student ( / )"
         className="px-find"
       >
         <PixelSprite name="search" size={18} animate />
-        <span className="t">Find a student</span>
-        <kbd aria-hidden>/</kbd>
       </button>
       {Dialog && <Dialog open={open} setOpen={setOpen} />}
     </>

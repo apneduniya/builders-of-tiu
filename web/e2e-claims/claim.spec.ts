@@ -176,7 +176,7 @@ test.describe
         page.getByRole("link", { name: "Edit profile" }),
       ).toBeVisible();
       await expect(
-        page.getByRole("link", { name: "Manage your profile" }),
+        page.getByRole("button", { name: "Account menu" }),
       ).toBeVisible();
       await page.goto(`u/${otherId}/`);
       await expect(
@@ -235,9 +235,23 @@ test.describe
 
     test("a sign-out that didn't reach us says so", async ({ page }) => {
       await page.route("**/api/auth/signout", (r) => r.abort());
-      await page.getByRole("button", { name: "Sign out" }).first().click();
-      await expect(page.getByText("You're still signed in.")).toBeVisible();
+      await page.getByRole("button", { name: "Log out" }).first().click();
+      await expect(page.getByText("You're still logged in.")).toBeVisible();
       await expect(page).toHaveURL(/\/me\//);
+    });
+
+    test("Log out in the header ends the session", async ({ page }) => {
+      await page.getByRole("button", { name: "Account menu" }).click();
+      await page
+        .locator(".px-acct")
+        .getByRole("button", { name: "Log out" })
+        .click();
+      await expect(
+        page.getByRole("banner").locator(".px-connect"),
+      ).toBeVisible();
+      const left = (await page.context().cookies()).map((c) => c.name);
+      expect(left).not.toContain("s");
+      expect(left).not.toContain("bt_in");
     });
 
     test("LinkedIn must be a profile link", async ({ page }) => {
