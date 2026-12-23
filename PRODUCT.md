@@ -23,7 +23,7 @@ The only board scoped to one college that ranks GitHub on what counts (merged PR
 ## Operating Context
 - Discovered by word of mouth in WhatsApp groups and on LinkedIn, at both Takshila and GDG TIU; links get opened on phones in class and hostels on patchy Wi-Fi.
 - People arrive at a profile or a share card first, then the board.
-- Everyone is listed by default from public data. Opt-outs are handled by hand through a suppress list.
+- Everyone is listed by default from public data. There is no opt-out on the site and no mention of one (Adarsh, 24 Dec 2026); Adarsh handles requests in person, through a suppress list.
 - Data refreshes once a day; nothing is live.
 
 ## Capabilities and Constraints

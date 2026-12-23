@@ -104,7 +104,7 @@ Left out on purpose: rank climbs (see Decisions), single LeetCode solves (too fr
 
 ## Opting out
 
-**No switch** (decided while building phase 2, 22 Dec 2026). Adarsh removed the "Show me on the board" switch on 18 Dec 2026: "opt-out stays with Adarsh, by hand". A feed-only switch would bring back what was removed, so it wasn't built. People who'd rather not be listed are told to message Adarsh. The suppress list takes them off the board, and so off the feed, the next morning, because the feed only shows listed people.
+**No switch** (decided while building phase 2, 22 Dec 2026). Adarsh removed the "Show me on the board" switch on 18 Dec 2026: "opt-out stays with Adarsh, by hand". A feed-only switch would bring back what was removed, so it wasn't built. The site doesn't mention opting out anywhere either (Adarsh, 24 Dec 2026): it is a college board, and people can talk to Adarsh in person. When Adarsh adds someone to the suppress list, it takes them off the board, and so off the feed, the next morning, because the feed only shows listed people.
 
 ## Phasing
 

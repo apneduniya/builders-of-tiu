@@ -146,18 +146,6 @@ export default function Activity() {
                 The feed reads the same public data as the board, once a day, so
                 new work appears the morning after.
               </p>
-              {/* opt-outs are by hand (the board switch was removed on 18 Dec 2026) */}
-              <p>
-                Rather not be listed? Message{" "}
-                <a
-                  href="https://github.com/apneduniya"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Adarsh Gupta
-                </a>{" "}
-                to be taken off the board and this feed.
-              </p>
             </section>
           </aside>
         </div>
