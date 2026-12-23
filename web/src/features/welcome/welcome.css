@@ -3,8 +3,39 @@
    the brick it takes its colour and its tick while the cat jumps and the confetti goes up. */
 .px-sky.px-wl {
   --sky-horizon: 488px;
-  --sky-ghat: 92px;
-  height: 776px;
+  --sky-ghat: 80px; /* four whole steps, so the last one meets the ledge */
+  --sky-fade: 36px; /* here the ledge: nine cells, like the run's */
+  height: 748px;
+}
+/* the ledge, until the scene is drawn */
+.px-wl::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--sky-fade);
+  background: linear-gradient(#c4ad88, #a89069);
+}
+.px-wl[data-dark]::before {
+  background: linear-gradient(#4a4668, #35324f);
+}
+/* the river ends on the footer's wall, and on a tall screen it is the wall that takes up the rest */
+body:has(.px-wl) main {
+  flex: none;
+}
+body:has(.px-wl) .px-foot {
+  display: grid;
+  flex: 1;
+  margin-top: 0;
+}
+body:has(.px-wl) .px-wall {
+  display: flex;
+  flex-direction: column;
+}
+body:has(.px-wl) .px-foot-in {
+  width: 100%;
+}
+body:has(.px-wl) .px-foot-by {
+  margin-top: auto;
 }
 .px-wl .px-sky-text {
   max-width: 660px;
@@ -127,8 +158,8 @@
   .px-sky.px-wl {
     --sky-px: 4;
     --sky-horizon: 520px;
-    --sky-ghat: 60px;
-    height: 780px;
+    --sky-ghat: 48px;
+    height: 760px;
   }
   .px-wl .px-sky-text {
     max-width: none;

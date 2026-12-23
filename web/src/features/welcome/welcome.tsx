@@ -4,8 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { RiverSky } from "@/components/pixel/river-sky";
+import { skyHour } from "@/components/pixel/sky-hour";
+import { darknessAt } from "@/components/pixel/sky-model";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
+import { slideWall } from "@/components/site/wall-slide";
 import { ClaimedTick } from "@/features/claim/claimed-tick";
 import type { Me } from "@/features/claim/client";
 import { CONNECT } from "@/features/claim/connect";
@@ -32,7 +35,7 @@ export function Welcome({ scene }: { scene: string }) {
   // the plain sky holds the place, so the scene arrives over it without a white flash
   if (isPending || (me && index.isPending))
     return (
-      <section className="px-sky px-wl">
+      <section className="px-sky px-wl" data-ledge>
         <output className="px-sr">Getting your spot ready</output>
       </section>
     );
@@ -102,6 +105,17 @@ function Honour({
       clearTimeout(t);
     };
   }, []);
+  // the footer's wall carries the picture on, so night falls on it too
+  useEffect(() => {
+    const t = setInterval(() => {
+      const u = skyHour();
+      if (u !== null) slideWall(null, darknessAt(u));
+    }, 300);
+    return () => {
+      clearInterval(t);
+      slideWall(null, 0);
+    };
+  }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the photo lands
   useEffect(() => {
     if (!falling) return;
@@ -120,6 +134,7 @@ function Honour({
     <section
       ref={sky}
       className="px-sky px-wl"
+      data-ledge
       data-falling={falling || undefined}
       suppressHydrationWarning
     >

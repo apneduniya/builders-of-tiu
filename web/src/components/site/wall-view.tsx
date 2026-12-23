@@ -20,8 +20,8 @@ function put(
 }
 
 /**
- * The footer's brick, behind its content (`children`) and as tall as it. On the boards the river's floor lies straight on
- * it; other pages get a floor of their own that comes out of the page's white.
+ * The footer's brick, behind its content (`children`) and as tall as it. On the boards and the welcome the river's stone lies
+ * straight on it; other pages get a floor of their own that comes out of the page's white.
  */
 export function WallView({ n, children }: { n: number; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
@@ -39,13 +39,16 @@ export function WallView({ n, children }: { n: number; children: ReactNode }) {
     };
     let was = "";
     const draw = () => {
+      // a drawn river that ends in a ledge lies on this wall: the run, or the welcome's (whose cells stay 4 on phones)
+      const ledge = document.querySelector("[data-ledge]");
       const phone = window.matchMedia("(max-width: 640px)").matches;
-      const px = phone ? 3 : 4;
+      const px = phone && !ledge ? 3 : 4;
       const at = el.getBoundingClientRect();
       if (!at.width || !at.height) return;
       const w = Math.ceil(at.width / px);
       const h = Math.ceil(at.height / px);
-      const river = document.querySelector(".px-run") !== null;
+      const river =
+        ledge !== null || document.querySelector(".px-run") !== null;
       const now = `${w} ${h} ${px} ${river}`;
       if (was === now) return;
       was = now;

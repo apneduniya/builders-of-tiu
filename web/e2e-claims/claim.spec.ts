@@ -140,6 +140,16 @@ test.describe
       );
       await expect(page.locator("[data-confetti]")).toBeAttached();
       await expect(page.locator("[data-confetti]")).toHaveCount(0); // cleans up after itself
+      // the river ends in stone on the footer's wall, with no white between them or under it
+      const gaps = await page.evaluate(() => {
+        const at = (q: string) =>
+          (document.querySelector(q) as Element).getBoundingClientRect();
+        return [
+          at(".px-wall").top - at(".px-wl").bottom,
+          Math.max(0, window.innerHeight - at(".px-wall").bottom),
+        ].map(Math.round);
+      });
+      expect(gaps).toEqual([0, 0]);
       await expect(
         page.getByRole("link", { name: "See my profile" }),
       ).toHaveAttribute("href", `/u/${ownerId}/`);

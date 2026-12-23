@@ -6,6 +6,7 @@ import {
   clamp,
   hexRGB,
   LEVELS,
+  ledge,
   lerp,
   MAIN_R,
   noise1,
@@ -311,22 +312,13 @@ export function buildScene(g: Geo, seed = 7) {
         );
       }),
       // the ghat's top step: a lit edge, long slabs with open joints, down to its underside: the footer's wall carries on below
-      ground: paint(GROUND_W, H - gy, P, STONE_R[ph], (x, y) => {
-        let v = 0;
-        if (y === 0) v = 2.4;
-        else if (y === 1) v = 1.3;
-        else if (y < 7) {
-          v = 0.2;
-          if ((x + (y < 4 ? 0 : 20)) % 40 === 0) v = -1.5;
-          if (y === 4) v = -0.5;
-        } else if (y === 7) v = -3.4;
-        else if (y === 8) v = -2.4;
-        else v = -1.4 - Math.min(1.2, (y - 9) * 0.12);
-        const h = cellHash(x, y);
-        if (h < 0.06) v -= 0.6;
-        else if (h > 0.96) v += 0.5;
-        return lv.ghat + v * lerp(0.7, 1, day);
-      }),
+      ground: paint(
+        GROUND_W,
+        H - gy,
+        P,
+        STONE_R[ph],
+        (x, y) => lv.ghat + ledge(x, y, cellHash(x, y)) * lerp(0.7, 1, day),
+      ),
     };
     made.set(ph, l);
     return l;

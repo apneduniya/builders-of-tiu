@@ -243,6 +243,30 @@ export const DARKNESS: Record<Phase, number> = {
   dusk: 0.8,
   night: 1,
 };
+/** how dark the moment is, 0 at noon to 1 at midnight */
+export const darknessAt = (u: number) => {
+  const L = lightAt(u);
+  return lerp(DARKNESS[L.a], DARKNESS[L.b], L.f);
+};
+/**
+ * The long stone edge that lies on the footer's wall, in levels around the ghat's own: a lit lip, slabs with open joints,
+ * then the dark underside. `h` is a steady 0 to 1 for the cell, for its grain.
+ */
+export function ledge(x: number, y: number, h: number) {
+  let v = 0;
+  if (y === 0) v = 2.4;
+  else if (y === 1) v = 1.3;
+  else if (y < 7) {
+    v = 0.2;
+    if ((x + (y < 4 ? 0 : 20)) % 40 === 0) v = -1.5;
+    if (y === 4) v = -0.5;
+  } else if (y === 7) v = -3.4;
+  else if (y === 8) v = -2.4;
+  else v = -1.4 - Math.min(1.2, (y - 9) * 0.12);
+  if (h < 0.06) v -= 0.6;
+  else if (h > 0.96) v += 0.5;
+  return v;
+}
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const smooth = (e0: number, e1: number, v: number) => {
   const t = clamp((v - e0) / (e1 - e0));

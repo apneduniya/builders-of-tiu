@@ -55,6 +55,7 @@ function measure(host: HTMLElement): Geo | null {
     hz,
     gt,
     ft,
+    ledge: host.hasAttribute("data-ledge"),
     textW: text
       ? Math.round((text.right - box.left) / P)
       : Math.round(W * 0.45),

@@ -484,11 +484,11 @@ fieldset.px-tabs {
   max-width: none;
   image-rendering: pixelated;
 }
-body:has(.px-run) .px-wall {
+body:has(.px-run, [data-ledge]) .px-wall {
   padding-top: 0;
   background: #8a3824;
 }
-body:has(.px-run) .px-wall > .px-wall-mist {
+body:has(.px-run, [data-ledge]) .px-wall > .px-wall-mist {
   display: none;
 }
 /* the run is over: the wall comes back to where it stood */

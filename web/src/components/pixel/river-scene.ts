@@ -2,7 +2,7 @@
 // trees, the cantilever bridge, the river's strokes, the ghat under the podium, clouds, stars, boats and the plinths'
 // brick. No DOM: it runs in the worker, on the page as a fallback, and in tests.
 import { drawPlinths, type Plinth } from "./podium-art";
-import { hexRGB, noise1, rng } from "./sky-model";
+import { hexRGB, ledge, noise1, rng } from "./sky-model";
 import { PALETTES } from "./sky-palette";
 import type { Phase } from "./sky-phase";
 
@@ -32,6 +32,8 @@ export type Geo = {
   hz: number;
   gt: number;
   ft: number;
+  /** from `ft` down is the stone ledge on the footer's wall, not the mist into a white page */
+  ledge?: boolean;
   textW: number;
   /** the text block's top and bottom rows, in cells */
   textTop: number;
@@ -227,6 +229,11 @@ export function buildScene(g: Geo, seed: number) {
         set(cx, y, GHAT, v);
       }
   }
+
+  if (g.ledge)
+    for (let y = ft; y < H; y++)
+      for (let cx = 0; cx < W; cx++)
+        set(cx, y, GHAT, ledge(cx, y - ft, hash(cx, y)));
 
   // where each plinth stands: a contact shadow along its foot and a short one cast to the right (light from top left)
   for (const p of g.plinths) {

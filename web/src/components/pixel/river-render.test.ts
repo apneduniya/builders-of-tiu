@@ -10,6 +10,21 @@ const plinths = (right: number, foot: number) =>
     return { x: right - 78 + n * 27, y: foot - h, w: 24, h, place };
   });
 const SIZES: Record<string, Geo> = {
+  ledge: {
+    W: 200,
+    H: 109,
+    P: 4,
+    hz: 60,
+    gt: 80,
+    ft: 100,
+    ledge: true,
+    textW: 90,
+    textTop: 20,
+    textBottom: 46,
+    arc: 0.72,
+    top: 12,
+    plinths: plinths(195, 85),
+  },
   desktop: {
     W: 200,
     H: 110,

@@ -119,7 +119,7 @@ export function createRenderer(geo: Geo, seed = 11) {
 
   // the mist never moves: how far each cell of the bottom has gone to the page's white
   const mist = new Float32Array(W * H);
-  for (let x = 0; x < W; x++)
+  for (let x = 0; x < W && !G.ledge; x++)
     for (let y = Math.max(0, ft - 1); y < H; y++)
       mist[y * W + x] = smooth(ft - 1, edge[x], y) ** 1.2;
 
@@ -401,7 +401,7 @@ export function createRenderer(geo: Geo, seed = 11) {
     // the light's path on the water: brighter strokes under the sun or moon
     if (oy < hz) {
       const k = Lt.moon ? 4.2 * night : 3 + 4 * (1 - el);
-      for (let y = hz + 1; y < gt; y++) {
+      for (let y = hz + 1; y < (G.ledge ? ft : gt); y++) {
         const spread = 2 + (y - hz) * 0.6;
         const { pts, speed } = rows[y - hz];
         for (let x = Math.floor(ox - spread); x <= ox + spread; x++) {
@@ -422,6 +422,13 @@ export function createRenderer(geo: Geo, seed = 11) {
     for (let x = S.gx; x < W; x++) {
       const w = Math.sin(x * 0.31 + t * 1.4) + Math.sin(x * 0.11 - t * 0.8);
       if (w > 1.05) lum[(gt - 1) * W + x] += 3;
+    }
+    // and along the ledge, where the river reaches it
+    for (let x = 0; G.ledge && x < W; x++) {
+      const i = (ft - 1) * W + x;
+      if (kind[i] === GHAT) continue;
+      const w = Math.sin(x * 0.27 + t * 1.2) + Math.sin(x * 0.13 - t * 0.7);
+      if (w > 1.05) lum[i] += 3;
     }
     // country boats: a dark hull, a light sail, a broken reflection
     const put = (px: number, py: number, v: number) => {
