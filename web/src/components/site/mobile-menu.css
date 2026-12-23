@@ -12,8 +12,10 @@
   /* the search plate's square twin; open, it turns to ink */
   .px-nav .px-mm-btn {
     display: inline-flex;
-    height: 40px;
-    margin: 2px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
     color: #111114;
   }
   .px-nav .px-mm-btn[aria-expanded="true"] {

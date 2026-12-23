@@ -76,7 +76,7 @@ export function MobileMenu() {
       <button
         ref={button}
         type="button"
-        className="px-chip acct px-mm-btn"
+        className="px-mm-btn"
         aria-expanded={open}
         aria-controls={id}
         aria-label={open ? "Close menu" : "Menu"}

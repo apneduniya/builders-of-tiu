@@ -176,7 +176,7 @@ test.describe
         page.getByRole("link", { name: "Edit profile" }),
       ).toBeVisible();
       await expect(
-        page.getByRole("link", { name: "Your profile settings" }),
+        page.getByRole("link", { name: "Manage your profile" }),
       ).toBeVisible();
       await page.goto(`u/${otherId}/`);
       await expect(

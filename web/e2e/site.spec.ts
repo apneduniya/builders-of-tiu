@@ -802,6 +802,55 @@ test("the cat wakes when poked, and finds its way back to bed after being droppe
   expect(errors).toEqual([]);
 });
 
+test("header controls are one size at every width, signed in or out", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const id = (await page
+    .locator("[data-board-list] a[href*='/u/']")
+    .first()
+    .getAttribute("href"))!
+    .split("/")
+    .filter(Boolean)
+    .pop()!;
+  const claims = (await page.locator(".px-hrail > .px-connect").count()) > 0;
+  for (const signedIn of [false, true]) {
+    if (signedIn) {
+      await page.context().addCookies([
+        {
+          name: "bt_in",
+          value: id,
+          domain: new URL(page.url()).hostname,
+          path: "/",
+        },
+      ]);
+      await page.reload();
+      // sites built with claims off have no account button
+      const me = page.locator(".px-hrail > .px-me");
+      if (claims) await expect(me).toBeVisible();
+    }
+    for (const width of [320, 375, 641, 768, 900, 901, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const boxes = await page.evaluate(() =>
+        [...document.querySelectorAll(".px-hrail > :is(a, button)")]
+          .filter((el) => el.getClientRects().length)
+          .map((el) => {
+            const { width: w, height: h, top } = el.getBoundingClientRect();
+            const s = getComputedStyle(el);
+            return { w, h, top, edge: s.boxShadow, radius: s.borderRadius };
+          }),
+      );
+      const at = `${signedIn ? "in" : "out"} at ${width}px`;
+      expect(boxes.length, at).toBeGreaterThan(0);
+      for (const b of boxes) {
+        expect({ ...b, w: 0 }, at).toEqual({ ...boxes[0], w: 0 });
+        expect(b.h, at).toBe(40);
+        if (width <= 900) expect(b.w, at).toBe(40);
+      }
+    }
+  }
+});
+
 test("header buttons stay readable at night", async ({ page }) => {
   type Shared = Window & { __skyHour?: number };
   await page.goto("./");
@@ -822,7 +871,7 @@ test("header buttons stay readable at night", async ({ page }) => {
               (c.match(/[\d.]+/g) ?? [])
                 .slice(0, 3)
                 .reduce((n, v) => n + +v, 0);
-            return [...document.querySelectorAll(".px-hrail > .acct, .px-find")]
+            return [...document.querySelectorAll(".px-hrail > :is(a, button)")]
               .filter((el) => el.getClientRects().length)
               .filter((el) => {
                 const ink = el.querySelector("svg, .lg") ?? el;
