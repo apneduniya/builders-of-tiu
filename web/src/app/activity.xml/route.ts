@@ -1,14 +1,11 @@
 import { sentence } from "@/features/activity/feed-row";
-import { BASE } from "@/lib/base";
 import { snapshot } from "@/lib/data";
 import { feedItems } from "@/lib/feed";
+import { SITE } from "@/lib/site";
 
 // RSS for the activity feed (spec: docs/specs/recent-activity.md, phase 3), so club bots or a Discord channel can
 // repost it. A static file written at build, like the search index; each item links to the event's own page.
 export const dynamic = "force-static";
-
-const SITE =
-  (process.env.SITE_URL ?? "https://buildersof.tech").replace(/\/$/, "") + BASE;
 
 const esc = (s: string) =>
   s

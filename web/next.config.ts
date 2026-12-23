@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
   basePath,
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
+    // visits are counted only on this address, never in dev, previews or tests (components/site/analytics.tsx)
+    NEXT_PUBLIC_SITE_URL: process.env.SITE_URL ?? "",
+    // PostHog project key (public by design); empty leaves PostHog out
+    NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "",
     // claimed profiles switch (lib/claims.ts); "1" only once the GitHub OAuth app exists
     NEXT_PUBLIC_CLAIMS: process.env.NEXT_PUBLIC_CLAIMS ?? "",
     // the GitHub App for verified private work (ADR 0008); empty hides that option

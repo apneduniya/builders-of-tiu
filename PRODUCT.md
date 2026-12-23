@@ -32,7 +32,7 @@ The only board scoped to one college that ranks GitHub on what counts (merged PR
 - Profile page per person, "find yourself" search, methodology page, Wrapped share card.
 - Links shown: GitHub, LeetCode, LinkedIn only. Never X or Instagram.
 - Photos: GitHub avatar, else LeetCode avatar, else a generated gradient. LinkedIn photos are not used (no API, terms forbid scraping).
-- No accounts, sign-in, ads, or tracking of individuals in v1.
+- No ads, and no tracking of individuals. Visits are counted without cookies: totals per page in our own database, plus PostHog in cookieless mode (23 Dec 2026, THREAT-MODEL 3e).
 - Undecided: the two panels below the board, whether Wrapped joins v1.
 
 ## Brand Commitments
