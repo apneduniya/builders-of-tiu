@@ -1,4 +1,5 @@
-/* the README badge on a profile: the picture, its code on one line, and Copy, all 60px tall on one row */
+/* the README badge on a profile: the picture, its code on one line, and Copy as one of the site's plates (a stepped ink
+   outline means a button), all 60px tall on one row. The strip and the plate draw 2px outside their boxes. */
 .px-bdg {
   display: flex;
   align-items: stretch;
@@ -13,18 +14,26 @@
 .px-bdg code {
   flex: 1 1 0;
   min-width: 0;
-  padding: 0 16px;
+  margin: 2px;
+  padding: 0 14px;
   overflow: hidden;
-  border-radius: 12px;
   background: var(--px-wash);
+  box-shadow: var(--px-step-wash);
   color: var(--px-ink-2);
-  font: 400 13px / 60px var(--px-mono);
+  font: 400 13px / 56px var(--px-mono);
   white-space: nowrap;
   text-overflow: ellipsis;
   user-select: all;
 }
 .px-bdg .px-btn {
   flex: none;
+  margin: 2px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--px-step);
+}
+.px-bdg .px-btn:focus-visible {
+  outline-offset: 4px;
 }
 @media (max-width: 760px) {
   .px-bdg {
@@ -33,10 +42,10 @@
   }
   .px-bdg code {
     flex: none;
-    width: 100%;
-    line-height: 44px;
+    width: calc(100% - 4px);
+    line-height: 40px;
   }
   .px-bdg .px-btn {
-    width: 100%;
+    width: calc(100% - 4px);
   }
 }

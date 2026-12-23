@@ -7,7 +7,7 @@ type Last = { key: string; left: number; width: number };
 const last = new Map<string, Last>();
 
 /**
- * Slides a segmented control's white thumb from the option you left to the one you chose. The thumb is the chosen
+ * Slides a segmented control's ink thumb from the option you left to the one you chose. The thumb is the chosen
  * option's own `::before` (pixel.css .px-tabs), in the right place without a script; this only plays the move. It
  * stays still on a first visit and when you come from any other page.
  */
@@ -41,6 +41,15 @@ export function SlideThumb({
         pseudoElement: "::before",
         duration: Number.parseFloat(css.getPropertyValue("--px-t-slide")) * 1e3,
       };
+      // the label turns white as the ink arrives under it, not before
+      const rest = on.parentElement?.querySelector(
+        "a:not(.on), label:not(:has(:checked))",
+      );
+      if (rest)
+        on.animate(
+          { color: [getComputedStyle(rest).color, css.color] },
+          { duration: opts.duration * 0.6, easing: "ease-in" },
+        );
       try {
         on.animate([from, to], {
           ...opts,

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { LevelEmblem } from "@/components/pixel/emblem";
+import { SleepingCat } from "@/components/pixel/sleeping-cat";
 import { Avatar } from "@/components/site/avatar";
 import { CLAIMS } from "@/lib/claims";
 import { displayName } from "@/lib/format";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import type { Level, Row } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { climbers } from "./climbers";
 import { Num } from "./hero-band";
 import { Delta, Movement } from "./movement";
@@ -121,11 +123,22 @@ export function WeekCard({ week }: { week: Week }) {
 }
 
 /** The biggest climbs, wherever they started: the one list a newcomer can top. */
-export function ClimbersCard({ rows }: { rows: Row[] }) {
+export function ClimbersCard({
+  rows,
+  cat = false,
+}: {
+  rows: Row[];
+  /** the board's cat sleeps on this card */
+  cat?: boolean;
+}) {
   const c = climbers(rows);
   if (!c) return null;
   return (
-    <section className="px-rcard" aria-labelledby="climb-title">
+    <section
+      className={cn("px-rcard", cat && "has-cat")}
+      aria-labelledby="climb-title"
+    >
+      {cat && <SleepingCat />}
       <h2 id="climb-title">Climbers {c.when}</h2>
       <p>The biggest moves up the board, from any level.</p>
       <ul className="px-climb">
@@ -157,17 +170,24 @@ const DIFFICULTY = ["easy", "medium", "hard"] as const;
 export function SolvedCard({
   split,
   students,
+  cat = false,
 }: {
   /** easy, medium and hard solved, across the board */
   split: [number, number, number];
   students: number;
+  /** the board's cat sleeps on this card */
+  cat?: boolean;
 }) {
   const total = split[0] + split[1] + split[2];
   // CSS shows the one that suits the card's width; a square means the same in both
   const piles = [pile(split), pile(split, PER_LINE_WIDE)];
   const unit = piles[0]!.unit;
   return (
-    <section className="px-rcard" aria-labelledby="solved-title">
+    <section
+      className={cn("px-rcard", cat && "has-cat")}
+      aria-labelledby="solved-title"
+    >
+      {cat && <SleepingCat />}
       <h2 id="solved-title">{total.toLocaleString("en-IN")} problems</h2>
       <p className="px-wkl">
         Solved between the <Num>{students}</Num> students on this board.

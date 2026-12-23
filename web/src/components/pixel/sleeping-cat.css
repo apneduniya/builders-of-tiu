@@ -190,3 +190,17 @@
     transition: opacity 0.12s;
   }
 }
+
+/* on a board's first side card: it lies on the top rule, toward the rail's right edge */
+.px-rcard.has-cat {
+  position: relative;
+}
+.px-rcard.has-cat > .px-cat {
+  right: 26px;
+}
+/* stacked under the board, the card needs headroom for the cat */
+@media (max-width: 980px) {
+  .px-rcard.has-cat {
+    margin-top: 64px;
+  }
+}
