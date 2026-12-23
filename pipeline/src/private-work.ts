@@ -10,7 +10,7 @@ export type PrivateWork = Record<string, { fetchedAt: string; weeks: string[]; r
 export const privateWorkPath = `${paths.private}/private-work.json`;
 
 const API = process.env.GITHUB_API ?? "https://api.github.com";
-const UA = "BuildersOfTIU (+https://tiu.boogles.dev)";
+const UA = "BuildersOfTIU (+https://buildersof.tech)";
 
 /** A GitHub App JWT (RS256, 9 minutes). */
 export function appJwt(appId: string, pem: string, now = Date.now()): string {

@@ -325,4 +325,4 @@ export async function currentClaim(
 }
 
 export const CONSENT_VERSION = "2026-12-23";
-export const UA = "BuildersOfTIU (+https://tiu.boogles.dev)";
+export const UA = "BuildersOfTIU (+https://buildersof.tech)";

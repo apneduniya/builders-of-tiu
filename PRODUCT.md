@@ -7,7 +7,7 @@
 web
 
 ## Stack
-Delegated (Adarsh, 18 Dec 2026: "decide all the needed frameworks and libs"). Next.js 16 static export, Tailwind v4, shadcn registries, Motion, Recharts, nuqs, built with Bun from a daily JSON snapshot. Reasons in docs/adr/0001, 0003, 0004, 0005. Hosting: Cloudflare Pages project `builders-of-tiu`, live at https://tiu.boogles.dev since 18 Dec 2026 (Adarsh: "make this live"). The planned home is buildersof.tech (domain to be bought); `BASE_PATH=/tiu` will serve it at buildersof.tech/tiu when other colleges join.
+Delegated (Adarsh, 18 Dec 2026: "decide all the needed frameworks and libs"). Next.js 16 static export, Tailwind v4, shadcn registries, Motion, Recharts, nuqs, built with Bun from a daily JSON snapshot. Reasons in docs/adr/0001, 0003, 0004, 0005. Hosting: Cloudflare Pages project `builders-of-tiu`, live at https://buildersof.tech since 18 Dec 2026 (Adarsh: "make this live"). The planned home is buildersof.tech (domain to be bought); `BASE_PATH=/tiu` will serve it at buildersof.tech/tiu when other colleges join.
 
 ## Users
 - **Primary:** students at Techno India University, Kolkata, mostly on phones, who want to see where they stand on GitHub and LeetCode, find themselves, compare with friends, and share their card. Many are first and second years who are new to both platforms.
@@ -36,7 +36,7 @@ The only board scoped to one college that ranks GitHub on what counts (merged PR
 - Undecided: the two panels below the board, whether Wrapped joins v1.
 
 ## Brand Commitments
-- Name: **Builders of TIU** (Adarsh, 18 Dec 2026), on buildersof.tech once bought; "proof of what you built" is a usable tagline.
+- Name: **Builders of TIU** (Adarsh, 18 Dec 2026), at buildersof.tech, with no subdomain for now (24 Dec 2026); "proof of what you built" is a usable tagline.
 - Credit goes to Adarsh personally, not to a club: he is in both GDG TIU and Takshila and wants it shared at both (18 Dec 2026). No Takshila or GDG branding.
 - Clean, light by default. Blue marks only the one thing that matters on a screen (active control, you, #1), plus the tick after a claimed name (Adarsh, 23 Dec 2026); charts use the platform's own colours and greys (18 Dec 2026).
 

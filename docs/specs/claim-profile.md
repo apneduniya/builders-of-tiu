@@ -59,10 +59,10 @@ Profile (claimed, owner)         [1C] ─ "Edit profile" ─► /me
 
 ## 4. Architecture
 
-The site stays a static export on Cloudflare Pages. Claiming adds **Pages Functions** under `/api/*` on the same origin (tiu.boogles.dev), plus one **D1** database. There are no new servers.
+The site stays a static export on Cloudflare Pages. Claiming adds **Pages Functions** under `/api/*` on the same origin (buildersof.tech), plus one **D1** database. There are no new servers.
 
 ```
-browser ──► tiu.boogles.dev (static HTML, unchanged)
+browser ──► buildersof.tech (static HTML, unchanged)
    └─ fetch /api/me, /api/auth/*  ──► Pages Functions ──► D1 (claims)
                                          └─► GitHub OAuth + REST /user, LeetCode GraphQL (aboutMe)
 VPS hourly job ── wrangler d1 export (claims) ──► pipeline build ──► dist ──► Pages deploy
@@ -83,7 +83,7 @@ VPS hourly job ── wrangler d1 export (claims) ──► pipeline build ─�
 - A cookie `s` = HMAC-SHA256 over `{githubId, personId, v, exp}`.
   - Flags: HttpOnly, Secure, SameSite=Lax, Path=/; 30 days.
   - `v` is a per-claim counter: unclaiming bumps it, which kills every session.
-- Writes need the cookie plus an `Origin` header equal to tiu.boogles.dev (CSRF).
+- Writes need the cookie plus an `Origin` header equal to buildersof.tech (CSRF).
 
 ### Data (D1)
 
@@ -150,7 +150,7 @@ VPS hourly job ── wrangler d1 export (claims) ──► pipeline build ─�
 - Changelog entries.
 
 ## 7. Needs Adarsh before building
-1. **Create the GitHub OAuth App** (github.com → Settings → Developer settings), with callback `https://tiu.boogles.dev/api/auth/callback`. Only Adarsh can do this. The secret goes into Pages secrets via `wrangler pages secret put`.
+1. **Create the GitHub OAuth App** (github.com → Settings → Developer settings), with callback `https://buildersof.tech/api/auth/callback`. Only Adarsh can do this. The secret goes into Pages secrets via `wrangler pages secret put`.
 2. **Approve the Cloudflare changes:** one D1 database, Pages Functions on `builders-of-tiu`, two secrets (`GITHUB_CLIENT_SECRET`, `SESSION_KEY`). All on the free tier.
 3. **Decide:**
    - ~~Self-serve "Show me on the board" toggle~~: built, then removed by Adarsh (18 Dec 2026). Opt-out stays by hand.

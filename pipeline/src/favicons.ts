@@ -8,7 +8,7 @@ import { isIP } from "node:net";
 import { join } from "node:path";
 import sharp from "sharp";
 
-const UA = "Mozilla/5.0 (compatible; BuildersOfTIU; +https://tiu.boogles.dev)";
+const UA = "Mozilla/5.0 (compatible; BuildersOfTIU; +https://buildersof.tech)";
 const WEEK = 7 * 86_400_000;
 const MAX_HTML = 400_000;
 const MAX_ICON = 300_000;
