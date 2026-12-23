@@ -14,8 +14,9 @@ export function AnchorPopover({ id }: { id: string }) {
       if ((e as ToggleEvent).newState !== "open") return;
       const r = btn.getBoundingClientRect();
       const h = pop.offsetHeight;
-      const below = r.bottom + 6;
-      pop.style.top = `${below + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 6) : below}px`;
+      // both are outlined 2px outside their box, so this leaves 6px between them
+      const below = r.bottom + 10;
+      pop.style.top = `${below + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 10) : below}px`;
       // a button on the right half opens its popover leftwards, so the panel stays over the content it belongs to
       const w = pop.offsetWidth;
       const left =
