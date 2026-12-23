@@ -6,7 +6,7 @@ import {
   Words,
 } from "@/features/og/card";
 
-export const alt = "Get on the board: ask to be added to Builders of TIU";
+export const alt = "Get on the board: connect GitHub to join Builders of TIU";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const dynamic = "force-static";
@@ -17,7 +17,7 @@ export default async function Image() {
     <Scene bg={await riverPng("stand")}>
       <Words
         title="Get on the board"
-        lines={["Tell us where you study,", "and we'll check and add you."]}
+        lines={["Connect GitHub and", "claim your place."]}
       />
       <CatOnPlinth />
     </Scene>,

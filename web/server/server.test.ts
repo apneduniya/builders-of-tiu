@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { idFor, profileFor, validateJoin } from "./claim";
 import { cookies, sameOrigin, setCookie, sign, verify } from "./core";
 import { validatePatch } from "./me";
 import { authorizeUrl, code, LC_HANDLE } from "./upstream";
@@ -156,5 +157,47 @@ describe("GitHub App token (Tier 2)", () => {
         .update(`${h}.${p}`)
         .verify(publicKey, sig!, "base64url"),
     ).toBe(true);
+  });
+});
+
+describe("claiming and joining", () => {
+  const index = {
+    byNode: { U_asha: "asha" },
+    people: { asha: {} as never, "old-name": {} as never },
+  };
+  test("a listed account gets its own profile, whatever it is called now", () =>
+    expect(profileFor(index, { g: "U_asha", login: "renamed" })).toEqual({
+      id: "asha",
+      listed: true,
+    }));
+  test("someone new gets a profile under their username", () => {
+    expect(profileFor(index, { g: "U_new", login: "New_Dev" })).toEqual({
+      id: "new-dev",
+      listed: false,
+    });
+    expect(idFor("A.b-C")).toBe("a-b-c");
+  });
+  test("a username listed under another account can't be taken", () =>
+    expect(profileFor(index, { g: "U_new", login: "Old-Name" })).toBeNull());
+
+  const depts = ["CSE"];
+  const full = { tiu: true, adult: true, classOf: 2028, dept: "CSE" };
+  const bad = (b: Record<string, unknown> | null, listed: boolean) => {
+    const r = validateJoin(b, listed, depts, 2026);
+    return r.ok ? null : r.field;
+  };
+  test("joining needs everything; claiming a listed profile only 18+", () => {
+    expect(bad(full, false)).toBeNull();
+    expect(bad({ ...full, tiu: false }, false)).toBe("tiu");
+    expect(bad({ ...full, adult: "yes" }, false)).toBe("adult");
+    expect(bad({ ...full, classOf: null }, false)).toBe("classOf");
+    expect(bad({ ...full, dept: null }, false)).toBe("dept");
+    expect(bad({ adult: true }, true)).toBeNull();
+    expect(bad({}, true)).toBe("adult");
+  });
+  test("what is sent is still checked for a listed profile", () => {
+    expect(bad({ adult: true, classOf: 1999 }, true)).toBe("classOf");
+    expect(bad({ adult: true, dept: "Astrology" }, true)).toBe("dept");
+    expect(bad(null, true)).toBe("body");
   });
 });

@@ -5,6 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
+import { CONNECT } from "@/features/claim/connect";
+import { useSessionId } from "@/hooks/use-session";
+import { CLAIMS } from "@/lib/claims";
 import { type RowIcon, SpriteIcon } from "./sprite";
 import "./mobile-menu.css";
 
@@ -39,6 +42,7 @@ export function MobileMenu() {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const me = useSessionId();
   const path = (usePathname() ?? "/").replace(/\/$/, "") || "/";
 
   // close on navigation
@@ -110,6 +114,17 @@ export function MobileMenu() {
             ))}
           </div>
         ))}
+        {CLAIMS && !me && (
+          <div className="px-mm-g">
+            <p className="px-mm-t">You</p>
+            <a href={CONNECT} className="px-mm-a">
+              <span className="px-mm-mk" aria-hidden>
+                <SpriteIcon name="github" size={18} />
+              </span>
+              Connect GitHub
+            </a>
+          </div>
+        )}
       </div>
     </>
   );

@@ -2,7 +2,7 @@
 // trees, the cantilever bridge, the river's strokes, the ghat under the podium, clouds, stars, boats and the plinths'
 // brick. No DOM: it runs in the worker, on the page as a fallback, and in tests.
 import { drawPlinths, type Plinth } from "./podium-art";
-import { hexRGB, noise1, rng } from "./sky-model";
+import { hexRGB, ledge, noise1, rng } from "./sky-model";
 import { PALETTES } from "./sky-palette";
 import type { Phase } from "./sky-phase";
 
@@ -32,6 +32,8 @@ export type Geo = {
   hz: number;
   gt: number;
   ft: number;
+  /** no steps and no mist into a white page: from `ft` (which is `gt`) down is the stone ledge on the footer's wall */
+  ledge?: boolean;
   textW: number;
   /** the text block's top and bottom rows, in cells */
   textTop: number;
@@ -199,14 +201,16 @@ export function buildScene(g: Geo, seed: number) {
   // the ghat under the podium: stone steps, each reaching further into the river, so its end is a staircase
   const STEPS = 4;
   const sh = Math.max(2, Math.floor((ft - gt) / STEPS));
-  const gx = g.plinths.length
-    ? Math.max(0, Math.min(...g.plinths.map((p) => p.x)) - 12)
-    : Math.round(W * 0.55);
+  const gx = g.ledge
+    ? 0
+    : g.plinths.length
+      ? Math.max(0, Math.min(...g.plinths.map((p) => p.x)) - 12)
+      : Math.round(W * 0.55);
   const hash = (hx: number, hy: number) => {
     const v = Math.sin(hx * 127.1 + hy * 311.7 + seed) * 43758.5453;
     return v - Math.floor(v);
   };
-  for (let s = 0; s < STEPS; s++) {
+  for (let s = 0; s < STEPS && !g.ledge; s++) {
     const y0 = gt + s * sh;
     const y1 = y0 + sh;
     const xs = Math.max(0, gx - s * 4);
@@ -227,6 +231,11 @@ export function buildScene(g: Geo, seed: number) {
         set(cx, y, GHAT, v);
       }
   }
+
+  if (g.ledge)
+    for (let y = ft; y < H; y++)
+      for (let cx = 0; cx < W; cx++)
+        set(cx, y, GHAT, ledge(cx, y - ft, hash(cx, y)));
 
   // where each plinth stands: a contact shadow along its foot and a short one cast to the right (light from top left)
   for (const p of g.plinths) {

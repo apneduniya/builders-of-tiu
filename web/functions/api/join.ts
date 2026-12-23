@@ -1,112 +1,68 @@
-// POST /api/join: someone signed in with GitHub who isn't on the board asks to be added (spec 3C).
-// GET /api/join: who is asking (from the signed 30-minute pass), so the form can show it.
+// The "Found you" page, after connecting GitHub (docs/specs/claim-profile.md, 3C). The sign-in left a signed 30-minute pass.
+// GET /api/join: whose GitHub it is, and the profile it matches, if the board lists them.
+// POST /api/join: makes the profile theirs. Someone who isn't listed joins the board with the next publish.
 import { DEPARTMENTS } from "../../../pipeline/src/claims-shared";
+import {
+  createClaim,
+  type Pass,
+  profileFor,
+  validateJoin,
+} from "../../server/claim";
 import {
   body,
   COOKIE,
   type Ctx,
+  claimIndex,
+  clearCookie,
   configured,
   cookies,
   error,
   json,
   limited,
   sameOrigin,
+  sessionCookies,
   verify,
 } from "../../server/core";
 
-type Pass = { g: string; login: string };
-
-export const onRequestGet = async ({ request, env }: Ctx) => {
-  const pass = configured(env)
-    ? await verify<Pass>(
-        env.SESSION_KEY!,
-        "join",
-        cookies(request)[COOKIE.join],
-      )
+const passOf = async ({ request, env }: Ctx) =>
+  configured(env)
+    ? verify<Pass>(env.SESSION_KEY!, "join", cookies(request)[COOKIE.join])
     : null;
-  if (!pass)
-    return error(
-      "expired",
-      401,
-      "Sign in with GitHub again to ask to be added.",
-    );
-  const existing = await env.DB.prepare(
-    "SELECT status FROM join_requests WHERE github_id = ?1",
-  )
-    .bind(pass.g)
-    .first<{ status: string }>();
-  return json({ login: pass.login, status: existing?.status ?? null });
+const expired = () => error("expired", 401, "Connect GitHub again to go on.");
+
+export const onRequestGet = async (ctx: Ctx) => {
+  const pass = await passOf(ctx);
+  if (!pass) return expired();
+  const own = (await claimIndex(ctx.env, ctx.request)).byNode[pass.g] ?? null;
+  return json({ login: pass.login, personId: own });
 };
 
-export const onRequestPost = async ({ request, env }: Ctx) => {
+export const onRequestPost = async (ctx: Ctx) => {
+  const { request, env } = ctx;
   if (!sameOrigin(request))
     return error("origin", 403, "Use the form on the site.");
-  const pass = configured(env)
-    ? await verify<Pass>(
-        env.SESSION_KEY!,
-        "join",
-        cookies(request)[COOKIE.join],
-      )
-    : null;
-  if (!pass)
+  const pass = await passOf(ctx);
+  if (!pass) return expired();
+  if (await limited(env, request, "join", 20, pass.g))
+    return error("busy", 429, "Too many tries. Try again in an hour.");
+  const profile = profileFor(await claimIndex(env, request), pass);
+  if (!profile)
     return error(
-      "expired",
-      401,
-      "Sign in with GitHub again to ask to be added.",
+      "taken",
+      409,
+      `@${pass.login} is on the board under another GitHub account. Tell Adarsh and they'll sort it out.`,
     );
-  if (await limited(env, request, "join", 5))
-    return error("busy", 429, "Too many requests. Try again in an hour.");
-  const b = await body<{
-    classOf?: unknown;
-    dept?: unknown;
-    tiu?: unknown;
-    adult?: unknown;
-  }>(request);
-  const year = new Date().getUTCFullYear();
-  if (!b || b.tiu !== true)
+  const form = validateJoin(await body(request), profile.listed, DEPARTMENTS);
+  if (!form.ok)
     return json(
-      {
-        error: "invalid",
-        field: "tiu",
-        message: "Only Techno India University students are listed.",
-      },
+      { error: "invalid", field: form.field, message: form.message },
       400,
     );
-  if (b.adult !== true)
-    return json(
-      {
-        error: "invalid",
-        field: "adult",
-        message: "You need to be 18 or older to ask.",
-      },
-      400,
-    );
-  if (
-    typeof b.classOf !== "number" ||
-    !Number.isInteger(b.classOf) ||
-    b.classOf < 2010 ||
-    b.classOf > year + 6
-  )
-    return json(
-      {
-        error: "invalid",
-        field: "classOf",
-        message: "Pick your graduating year.",
-      },
-      400,
-    );
-  if (
-    typeof b.dept !== "string" ||
-    !(DEPARTMENTS as readonly string[]).includes(b.dept)
-  )
-    return json(
-      { error: "invalid", field: "dept", message: "Pick your department." },
-      400,
-    );
-  await env.DB.prepare(
-    "INSERT INTO join_requests (github_id, login, class_of, dept, created_at, status) VALUES (?1, ?2, ?3, ?4, ?5, 'pending') ON CONFLICT(github_id) DO UPDATE SET class_of = ?3, dept = ?4, login = ?2 WHERE status = 'pending'",
-  )
-    .bind(pass.g, pass.login, b.classOf, b.dept, new Date().toISOString())
-    .run();
-  return json({ ok: true, status: "pending" });
+  const row = await createClaim(env, pass, profile, form.value);
+  if (!row)
+    return error("taken", 409, "Someone has already claimed this profile.");
+  return json({ ok: true, personId: row.person_id }, 200, [
+    clearCookie(request, COOKIE.join),
+    ...(await sessionCookies(env, request, row)),
+  ]);
 };

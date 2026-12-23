@@ -3,6 +3,8 @@
 export type Me = {
   personId: string;
   login: string;
+  /** the order people claimed in, 1 first */
+  number: number | null;
   claimedAt: string;
   classOf: number | null;
   dept: string | null;

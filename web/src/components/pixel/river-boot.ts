@@ -22,8 +22,10 @@ function measure(host: HTMLElement): Geo | null {
   const height = host.clientHeight;
   if (!width || !height) return null;
   const style = getComputedStyle(host);
-  const num = (v: string, d: number) =>
-    Number.parseFloat(style.getPropertyValue(v)) || d;
+  const num = (v: string, d: number) => {
+    const n = Number.parseFloat(style.getPropertyValue(v));
+    return Number.isNaN(n) ? d : n; // 0 counts: a scene can have no steps
+  };
   const P = Math.round(num("--sky-px", 4));
   const W = Math.ceil(width / P);
   const H = Math.ceil(height / P);
@@ -45,7 +47,8 @@ function measure(host: HTMLElement): Geo | null {
     const k = Math.round((foot - gt) / sh);
     if (k >= 0 && k < STEPS) foot = gt + k * sh;
     const place = Number(el.closest("li")?.dataset.place) || 0;
-    plinths.push({ x, y: foot - h, w, h, place });
+    const mark = el.dataset.mark;
+    plinths.push({ x, y: foot - h, w, h, place, ...(mark && { mark }) });
   }
   return {
     W,
@@ -54,6 +57,7 @@ function measure(host: HTMLElement): Geo | null {
     hz,
     gt,
     ft,
+    ledge: host.hasAttribute("data-ledge"),
     textW: text
       ? Math.round((text.right - box.left) / P)
       : Math.round(W * 0.45),

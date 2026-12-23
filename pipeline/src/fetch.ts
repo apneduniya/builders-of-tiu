@@ -2,6 +2,7 @@
 import type { Candidate } from "./discover";
 import { findLeetCodeUsernames, findLinkedIn } from "./link";
 import { readClaims } from "./build";
+import { joinedRows } from "./claims";
 import { paths, readJson, writeJson } from "./lib/paths";
 import { pool } from "./lib/pool";
 import {
@@ -43,6 +44,9 @@ async function main() {
     const key = [...prev.values()].find((p) => p.github?.user.id === c.github_id)?.key ?? c.login.toLowerCase();
     verifiedLc.set(key, c.leetcode.toLowerCase());
   }
+  // joined on the site since the last discover: the hourly job fetches them before the daily one lists them as candidates
+  const known = new Set(all.map(keyOf));
+  for (const j of joinedRows(claimsFile)) if (!known.has(j.login.toLowerCase())) all.push({ github: j.login, sources: ["joined"] });
   // ONLY=key1,key2 refreshes just those people (the hourly claims job); everyone else is carried over as cached
   const only = process.env.ONLY ? new Set(process.env.ONLY.split(",").map((k) => k.trim().toLowerCase()).filter(Boolean)) : null;
   const cands = only ? all.filter((c) => only.has(keyOf(c))) : all;

@@ -1,7 +1,8 @@
 // GET /api/auth/callback: match the GitHub account to a profile (spec screens 3A–3D).
+// A match from the consent page is claimed here; everyone else confirms on /claim/join.
+import { createClaim } from "../../../server/claim";
 import {
   type ClaimRow,
-  CONSENT_VERSION,
   COOKIE,
   type Ctx,
   claimIndex,
@@ -37,7 +38,7 @@ export const onRequestGet = async ({ request, env, waitUntil }: Ctx) => {
   // cancelled on GitHub, expired, replayed, or someone else's link
   if (q.get("error") || !st || !q.get("code") || q.get("state") !== st.state)
     return redirect(request, "/claim/result/?r=cancelled", [clearOa]);
-  if (await limited(env, request, "callback", 20))
+  if (await limited(env, request, "callback", 300))
     return redirect(request, "/claim/result/?r=busy", [clearOa]);
 
   let who: { node_id: string; login: string };
@@ -85,54 +86,35 @@ export const onRequestGet = async ({ request, env, waitUntil }: Ctx) => {
 
   const index = await claimIndex(env, request);
   const own = index.byNode[who.node_id] ?? null;
+  const pass = { g: who.node_id, login: who.login };
 
-  if (!own) {
-    // Not on the board: offer to ask to be added (a signed 30-minute pass for the join form)
-    const j = await sign(
-      env.SESSION_KEY!,
-      "join",
-      { g: who.node_id, login: who.login },
-      1800,
+  // They came from their own profile's consent page, where they read what claiming does and said they are 18
+  if (own && own === st.u && st.mode === "claim" && st.adult) {
+    const row = await createClaim(
+      env,
+      pass,
+      { id: own, listed: true },
+      { classOf: null, dept: null },
     );
-    const joinCookie = setCookie(request, COOKIE.join, j, 1800, { path: "/" });
-    if (st.u)
-      return redirect(
-        request,
-        `/claim/result/?r=mismatch&as=${encodeURIComponent(who.login)}&own=`,
-        [clearOa, joinCookie],
-      );
-    return redirect(request, "/claim/join/", [clearOa, joinCookie]);
+    if (!row) return redirect(request, "/claim/result/?r=error", [clearOa]);
+    return redirect(request, "/welcome/", [
+      clearOa,
+      ...(await sessionCookies(env, request, row)),
+    ]);
   }
-  if (st.u && st.u !== own)
-    return redirect(
-      request,
-      `/claim/result/?r=mismatch&as=${encodeURIComponent(who.login)}&own=${own}`,
-      [clearOa],
-    );
-  // Signing in without a claim yet: the consent page comes first (18+, what is shared)
-  if (st.mode !== "claim" || !st.adult)
-    return redirect(request, `/claim/${own}/?from=signin`, [clearOa]);
 
-  const now = new Date().toISOString();
-  const row = {
-    github_id: who.node_id,
-    person_id: own,
-    login: who.login,
-    v: 1,
-  };
-  const res = await env.DB.prepare(
-    `INSERT INTO claims (github_id, person_id, login, claimed_at, consent_version, adult_confirmed_at, hidden, v, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?4, 0, 1, ?4) ON CONFLICT DO NOTHING`,
-  )
-    .bind(row.github_id, row.person_id, row.login, now, CONSENT_VERSION)
-    .run();
-  if (!res.meta.changes)
-    return redirect(request, "/claim/result/?r=error", [clearOa]);
-  await env.DB.prepare("DELETE FROM join_requests WHERE github_id = ?1")
-    .bind(who.node_id)
-    .run();
-  return redirect(request, "/me/?welcome=1", [
-    clearOa,
-    ...(await sessionCookies(env, request, row)),
-  ]);
+  // Everyone else confirms on "Found you": a signed 30-minute pass, so they don't go through GitHub twice
+  const passCookie = setCookie(
+    request,
+    COOKIE.join,
+    await sign(env.SESSION_KEY!, "join", pass, 1800),
+    1800,
+  );
+  return redirect(
+    request,
+    st.u && st.u !== own
+      ? `/claim/result/?r=mismatch&as=${encodeURIComponent(who.login)}&own=${own ?? ""}`
+      : "/claim/join/",
+    [clearOa, passCookie],
+  );
 };

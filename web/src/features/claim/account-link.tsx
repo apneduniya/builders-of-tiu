@@ -3,12 +3,13 @@
 import { CircleUserRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { PixelSprite } from "@/components/pixel/sprite";
+import { PixelMark } from "@/components/pixel/mark";
 import { useSessionId } from "@/hooks/use-session";
 import { asset } from "@/lib/base";
 import { CLAIMS } from "@/lib/claims";
+import { CONNECT } from "./connect";
 
-/** Header avatar for a signed-in owner, linking to their settings. Nothing when signed out. */
+/** The header's account button: "Connect GitHub", or the signed-in owner's photo, linking to their settings. */
 export function AccountLink() {
   const me = useSessionId();
   // whose photo failed, so signing in as someone else tries theirs
@@ -16,12 +17,10 @@ export function AccountLink() {
   if (!CLAIMS) return null;
   if (!me)
     return (
-      <Link href="/me" className="px-chip acct" aria-label="Manage profile">
-        <span className="lg">Manage profile</span>
-        <span className="sm">
-          <PixelSprite name="user" size={18} />
-        </span>
-      </Link>
+      <a href={CONNECT} className="px-connect" aria-label="Connect GitHub">
+        <PixelMark name="github" size={18} />
+        <span className="lg">Connect GitHub</span>
+      </a>
     );
   return (
     <Link

@@ -4,6 +4,8 @@
 - Builds: ADR 0006 §3 Tier 1, plus verified LeetCode links. Tier 2 (verified private work) stays out of scope.
 - Designs: Doop canvas `5fjtHjpabR`, page "F · Claim your profile" (https://doop.design/c/5fjtHjpabR?page=SG--9HOrbF). Frames 1–7, plus a dark-theme check (2b). The designs use the live site's tokens (`--color-l-*` on the canvas = `DESIGN.md`).
 
+> **Changed 23 Dec 2026 (ADR 0012).** The header says "Connect GitHub" and goes straight to GitHub. `/claim/join` is now "Found you" (claim with one tick) or "Join the board" (listed with the next hourly publish, no check first), and both end on `/welcome`: the board's river with one podium on it, where their photo lands, takes its tick, and their builder number is cut into the brick, with confetti. Where the text below says "ask to be added" or `/me?welcome=1`, this wins.
+
 ## 1. Why
 
 Everyone is listed from public data. That works, but students can't fix what we got wrong (year, department), can't add a LeetCode link we can trust, and can't leave without messaging someone. Claiming gives each student control over their own profile, and keeps every score rule the same for everyone.

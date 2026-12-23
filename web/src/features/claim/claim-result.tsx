@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Github } from "reicon-react";
 import { useSessionId } from "@/hooks/use-session";
+import { CONNECT } from "./connect";
 import { primaryButton, secondaryButton } from "./parts";
 
 // Spec screens 3B and 3D, plus "not open yet" and "too many tries".
@@ -37,12 +38,12 @@ export function ClaimResult() {
               Manage your profile
             </Link>
           ) : own ? (
-            <Link href={`/claim/${own}`} className={primaryButton}>
+            <Link href="/claim/join" className={primaryButton}>
               Claim your own profile
             </Link>
           ) : (
             <Link href="/claim/join" className={primaryButton}>
-              Ask to be added
+              Join the board
             </Link>
           )}
           <a
@@ -93,6 +94,12 @@ export function ClaimResult() {
     <Shell icon={c.icon} title={c.title}>
       <p className="mt-2 text-base text-muted-foreground">{c.body}</p>
       <div className="mt-6 flex flex-wrap gap-2">
+        {(r === "cancelled" || r === "error") && (
+          <a href={CONNECT} className="px-btn dark">
+            <Github size={16} aria-hidden />
+            Try again
+          </a>
+        )}
         <Link href="/" className={`${secondaryButton} w-auto`}>
           Back to the board
         </Link>

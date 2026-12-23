@@ -275,6 +275,8 @@ export type ClaimRow = {
   app_installed_at: string | null;
   v: number;
   updated_at: string;
+  /** the order people claimed in, 1 first (migrations/0003) */
+  number: number | null;
 };
 
 export const SESSION_DAYS = 30;
@@ -322,5 +324,5 @@ export async function currentClaim(
   return row && row.v === s.v ? row : null;
 }
 
-export const CONSENT_VERSION = "2026-12-18";
+export const CONSENT_VERSION = "2026-12-23";
 export const UA = "BuildersOfTIU (+https://tiu.boogles.dev)";

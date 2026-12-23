@@ -1,0 +1,234 @@
+/* The moment after claiming (features/welcome): the board's river, with one podium, and it is theirs. It keeps the hero's
+   geometry variables (pixel.css, .px-sky), taller. Everything hangs on one beat: the photo falls grey, and as it touches
+   the brick it takes its colour and its tick while the cat jumps and the confetti goes up. */
+.px-sky.px-wl {
+  --sky-horizon: 488px;
+  --sky-ghat: 0px; /* no steps: the podium stands on the ledge, as the cat does in the run */
+  --sky-fade: 36px; /* here the ledge: nine cells, like the run's */
+  height: 700px;
+}
+/* the ledge, until the scene is drawn */
+.px-wl::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--sky-fade);
+  background: linear-gradient(#c4ad88, #a89069);
+}
+.px-wl[data-dark]::before {
+  background: linear-gradient(#4a4668, #35324f);
+}
+/* the river ends on the footer's wall, and on a tall screen it is the wall that takes up the rest */
+body:has(.px-wl) main {
+  flex: none;
+}
+body:has(.px-wl) .px-foot {
+  display: grid;
+  flex: 1;
+  margin-top: 0;
+}
+body:has(.px-wl) .px-wall {
+  display: flex;
+  flex-direction: column;
+}
+body:has(.px-wl) .px-foot-in {
+  width: 100%;
+}
+body:has(.px-wl) .px-foot-by {
+  margin-top: auto;
+}
+.px-wl .px-sky-text {
+  max-width: 660px;
+  padding-top: 52px;
+}
+.px-wl h1 {
+  font-size: clamp(64px, 6.7vw, 96px);
+  line-height: 0.95;
+}
+.px-wl h1 span {
+  display: block;
+  letter-spacing: -0.02em; /* tight digits touch */
+  white-space: nowrap;
+}
+.px-wl .px-sky-text .px-lede {
+  max-width: 25em;
+  margin-top: 22px;
+  font-size: 19px;
+}
+.px-wl-do {
+  display: flex;
+  gap: 10px;
+  margin-top: 26px;
+}
+.px-wl-do .px-btn {
+  min-height: 48px;
+  padding-inline: 22px;
+}
+.px-wl[data-dark] .px-btn.dark {
+  border-color: #fff;
+  background: #fff;
+  color: #111114;
+}
+.px-wl[data-dark] .px-btn:not(.dark) {
+  border-color: rgb(255 255 255 / 0.5);
+  background: transparent;
+  color: #fff;
+}
+.px-wl .px-figs {
+  display: block;
+  bottom: var(--sky-fade);
+  width: 320px;
+}
+.px-wl .px-figs .blk {
+  --cells: 26;
+}
+.px-wl .top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 12px 0 26px;
+}
+.px-wl .who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 176px;
+}
+.px-wl-photo {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.px-wl-photo .px-pav {
+  display: block;
+  width: 148px;
+  height: 148px;
+  margin: 0;
+  border-radius: 0;
+}
+.px-wl-photo .tick {
+  position: absolute;
+  top: -16px;
+  right: -18px;
+  line-height: 0;
+}
+.px-wl .px-figs .plq {
+  margin: 8px 0 6px;
+}
+.px-wl .px-figs .nm {
+  padding: 4px 10px;
+  font-size: 15px;
+}
+.px-wl-cat {
+  width: calc(24px * var(--sky-px));
+  height: calc(30px * var(--sky-px));
+  image-rendering: pixelated;
+}
+.px-wl-none {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 56vh;
+  text-align: center;
+}
+.px-wl-none h1 {
+  margin: 0;
+  font: 600 clamp(36px, 6vw, 56px) / 1 var(--px-display);
+  letter-spacing: -0.035em;
+}
+.px-wl-none p {
+  margin: 14px 0 24px;
+  color: var(--px-text);
+  font-size: 17px;
+}
+
+@media (max-width: 1000px) {
+  .px-wl h1 {
+    font-size: 60px;
+  }
+  .px-wl .px-sky-text {
+    max-width: 480px;
+  }
+}
+@media (max-width: 760px) {
+  .px-sky.px-wl {
+    --sky-px: 4;
+    --sky-horizon: 520px;
+    height: 724px;
+  }
+  .px-wl .px-sky-text {
+    max-width: none;
+    padding-top: 26px;
+  }
+  .px-wl h1 {
+    font-size: clamp(46px, 14.4vw, 60px);
+  }
+  .px-wl .px-sky-text .px-lede {
+    margin-top: 16px;
+    font-size: 17px;
+  }
+  .px-wl-do {
+    margin-top: 20px;
+  }
+  .px-wl-do .px-btn {
+    flex: 1;
+    padding-inline: 12px;
+  }
+  .px-wl .px-figs {
+    right: 0;
+    left: 0;
+    width: 304px;
+    margin: 0 auto;
+  }
+  .px-wl .px-figs .blk {
+    --cells: 20;
+  }
+  .px-wl .top {
+    padding: 0 6px 0 16px;
+  }
+  .px-wl-photo .px-pav {
+    width: 124px;
+    height: 124px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .px-wl:not([data-falling]) :is(.px-wl-photo, .plq) {
+    opacity: 0;
+  }
+  .px-wl[data-falling] .px-wl-photo {
+    animation: px-wl-drop 0.46s cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+  }
+  .px-wl[data-falling] .px-pav {
+    animation: px-wl-colour 0.3s 0.46s steps(3) backwards;
+  }
+  .px-wl[data-falling] .tick {
+    animation: px-wl-stamp 0.24s 0.52s var(--px-ease-out) backwards;
+  }
+  .px-wl[data-falling] .plq {
+    animation: px-wl-stamp 0.24s 0.46s var(--px-ease-out) backwards;
+  }
+}
+@keyframes px-wl-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-160px);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes px-wl-colour {
+  from {
+    filter: grayscale(1);
+  }
+}
+@keyframes px-wl-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
