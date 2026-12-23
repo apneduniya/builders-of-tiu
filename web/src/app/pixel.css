@@ -3407,8 +3407,61 @@ html[data-view="all"] .px-full {
   .px-hrail > .acct:not(.px-mm-btn) {
     padding-inline: 11px;
   }
-  /* "Connect GitHub" is wider than a photo: the key's hint goes (the key still works), so the label is read in full */
-  .px-hrail:has(> .acct[href^="/api/"]) .px-find kbd {
+}
+/* signed out, "Connect GitHub" is the bar's one action. Two labels don't fit the rail, and half a search bar looks
+   broken, so search is its icon (as on phones) and the button takes the rest, edge to edge with the rail below. It is
+   the search plate's twin in ink, with the same stepped outline, so the pair reads as one object. */
+.px-hrail > .px-connect {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 40px;
+  margin: 2px;
+  background: #111114;
+  box-shadow:
+    0 -2px var(--plate-edge, #111114),
+    0 2px var(--plate-edge, #111114),
+    -2px 0 var(--plate-edge, #111114),
+    2px 0 var(--plate-edge, #111114);
+  color: #fff;
+  --brand-gh: #fff;
+  font: 550 15px var(--px-sans);
+  text-decoration: none;
+  transition: background-color var(--px-t);
+}
+@media (hover: hover) {
+  .px-hrail > .px-connect:hover {
+    background: #2b2c33;
+  }
+}
+.px-hrail:has(> .px-connect) {
+  gap: 10px;
+}
+.px-hrail:has(> .px-connect) .px-find {
+  flex: none;
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+  cursor: pointer;
+}
+.px-hrail:has(> .px-connect) .px-find .t {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.px-hrail:has(> .px-connect) .px-find kbd {
+  display: none;
+}
+@media (max-width: 900px) {
+  .px-hrail > .px-connect {
+    flex: none;
+    width: 40px;
+  }
+  .px-hrail > .px-connect .lg {
     display: none;
   }
 }

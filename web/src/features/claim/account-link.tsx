@@ -17,7 +17,7 @@ export function AccountLink() {
   if (!CLAIMS) return null;
   if (!me)
     return (
-      <a href={CONNECT} className="px-chip acct" aria-label="Connect GitHub">
+      <a href={CONNECT} className="px-connect" aria-label="Connect GitHub">
         <PixelMark name="github" size={18} />
         <span className="lg">Connect GitHub</span>
       </a>

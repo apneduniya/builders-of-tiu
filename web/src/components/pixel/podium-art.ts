@@ -13,6 +13,8 @@ export type Plinth = {
   w: number;
   h: number;
   place: number;
+  /** a number cut into a gold plaque twice the size, instead of a place (features/welcome) */
+  mark?: string;
 };
 
 type Brick = {
@@ -121,12 +123,22 @@ const dim = (hex: string, k: number) =>
     )
     .join("")}`;
 
-const DIGITS: Record<number, string[]> = {
+const DIGITS: Record<string, string[]> = {
+  0: ["111", "101", "101", "101", "111"],
   1: ["010", "110", "010", "010", "111"],
   // a 2 drawn with a flat middle bar: the diagonal version read as a Z
   2: ["111", "001", "111", "100", "111"],
   3: ["111", "001", "011", "001", "111"],
+  4: ["101", "101", "111", "001", "001"],
+  // open at the foot: closed, it read as an S
+  5: ["111", "100", "110", "001", "110"],
+  6: ["111", "100", "111", "101", "111"],
+  7: ["111", "001", "001", "010", "010"],
+  8: ["111", "101", "111", "101", "111"],
+  9: ["111", "101", "111", "001", "111"],
 };
+/** a gold plaque for a number of one's own, whatever it is */
+const medalOf = (p: Plinth) => (p.mark ? 1 : p.place);
 
 type Put = {
   set(x: number, y: number, c: string): void;
@@ -168,12 +180,17 @@ export function drawPlinths(
   if (B.glow > 0 && px.glow)
     plates.forEach((pl, n) => {
       if (!pl) return;
-      const c = rgbOf(GLOW[plinths[n].place] ?? GLOW[3]);
+      const c = rgbOf(GLOW[medalOf(plinths[n])] ?? GLOW[3]);
       const R = 11;
       for (let y = Math.floor(pl.cy - R); y <= pl.cy + R; y++)
         for (let x = Math.floor(pl.cx - R); x <= pl.cx + R; x++) {
           // the plate itself stays crisp
-          if (x >= pl.tx && x < pl.tx + 5 && y >= pl.ty && y < pl.ty + 7)
+          if (
+            x >= pl.tx &&
+            x < pl.tx + pl.tw &&
+            y >= pl.ty &&
+            y < pl.ty + pl.th
+          )
             continue;
           const d = Math.hypot(x + 0.5 - pl.cx, (y + 0.5 - pl.cy) * 1.1) / R;
           if (d >= 1) continue;
@@ -187,7 +204,14 @@ export function drawPlinths(
     });
 }
 
-type Plate = { tx: number; ty: number; cx: number; cy: number };
+type Plate = {
+  tx: number;
+  ty: number;
+  tw: number;
+  th: number;
+  cx: number;
+  cy: number;
+};
 
 function plinth(px: Put, p: Plinth, _pal: Pal, B: Brick): Plate | null {
   const r = rng(p.place * 131 + 7);
@@ -233,13 +257,18 @@ function plinth(px: Put, p: Plinth, _pal: Pal, B: Brick): Plate | null {
 
   // the place, cut into a medal plaque set in the brick (5 by 7 cells, in a ring of mortar)
   // after dark the plate sits darker so the lit number reads against it, like a backlit sign
-  const [mLit, mFace, mShade, mCut] = (MEDAL[p.place] ?? MEDAL[3]).map((c) =>
+  const [mLit, mFace, mShade, mCut] = (MEDAL[medalOf(p)] ?? MEDAL[3]).map((c) =>
     dim(c, B.light * (1 - 0.5 * B.glow)),
   );
-  const tw = 5;
-  const th = 7;
+  // each digit is three cells wide with a cell between; one's own number is cut twice as large
+  const text = p.mark ?? String(p.place);
+  const k = p.mark ? 2 : 1;
+  const tw = (4 * text.length + 1) * k;
+  const th = 7 * k;
   const tx = x + Math.floor((w - 1 - tw) / 2);
-  const ty = top + Math.max(1, Math.min(2, fy - top - th - 1));
+  const ty = p.mark
+    ? top + Math.floor((fy - top - th) / 2)
+    : top + Math.max(1, Math.min(2, fy - top - th - 1));
   if (fy - ty >= th) {
     rect(tx - 1, ty - 1, tw + 2, th + 2, B.mortar);
     rect(tx, ty, tw, th, mFace);
@@ -247,21 +276,19 @@ function plinth(px: Put, p: Plinth, _pal: Pal, B: Brick): Plate | null {
     rect(tx, ty + 1, 1, th - 2, mLit);
     rect(tx + tw - 1, ty + 1, 1, th - 1, mShade);
     rect(tx, ty + th - 1, tw, 1, mShade);
-    const d = DIGITS[p.place] ?? [];
     // after dark the number shines in its medal's colour (the haze around it is drawn in drawPlinths)
     const g = B.glow;
-    const glow = GLOW[p.place] ?? GLOW[3];
-    d.forEach((row, j) => {
-      [...row].forEach((bit, i) => {
-        if (bit === "1")
-          px.set(
-            tx + 1 + i,
-            ty + 1 + j,
-            g > 0 ? mix(mCut, glow, 0.35 + 0.65 * g) : mCut,
-          );
+    const glow = GLOW[medalOf(p)] ?? GLOW[3];
+    const cut = g > 0 ? mix(mCut, glow, 0.35 + 0.65 * g) : mCut;
+    [...text].forEach((n, at) => {
+      (DIGITS[n] ?? []).forEach((row, j) => {
+        [...row].forEach((bit, i) => {
+          if (bit === "1")
+            rect(tx + (1 + at * 4 + i) * k, ty + (1 + j) * k, k, k, cut);
+        });
       });
     });
-    return { tx, ty, cx: tx + tw / 2, cy: ty + th / 2 };
+    return { tx, ty, tw, th, cx: tx + tw / 2, cy: ty + th / 2 };
   }
   return null;
 }

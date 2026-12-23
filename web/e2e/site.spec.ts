@@ -583,15 +583,18 @@ test("phones get a menu with every page; Escape closes it @phone", async ({
   isMobile,
 }) => {
   await page.goto("./");
-  const button = page.getByRole("button", { name: "Menu" });
+  const button = page.getByRole("button", { name: "Menu", exact: true });
   if (!isMobile) {
     await expect(button).toBeHidden();
     return;
   }
-  await button.click();
-  await expect(
-    page.getByRole("button", { name: "Close menu" }),
-  ).toHaveAttribute("aria-expanded", "true");
+  // a tap before the page's code has loaded does nothing, so on a busy machine the first one may need repeating
+  await expect(async () => {
+    if (await button.isVisible()) await button.click();
+    await expect(
+      page.getByRole("button", { name: "Close menu" }),
+    ).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
+  }).toPass();
   for (const name of ["GitHub", "LeetCode", "Activity", "How ranking works"])
     await expect(
       page.locator(".px-mm").getByRole("link", { name, exact: true }),

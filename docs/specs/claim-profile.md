@@ -4,7 +4,7 @@
 - Builds: ADR 0006 §3 Tier 1, plus verified LeetCode links. Tier 2 (verified private work) stays out of scope.
 - Designs: Doop canvas `5fjtHjpabR`, page "F · Claim your profile" (https://doop.design/c/5fjtHjpabR?page=SG--9HOrbF). Frames 1–7, plus a dark-theme check (2b). The designs use the live site's tokens (`--color-l-*` on the canvas = `DESIGN.md`).
 
-> **Changed 23 Dec 2026 (ADR 0012).** The header says "Connect GitHub" and goes straight to GitHub. `/claim/join` is now "Found you" (claim with one tick) or "Join the board" (listed with the next hourly publish, no check first), and both end on `/welcome`: the photo lands on the podium's brick, takes its tick and builder number, and the confetti goes up. Where the text below says "ask to be added" or `/me?welcome=1`, this wins.
+> **Changed 23 Dec 2026 (ADR 0012).** The header says "Connect GitHub" and goes straight to GitHub. `/claim/join` is now "Found you" (claim with one tick) or "Join the board" (listed with the next hourly publish, no check first), and both end on `/welcome`: the board's river with one podium on it, where their photo lands, takes its tick, and their builder number is cut into the brick, with confetti. Where the text below says "ask to be added" or `/me?welcome=1`, this wins.
 
 ## 1. Why
 

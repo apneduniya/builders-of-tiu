@@ -2,8 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { LevelEmblem } from "@/components/pixel/emblem";
+import { useEffect, useRef, useState } from "react";
+import { RiverSky } from "@/components/pixel/river-sky";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { ClaimedTick } from "@/features/claim/claimed-tick";
@@ -11,181 +11,195 @@ import type { Me } from "@/features/claim/client";
 import { CONNECT } from "@/features/claim/connect";
 import { ShareButton } from "@/features/profile/share-button";
 import { displayName } from "@/lib/format";
-import { LEVEL_NAME } from "@/lib/levels";
 import { meQuery, searchQuery } from "@/lib/query";
 import type { SearchEntry } from "@/lib/types";
+import { Cat } from "./cat";
 import { confetti } from "./confetti";
-import { Stage } from "./stage";
 import "./welcome.css";
 
-/** When the photo touches the plinth. The colour, the tick, the cat and the confetti all belong to this moment. */
-const LANDS = 460;
+/** how long the photo falls (welcome.css, px-wl-drop) */
+const FALL = 460;
+/** the longest anyone waits for the river before the photo goes up anyway */
+const PATIENCE = 2500;
 
-const nth = (n: number) => {
-  const t = n % 100;
-  const end =
-    t > 10 && t < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
-  return `${n}${end}`;
-};
-
-/** Straight after someone makes a profile theirs: their photo goes up on the podium's brick. */
-export function Welcome() {
+/**
+ * Straight after someone makes a profile theirs: the board's own river, and they are the one on the podium. Their photo
+ * lands on the brick, their builder number is cut into it, and the cat is beside them.
+ */
+export function Welcome({ scene }: { scene: string }) {
   const { data: me, isPending, refetch } = useQuery(meQuery);
   const index = useQuery(searchQuery);
+  // the plain sky holds the place, so the scene arrives over it without a white flash
   if (isPending || (me && index.isPending))
     return (
-      <output className="px-wl px-wl-wait">Getting your spot ready</output>
+      <section className="px-sky px-wl">
+        <output className="px-sr">Getting your spot ready</output>
+      </section>
     );
   if (!me)
     return (
-      <section className="px-wl">
+      <section className="px-wrap px-wl-none">
         <h1>
           {me === null ? "Connect GitHub first" : "We couldn't load this"}
         </h1>
-        <p className="lead">
+        <p>
           {me === null
             ? "This page is for people who have claimed their profile."
             : "Your profile is safe. Check your connection and try again."}
         </p>
-        <div className="px-wl-do">
-          {me === null ? (
-            <a href={CONNECT} className="px-btn dark">
-              <PixelSprite name="github" size={18} />
-              Connect GitHub
-            </a>
-          ) : (
-            <button type="button" className="px-btn" onClick={() => refetch()}>
-              Try again
-            </button>
-          )}
-        </div>
+        {me === null ? (
+          <a href={CONNECT} className="px-btn dark">
+            <PixelSprite name="github" size={18} />
+            Connect GitHub
+          </a>
+        ) : (
+          <button type="button" className="px-btn" onClick={() => refetch()}>
+            Try again
+          </button>
+        )}
       </section>
     );
   return (
-    <Honour me={me} person={index.data?.find((p) => p.id === me.personId)} />
+    <Honour
+      me={me}
+      person={index.data?.find((p) => p.id === me.personId)}
+      scene={scene}
+    />
   );
 }
 
-function Honour({ me, person }: { me: Me; person?: SearchEntry }) {
+function Honour({
+  me,
+  person,
+  scene,
+}: {
+  me: Me;
+  person?: SearchEntry;
+  scene: string;
+}) {
+  const sky = useRef<HTMLElement>(null);
   const photo = useRef<HTMLButtonElement>(null);
+  // the photo falls once the river is there to land in
+  const [falling, setFalling] = useState(false);
+  const [landed, setLanded] = useState(false);
   const name = person ? displayName(person.name) : me.login;
   const burst = () => {
     const r = photo.current?.getBoundingClientRect();
     if (r) return confetti(r.left + r.width / 2, r.top + r.height / 2);
   };
+
+  useEffect(() => {
+    const el = sky.current;
+    if (!el) return;
+    const go = () => setFalling(true);
+    const seen = new MutationObserver(() => {
+      if ("drawn" in el.dataset) go();
+    });
+    seen.observe(el, { attributeFilter: ["data-drawn"] });
+    const t = setTimeout(go, PATIENCE);
+    return () => {
+      seen.disconnect();
+      clearTimeout(t);
+    };
+  }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the photo lands
   useEffect(() => {
+    if (!falling) return;
     let stop: (() => void) | undefined;
     const t = setTimeout(() => {
+      setLanded(true);
       stop = burst();
-    }, LANDS);
+    }, FALL);
     return () => {
       clearTimeout(t);
       stop?.();
     };
-  }, []);
+  }, [falling]);
 
   return (
     <section
-      className="px-wl"
-      style={{ "--lands": `${LANDS}ms` } as React.CSSProperties}
+      ref={sky}
+      className="px-sky px-wl"
+      data-falling={falling || undefined}
+      suppressHydrationWarning
     >
-      <div className="px-wl-stage">
-        <Stage landsAt={LANDS} />
-        <button
-          ref={photo}
-          type="button"
-          className="px-wl-photo"
-          aria-label="Throw the confetti again"
-          onClick={burst}
-        >
-          <Avatar
-            id={me.personId}
-            name={name}
-            has={!!person?.avatar}
-            size={96}
-            className="px-pav"
-            priority
-          />
-          <span className="tick">
-            <ClaimedTick size={36} />
-          </span>
-        </button>
-      </div>
-      <p className="px-wl-plate">
-        <span>{name}</span>
-        {me.number && (
-          <b>
-            <span className="px-sr">builder number </span>
-            <span aria-hidden>No. </span>
-            {me.number}
-          </b>
-        )}
-      </p>
-      <h1>{person ? "It's official." : "You're on the board."}</h1>
-      <p className="lead">
-        {me.number
-          ? `You're the ${nth(me.number)} student to claim your place at TIU. That number is yours to keep.`
-          : "You've claimed your place at TIU."}
-      </p>
-      <ul className="px-wl-got" aria-label="What you unlocked">
-        <li>
-          <span className="ic">
-            <ClaimedTick size={24} />
-          </span>
-          <b>The blue tick</b>
-          <small>Beside your name, everywhere on the site</small>
-        </li>
-        <li>
-          <span className="ic">
-            {person?.level ? (
-              <LevelEmblem level={person.level} size={32} />
+      <RiverSky src={scene} />
+      <div className="px-wrap px-sky-in">
+        <div className="px-sky-text">
+          <h1>
+            {me.number ? (
+              <>
+                You&apos;re builder <span>no. {me.number}</span>
+              </>
             ) : (
-              <PixelSprite name="users" size={24} />
+              "It's official"
             )}
-          </span>
-          <b>{person?.level ? LEVEL_NAME[person.level] : "Your level"}</b>
-          <small>
-            {person?.level
-              ? person.level === "top"
-                ? "Your level, and there is none higher"
-                : "Your level. It rises with what you ship"
-              : "We're reading your public work now"}
-          </small>
-        </li>
-        <li>
-          <span className="ic">
-            <PixelSprite name="zap" size={24} />
-          </span>
-          <b>A shout-out</b>
-          <small>You're in the activity feed within about an hour</small>
-        </li>
-      </ul>
-      <div className="px-wl-do">
-        {person ? (
-          <Link href={`/u/${me.personId}`} className="px-btn dark">
-            See my profile
-          </Link>
-        ) : (
-          <Link href="/me" className="px-btn dark">
-            Set up my profile
-          </Link>
-        )}
-        <ShareButton
-          title="Builders of TIU"
-          text={
-            me.number
-              ? `I'm builder no. ${me.number} on Builders of TIU`
-              : "I'm on Builders of TIU"
-          }
-          path={person ? `/u/${me.personId}/` : "/"}
-        />
+          </h1>
+          <p className="px-lede">
+            {person
+              ? "Your place at TIU is official. The blue tick is on your name"
+              : "You're on the board at TIU. The blue tick is on your name"}
+            {me.number ? ", and this number is yours for good." : "."}
+            {!person && " Your page goes live in about an hour."}
+          </p>
+          <div className="px-wl-do">
+            {person ? (
+              <Link href={`/u/${me.personId}`} className="px-btn dark">
+                See my profile
+              </Link>
+            ) : (
+              <Link href="/me" className="px-btn dark">
+                Set up my profile
+              </Link>
+            )}
+            <ShareButton
+              title="Builders of TIU"
+              text={
+                me.number
+                  ? `I'm builder no. ${me.number} on Builders of TIU`
+                  : "I'm on Builders of TIU"
+              }
+              path={person ? `/u/${me.personId}/` : "/"}
+            />
+          </div>
+        </div>
+        <div className="px-figs">
+          <div className="top">
+            <div className="who">
+              <button
+                ref={photo}
+                type="button"
+                className="px-wl-photo"
+                aria-label="Throw the confetti again"
+                onClick={burst}
+              >
+                <Avatar
+                  id={me.personId}
+                  name={name}
+                  has={!!person?.avatar}
+                  size={148}
+                  className="px-pav"
+                  fluid
+                  priority
+                />
+                <span className="tick">
+                  <ClaimedTick size={44} />
+                </span>
+              </button>
+              <p className="plq">
+                <span className="nm">{name}</span>
+              </p>
+            </div>
+            <Cat landed={landed} />
+          </div>
+          {/* only holds its size: the river draws the brick, and the number cut into it (podium-art.ts) */}
+          <div
+            className="blk"
+            data-mark={me.number ? String(me.number) : undefined}
+            aria-hidden
+          />
+        </div>
       </div>
-      {!person && (
-        <p className="px-wl-note">
-          Your profile page goes live within about an hour.
-        </p>
-      )}
     </section>
   );
 }

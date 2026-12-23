@@ -1,42 +1,72 @@
-/* The moment after claiming (features/welcome). Everything hangs on one beat, --lands: the photo drops grey, and as it
-   touches the brick it takes its colour and its tick while the cat jumps and the confetti goes up. */
-.px-wl {
-  display: grid;
-  justify-items: center;
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 40px 16px 72px;
-  text-align: center;
+/* The moment after claiming (features/welcome): the board's river, with one podium, and it is theirs. It keeps the hero's
+   geometry variables (pixel.css, .px-sky), taller. Everything hangs on one beat: the photo falls grey, and as it touches
+   the brick it takes its colour and its tick while the cat jumps and the confetti goes up. */
+.px-sky.px-wl {
+  --sky-horizon: 488px;
+  --sky-ghat: 92px;
+  height: 776px;
 }
-.px-wl-wait {
-  min-height: 60vh;
-  align-content: center;
-  color: var(--px-ink-3);
+.px-wl .px-sky-text {
+  max-width: 660px;
+  padding-top: 52px;
 }
-.px-wl-stage {
-  position: relative;
-  width: 352px;
-  max-width: 100%;
-  height: 144px;
-  margin-top: 40px;
-  border-bottom: 1px solid var(--px-ink);
+.px-wl h1 {
+  font-size: clamp(64px, 6.7vw, 96px);
+  line-height: 0.95;
 }
-.px-wl-art {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: 352px;
-  max-width: none;
-  height: 144px;
-  translate: -50% 0;
-  image-rendering: pixelated;
+.px-wl h1 span {
+  display: block;
+  letter-spacing: -0.02em; /* tight digits touch */
+  white-space: nowrap;
 }
-/* feet on the lime coping: nine cells of brick */
+.px-wl .px-sky-text .px-lede {
+  max-width: 25em;
+  margin-top: 22px;
+  font-size: 19px;
+}
+.px-wl-do {
+  display: flex;
+  gap: 10px;
+  margin-top: 26px;
+}
+.px-wl-do .px-btn {
+  min-height: 48px;
+  padding-inline: 22px;
+}
+.px-wl[data-dark] .px-btn.dark {
+  border-color: #fff;
+  background: #fff;
+  color: #111114;
+}
+.px-wl[data-dark] .px-btn:not(.dark) {
+  border-color: rgb(255 255 255 / 0.5);
+  background: transparent;
+  color: #fff;
+}
+.px-wl .px-figs {
+  display: block;
+  /* five cells down is the first step's edge on this taller ghat; off it, the scene would snap the brick away from us */
+  bottom: calc(var(--sky-fade) + var(--sky-ghat) - var(--sky-px) * 5px);
+  width: 320px;
+}
+.px-wl .px-figs .blk {
+  --cells: 26;
+}
+.px-wl .top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 12px 0 26px;
+}
+.px-wl .who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 176px;
+}
 .px-wl-photo {
-  position: absolute;
-  bottom: 36px;
-  left: 50%;
-  margin-left: -52px;
+  position: relative;
+  display: block;
   padding: 0;
   border: 0;
   background: none;
@@ -44,158 +74,122 @@
 }
 .px-wl-photo .px-pav {
   display: block;
-  box-sizing: content-box;
-  width: 98px;
-  height: 98px;
+  width: 148px;
+  height: 148px;
   margin: 0;
   border-radius: 0;
 }
 .px-wl-photo .tick {
   position: absolute;
-  top: -12px;
-  right: -14px;
+  top: -16px;
+  right: -18px;
   line-height: 0;
 }
-.px-wl-photo .tick svg {
-  stroke: #fff;
-  stroke-width: 0;
+.px-wl .px-figs .plq {
+  margin: 8px 0 6px;
 }
-/* the podium's name plate, with the number where the score goes */
-.px-wl-plate {
-  display: flex;
-  align-items: stretch;
-  max-width: 100%;
-  margin: 18px 0 0;
-  background: #fff;
-  box-shadow: 0 0 0 2px #111114;
-  color: #111114;
+.px-wl .px-figs .nm {
+  padding: 4px 10px;
+  font-size: 15px;
 }
-.px-wl-plate > span {
-  min-width: 0;
-  padding: 6px 12px;
-  font: 550 16px / 1.25 var(--px-sans);
-  overflow-wrap: anywhere;
+.px-wl-cat {
+  width: calc(24px * var(--sky-px));
+  height: calc(30px * var(--sky-px));
+  image-rendering: pixelated;
 }
-.px-wl-plate > b {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 0.4ch;
-  padding: 0 12px;
-  background: #111114;
-  color: #fff;
-  font: 500 15px / 1 var(--px-mono);
-}
-.px-wl h1 {
-  margin: 30px 0 0;
-  font: 600 clamp(38px, 7vw, 60px) / 1 var(--px-display);
-  letter-spacing: -0.035em;
-  text-wrap: balance;
-}
-.px-wl .lead {
-  max-width: 27em;
-  margin: 14px 0 0;
-  color: var(--px-text);
-  font-size: 17px;
-  line-height: 1.5;
-  text-wrap: balance;
-}
-.px-wl-got {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-  width: 100%;
-  margin: 34px 0 0;
-  padding: 20px 0 0;
-  border-top: 1px solid var(--px-line);
-  list-style: none;
-}
-.px-wl-got li {
+.px-wl-none {
   display: grid;
   justify-items: center;
-  align-content: start;
+  align-content: center;
+  min-height: 56vh;
+  text-align: center;
 }
-.px-wl-got .ic {
-  display: grid;
-  place-items: center;
-  height: 32px;
-  margin-bottom: 8px;
+.px-wl-none h1 {
+  margin: 0;
+  font: 600 clamp(36px, 6vw, 56px) / 1 var(--px-display);
+  letter-spacing: -0.035em;
 }
-.px-wl-got b {
-  font: 550 15px / 1.3 var(--px-sans);
+.px-wl-none p {
+  margin: 14px 0 24px;
+  color: var(--px-text);
+  font-size: 17px;
 }
-.px-wl-got small {
-  margin-top: 2px;
-  color: var(--px-ink-3);
-  font: 400 13.5px / 1.4 var(--px-sans);
-  text-wrap: balance;
-}
-.px-wl-do {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 32px;
-}
-.px-wl-note {
-  margin: 14px 0 0;
-  color: var(--px-ink-3);
-  font-size: 14px;
-}
-@media (max-width: 560px) {
-  .px-wl {
-    padding-top: 20px;
+
+@media (max-width: 1000px) {
+  .px-wl h1 {
+    font-size: 60px;
   }
-  .px-wl-got {
-    grid-template-columns: 1fr;
-    gap: 14px;
-    text-align: left;
+  .px-wl .px-sky-text {
+    max-width: 480px;
   }
-  .px-wl-got li {
-    grid-template-columns: 32px 1fr;
-    justify-items: start;
-    column-gap: 14px;
+}
+@media (max-width: 760px) {
+  .px-sky.px-wl {
+    --sky-px: 4;
+    --sky-horizon: 520px;
+    --sky-ghat: 60px;
+    height: 780px;
   }
-  .px-wl-got .ic {
-    grid-row: span 2;
-    width: 32px;
-    margin: 0;
+  .px-wl .px-sky-text {
+    max-width: none;
+    padding-top: 26px;
   }
-  .px-wl-do,
+  .px-wl h1 {
+    font-size: clamp(46px, 14.4vw, 60px);
+  }
+  .px-wl .px-sky-text .px-lede {
+    margin-top: 16px;
+    font-size: 17px;
+  }
+  .px-wl-do {
+    margin-top: 20px;
+  }
   .px-wl-do .px-btn {
-    width: 100%;
+    flex: 1;
+    padding-inline: 12px;
+  }
+  .px-wl .px-figs {
+    right: 0;
+    bottom: calc(var(--sky-fade) + var(--sky-ghat) - var(--sky-px) * 3px);
+    left: 0;
+    width: 304px;
+    margin: 0 auto;
+  }
+  .px-wl .px-figs .blk {
+    --cells: 20;
+  }
+  .px-wl .top {
+    padding: 0 6px 0 16px;
+  }
+  .px-wl-photo .px-pav {
+    width: 124px;
+    height: 124px;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .px-wl-photo {
-    animation: px-wl-drop var(--lands) cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+  .px-wl:not([data-falling]) :is(.px-wl-photo, .plq) {
+    opacity: 0;
   }
-  .px-wl-photo .px-pav {
-    animation: px-wl-colour 0.3s var(--lands) steps(3) backwards;
+  .px-wl[data-falling] .px-wl-photo {
+    animation: px-wl-drop 0.46s cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
   }
-  .px-wl-photo .tick {
-    animation: px-wl-stamp 0.24s calc(var(--lands) + 60ms) var(--px-ease-out)
-      backwards;
+  .px-wl[data-falling] .px-pav {
+    animation: px-wl-colour 0.3s 0.46s steps(3) backwards;
   }
-  /* the words lead and follow closely; the list and the buttons are simply there */
-  .px-wl-plate {
-    animation: px-wl-rise 0.4s var(--lands) var(--px-ease-out) backwards;
+  .px-wl[data-falling] .tick {
+    animation: px-wl-stamp 0.24s 0.52s var(--px-ease-out) backwards;
   }
-  .px-wl-stage ~ h1 {
-    animation: px-wl-rise 0.5s calc(var(--lands) + 90ms) var(--px-ease-out)
-      backwards;
-  }
-  .px-wl-stage ~ .lead {
-    animation: px-wl-fade 0.4s calc(var(--lands) + 160ms) backwards;
+  .px-wl[data-falling] .plq {
+    animation: px-wl-stamp 0.24s 0.46s var(--px-ease-out) backwards;
   }
 }
 @keyframes px-wl-drop {
   from {
     opacity: 0;
-    transform: translateY(-72px);
+    transform: translateY(-160px);
   }
-  40% {
+  30% {
     opacity: 1;
   }
 }
@@ -207,17 +201,6 @@
 @keyframes px-wl-stamp {
   from {
     opacity: 0;
-    transform: scale(1.7);
-  }
-}
-@keyframes px-wl-rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-@keyframes px-wl-fade {
-  from {
-    opacity: 0;
+    transform: scale(1.5);
   }
 }

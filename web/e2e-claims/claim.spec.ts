@@ -131,9 +131,13 @@ test.describe
       await claim(page, ownerId);
       await expect(page).toHaveURL(/\/welcome\/$/);
       await expect(
-        page.getByRole("heading", { name: "It's official." }),
+        page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
-      await expect(page.locator(".px-wl-plate")).toContainText("No. 1");
+      // the river cuts the number into the brick
+      await expect(page.locator(".px-wl .blk")).toHaveAttribute(
+        "data-mark",
+        "1",
+      );
       await expect(page.locator("[data-confetti]")).toBeAttached();
       await expect(page.locator("[data-confetti]")).toHaveCount(0); // cleans up after itself
       await expect(
@@ -434,11 +438,10 @@ test.describe
       await page.getByLabel("I study at Techno India University").check();
       await join.click();
       await expect(
-        page.getByRole("heading", { name: "You're on the board." }),
+        page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
-      await expect(page.locator(".px-wl-plate")).toContainText(/No\. \d+/);
-      // the words have finished arriving, and the confetti has come and gone
-      await expect(page.locator(".px-wl .lead")).toHaveCSS("opacity", "1");
+      await expect(page.locator(".px-wl .plq")).toContainText(login);
+      await expect(page.locator("[data-confetti]")).toBeAttached();
       await expect(page.locator("[data-confetti]")).toHaveCount(0);
       expect(await serious(page)).toEqual([]);
       // no profile page yet, so nothing links to one
@@ -467,9 +470,9 @@ test.describe
       await page.getByLabel("I'm 18 or older").check();
       await page.getByRole("button", { name: "Join the board" }).click();
       await expect(
-        page.getByRole("heading", { name: "You're on the board." }),
+        page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(3300);
       await expect(page.locator("[data-confetti]")).toHaveCount(0);
     });
 
@@ -505,7 +508,7 @@ test.describe
       await page.getByLabel("I'm 18 or older").check();
       await page.getByRole("button", { name: "Claim my profile" }).click();
       await expect(
-        page.getByRole("heading", { name: "It's official." }),
+        page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
       expect(
         (await page.context().cookies()).find((c) => c.name === "bt_in")?.value,

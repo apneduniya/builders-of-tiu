@@ -45,7 +45,8 @@ function measure(host: HTMLElement): Geo | null {
     const k = Math.round((foot - gt) / sh);
     if (k >= 0 && k < STEPS) foot = gt + k * sh;
     const place = Number(el.closest("li")?.dataset.place) || 0;
-    plinths.push({ x, y: foot - h, w, h, place });
+    const mark = el.dataset.mark;
+    plinths.push({ x, y: foot - h, w, h, place, ...(mark && { mark }) });
   }
   return {
     W,
