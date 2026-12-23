@@ -7,6 +7,7 @@ import {
 import localFont from "next/font/local";
 import { EmblemFrameSprite } from "@/components/pixel/emblem-sprite";
 import { StepLoops } from "@/components/pixel/step-loops";
+import { Analytics } from "@/components/site/analytics";
 import { AwayTitle } from "@/components/site/away-title";
 import { SiteFooter } from "@/components/site/footer";
 import { Freshness } from "@/components/site/freshness";
@@ -15,6 +16,7 @@ import { SiteHeader } from "@/components/site/header";
 import { HoverPrefetch } from "@/components/site/hover-prefetch";
 import { Providers } from "@/components/site/providers";
 import { IconSprite } from "@/components/site/sprite";
+import { ORIGIN } from "@/lib/site";
 import { version } from "@/lib/version";
 import "./globals.css";
 
@@ -43,13 +45,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL ?? "https://buildersof.tech"),
+  metadataBase: new URL(ORIGIN),
   title: {
-    default: "Builders of TIU",
+    default: "Builders of TIU: Techno India University coders, ranked",
     template: "%s · Builders of TIU",
   },
   description:
     "Techno India University students ranked on what they ship on GitHub and solve on LeetCode. Every rank explains itself.",
+  // "./" is each page's own address, so ?sort= and ?utm_ copies count as one page in search
+  alternates: { canonical: "./" },
   openGraph: { type: "website", siteName: "Builders of TIU" },
   twitter: { card: "summary_large_image" },
 };
@@ -85,6 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <HoverPrefetch />
           <AwayTitle />
           <Freshness version={version()} />
+          <Analytics />
         </Providers>
       </body>
     </html>

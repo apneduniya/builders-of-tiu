@@ -10,6 +10,8 @@ export interface Env {
   /** Tier 2 (ADR 0008): the GitHub App for verified private work */
   GITHUB_APP_ID?: string;
   GITHUB_APP_PRIVATE_KEY?: string;
+  /** PostHog's event host; the US one unless set (functions/api/p) */
+  POSTHOG_HOST?: string;
   /** test hooks: point the outbound calls at a local mock */
   GITHUB_WEB?: string;
   GITHUB_API?: string;
