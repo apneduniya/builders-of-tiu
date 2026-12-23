@@ -594,7 +594,7 @@ test("phones get a menu with every page; Escape closes it @phone", async ({
   ).toHaveAttribute("aria-expanded", "true");
   for (const name of ["GitHub", "LeetCode", "Activity", "How ranking works"])
     await expect(
-      page.locator(".px-mm").getByRole("link", { name }),
+      page.locator(".px-mm").getByRole("link", { name, exact: true }),
     ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".px-mm")).toBeHidden();

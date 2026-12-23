@@ -99,13 +99,13 @@ export function Settings() {
       <SceneCard scene="river" seed={3}>
         <h1>Manage your profile</h1>
         <p className="lead">
-          Sign in with the GitHub account on your profile. If you haven&apos;t
-          claimed it yet, find yourself on the board and press Claim profile.
+          Connect your GitHub to edit your profile. If you haven&apos;t claimed
+          it yet, or you aren&apos;t on the board, this gets you there too.
         </p>
         <form action="/api/auth/start" method="get" style={{ marginTop: 26 }}>
           <input type="hidden" name="mode" value="signin" />
           <button type="submit" className={primaryButton}>
-            <PixelSprite name="github" size={18} /> Sign in with GitHub
+            <PixelSprite name="github" size={18} /> Connect GitHub
           </button>
         </form>
       </SceneCard>
@@ -164,7 +164,10 @@ function Ready({
             />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{name}</p>
-              <p className="text-xs text-faint">Claimed {claimed}</p>
+              <p className="text-xs text-faint">
+                {me.number ? `Builder no. ${me.number}, ` : "Claimed "}
+                {claimed}
+              </p>
             </div>
           </div>
           <nav aria-label="Settings sections" className="grid text-sm">
@@ -180,12 +183,14 @@ function Ready({
           </nav>
           <div className="mx-2.5 my-4 h-px bg-border" />
           <div className="grid text-sm">
-            <Link
-              href={`/u/${me.personId}`}
-              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              View your profile <ArrowUpRight size={13} aria-hidden />
-            </Link>
+            {person && (
+              <Link
+                href={`/u/${me.personId}`}
+                className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                View your profile <ArrowUpRight size={13} aria-hidden />
+              </Link>
+            )}
             <button
               type="button"
               onClick={signOut}
@@ -212,13 +217,17 @@ function Ready({
             </h1>
             <p className="mt-0.5 text-xs text-faint">
               Claimed {claimed} ·{" "}
-              <Link
-                href={`/u/${me.personId}`}
-                className="text-muted-foreground underline decoration-line-2 underline-offset-4"
-              >
-                View profile
-              </Link>{" "}
-              ·{" "}
+              {person && (
+                <>
+                  <Link
+                    href={`/u/${me.personId}`}
+                    className="text-muted-foreground underline decoration-line-2 underline-offset-4"
+                  >
+                    View profile
+                  </Link>{" "}
+                  ·{" "}
+                </>
+              )}
               <button
                 type="button"
                 onClick={signOut}
@@ -246,7 +255,12 @@ function Ready({
         <h1 className="hidden font-heading text-[1.8125rem] leading-[1.1] font-semibold tracking-[-0.035em] lg:block">
           Your profile
         </h1>
-        <Banner />
+        {!person && (
+          <output className="block rounded-lg bg-muted px-4 py-3 text-sm">
+            Your profile page goes live within about an hour. What you set here
+            will be on it.
+          </output>
+        )}
         {out.isError && (
           <p role="alert" className="text-sm text-destructive">
             You're still signed in. {out.error.message}
@@ -260,7 +274,7 @@ function Ready({
           id="unclaim"
           tone="danger"
           title="Unclaim and delete"
-          description="Signs you out and deletes everything you set here. Your public GitHub data stays on the board like everyone else's."
+          description="Signs you out and deletes everything you set here. If you were on the board before, your public GitHub data stays there like everyone else's. If you joined by connecting GitHub, you come off it."
           footer={
             <>
               <span>
@@ -274,27 +288,6 @@ function Ready({
         />
       </div>
     </div>
-  );
-}
-
-function Banner() {
-  const q = useSearchParams();
-  if (q.get("welcome") !== "1") return null;
-  return (
-    <output className="flex items-start gap-2.5 rounded-lg bg-muted px-4 py-3 text-sm">
-      <Check
-        size={16}
-        strokeWidth={2.4}
-        className="mt-0.5 shrink-0 text-up"
-        aria-hidden
-      />
-      <span>
-        <b className="font-semibold">This profile is yours now.</b>{" "}
-        <span className="text-muted-foreground">
-          Changes you make here show on the site within an hour.
-        </span>
-      </span>
-    </output>
   );
 }
 

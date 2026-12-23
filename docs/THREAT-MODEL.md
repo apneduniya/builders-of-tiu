@@ -59,7 +59,8 @@ New boundary: **visitors → claim API** (Pages Functions on the same origin, on
 | CSRF on settings | Writes need the session cookie, a same-origin `Origin` header and a JSON body; unknown fields are rejected | build |
 | Borrowing a stranger's LeetCode | A one-time code (30 min) must appear in that account's LeetCode summary; one verified owner per LeetCode account | build |
 | Spoofed LinkedIn | Only `linkedin.com/in/<slug>` is accepted and normalised; it can't be verified, but only appears on the owner's own profile | accepted |
-| Join-request spam / brute force | Per-IP (hashed, salted daily, rows deleted after 2 h) and per-account hourly limits; one pending request per account; every request is checked by hand | build |
+| Someone not at TIU lists themselves (ADR 0012) | They must be signed in to the GitHub account they list, so it is only ever their own public work; Adarsh is told who joined and `reject_tiu` or the suppress list removes them; a username already listed under another account is refused | accepted |
+| Sign-in spam / brute force | Per-IP (hashed, salted daily, rows deleted after 2 h) hourly limits, loose enough for a campus behind one address, and per-account limits on joining | build |
 | Under-18s | Self-declared 18+ checkbox, time-stamped with the consent version (DPDP Act); under-18s use opt-out by hand instead | accepted |
 | Data kept after unclaim | Unclaim deletes the claim, any LeetCode code and any join request in one batch | build |
 | Verified private work reading code or employer repos | GitHub App with Metadata: read only; installation kept only when it is on the student's own user account; only their own non-fork private repos are read; only week dates are stored; removing or unclaiming uninstalls or drops it (ADR 0008) | build |

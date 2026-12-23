@@ -65,17 +65,30 @@ export function applyClaims(file: ClaimsFile | null, manual: Manual, suppress: s
       out.leetcode.set(key, c.leetcode.toLowerCase());
     }
   }
+  // Joined by connecting GitHub (Adarsh, 23 Dec 2026): on the board without a check first, while the claim stands.
+  // `reject_tiu` and the suppress list still win.
+  const holds = new Set((file?.claims ?? []).map((c) => c.github_id));
+  const joined = joinedRows(file).filter((j) => holds.has(j.github_id)).map((j) => j.github_id);
+  if (joined.length) m.joined = joined;
   return out;
 }
 
-/** Join requests for Adarsh's review list (private). */
+export const joinedRows = (file: ClaimsFile | null): JoinRow[] => (file?.joins ?? []).filter((j) => j.status === "joined");
+
+/** People who joined, and older requests still waiting, for Adarsh's review list (private). */
 export function joinLines(file: ClaimsFile | null): string[] {
   const pending = (file?.joins ?? []).filter((j) => j.status === "pending");
-  if (!pending.length) return [];
+  const joined = joinedRows(file);
+  const line = (j: JoinRow) => `- ${j.login}: graduating ${j.class_of ?? "?"}, ${j.dept ?? "no department"} (${j.created_at.slice(0, 10)})`;
+  const out = joined.length
+    ? ["", "## Joined by connecting GitHub: already on the board. Not at TIU? Add the login to manual.yaml `reject_tiu:`", "", ...joined.map(line)]
+    : [];
+  if (!pending.length) return out;
   return [
+    ...out,
     "",
     "## Asked to be added (claim page): add the login to manual.yaml `confirm_tiu:` to list them",
     "",
-    ...pending.map((j) => `- ${j.login}: graduating ${j.class_of ?? "?"}, ${j.dept ?? "no department"} (asked ${j.created_at.slice(0, 10)})`),
+    ...pending.map(line),
   ];
 }

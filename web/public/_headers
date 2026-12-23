@@ -35,3 +35,5 @@
   X-Robots-Tag: noindex
 /claim/*
   X-Robots-Tag: noindex
+/welcome/*
+  X-Robots-Tag: noindex

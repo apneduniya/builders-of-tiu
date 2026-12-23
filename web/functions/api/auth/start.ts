@@ -13,7 +13,8 @@ import { authorizeUrl, pkcePair } from "../../../server/upstream";
 
 export const onRequestGet = async ({ request, env }: Ctx) => {
   if (!configured(env)) return redirect(request, "/claim/result/?r=closed");
-  if (await limited(env, request, "start", 20))
+  // per address, and a whole campus on one Wi-Fi is one address
+  if (await limited(env, request, "start", 300))
     return redirect(request, "/claim/result/?r=busy");
   const q = new URL(request.url).searchParams;
   const u = (q.get("u") ?? "").toLowerCase();

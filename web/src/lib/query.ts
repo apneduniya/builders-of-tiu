@@ -92,9 +92,13 @@ export const meQuery = queryOptions({
   refetchOnWindowFocus: "always",
 });
 
-export type JoinStatus = { login: string; status: string | null };
+export type JoinStatus = {
+  login: string;
+  /** the listed profile this GitHub account matches; null for someone new */
+  personId: string | null;
+};
 
-/** Who is asking to join; null when the sign-in pass has run out. Not checked on return, so a half-filled form stays. */
+/** Whose GitHub was just connected; null when the sign-in pass has run out. Not checked on return, so a half-filled form stays. */
 export const joinQuery = queryOptions({
   queryKey: ["join"],
   queryFn: async ({ signal }) => {

@@ -3340,6 +3340,7 @@ html[data-view="all"] .px-full {
   font: 500 13px var(--px-sans);
   color: var(--px-ink-3);
   text-align: center;
+  text-wrap: balance;
 }
 
 /* settings: shadcn cards keep their logic; tokens below make them read as wash panels */
@@ -3405,6 +3406,10 @@ html[data-view="all"] .px-full {
   }
   .px-hrail > .acct:not(.px-mm-btn) {
     padding-inline: 11px;
+  }
+  /* "Connect GitHub" is wider than a photo: the key's hint goes (the key still works), so the label is read in full */
+  .px-hrail:has(> .acct[href^="/api/"]) .px-find kbd {
+    display: none;
   }
 }
 /* below that there is no room for the whole bar, so it is the icon alone, never part of the label (which is still read

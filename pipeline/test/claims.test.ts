@@ -94,6 +94,30 @@ describe("join requests", () => {
     expect(lines.join("\n")).toContain("newbie: graduating 2029, CSE");
     expect(lines.join("\n")).not.toContain("done");
   });
+  const nobio = { id: "U_new", login: "newbie", name: "New Bie", bio: null, company: null, location: null, websiteUrl: null, createdAt: "2026-01-01T00:00:00Z", followers: { totalCount: 0 }, socialAccounts: { nodes: [] }, organizations: { nodes: [] }, repositories: { totalCount: 0, nodes: [] }, contributionsCollection: { totalCommitContributions: 0, restrictedContributionsCount: 0, contributionCalendar: { totalContributions: 0, weeks: [] } } } as unknown as GitHubUser;
+  const person: PersonRaw = { key: "newbie", sources: ["joined"], leetcode: [], github: { user: nobio, prs: [], prTotal: 0, readmeLinks: { leetcode: [], linkedin: [] }, fetchedAt: "" } };
+  const row = { github_id: "U_new", login: "newbie", class_of: 2029, dept: "CSE", created_at: "2026-12-23T00:00:00Z", status: "joined" };
+  const mine = claim({ github_id: "U_new", person_id: "newbie", login: "newbie", class_of: 2029, dept: "CSE" });
+  const listed = (f: ClaimsFile, manual = {}, suppress: string[] = []) => {
+    const a = applyClaims(f, manual, suppress, new Map([["U_new", "newbie"]]), DEC);
+    return buildSnapshot([person], a.manual, a.suppress, DEC, [], new Set(), a.claimed).snapshot.people;
+  };
+  test("someone who joined by connecting GitHub is listed and claimed, with nothing public about TIU", () => {
+    expect(listed(file([], []))).toHaveLength(0);
+    const [p] = listed(file([mine], [row]));
+    expect(p).toMatchObject({ id: "newbie", claimed: true, dept: "CSE", year: "2nd" });
+  });
+  test("a veto and an opt-out win over joining, and unclaiming takes them off", () => {
+    expect(listed(file([mine], [row]), { reject_tiu: ["newbie"] })).toHaveLength(0);
+    expect(listed(file([mine], [row]), {}, ["newbie"])).toHaveLength(0);
+    expect(listed(file([], [row]))).toHaveLength(0);
+  });
+  test("joining is tied to the GitHub account, not to the username", () => {
+    expect(listed(file([claim({ ...mine, github_id: "U_other" })], [{ ...row, github_id: "U_other" }]))).toHaveLength(0);
+  });
+  test("who joined is on the review list", () => {
+    expect(joinLines(file([mine], [row])).join("\n")).toContain("newbie: graduating 2029, CSE");
+  });
 });
 
 describe("snapshot with claims", () => {

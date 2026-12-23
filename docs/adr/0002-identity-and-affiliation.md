@@ -24,6 +24,7 @@ Affiliation (is this person at TIU):
 | GitHub bio or company, or LeetCode school, names Techno India University or TIU, Kolkata | high |
 | Member or contributor of a TIU org (GDG-on-Campus-TIU, Takshila) | high |
 | On a private candidate list Adarsh has checked and marked confirmed | high |
+| Joined by connecting that GitHub account and saying so (ADR 0012, 23 Dec 2026) | high; Adarsh's `reject_tiu` wins |
 | Only on a private candidate list, with no public signal | medium: not published |
 
 Private candidate lists (git-ignored, in `data/private/`) only **suggest** usernames to check, unless Adarsh has checked an entry and marked it confirmed (`tiu: true` in the seed file). Nothing from a private list is ever published: the public row comes from the person's own GitHub and LeetCode.

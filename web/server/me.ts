@@ -13,6 +13,7 @@ export const view = (
 ) => ({
   personId: c.person_id,
   login: c.login,
+  number: c.number,
   claimedAt: c.claimed_at,
   classOf: c.class_of,
   dept: c.dept,

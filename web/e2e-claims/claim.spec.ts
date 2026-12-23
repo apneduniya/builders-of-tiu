@@ -40,18 +40,16 @@ async function signInOwner(page: Page, request: APIRequestContext) {
       .getByRole("heading", { name: /^(About you|Manage your profile)$/i })
       .first(),
   ).toBeVisible();
-  if (
-    await page.getByRole("button", { name: "Sign in with GitHub" }).isVisible()
-  ) {
-    await page.getByRole("button", { name: "Sign in with GitHub" }).click();
+  if (await page.getByRole("button", { name: "Connect GitHub" }).isVisible()) {
+    await page.getByRole("button", { name: "Connect GitHub" }).click();
     await expect(
-      page
-        .getByRole("heading", { name: /^(About you|Claim your profile)$/i })
-        .first(),
+      page.getByRole("heading", { name: /^(About you|Found you)$/i }).first(),
     ).toBeVisible();
     if (await page.getByLabel("I'm 18 or older").isVisible()) {
       await page.getByLabel("I'm 18 or older").check();
-      await page.getByRole("button", { name: "Continue with GitHub" }).click();
+      await page.getByRole("button", { name: "Claim my profile" }).click();
+      await expect(page).toHaveURL(/\/welcome\//);
+      await page.goto("me/");
     }
   }
   await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
@@ -115,7 +113,7 @@ test.describe
       ).toBeVisible();
       await expect(
         page.getByRole("link", { name: "Claim your own profile" }),
-      ).toHaveAttribute("href", `/claim/${otherId}/`);
+      ).toHaveAttribute("href", "/claim/join/");
       expect(
         (await page.context().cookies()).find((c) => c.name === "s"),
       ).toBeUndefined();
@@ -131,8 +129,16 @@ test.describe
         revoked: number;
       };
       await claim(page, ownerId);
-      await expect(page).toHaveURL(/\/me\/\?welcome=1/);
-      await expect(page.getByText("This profile is yours now.")).toBeVisible();
+      await expect(page).toHaveURL(/\/welcome\/$/);
+      await expect(
+        page.getByRole("heading", { name: "It's official." }),
+      ).toBeVisible();
+      await expect(page.locator(".px-wl-plate")).toContainText("No. 1");
+      await expect(page.locator("[data-confetti]")).toBeAttached();
+      await expect(page.locator("[data-confetti]")).toHaveCount(0); // cleans up after itself
+      await expect(
+        page.getByRole("link", { name: "See my profile" }),
+      ).toHaveAttribute("href", `/u/${ownerId}/`);
       const stats = (await (await request.get(`${MOCK}/__stats`)).json()) as {
         revoked: number;
         lastAuthorize: Record<string, string>;
@@ -400,47 +406,118 @@ test.describe
 
 test.describe
   .serial("not on the board", () => {
-    test("someone not listed can ask to be added", async ({
+    test("someone not listed connects GitHub from the header, joins at once, and is celebrated @phone", async ({
+      page,
+      request,
+      isMobile,
+    }) => {
+      // each project shares the database, so each brings its own newcomer
+      const login = isMobile ? "Stranger-Phone" : "Stranger-Dev";
+      await nextSignIn(request, { node_id: `U_${login}`, login });
+      await page.goto("./");
+      await page
+        .getByRole("banner")
+        .getByRole("link", { name: "Connect GitHub" })
+        .first()
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "Join the board" }),
+      ).toBeVisible();
+      await expect(page.getByText(`@${login}`)).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+      const join = page.getByRole("button", { name: "Join the board" });
+      await page.getByLabel("Graduating in").selectOption("2029");
+      await page.getByLabel("Department").selectOption("IT");
+      await page.getByLabel("I'm 18 or older").check();
+      await join.click();
+      await expect(page).toHaveURL(/\/claim\/join\//); // the TIU box is still empty
+      await page.getByLabel("I study at Techno India University").check();
+      await join.click();
+      await expect(
+        page.getByRole("heading", { name: "You're on the board." }),
+      ).toBeVisible();
+      await expect(page.locator(".px-wl-plate")).toContainText(/No\. \d+/);
+      // the words have finished arriving, and the confetti has come and gone
+      await expect(page.locator(".px-wl .lead")).toHaveCSS("opacity", "1");
+      await expect(page.locator("[data-confetti]")).toHaveCount(0);
+      expect(await serious(page)).toEqual([]);
+      // no profile page yet, so nothing links to one
+      await expect(
+        page.locator(`a[href*="/u/${login.toLowerCase()}"]`),
+      ).toHaveCount(0);
+      await page.getByRole("link", { name: "Set up my profile" }).click();
+      await expect(
+        page.getByText("Your profile page goes live within about an hour."),
+      ).toBeVisible();
+      await expect(page.locator("#about").getByLabel("Department")).toHaveValue(
+        "IT",
+      );
+    });
+
+    test("reduced motion: the same page, no confetti", async ({
       page,
       request,
     }) => {
-      await nextSignIn(request, {
-        node_id: "U_stranger",
-        login: "stranger-dev",
-      });
-      await page.goto("me/");
-      await page.getByRole("button", { name: "Sign in with GitHub" }).click();
-      await expect(
-        page.getByRole("heading", { name: "You're not on the board yet" }),
-      ).toBeVisible();
-      await expect(page.getByText("@stranger-dev")).toBeVisible();
-      expect(await serious(page)).toEqual([]);
-      await page.getByLabel("Graduating in").selectOption("2029");
-      await page.getByLabel("Department").selectOption("IT");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await nextSignIn(request, { node_id: "U_calm", login: "calm-dev" });
+      await page.goto("api/auth/start?mode=signin");
+      await page.getByLabel("Graduating in").selectOption("2028");
+      await page.getByLabel("Department").selectOption("CSE");
       await page.getByLabel("I study at Techno India University").check();
       await page.getByLabel("I'm 18 or older").check();
-      await page.getByRole("button", { name: "Ask to be added" }).click();
+      await page.getByRole("button", { name: "Join the board" }).click();
       await expect(
-        page.getByRole("heading", { name: "We'll check and add you" }),
+        page.getByRole("heading", { name: "You're on the board." }),
       ).toBeVisible();
-      await page.reload();
+      await page.waitForTimeout(700);
+      await expect(page.locator("[data-confetti]")).toHaveCount(0);
+    });
+
+    test("a username that belongs to someone else on the board can't be joined with", async ({
+      page,
+      request,
+    }) => {
+      await nextSignIn(request, { node_id: "U_squatter", login: other.login });
+      await page.goto("api/auth/start?mode=signin");
+      await page.getByLabel("Graduating in").selectOption("2028");
+      await page.getByLabel("Department").selectOption("CSE");
+      await page.getByLabel("I study at Techno India University").check();
+      await page.getByLabel("I'm 18 or older").check();
+      await page.getByRole("button", { name: "Join the board" }).click();
       await expect(
-        page.getByRole("heading", { name: "We'll check and add you" }),
+        page.getByText("is on the board under another GitHub account"),
       ).toBeVisible();
     });
 
-    test("a listed person signing in without a claim goes to the consent page first", async ({
+    test("a listed person is found, and claims with one tick", async ({
       page,
       request,
     }) => {
       await nextSignIn(request, other);
       await page.goto("me/");
-      await page.getByRole("button", { name: "Sign in with GitHub" }).click();
-      await expect(page).toHaveURL(
-        new RegExp(`/claim/${otherId}/\\?from=signin`),
-      );
+      await page.getByRole("link", { name: "Connect GitHub" }).last().click();
       await expect(
-        page.getByText("This profile isn't claimed yet."),
+        page.getByRole("heading", { name: "Found you" }),
+      ).toBeVisible();
+      expect(
+        (await page.context().cookies()).find((c) => c.name === "s"),
+      ).toBeUndefined();
+      await page.getByLabel("I'm 18 or older").check();
+      await page.getByRole("button", { name: "Claim my profile" }).click();
+      await expect(
+        page.getByRole("heading", { name: "It's official." }),
+      ).toBeVisible();
+      expect(
+        (await page.context().cookies()).find((c) => c.name === "bt_in")?.value,
+      ).toBe(otherId);
+    });
+
+    test("the welcome page without a session offers to connect", async ({
+      page,
+    }) => {
+      await page.goto("welcome/");
+      await expect(
+        page.getByRole("heading", { name: "Connect GitHub first" }),
       ).toBeVisible();
     });
   });

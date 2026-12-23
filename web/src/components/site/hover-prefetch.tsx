@@ -28,6 +28,7 @@ export function HoverPrefetch() {
       )
         return;
       if (/\.[a-z0-9]{1,5}$/i.test(a.pathname)) return; // files: the RSS feed, images
+      if (a.pathname.startsWith("/api/")) return; // starts a sign-in, not a page
       const href = a.pathname + a.search;
       if (a.pathname === location.pathname || done.has(href)) return;
       done.add(href);

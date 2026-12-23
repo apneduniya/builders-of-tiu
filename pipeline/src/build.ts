@@ -30,6 +30,7 @@ export function decide(p: PersonRaw, manual: Manual): { tiu: Claim | null; lc: {
   if (manual.confirm_tiu?.includes(p.key)) claims.push({ value: "TIU", confidence: "certain", evidence: "confirmed by hand" });
   // On a private seed list Adarsh checked and marked confirmed (ADR 0002)
   if (p.sources.some((s) => s.startsWith("confirmed:"))) claims.push({ value: "TIU", confidence: "high", evidence: "on a confirmed seed list" });
+  if (u && manual.joined?.includes(u.id)) claims.push({ value: "TIU", confidence: "high", evidence: "connected GitHub and said so" });
   if (u) {
     for (const [field, text] of [["GitHub bio", u.bio], ["GitHub company", u.company], ["GitHub location", u.location]] as const) {
       const c = tiuFromText(text, field);

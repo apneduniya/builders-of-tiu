@@ -1,5 +1,6 @@
 import { type ReactNode, Suspense } from "react";
 import { FeedCard } from "@/features/activity/feed-card";
+import { CONNECT } from "@/features/claim/connect";
 import { RunBand } from "@/features/run/run-band";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
@@ -42,7 +43,7 @@ const COPY: Record<
       </>
     ),
     podium: "Top three on GitHub",
-    claim: "for the blue tick, and to set your year.",
+    claim: "to claim your place and get the blue tick.",
   },
   leetcode: {
     title: <>TIU on LeetCode.</>,
@@ -54,7 +55,7 @@ const COPY: Record<
       </>
     ),
     podium: "Top three on LeetCode",
-    claim: "for the blue tick, and to set your year.",
+    claim: "to claim your place and get the blue tick.",
   },
 };
 
@@ -134,7 +135,7 @@ export function BoardPage({
             CLAIMS &&
             c.claim && (
               <p className="px-claimlink" data-claim-card>
-                On the board? Open your profile and press <b>Claim</b> {c.claim}
+                At TIU? <a href={CONNECT}>Connect GitHub</a> {c.claim}
               </p>
             )
           }

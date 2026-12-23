@@ -3,7 +3,7 @@ import { SceneCard } from "@/components/pixel/scene-card";
 import { JoinForm } from "@/features/claim/join-form";
 
 export const metadata: Metadata = {
-  title: "Ask to be added",
+  title: "Claim your place",
   robots: { index: false },
 };
 

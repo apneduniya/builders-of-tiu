@@ -3,7 +3,7 @@
 // Uses the wrangler CLI with the account token from ~/.secrets/agent.env; nothing here is public.
 import { createHash } from "node:crypto";
 import { chmod } from "node:fs/promises";
-import { type ClaimRow, ClaimsFile, type JoinRow } from "./claims";
+import { type ClaimRow, ClaimsFile, joinedRows, type JoinRow } from "./claims";
 import { paths } from "./lib/paths";
 import { fetchLeetCodeSummary } from "./sources/leetcode";
 
@@ -65,7 +65,19 @@ async function main() {
   // people whose verified LeetCode we haven't fetched yet: the job refreshes just them
   const fresh = file.claims.filter((c) => c.leetcode_verified_at && !prev?.claims.some((p) => p.github_id === c.github_id && p.leetcode === c.leetcode && p.leetcode_verified_at));
   console.log(`claims: ${file.claims.length}, join requests: ${file.joins.filter((j) => j.status === "pending").length} pending`);
-  console.log(`only=${fresh.map((c) => c.login.toLowerCase()).join(",")}`);
+  // and people who joined since the last run: nothing about them has been fetched
+  const before = new Set(joinedRows(prev).map((j) => j.github_id));
+  const joined = joinedRows(file).filter((j) => !before.has(j.github_id)).map((j) => j.login.toLowerCase());
+  console.log(`only=${[...new Set([...fresh.map((c) => c.login.toLowerCase()), ...joined])].join(",")}`);
+  // nobody checks them first (ADR 0012), so Adarsh hears who they are; both the hourly and the daily job come through here
+  if (prev && joined.length) {
+    const text = `Builders of TIU: ${joined.map((l) => `github.com/${l}`).join(", ")} joined by connecting GitHub and ${joined.length === 1 ? "goes" : "go"} on the board with this update. Not at TIU? Tell me and I'll take them off.`;
+    try {
+      await Bun.spawn(["notify", text], { stdout: "ignore", stderr: "ignore" }).exited;
+    } catch {
+      console.error("couldn't tell Adarsh who joined"); // no notify here; review.md has them too
+    }
+  }
   console.log(changed ? "changed" : "same");
 }
 
