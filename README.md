@@ -13,12 +13,12 @@ cd pipeline && bun install && bun run all      # discover → fetch → build sn
 cd ../web && bun install && bun run check:fast  # typecheck, lint, unit tests (what to run when: TESTING.md)
 python3 -m http.server 4317 --directory out     # preview at http://127.0.0.1:4317
 ```
-Deploy (live at https://tiu.boogles.dev, Cloudflare Pages project `builders-of-tiu`):
+Deploy (live at https://buildersof.tech, Cloudflare Pages project `builders-of-tiu`):
 ```sh
-cd web && SITE_URL=https://tiu.boogles.dev bun run dist      # next build + package into dist/ (with _headers)
+cd web && SITE_URL=https://buildersof.tech bun run dist      # next build + package into dist/ (with _headers)
 wrangler pages deploy dist --project-name builders-of-tiu --branch main
 ```
-Daily: `bun run fetch && bun run build` in `pipeline/`, then the two deploy commands. Later, on buildersof.tech/tiu: `BASE_PATH=/tiu SITE_URL=https://buildersof.tech bun run dist`.
+Daily: `bun run fetch && bun run build` in `pipeline/`, then the two deploy commands. To serve it under a path when other colleges join: `BASE_PATH=/tiu`.
 
 ## Claimed profiles
 Students can claim their profile by signing in with GitHub (spec: `docs/specs/claim-profile.md`). The claim API is Cloudflare Pages Functions in `web/functions/` (shared code in `web/server/`) with one D1 database (`web/migrations/`). It is switched off until the site is built with `NEXT_PUBLIC_CLAIMS=1`.

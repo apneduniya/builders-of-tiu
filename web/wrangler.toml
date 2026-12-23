@@ -1,4 +1,4 @@
-# Cloudflare Pages project builders-of-tiu (tiu.boogles.dev). The static site is dist/;
+# Cloudflare Pages project builders-of-tiu (buildersof.tech). The static site is dist/;
 # functions/ adds the claim API under /api (docs/specs/claim-profile.md).
 name = "builders-of-tiu"
 pages_build_output_dir = "dist"

@@ -36,7 +36,7 @@ describe("signed values", () => {
 
 describe("cookies and origin", () => {
   test("Secure only on https; HttpOnly unless asked", () => {
-    const https = new Request("https://tiu.boogles.dev/api/me");
+    const https = new Request("https://buildersof.tech/api/me");
     expect(setCookie(https, "s", "v", 10)).toContain("Secure");
     expect(setCookie(https, "s", "v", 10)).toContain("HttpOnly");
     expect(
@@ -57,11 +57,11 @@ describe("cookies and origin", () => {
   });
   test("writes need our own Origin", () => {
     const req = (o?: string) =>
-      new Request("https://tiu.boogles.dev/api/me", {
+      new Request("https://buildersof.tech/api/me", {
         method: "PATCH",
         headers: o ? { origin: o } : {},
       });
-    expect(sameOrigin(req("https://tiu.boogles.dev"))).toBe(true);
+    expect(sameOrigin(req("https://buildersof.tech"))).toBe(true);
     expect(sameOrigin(req("https://evil.example"))).toBe(false);
     expect(sameOrigin(req())).toBe(false);
   });
@@ -115,7 +115,7 @@ describe("GitHub and LeetCode", () => {
     const u = new URL(
       authorizeUrl(
         { GITHUB_CLIENT_ID: "cid" } as never,
-        "https://tiu.boogles.dev/api/auth/callback",
+        "https://buildersof.tech/api/auth/callback",
         "st",
         "ch",
       ),

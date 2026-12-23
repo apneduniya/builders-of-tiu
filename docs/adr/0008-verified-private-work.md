@@ -16,4 +16,4 @@ Private-only weeks count 25% because nobody can check them: GitHub shows only an
 ## Consequences
 - **Good:** private builders get credit that matches what they let us check, with the same rules for everyone.
 - **Bad:** someone could still automate commits in a private repo with real diffs; the 75% cap (not 100%) and the per-week counting limit how much that buys. Timing and message checks aren't possible with Metadata only.
-- **Setup:** Adarsh creates the GitHub App (Metadata: read only; setup URL `https://tiu.boogles.dev/api/app/setup`, "redirect on update" on), and gives its id, slug and private key. Until then the option is hidden.
+- **Setup:** Adarsh creates the GitHub App (Metadata: read only; setup URL `https://buildersof.tech/api/app/setup`, "redirect on update" on), and gives its id, slug and private key. Until then the option is hidden.

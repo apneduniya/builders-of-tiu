@@ -25,7 +25,7 @@ if [ -n "$only" ]; then ONLY="$only" bun src/fetch.ts || fail "fetch new people"
 bun src/build.ts || fail "build snapshot"
 
 cd "$ROOT/web"
-SITE_URL=https://tiu.boogles.dev bun run dist || fail "site build"
+SITE_URL=https://buildersof.tech bun run dist || fail "site build"
 # own port, apart from the daily job (4391) and sessions (4318)
 E2E_PORT=4392 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
 bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"

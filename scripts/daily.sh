@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Daily refresh for Builders of TIU (tiu.boogles.dev): fetch public data, rebuild, test, deploy.
+# Daily refresh for Builders of TIU (buildersof.tech): fetch public data, rebuild, test, deploy.
 # Run by the user systemd timer tiu-leaderboard-daily. Deploys only when the build and the browser tests pass.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -40,15 +40,15 @@ timeout 1500 bash ../web/scripts/heavy.sh bun src/projects.ts || echo "project p
 
 cd "$ROOT/web"
 bun install --frozen-lockfile || echo "site packages: install failed, using what is there"
-SITE_URL=https://tiu.boogles.dev bun run dist || fail "site build"
+SITE_URL=https://buildersof.tech bun run dist || fail "site build"
 # own port: 4318 is every session's default, and a parallel run there kills this one's static server
 E2E_PORT=4391 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
 bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
 
 # quick live check: the page answers and the stylesheet carries the board rules
-css=$(curl -fsS https://tiu.boogles.dev/ | grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' | sort -u)
+css=$(curl -fsS https://buildersof.tech/ | grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' | sort -u)
 ok=0
-for c in $css; do curl -fsS --compressed "https://tiu.boogles.dev$c" | grep -q "data-you" && ok=1; done
+for c in $css; do curl -fsS --compressed "https://buildersof.tech$c" | grep -q "data-you" && ok=1; done
 [ "$ok" = 1 ] || fail "live check (stylesheet)"
 echo "=== $(date -Is) done"
