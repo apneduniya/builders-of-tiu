@@ -99,26 +99,30 @@ test("layout holds from small phones to wide screens: no sideways scroll, square
   }
 });
 
-test("the cat stays on its card when the card narrows, so the page never grows sideways", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 901, height: 800 });
-  await page.goto("./");
-  await page.locator(".has-cat").scrollIntoViewIfNeeded(); // it is only there once it is near the screen
-  await expect(page.locator(".px-cat-body")).toBeAttached();
-  // the card narrows with no resize event, so nothing puts the cat back: it has to follow by itself
-  const over = await page.evaluate(() => {
-    const card = document.querySelector<HTMLElement>(".has-cat");
-    const cat = document.querySelector(".px-cat-body");
-    if (!card || !cat) return "no cat";
-    card.style.width = "300px";
-    return Math.max(
-      0,
-      cat.getBoundingClientRect().right - card.getBoundingClientRect().right,
-    );
+for (const [board, path] of [
+  ["GitHub", "./"],
+  ["LeetCode", "./leetcode/"],
+] as const)
+  test(`the cat on ${board} stays on its card when the card narrows, so the page never grows sideways`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 901, height: 800 });
+    await page.goto(path);
+    await page.locator(".has-cat").scrollIntoViewIfNeeded(); // it is only there once it is near the screen
+    await expect(page.locator(".px-cat-body")).toHaveCount(1); // one cat, on either board
+    // the card narrows with no resize event, so nothing puts the cat back: it has to follow by itself
+    const over = await page.evaluate(() => {
+      const card = document.querySelector<HTMLElement>(".has-cat");
+      const cat = document.querySelector(".px-cat-body");
+      if (!card || !cat) return "no cat";
+      card.style.width = "300px";
+      return Math.max(
+        0,
+        cat.getBoundingClientRect().right - card.getBoundingClientRect().right,
+      );
+    });
+    expect(over).toBe(0);
   });
-  expect(over).toBe(0);
-});
 
 test("the site makes no third-party requests (privacy: ADR 0005) @smoke", async ({
   page,
