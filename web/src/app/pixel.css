@@ -162,6 +162,16 @@
     background: #2449c4;
   }
 }
+/* undoing something: red words and edge, never a red fill */
+.px-btn.danger {
+  border-color: color-mix(in srgb, var(--destructive) 40%, #fff);
+  color: var(--destructive);
+}
+@media (hover: hover) {
+  .px-btn.danger:hover {
+    background: color-mix(in srgb, var(--destructive) 6%, #fff);
+  }
+}
 .px-btn.wide {
   width: 100%;
   min-height: 50px;
@@ -295,7 +305,7 @@ fieldset.px-tabs {
   border: 1px solid var(--px-line-2);
   border-radius: 10px;
 }
-:where(.px-page)
+:where(.px-page, .px-dlg)
   :where(a, button, summary, input, select, label):focus-visible {
   outline: 2px solid var(--px-blue);
   outline-offset: 2px;
@@ -3233,6 +3243,95 @@ html[data-view="all"] .px-full {
   font-size: 15.5px;
 }
 
+/* a few short names fit on a phone, so they stay in sight as chips instead of behind "On this page" */
+.px-tocc {
+  display: none;
+}
+
+/* fields: as tall as the buttons beside them */
+.px-lab {
+  display: block;
+  margin-bottom: 6px;
+  font: 500 14px var(--px-sans);
+  color: var(--px-ink);
+}
+.px-inp {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--px-line-2);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--px-ink);
+  font: 400 15px var(--px-sans);
+  transition: border-color var(--px-t);
+}
+.px-inp::placeholder {
+  color: var(--px-ink-3);
+}
+@media (hover: hover) {
+  .px-inp:hover {
+    border-color: var(--px-ink-3);
+  }
+}
+.px-inp[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+/* under 16px, iPhones zoom the page when a field is tapped */
+@media (max-width: 640px), (pointer: coarse) {
+  .px-inp {
+    height: 44px;
+    font-size: 16px;
+  }
+}
+.px-sel {
+  position: relative;
+  display: block;
+}
+.px-sel select {
+  appearance: none;
+  padding-right: 38px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.px-sel svg {
+  position: absolute;
+  top: calc(50% - 8px);
+  right: 13px;
+  color: var(--px-ink-3);
+  pointer-events: none;
+}
+.px-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--px-ink-3);
+}
+.px-msg {
+  font: 500 14px var(--px-sans);
+  color: var(--px-ink-3);
+}
+.px-msg.text-up {
+  color: var(--up);
+}
+.px-msg.text-destructive {
+  color: var(--destructive);
+}
+
+/* a question asked over the page */
+.px-dlg {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--px-r-xl);
+}
+.px-dlg-t {
+  padding-right: 28px; /* clear of the close button */
+  font: 600 24px / 1.15 var(--px-display);
+  letter-spacing: -0.03em;
+}
+
 /* forms on a pixel scene (sign in, claim, results) */
 .px-fposter {
   padding: 56px 0 24px;
@@ -3857,6 +3956,20 @@ html[data-view="all"] .px-full {
   }
   .px-tocm {
     display: block;
+  }
+  .px-tocc {
+    display: flex;
+    gap: 6px;
+    /* room for the focus ring, which the scroll box would cut off */
+    margin: -4px -16px;
+    padding: 4px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .px-tocc .px-chip {
+    flex: none;
+    padding: 0 10px;
+    white-space: nowrap;
   }
 }
 @media (max-width: 640px) {

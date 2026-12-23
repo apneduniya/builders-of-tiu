@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -28,41 +27,32 @@ export function UnclaimDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-destructive/35 text-destructive hover:bg-destructive/5 hover:text-destructive"
-        >
+        <button type="button" className="px-btn danger">
           Unclaim profile
-        </Button>
+        </button>
       </DialogTrigger>
-      <DialogContent className="gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[520px]">
+      <DialogContent className="px-dlg gap-0 p-0 sm:max-w-[520px]">
         <div className="p-6">
-          <DialogTitle className="text-lg font-semibold tracking-[-0.025em]">
-            Unclaim your profile?
-          </DialogTitle>
-          <DialogDescription className="mt-1.5 text-sm text-muted-foreground">
+          <DialogTitle className="px-dlg-t">Unclaim your profile?</DialogTitle>
+          <DialogDescription className="mt-2 text-[15px] text-muted-foreground">
             This deletes your year, department, links and settings, and signs
-            you out. Your public GitHub data stays on the board, as it does for
-            every TIU student.
+            you out. If you were on the board before you connected GitHub, your
+            public GitHub data stays there. If you joined by connecting, you
+            come off it.
           </DialogDescription>
           {unclaim.isError && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
+            <p role="alert" className="mt-3 text-[14.5px] text-destructive">
               {unclaim.error.message}
             </p>
           )}
         </div>
-        <div className="flex flex-col-reverse gap-2 border-t border-border bg-muted/45 px-6 py-3.5 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 px-6 pb-6 sm:flex-row sm:justify-end">
           <DialogClose asChild>
-            <Button variant="outline" className="h-9 rounded-lg">
+            <button type="button" className="px-btn">
               Keep my claim
-            </Button>
+            </button>
           </DialogClose>
-          <HoldButton
-            onConfirm={() => unclaim.mutate()}
-            disabled={busy}
-            className="rounded-lg"
-          >
+          <HoldButton onConfirm={() => unclaim.mutate()} disabled={busy}>
             {busy ? "Unclaiming…" : "Hold to unclaim"}
           </HoldButton>
         </div>

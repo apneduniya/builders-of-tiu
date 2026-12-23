@@ -198,8 +198,9 @@ test.describe
         about.getByText(/Shows as \d(st|nd|rd|th) year/),
       ).toBeVisible();
       await about.getByLabel("Department").selectOption("CSE");
+      await expect(about.getByText("Not saved yet")).toBeVisible();
       await about.getByRole("button", { name: "Save" }).click();
-      await expect(about.getByText("Saved")).toBeVisible();
+      await expect(about.getByText("Saved", { exact: true })).toBeVisible();
       await page.reload();
       await expect(
         page.locator("#about").getByLabel("Graduating in"),
@@ -219,7 +220,7 @@ test.describe
       const there = second.locator("#about");
       await there.getByLabel("Department").selectOption("ECE");
       await there.getByRole("button", { name: "Save" }).click();
-      await expect(there.getByText("Saved")).toBeVisible();
+      await expect(there.getByText("Saved", { exact: true })).toBeVisible();
       await page.evaluate(() =>
         document.dispatchEvent(
           new Event("visibilitychange", { bubbles: true }),
@@ -247,9 +248,30 @@ test.describe
         .fill("https://linkedin.com/company/acme");
       await links.getByRole("button", { name: "Save" }).click();
       await expect(links.getByText("Use your profile link")).toBeVisible();
-      await links.getByLabel("LinkedIn").fill("linkedin.com/in/test-person");
+      // kept without the slash, and the field shows what was kept, so it doesn't still read as unsaved
+      await links
+        .getByLabel("LinkedIn")
+        .fill("https://www.linkedin.com/in/test-person/");
       await links.getByRole("button", { name: "Save" }).click();
-      await expect(links.getByText("Saved")).toBeVisible();
+      await expect(links.getByText("Saved", { exact: true })).toBeVisible();
+      await expect(links.getByLabel("LinkedIn")).toHaveValue(
+        "linkedin.com/in/test-person",
+      );
+    });
+
+    test("the section you pick keeps the marker, even one too low to reach the top", async ({
+      page,
+    }) => {
+      const nav = page
+        .getByRole("navigation", { name: "Settings sections" })
+        .first();
+      for (const name of ["Private work", "Links", "Unclaim"]) {
+        await nav.getByRole("link", { name }).click();
+        await expect(nav.locator("[aria-current]")).toHaveText(name);
+      }
+      // Back returns to the section before, and the marker goes with it
+      await page.goBack();
+      await expect(nav.locator("[aria-current]")).toHaveText("Links");
     });
 
     test("LeetCode links only with the code in the summary", async ({

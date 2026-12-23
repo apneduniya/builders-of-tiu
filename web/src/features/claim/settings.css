@@ -1,0 +1,187 @@
+/* The settings page (/me): the profile's header, then /method's grid of contents and open sections. Only what those
+   two don't already have lives here. */
+.px-setid .px-idrow {
+  grid-template-areas: "face name acts";
+  align-items: center;
+}
+.px-setid .px-face {
+  width: 88px;
+  height: 88px;
+  border-radius: 18px;
+}
+.px-setid .px-acts {
+  align-self: center;
+}
+.px-setdoc {
+  margin-top: 40px;
+}
+.px-setmain {
+  display: grid;
+  gap: 48px;
+  min-width: 0;
+}
+.px-setmain .px-sec {
+  min-width: 0;
+  scroll-margin-top: 24px;
+}
+.px-setmain .px-sec > p {
+  max-width: 72ch;
+  text-wrap: pretty;
+}
+.px-setnote {
+  display: block;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--px-wash);
+  font-size: 15px;
+}
+.px-setform {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 16px;
+  margin-top: 20px;
+}
+.px-save {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+/* rows on hairlines */
+.px-setrows {
+  margin-top: 8px;
+}
+.px-setrow {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px 0;
+}
+.px-setrow + .px-setrow {
+  border-top: 1px solid var(--px-line);
+}
+.px-setrow:last-child {
+  padding-bottom: 0;
+}
+.px-setrow > .px-spr {
+  align-self: start;
+}
+/* nothing to do at the right: the words get that room, up to the edge */
+.px-setrow > div:nth-child(2):last-child {
+  grid-column: 2 / -1;
+}
+.px-setrow p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--px-ink-3);
+  overflow-wrap: anywhere;
+}
+.px-setrow p:not(.t) + p {
+  margin-top: 6px;
+}
+.px-setrow p.text-destructive {
+  color: var(--destructive);
+}
+.px-setrow p.text-up {
+  color: var(--up);
+}
+.px-setrow .t {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  overflow-wrap: normal;
+  font: 550 15.5px / 24px var(--px-sans);
+  color: var(--px-ink);
+}
+.px-setrow .t .ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 500 13px var(--px-sans);
+  color: var(--up);
+}
+.px-setrow .do {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.px-setrow .do a:not(.px-btn) {
+  padding: 8px 0;
+  font-size: 14px;
+  color: var(--px-ink-2);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  .px-setrow .do a:not(.px-btn):hover {
+    color: var(--px-ink);
+  }
+}
+.px-setli {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.px-setli .px-inp {
+  flex: 1 1 0;
+  max-width: 400px;
+}
+.px-setli .px-msg {
+  flex: 0 0 100%;
+}
+.px-setli .px-msg:empty {
+  display: none;
+}
+@media (max-width: 640px) {
+  .px-setid .px-idrow {
+    grid-template-areas:
+      "face name"
+      "acts acts";
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 16px 14px;
+  }
+  .px-setid .px-face {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+  }
+  .px-setdoc {
+    gap: 28px;
+    margin-top: 16px;
+  }
+  .px-setmain {
+    gap: 40px;
+  }
+  .px-setform {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .px-setid .px-acts .px-btn {
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+  /* the whole address in view, with Save under it as in About you */
+  .px-setli .px-inp {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  /* what you can do goes under what it says, in line with it, unless it is one short button */
+  .px-setrow .do:has(a) {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+  }
+  .px-setrow .do:has(a:not(.px-btn)) {
+    margin-top: -12px;
+  }
+}
+@media (max-width: 374px) {
+  .px-setrow .do {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+  }
+}

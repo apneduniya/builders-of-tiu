@@ -1,22 +1,14 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowUpRight,
-  Check,
-  CircleCheck,
-  CircleDashed,
-  LoaderCircle,
-  ShieldCheck,
-} from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { Github, Globe, Linkedin } from "reicon-react";
 import { SceneCard } from "@/components/pixel/scene-card";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
-import { Button } from "@/components/ui/button";
+import { Contents } from "@/components/site/contents";
 import {
   APP_INSTALL_URL,
   classOptions,
@@ -37,6 +29,7 @@ import {
   Select,
 } from "./parts";
 import { UnclaimDialog } from "./unclaim-dialog";
+import "./settings.css";
 
 type OnChange = (patch: Partial<Me>) => void;
 
@@ -70,8 +63,8 @@ export function Settings() {
           className="animate-spin text-foreground motion-reduce:animate-none"
           aria-hidden
         />
-        <p className="mt-4 font-semibold">Checking it's you</p>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-4 text-[17px] font-semibold">Checking it's you…</p>
+        <p className="mt-1 text-[15px] text-muted-foreground">
           Loading your profile settings
         </p>
       </Center>
@@ -80,18 +73,20 @@ export function Settings() {
   if (me === undefined)
     return (
       <Center>
-        <p className="font-semibold">We couldn't load your settings</p>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="text-[17px] font-semibold">
+          We couldn't load your settings
+        </p>
+        <p className="mt-1 text-[15px] text-muted-foreground">
           Check your connection and try again.
         </p>
-        <Button
-          variant="outline"
-          className="mt-5"
+        <button
+          type="button"
+          className="px-btn mt-5"
           disabled={isFetching}
           onClick={() => refetch()}
         >
           Try again
-        </Button>
+        </button>
       </Center>
     );
   if (me === null)
@@ -149,186 +144,117 @@ function Ready({
       window.location.assign("/");
     },
   });
-  const signOut = () => out.mutate();
   return (
-    <div className="mx-auto grid max-w-[1200px] gap-6 px-4 pt-6 pb-10 sm:px-6 sm:pt-10 lg:grid-cols-[240px_minmax(0,760px)] lg:gap-12">
-      {/* side: who, sections, profile, sign out (desktop) */}
-      <aside className="hidden lg:block">
-        <div className="sticky top-24">
-          <div className="mb-5 flex items-center gap-3">
-            <Avatar
-              id={me.personId}
-              name={name}
-              has={!!person?.avatar}
-              size={40}
-            />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{name}</p>
-              <p className="text-xs text-faint">
-                {me.number ? `Builder no. ${me.number}, ` : "Claimed "}
-                {claimed}
-              </p>
-            </div>
-          </div>
-          <nav aria-label="Settings sections" className="grid text-sm">
-            {SECTIONS.map(([id, label]) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                className="rounded-lg px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-          <div className="mx-2.5 my-4 h-px bg-border" />
-          <div className="grid text-sm">
-            {person && (
-              <Link
-                href={`/u/${me.personId}`}
-                className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                View your profile <ArrowUpRight size={13} aria-hidden />
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={signOut}
-              className="rounded-lg px-2.5 py-1.5 text-left text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      <div className="grid min-w-0 content-start gap-4 sm:gap-5">
-        {/* phone header */}
-        <div className="flex items-center gap-3 lg:hidden">
+    <>
+      {/* the profile's own header, so the page reads as the back of the page it edits */}
+      <section className="px-wrap px-phead px-setid">
+        <div className="px-idrow">
           <Avatar
             id={me.personId}
             name={name}
             has={!!person?.avatar}
-            size={40}
+            size={112}
+            priority
+            fluid
+            className="px-face"
           />
-          <div className="min-w-0">
-            <h1 className="font-heading text-[1.4375rem] leading-[1.1] font-semibold tracking-[-0.03em]">
-              Your profile
-            </h1>
-            <p className="mt-0.5 text-xs text-faint">
-              Claimed {claimed} ·{" "}
-              {person && (
-                <>
-                  <Link
-                    href={`/u/${me.personId}`}
-                    className="text-muted-foreground underline decoration-line-2 underline-offset-4"
-                  >
-                    View profile
-                  </Link>{" "}
-                  ·{" "}
-                </>
-              )}
-              <button
-                type="button"
-                onClick={signOut}
-                className="text-muted-foreground underline decoration-line-2 underline-offset-4"
-              >
-                Sign out
-              </button>
+          <div className="px-idname min-w-0">
+            <h1>Your profile</h1>
+            <p className="px-sub">
+              {name}
+              {me.number ? ` · Builder no.\u00a0${me.number}` : ""} ·{" "}
+              {`claimed ${claimed}`.replaceAll(" ", "\u00a0")}
             </p>
           </div>
-        </div>
-        <nav
-          aria-label="Settings sections"
-          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] lg:hidden"
-        >
-          {SECTIONS.map(([id, label]) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-sm text-muted-foreground"
+          <div className="px-acts">
+            {person && (
+              <Link href={`/u/${me.personId}`} className="px-btn">
+                <PixelSprite name="user" size={18} />
+                View profile
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => out.mutate()}
+              className="px-btn"
             >
-              {label}
-            </a>
-          ))}
-        </nav>
-        <h1 className="hidden font-heading text-[1.8125rem] leading-[1.1] font-semibold tracking-[-0.035em] lg:block">
-          Your profile
-        </h1>
-        {!person && (
-          <output className="block rounded-lg bg-muted px-4 py-3 text-sm">
-            Your profile page goes live within about an hour. What you set here
-            will be on it.
-          </output>
-        )}
+              <PixelSprite name="logout" size={18} />
+              Sign out
+            </button>
+          </div>
+        </div>
         {out.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="px-msg mt-4 text-destructive">
             You're still signed in. {out.error.message}
           </p>
         )}
-
-        <AboutSection me={me} onChange={onChange} />
-        <LinksSection me={me} person={person} onChange={onChange} />
-        <PrivateSection me={me} person={person} onChange={onChange} />
-        <Section
-          id="unclaim"
-          tone="danger"
-          title="Unclaim and delete"
-          description="Signs you out and deletes everything you set here. If you were on the board before, your public GitHub data stays there like everyone else's. If you joined by connecting GitHub, you come off it."
-          footer={
-            <>
-              <span>
-                This can't be undone, but you can claim again any time.
-              </span>
-              <span className="ml-auto">
+      </section>
+      <div className="px-wrap">
+        <div className="px-mdoc px-setdoc">
+          <Contents entries={SECTIONS} label="Settings sections" chips />
+          <div className="px-setmain">
+            {!person && (
+              <output className="px-setnote">
+                Your profile page goes live within about an hour. What you set
+                here will be on it.
+              </output>
+            )}
+            <AboutSection me={me} onChange={onChange} />
+            <LinksSection me={me} person={person} onChange={onChange} />
+            <PrivateSection me={me} person={person} onChange={onChange} />
+            <Section
+              id="unclaim"
+              title="Unclaim and delete"
+              description="Signs you out and deletes everything you set here. If you were on the board before, your public GitHub data stays there like everyone else's. If you joined by connecting GitHub, you come off it. This can't be undone, but you can claim again any time."
+            >
+              <div className="mt-5">
                 <UnclaimDialog />
-              </span>
-            </>
-          }
-        />
+              </div>
+            </Section>
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
-/** Save button with its own result line, for the footer bar of a section. */
-function SaveBar({
-  note,
-  busy,
-  result,
-  form,
-}: {
-  note: string;
-  busy: boolean;
-  result: { ok: boolean; message: string } | null;
-  form: string;
-}) {
+type Result = { ok: boolean; message: string; field?: string } | null;
+
+function SaveButton({ busy }: { busy: boolean }) {
   return (
-    <>
-      <span>{note}</span>
-      <span className="ml-auto flex items-center gap-3">
-        {result && (
-          <span
-            role={result.ok ? "status" : "alert"}
-            className={cn(
-              "text-xs",
-              result.ok ? "text-up" : "text-destructive",
-            )}
-          >
-            {result.message}
-          </span>
-        )}
-        <Button type="submit" form={form} size="sm" disabled={busy}>
-          {busy && (
-            <LoaderCircle
-              className="animate-spin motion-reduce:animate-none"
-              aria-hidden
-            />
-          )}
-          Save
-        </Button>
+    <button type="submit" className="px-btn dark" aria-disabled={busy}>
+      {busy && (
+        <LoaderCircle
+          size={16}
+          className="animate-spin motion-reduce:animate-none"
+          aria-hidden
+        />
+      )}
+      Save
+    </button>
+  );
+}
+
+/** What became of the last save, or that there is something to save. An error stays until the next try. */
+function SaveNote({
+  id,
+  dirty,
+  result,
+}: {
+  id?: string;
+  dirty: boolean;
+  result: Result;
+}) {
+  if (result && !result.ok)
+    return (
+      <span id={id} role="alert" className="px-msg text-destructive">
+        {result.message}
       </span>
-    </>
+    );
+  return (
+    <output id={id} className={cn("px-msg", !dirty && "text-up")}>
+      {dirty ? "Not saved yet" : result ? result.message : ""}
+    </output>
   );
 }
 
@@ -349,8 +275,8 @@ function useSave(onChange: OnChange) {
         client.setQueryData(meQuery.queryKey, null);
     },
   });
-  const result = m.isSuccess
-    ? { ok: true, message: "Saved", field: undefined }
+  const result: Result = m.isSuccess
+    ? { ok: true, message: "Saved" }
     : m.error
       ? {
           ok: false,
@@ -358,7 +284,10 @@ function useSave(onChange: OnChange) {
           field: m.error instanceof ApiError ? m.error.field : undefined,
         }
       : null;
-  return { busy: m.isPending, result, save: m.mutate };
+  const save = (patch: Record<string, unknown>, onSaved?: (me: Me) => void) => {
+    if (!m.isPending) m.mutate(patch, { onSuccess: onSaved });
+  };
+  return { busy: m.isPending, result, save };
 }
 
 /** A field being edited. It follows the saved value (changed in another tab, say) until the owner types in it. */
@@ -378,23 +307,17 @@ function AboutSection({ me, onChange }: { me: Me; onChange: OnChange }) {
   const { busy, result, save } = useSave(onChange);
   const id = useId();
   const y = classOf ? yearFromClass(Number(classOf)) : null; // null once the class has finished
+  const dirty =
+    classOf !== (me.classOf ? String(me.classOf) : "") ||
+    dept !== (me.dept ?? "");
   return (
     <Section
       id="about"
       title="About you"
       description="Shown on your profile and used by the board's year and department filters."
-      footer={
-        <SaveBar
-          form={`${id}-about`}
-          note="Your year moves up each July on its own."
-          busy={busy}
-          result={result}
-        />
-      }
     >
       <form
-        id={`${id}-about`}
-        className="mt-5 grid gap-4 sm:grid-cols-2"
+        className="px-setform"
         onSubmit={(e) => {
           e.preventDefault();
           save({
@@ -409,6 +332,7 @@ function AboutSection({ me, onChange }: { me: Me; onChange: OnChange }) {
           </label>
           <Select
             id={`${id}-class`}
+            name="classOf"
             value={classOf}
             onChange={(e) => setClassOf(e.target.value)}
             aria-describedby={`${id}-year`}
@@ -421,11 +345,11 @@ function AboutSection({ me, onChange }: { me: Me; onChange: OnChange }) {
               </option>
             ))}
           </Select>
-          <span id={`${id}-year`} className="mt-1.5 block text-xs text-faint">
+          <span id={`${id}-year`} className="px-hint">
             {!classOf
               ? "Sets your year on the board."
               : y
-                ? `Shows as ${y} year.`
+                ? `Shows as ${y} year. It moves up each July on its own.`
                 : "Your class has finished, so no year is shown."}
           </span>
         </div>
@@ -435,6 +359,7 @@ function AboutSection({ me, onChange }: { me: Me; onChange: OnChange }) {
           </label>
           <Select
             id={`${id}-dept`}
+            name="dept"
             value={dept}
             onChange={(e) => setDept(e.target.value)}
             aria-invalid={result?.field === "dept"}
@@ -447,32 +372,41 @@ function AboutSection({ me, onChange }: { me: Me; onChange: OnChange }) {
             ))}
           </Select>
         </div>
+        <div className="px-save">
+          <SaveButton busy={busy} />
+          <SaveNote dirty={dirty} result={result} />
+        </div>
       </form>
     </Section>
   );
 }
 
-function LinkRow({
+/** One thing on a hairline: its pixel mark, what it is and says, and what you can do about it. */
+function Row({
   icon,
+  title,
   children,
   action,
 }: {
   icon: React.ReactNode;
+  title: React.ReactNode;
   children: React.ReactNode;
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-3 border-t border-border py-3.5 first:border-t-0">
-      <span className="grid size-8 shrink-0 place-items-center rounded-[10px] border border-border">
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">{children}</div>
-      {action && (
-        <div className="flex shrink-0 items-center gap-2.5">{action}</div>
-      )}
+    <div className="px-setrow">
+      {icon}
+      <div className="min-w-0">
+        {title}
+        {children}
+      </div>
+      {action && <div className="do">{action}</div>}
     </div>
   );
 }
+
+const linkedinLabel = (url: string | null) =>
+  url?.replace(/^https:\/\/www\./, "") ?? "";
 
 function LinksSection({
   me,
@@ -483,9 +417,7 @@ function LinksSection({
   person: IndexPerson | null;
   onChange: OnChange;
 }) {
-  const [linkedin, setLinkedin] = useDraft(
-    me.linkedin?.replace(/^https:\/\/www\./, "") ?? "",
-  );
+  const [linkedin, setLinkedin] = useDraft(linkedinLabel(me.linkedin));
   const { busy, result, save } = useSave(onChange);
   const id = useId();
   const removeLc = useMutation({
@@ -498,99 +430,110 @@ function LinksSection({
       id="links"
       title="Links"
       description="Your profile shows GitHub, LeetCode, LinkedIn and your own website. Nothing else."
-      footer={
-        <SaveBar
-          form={`${id}-links`}
-          note="LeetCode is linked with a one-time code, so nobody can borrow someone else's."
-          busy={busy}
-          result={result}
-        />
-      }
     >
-      <div className="mt-3">
-        <LinkRow
-          icon={<PixelSprite name="leetcode" size={18} />}
+      <div className="px-setrows">
+        <Row
+          icon={<PixelSprite name="leetcode" size={24} />}
+          title={
+            <p className="t">
+              LeetCode
+              {me.leetcode && (
+                <span className="ok">
+                  <PixelSprite name="check" size={12} />
+                  Verified
+                </span>
+              )}
+            </p>
+          }
           action={
             me.leetcode ? (
-              <>
-                <span className="flex items-center gap-1 text-xs font-medium text-up">
-                  <Check size={13} strokeWidth={2.6} aria-hidden /> Verified
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => removeLc.mutate()}
-                  disabled={removeLc.isPending}
-                >
-                  Remove
-                </Button>
-              </>
+              <button
+                type="button"
+                className="px-btn"
+                onClick={() => removeLc.mutate()}
+                disabled={removeLc.isPending}
+              >
+                Remove
+              </button>
             ) : (
               <LeetCodeDialog me={me} onChange={onChange} />
             )
           }
         >
-          <p className="text-sm font-medium">LeetCode</p>
-          <p className="truncate text-xs text-faint">
+          <p>
             {me.leetcode
               ? `leetcode.com/u/${me.leetcode}`
               : me.challenge?.queued
                 ? `Checking ${me.challenge.handle} within the hour`
-                : "Not linked"}
+                : "Not linked. A one-time code proves the account is yours."}
           </p>
           {removeLc.isError && (
-            <p role="alert" className="mt-1 text-xs text-destructive">
+            <p role="alert" className="text-destructive">
               {removeLc.error.message}
             </p>
           )}
-        </LinkRow>
-        <LinkRow icon={<Linkedin size={15} aria-hidden />}>
-          <form
-            id={`${id}-links`}
-            onSubmit={(e) => {
-              e.preventDefault();
-              save({ linkedin: linkedin.trim() || null });
-            }}
-          >
-            <label
-              htmlFor={`${id}-li`}
-              className="mb-1.5 block text-sm font-medium"
-            >
+        </Row>
+        <Row
+          icon={<PixelSprite name="linkedin" size={24} />}
+          title={
+            <label htmlFor={`${id}-li`} className="t">
               LinkedIn
             </label>
+          }
+        >
+          <form
+            className="px-setli"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save({ linkedin: linkedin.trim() || null }, (now) =>
+                // show it the way it was kept, unless they have typed on
+                setLinkedin((d) =>
+                  d === linkedin ? linkedinLabel(now.linkedin) : d,
+                ),
+              );
+            }}
+          >
             <input
               id={`${id}-li`}
+              name="linkedin"
               value={linkedin}
               onChange={(e) => setLinkedin(e.target.value)}
               placeholder="linkedin.com/in/your-name"
               inputMode="url"
               autoComplete="url"
+              autoCapitalize="none"
               spellCheck={false}
-              className={cn(inputClass, "max-w-[360px]")}
+              className={inputClass}
+              aria-describedby={`${id}-li-note`}
               aria-invalid={result?.field === "linkedin"}
             />
+            <SaveButton busy={busy} />
+            <SaveNote
+              id={`${id}-li-note`}
+              dirty={linkedin !== linkedinLabel(me.linkedin)}
+              result={result}
+            />
           </form>
-        </LinkRow>
-        <LinkRow
-          icon={<Globe size={15} aria-hidden />}
+        </Row>
+        <Row
+          icon={<PixelSprite name="globe" size={24} />}
+          title={<p className="t">Website</p>}
           action={
             <a
               href="https://github.com/settings/profile"
               rel="noopener noreferrer"
               target="_blank"
-              className="text-xs text-muted-foreground underline decoration-line-2 underline-offset-4 hover:text-foreground"
             >
               Change on GitHub
             </a>
           }
         >
-          <p className="text-sm font-medium">Website</p>
-          <p className="truncate text-xs text-faint">
+          <p>
             {person?.website
-              ? `${siteLabel(person.website)} · from your GitHub profile`
-              : "Add one to the website field on your GitHub profile"}
+              ? `${siteLabel(person.website)}, from your GitHub profile`
+              : "Add one to the website field on your GitHub profile."}
           </p>
-        </LinkRow>
+        </Row>
       </div>
     </Section>
   );
@@ -613,41 +556,42 @@ function PrivateSection({
       title="Private work"
       description="Weeks where you only worked in private repos count at 25%, the same for everyone. We can only see them if GitHub shows them."
     >
-      <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-lg border border-border px-4 py-3.5">
-        {weeks > 0 ? (
-          <CircleCheck size={18} className="shrink-0 text-up" aria-hidden />
-        ) : (
-          <CircleDashed size={18} className="shrink-0 text-faint" aria-hidden />
-        )}
-        <div className="min-w-0 basis-[calc(100%-32px)] text-sm sm:flex-1 sm:basis-auto">
-          <p className="font-medium">
-            {weeks > 0
-              ? "Private contributions are on"
-              : "No private-only weeks counted"}
-          </p>
-          <p className="text-muted-foreground">
-            {weeks > 0 ? (
-              <>
-                <span className="font-mono tabular-nums">{weeks}</span>{" "}
-                private-only {weeks === 1 ? "week" : "weeks"} counted this year
-              </>
-            ) : (
-              "If you work in private repos, turn on private contributions on GitHub."
-            )}
-          </p>
-        </div>
-        <a
-          href="https://docs.github.com/en/account-and-profile/how-tos/contribution-settings/showing-your-private-contributions-and-achievements-on-your-profile"
-          rel="noopener noreferrer"
-          target="_blank"
-          className="ml-8 text-xs text-muted-foreground underline decoration-line-2 underline-offset-4 hover:text-foreground sm:ml-0"
+      <div className="px-setrows">
+        <Row
+          icon={
+            <PixelSprite
+              name={weeks > 0 ? "check" : "lock"}
+              size={24}
+              className={weeks > 0 ? "text-up" : "text-faint"}
+            />
+          }
+          title={
+            <p className="t">
+              {weeks > 0
+                ? "Private contributions are on"
+                : "No private-only weeks counted"}
+            </p>
+          }
+          action={
+            <a
+              href="https://docs.github.com/en/account-and-profile/how-tos/contribution-settings/showing-your-private-contributions-and-achievements-on-your-profile"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              How to turn this on or off
+            </a>
+          }
         >
-          How to turn this on or off
-        </a>
+          <p>
+            {weeks > 0
+              ? `${weeks} private-only ${weeks === 1 ? "week" : "weeks"} counted this year`
+              : "If you work in private repos, turn on private contributions on GitHub."}
+          </p>
+        </Row>
+        {APP_INSTALL_URL && (
+          <VerifyPrivate me={me} verified={verified} onChange={onChange} />
+        )}
       </div>
-      {APP_INSTALL_URL && (
-        <VerifyPrivate me={me} verified={verified} onChange={onChange} />
-      )}
     </Section>
   );
 }
@@ -689,68 +633,56 @@ function VerifyPrivate({
     onSuccess: () => onChange({ privateVerifiedAt: null }),
   });
   return (
-    <div className="mt-3 rounded-lg border border-border px-4 py-3.5">
-      <div className="flex flex-wrap items-start gap-x-3.5 gap-y-3">
-        {me.privateVerifiedAt ? (
-          <ShieldCheck
-            size={18}
-            className="mt-0.5 shrink-0 text-up"
-            aria-hidden
-          />
+    <Row
+      icon={
+        me.privateVerifiedAt ? (
+          <PixelSprite name="check" size={24} className="text-up" />
         ) : (
-          <ShieldCheck
-            size={18}
-            className="mt-0.5 shrink-0 text-faint"
-            aria-hidden
-          />
-        )}
-        <div className="min-w-0 basis-[calc(100%-32px)] text-sm sm:flex-1 sm:basis-auto">
-          <p className="font-medium">
-            {me.privateVerifiedAt
-              ? "Private work verified"
-              : "Verify private work (optional)"}
-          </p>
-          <p className="mt-0.5 text-muted-foreground">
-            {me.privateVerifiedAt ? (
-              verified > 0 ? (
-                <>
-                  <span className="font-mono tabular-nums">{verified}</span>{" "}
-                  private {verified === 1 ? "week" : "weeks"} verified, counted
-                  at 75%.
-                </>
-              ) : (
-                "Your verified weeks show up within the hour."
-              )
-            ) : (
-              "Install the Builders of TIU app on the private repos you choose. Weeks it can confirm count at 75% instead of 25%."
-            )}
-          </p>
-          <p className="mt-1.5 text-xs text-faint">
-            The app can only see those repos' names and weekly commit counts,
-            never your code. We keep just the weekly totals.
-          </p>
-        </div>
-        <div className="ml-8 flex shrink-0 gap-2 sm:ml-0">
-          <Button asChild variant="outline" size="sm">
-            <a href={APP_INSTALL_URL!} rel="noopener noreferrer">
-              <Github aria-hidden size={14} />
-              {me.privateVerifiedAt ? "Change repos" : "Choose repos"}
-            </a>
-          </Button>
+          <PixelSprite name="github" size={24} />
+        )
+      }
+      title={
+        <p className="t">
+          {me.privateVerifiedAt
+            ? "Private work verified"
+            : "Verify private work (optional)"}
+        </p>
+      }
+      action={
+        <>
+          <a
+            href={APP_INSTALL_URL!}
+            rel="noopener noreferrer"
+            className="px-btn"
+          >
+            {me.privateVerifiedAt ? "Change repos" : "Choose repos"}
+          </a>
           {me.privateVerifiedAt && (
-            <Button
-              variant="outline"
-              size="sm"
+            <button
+              type="button"
+              className="px-btn"
               onClick={() => remove.mutate()}
               disabled={remove.isPending}
             >
               Remove
-            </Button>
+            </button>
           )}
-        </div>
-      </div>
+        </>
+      }
+    >
+      <p>
+        {me.privateVerifiedAt
+          ? verified > 0
+            ? `${verified} private ${verified === 1 ? "week" : "weeks"} verified, counted at 75%.`
+            : "Your verified weeks show up within the hour."
+          : "Install the Builders of TIU app on the private repos you choose. Weeks it can confirm count at 75% instead of 25%."}
+      </p>
+      <p className="mt-1.5">
+        The app can only see those repos' names and weekly commit counts, never
+        your code. We keep just the weekly totals.
+      </p>
       {remove.isError && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
+        <p role="alert" className="mt-1.5 text-destructive">
           {remove.error.message}
         </p>
       )}
@@ -758,13 +690,13 @@ function VerifyPrivate({
         <p
           role={notice.tone === "error" ? "alert" : "status"}
           className={cn(
-            "mt-3 text-sm",
+            "mt-1.5",
             notice.tone === "error" ? "text-destructive" : "text-up",
           )}
         >
           {notice.text}
         </p>
       )}
-    </div>
+    </Row>
   );
 }
