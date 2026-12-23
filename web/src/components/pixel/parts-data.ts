@@ -193,5 +193,60 @@ export const PARTS = {
     ],
     ["#D99000", "M4 9h1v1h-1zM3 10h1v1h-1z"],
   ],
+  cap: [
+    [
+      "#1B1D26",
+      "M5 1h2v1h-2zM3 2h2v1h-2zM7 2h2v1h-2zM1 3h2v1h-2zM9 3h2v1h-2zM0 4h1v1h-1zM11 4h1v1h-1zM1 5h2v1h-2zM8 5h2v1h-2zM2 6h3v1h-3zM6 6h3v1h-3zM2 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM2 8h1v1h-1zM8 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM3 10h5v1h-5z",
+    ],
+    [
+      "#737B96",
+      "M5 2h2v1h-2zM3 3h3v1h-3zM1 4h3v1h-3zM3 7h1v1h-1zM3 8h1v1h-1zM3 9h1v1h-1z",
+    ],
+    [
+      "#474D63",
+      "M6 3h3v1h-3zM4 4h6v1h-6zM3 5h5v1h-5zM5 6h1v1h-1zM4 7h1v1h-1zM6 7h2v1h-2zM4 8h3v1h-3zM4 9h3v1h-3z",
+    ],
+    ["#E6B73A", "M10 4h1v1h-1zM10 5h1v1h-1zM10 6h1v1h-1zM10 7h1v1h-1z"],
+    ["#2F3342", "M7 8h1v1h-1zM7 9h1v1h-1z"],
+    ["#B8871C", "M10 8h1v1h-1zM10 9h1v1h-1z"],
+  ],
+  book: [
+    [
+      "#16314F",
+      "M2 0h8v1h-8zM1 1h1v1h-1zM10 1h1v1h-1zM1 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM1 10h10v1h-10z",
+    ],
+    [
+      "#7FB0DA",
+      "M2 1h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1zM2 6h1v1h-1zM2 7h1v1h-1zM2 8h1v1h-1z",
+    ],
+    [
+      "#3572A5",
+      "M3 1h6v1h-6zM3 2h1v1h-1zM8 2h1v1h-1zM3 3h1v1h-1zM8 3h1v1h-1zM3 4h6v1h-6zM3 5h6v1h-6zM3 6h6v1h-6zM3 7h6v1h-6z",
+    ],
+    [
+      "#25558A",
+      "M9 1h1v1h-1zM9 2h1v1h-1zM9 3h1v1h-1zM9 4h1v1h-1zM9 5h1v1h-1zM9 6h1v1h-1zM9 7h1v1h-1zM3 8h7v1h-7z",
+    ],
+    ["var(--pt-paper, #FFFFFF)", "M4 2h4v1h-4zM4 3h4v1h-4zM3 9h7v1h-7z"],
+    ["#D9D1C0", "M2 9h1v1h-1z"],
+  ],
+  bin: [
+    [
+      "#5A2416",
+      "M4 0h4v1h-4zM4 1h1v1h-1zM7 1h1v1h-1zM1 2h10v1h-10zM1 3h1v1h-1zM10 3h1v1h-1zM1 4h10v1h-10zM2 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM9 9h1v1h-1zM2 10h8v1h-8z",
+    ],
+    [
+      "#E8896A",
+      "M2 3h3v1h-3zM3 5h1v1h-1zM3 6h1v1h-1zM3 7h1v1h-1zM3 8h1v1h-1zM3 9h1v1h-1z",
+    ],
+    [
+      "#C9573A",
+      "M5 3h4v1h-4zM4 5h4v1h-4zM5 6h1v1h-1zM7 6h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM5 8h1v1h-1zM7 8h1v1h-1zM4 9h4v1h-4z",
+    ],
+    [
+      "#9C3F27",
+      "M9 3h1v1h-1zM8 5h1v1h-1zM8 6h1v1h-1zM8 7h1v1h-1zM8 8h1v1h-1zM8 9h1v1h-1z",
+    ],
+  ],
 } as const satisfies Record<string, readonly Layer[]>;
 export type PartKey = keyof typeof PARTS;

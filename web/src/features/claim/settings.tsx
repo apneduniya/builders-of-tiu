@@ -5,9 +5,9 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
+import { PartIcon } from "@/components/pixel/part-icon";
 import { SceneCard } from "@/components/pixel/scene-card";
 import { PixelSprite } from "@/components/pixel/sprite";
-import { Avatar } from "@/components/site/avatar";
 import { Contents } from "@/components/site/contents";
 import {
   APP_INSTALL_URL,
@@ -19,15 +19,10 @@ import { siteLabel } from "@/lib/format";
 import { claimIndexQuery, type IndexPerson, meQuery } from "@/lib/query";
 import { syncSession } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { BuilderCard } from "./builder-card";
 import { ApiError, call, type Me } from "./client";
 import { LeetCodeDialog } from "./leetcode-dialog";
-import {
-  fieldLabel,
-  inputClass,
-  primaryButton,
-  Section,
-  Select,
-} from "./parts";
+import { inputClass, primaryButton, Section, Select } from "./parts";
 import { UnclaimDialog } from "./unclaim-dialog";
 import "./settings.css";
 
@@ -145,76 +140,113 @@ function Ready({
     },
   });
   return (
-    <>
-      {/* the profile's own header, so the page reads as the back of the page it edits */}
-      <section className="px-wrap px-phead px-setid">
-        <div className="px-idrow">
-          <Avatar
-            id={me.personId}
-            name={name}
-            has={!!person?.avatar}
-            size={112}
-            priority
-            fluid
-            className="px-face"
-          />
-          <div className="px-idname min-w-0">
-            <h1>Your profile</h1>
-            <p className="px-sub">
-              {name}
-              {me.number ? ` · Builder no.\u00a0${me.number}` : ""} ·{" "}
-              {`claimed ${claimed}`.replaceAll(" ", "\u00a0")}
-            </p>
-          </div>
-          <div className="px-acts">
-            {person && (
-              <Link href={`/u/${me.personId}`} className="px-btn">
-                <PixelSprite name="user" size={18} />
-                View profile
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() => out.mutate()}
+    <div className="px-wrap px-set">
+      <header className="head">
+        <h1>Your profile</h1>
+        <div className="do">
+          {person && (
+            <Link
+              href={`/u/${me.personId}`}
               className="px-btn"
+              aria-label="View profile"
             >
-              <PixelSprite name="logout" size={18} />
-              Sign out
-            </button>
-          </div>
+              <PixelSprite name="user" size={18} />
+              <span>
+                View<span className="wide-only"> profile</span>
+              </span>
+            </Link>
+          )}
+          <button type="button" onClick={() => out.mutate()} className="px-btn">
+            <PixelSprite name="logout" size={18} />
+            Sign out
+          </button>
         </div>
         {out.isError && (
-          <p role="alert" className="px-msg mt-4 text-destructive">
+          <p role="alert" className="px-msg text-destructive">
             You're still signed in. {out.error.message}
           </p>
         )}
-      </section>
-      <div className="px-wrap">
-        <div className="px-mdoc px-setdoc">
-          <Contents entries={SECTIONS} label="Settings sections" chips />
-          <div className="px-setmain">
-            {!person && (
-              <output className="px-setnote">
-                Your profile page goes live within about an hour. What you set
-                here will be on it.
-              </output>
-            )}
-            <AboutSection me={me} onChange={onChange} />
-            <LinksSection me={me} person={person} onChange={onChange} />
-            <PrivateSection me={me} person={person} onChange={onChange} />
-            <Section
-              id="unclaim"
-              title="Unclaim and delete"
-              description="Signs you out and deletes everything you set here. If you were on the board before, your public GitHub data stays there like everyone else's. If you joined by connecting GitHub, you come off it. This can't be undone, but you can claim again any time."
-            >
-              <div className="mt-5">
-                <UnclaimDialog />
-              </div>
-            </Section>
-          </div>
-        </div>
+      </header>
+      <div className="rail">
+        <BuilderCard
+          id={me.personId}
+          name={name}
+          avatar={!!person?.avatar}
+          number={me.number}
+          claimed={claimed}
+        />
+        <Contents entries={SECTIONS} label="Settings sections" chips />
       </div>
-    </>
+      <div className="main">
+        {!person && (
+          <output className="note">
+            Your profile page goes live within about an hour. What you set here
+            will be on it.
+          </output>
+        )}
+        <AboutSection me={me} onChange={onChange} />
+        <LinksSection me={me} person={person} onChange={onChange} />
+        <PrivateSection me={me} person={person} onChange={onChange} />
+        <Section
+          id="unclaim"
+          title="Unclaim and delete"
+          description="Signs you out and deletes everything you set here. If you were on the board before, your public GitHub data stays there like everyone else's. If you joined by connecting GitHub, you come off it."
+        >
+          <div className="px-tiles">
+            <Tile
+              icon={<PartIcon part="bin" size={24} />}
+              title="Give up this profile"
+              roomy
+              control={<UnclaimDialog />}
+            >
+              This can't be undone, but you can claim again any time.
+            </Tile>
+          </div>
+        </Section>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One setting: what it is, how it stands, and the one thing to do about it. Every setting on the page is one of these,
+ * so icons, names and controls keep the same three edges all the way down.
+ */
+function Tile({
+  icon,
+  title,
+  htmlFor,
+  status,
+  children,
+  control,
+  roomy,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  /** the control's id, when the title is its label */
+  htmlFor?: string;
+  status?: { on: boolean; text: string };
+  children: React.ReactNode;
+  control: React.ReactNode;
+  /** has more to say than fits beside its button on a phone */
+  roomy?: boolean;
+}) {
+  return (
+    <div className={cn("px-tile", roomy && "roomy")}>
+      <span className="ic">{icon}</span>
+      <div className="tx">
+        <p className="t">
+          {htmlFor ? <label htmlFor={htmlFor}>{title}</label> : title}
+          {status && (
+            <span className={cn("px-pill", status.on ? "on" : "off")}>
+              {status.text}
+            </span>
+          )}
+        </p>
+        <div className="d">{children}</div>
+      </div>
+      <div className="ct">{control}</div>
+    </div>
   );
 }
 
@@ -240,10 +272,13 @@ function SaveNote({
   id,
   dirty,
   result,
+  rest = "",
 }: {
   id?: string;
   dirty: boolean;
   result: Result;
+  /** what it says when there is nothing to report */
+  rest?: string;
 }) {
   if (result && !result.ok)
     return (
@@ -252,8 +287,11 @@ function SaveNote({
       </span>
     );
   return (
-    <output id={id} className={cn("px-msg", !dirty && "text-up")}>
-      {dirty ? "Not saved yet" : result ? result.message : ""}
+    <output
+      id={id}
+      className={cn("px-msg", !dirty && (result ? "text-up" : "rest"))}
+    >
+      {dirty ? "Not saved yet" : result ? result.message : rest}
     </output>
   );
 }
@@ -317,7 +355,7 @@ function AboutSection({ me, onChange }: { me: Me; onChange: OnChange }) {
       description="Shown on your profile and used by the board's year and department filters."
     >
       <form
-        className="px-setform"
+        className="px-tiles"
         onSubmit={(e) => {
           e.preventDefault();
           save({
@@ -326,82 +364,65 @@ function AboutSection({ me, onChange }: { me: Me; onChange: OnChange }) {
           });
         }}
       >
-        <div>
-          <label htmlFor={`${id}-class`} className={fieldLabel}>
-            Graduating in
-          </label>
-          <Select
-            id={`${id}-class`}
-            name="classOf"
-            value={classOf}
-            onChange={(e) => setClassOf(e.target.value)}
-            aria-describedby={`${id}-year`}
-            aria-invalid={result?.field === "classOf"}
-          >
-            <option value="">Not set</option>
-            {classOptions().map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </Select>
-          <span id={`${id}-year`} className="px-hint">
+        <Tile
+          icon={<PartIcon part="cap" size={24} />}
+          title="Graduating in"
+          htmlFor={`${id}-class`}
+          control={
+            <Select
+              id={`${id}-class`}
+              name="classOf"
+              value={classOf}
+              onChange={(e) => setClassOf(e.target.value)}
+              aria-describedby={`${id}-year`}
+              aria-invalid={result?.field === "classOf"}
+            >
+              <option value="">Not set</option>
+              {classOptions().map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </Select>
+          }
+        >
+          <span id={`${id}-year`}>
             {!classOf
               ? "Sets your year on the board."
               : y
-                ? `Shows as ${y} year. It moves up each July on its own.`
+                ? `Shows as ${y} year. Moves up each July.`
                 : "Your class has finished, so no year is shown."}
           </span>
-        </div>
-        <div>
-          <label htmlFor={`${id}-dept`} className={fieldLabel}>
-            Department
-          </label>
-          <Select
-            id={`${id}-dept`}
-            name="dept"
-            value={dept}
-            onChange={(e) => setDept(e.target.value)}
-            aria-invalid={result?.field === "dept"}
-          >
-            <option value="">Not set</option>
-            {DEPARTMENTS.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="px-save">
+        </Tile>
+        <Tile
+          icon={<PartIcon part="book" size={24} />}
+          title="Department"
+          htmlFor={`${id}-dept`}
+          control={
+            <Select
+              id={`${id}-dept`}
+              name="dept"
+              value={dept}
+              onChange={(e) => setDept(e.target.value)}
+              aria-invalid={result?.field === "dept"}
+            >
+              <option value="">Not set</option>
+              {DEPARTMENTS.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </Select>
+          }
+        >
+          Classmates can filter the board by it.
+        </Tile>
+        <div className="px-tile save">
+          <SaveNote dirty={dirty} result={result} rest="No changes to save" />
           <SaveButton busy={busy} />
-          <SaveNote dirty={dirty} result={result} />
         </div>
       </form>
     </Section>
-  );
-}
-
-/** One thing on a hairline: its pixel mark, what it is and says, and what you can do about it. */
-function Row({
-  icon,
-  title,
-  children,
-  action,
-}: {
-  icon: React.ReactNode;
-  title: React.ReactNode;
-  children: React.ReactNode;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="px-setrow">
-      {icon}
-      <div className="min-w-0">
-        {title}
-        {children}
-      </div>
-      {action && <div className="do">{action}</div>}
-    </div>
   );
 }
 
@@ -431,21 +452,18 @@ function LinksSection({
       title="Links"
       description="Your profile shows GitHub, LeetCode, LinkedIn and your own website. Nothing else."
     >
-      <div className="px-setrows">
-        <Row
+      <div className="px-tiles">
+        <Tile
           icon={<PixelSprite name="leetcode" size={24} />}
-          title={
-            <p className="t">
-              LeetCode
-              {me.leetcode && (
-                <span className="ok">
-                  <PixelSprite name="check" size={12} />
-                  Verified
-                </span>
-              )}
-            </p>
+          title="LeetCode"
+          status={
+            me.leetcode
+              ? { on: true, text: "Verified" }
+              : me.challenge?.queued
+                ? { on: false, text: "Checking" }
+                : { on: false, text: "Not linked" }
           }
-          action={
+          control={
             me.leetcode ? (
               <button
                 type="button"
@@ -460,80 +478,88 @@ function LinksSection({
             )
           }
         >
-          <p>
-            {me.leetcode
-              ? `leetcode.com/u/${me.leetcode}`
-              : me.challenge?.queued
-                ? `Checking ${me.challenge.handle} within the hour`
-                : "Not linked. A one-time code proves the account is yours."}
-          </p>
+          {me.leetcode ? (
+            <>
+              leetcode.com/u/
+              <wbr />
+              {me.leetcode}
+            </>
+          ) : me.challenge?.queued ? (
+            `We'll check ${me.challenge.handle} within the hour.`
+          ) : (
+            "A one-time code proves it's yours."
+          )}
           {removeLc.isError && (
             <p role="alert" className="text-destructive">
               {removeLc.error.message}
             </p>
           )}
-        </Row>
-        <Row
-          icon={<PixelSprite name="linkedin" size={24} />}
-          title={
-            <label htmlFor={`${id}-li`} className="t">
-              LinkedIn
-            </label>
-          }
+        </Tile>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            save({ linkedin: linkedin.trim() || null }, (now) =>
+              // show it the way it was kept, unless they have typed on
+              setLinkedin((d) =>
+                d === linkedin ? linkedinLabel(now.linkedin) : d,
+              ),
+            );
+          }}
         >
-          <form
-            className="px-setli"
-            onSubmit={(e) => {
-              e.preventDefault();
-              save({ linkedin: linkedin.trim() || null }, (now) =>
-                // show it the way it was kept, unless they have typed on
-                setLinkedin((d) =>
-                  d === linkedin ? linkedinLabel(now.linkedin) : d,
-                ),
-              );
-            }}
+          <Tile
+            icon={<PixelSprite name="linkedin" size={24} />}
+            title="LinkedIn"
+            htmlFor={`${id}-li`}
+            control={
+              <>
+                <input
+                  id={`${id}-li`}
+                  name="linkedin"
+                  value={linkedin}
+                  onChange={(e) => setLinkedin(e.target.value)}
+                  placeholder="linkedin.com/in/your-name"
+                  inputMode="url"
+                  autoComplete="url"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  className={inputClass}
+                  aria-describedby={`${id}-li-note`}
+                  aria-invalid={result?.field === "linkedin"}
+                />
+                <SaveButton busy={busy} />
+              </>
+            }
           >
-            <input
-              id={`${id}-li`}
-              name="linkedin"
-              value={linkedin}
-              onChange={(e) => setLinkedin(e.target.value)}
-              placeholder="linkedin.com/in/your-name"
-              inputMode="url"
-              autoComplete="url"
-              autoCapitalize="none"
-              spellCheck={false}
-              className={inputClass}
-              aria-describedby={`${id}-li-note`}
-              aria-invalid={result?.field === "linkedin"}
-            />
-            <SaveButton busy={busy} />
             <SaveNote
               id={`${id}-li-note`}
               dirty={linkedin !== linkedinLabel(me.linkedin)}
               result={result}
+              rest={me.linkedin ? "On your profile" : "Paste your profile link"}
             />
-          </form>
-        </Row>
-        <Row
+          </Tile>
+        </form>
+        <Tile
           icon={<PixelSprite name="globe" size={24} />}
-          title={<p className="t">Website</p>}
-          action={
+          title="Website"
+          control={
             <a
               href="https://github.com/settings/profile"
               rel="noopener noreferrer"
               target="_blank"
+              className="px-btn"
+              aria-label="Change on GitHub"
             >
-              Change on GitHub
+              <span>
+                Change<span className="wide-only"> on GitHub</span>
+              </span>
+              <PixelSprite name="external" size={12} />
             </a>
           }
         >
-          <p>
-            {person?.website
-              ? `${siteLabel(person.website)}, from your GitHub profile`
-              : "Add one to the website field on your GitHub profile."}
-          </p>
-        </Row>
+          {person?.website
+            ? `${siteLabel(person.website)}, from your GitHub`
+            : "Comes from your GitHub profile."}
+        </Tile>
       </div>
     </Section>
   );
@@ -556,38 +582,32 @@ function PrivateSection({
       title="Private work"
       description="Weeks where you only worked in private repos count at 25%, the same for everyone. We can only see them if GitHub shows them."
     >
-      <div className="px-setrows">
-        <Row
-          icon={
-            <PixelSprite
-              name={weeks > 0 ? "check" : "lock"}
-              size={24}
-              className={weeks > 0 ? "text-up" : "text-faint"}
-            />
+      <div className="px-tiles">
+        <Tile
+          icon={<PartIcon part="consistency" size={24} />}
+          title="Private weeks"
+          status={
+            weeks > 0 ? { on: true, text: "On" } : { on: false, text: "None" }
           }
-          title={
-            <p className="t">
-              {weeks > 0
-                ? "Private contributions are on"
-                : "No private-only weeks counted"}
-            </p>
-          }
-          action={
+          control={
             <a
               href="https://docs.github.com/en/account-and-profile/how-tos/contribution-settings/showing-your-private-contributions-and-achievements-on-your-profile"
               rel="noopener noreferrer"
               target="_blank"
+              className="px-btn"
+              aria-label="How to change it: private contributions on GitHub"
             >
-              How to turn this on or off
+              <span>
+                How to<span className="wide-only"> change it</span>
+              </span>
+              <PixelSprite name="external" size={12} />
             </a>
           }
         >
-          <p>
-            {weeks > 0
-              ? `${weeks} private-only ${weeks === 1 ? "week" : "weeks"} counted this year`
-              : "If you work in private repos, turn on private contributions on GitHub."}
-          </p>
-        </Row>
+          {weeks > 0
+            ? `${weeks} counted this year`
+            : "Work in private repos? Turn it on in GitHub."}
+        </Tile>
         {APP_INSTALL_URL && (
           <VerifyPrivate me={me} verified={verified} onChange={onChange} />
         )}
@@ -633,22 +653,15 @@ function VerifyPrivate({
     onSuccess: () => onChange({ privateVerifiedAt: null }),
   });
   return (
-    <Row
-      icon={
-        me.privateVerifiedAt ? (
-          <PixelSprite name="check" size={24} className="text-up" />
-        ) : (
-          <PixelSprite name="github" size={24} />
-        )
-      }
+    <Tile
+      roomy
+      icon={<PixelSprite name="github" size={24} />}
       title={
-        <p className="t">
-          {me.privateVerifiedAt
-            ? "Private work verified"
-            : "Verify private work (optional)"}
-        </p>
+        me.privateVerifiedAt
+          ? "Private work verified"
+          : "Verify private work (optional)"
       }
-      action={
+      control={
         <>
           <a
             href={APP_INSTALL_URL!}
@@ -677,26 +690,23 @@ function VerifyPrivate({
             : "Your verified weeks show up within the hour."
           : "Install the Builders of TIU app on the private repos you choose. Weeks it can confirm count at 75% instead of 25%."}
       </p>
-      <p className="mt-1.5">
-        The app can only see those repos' names and weekly commit counts, never
-        your code. We keep just the weekly totals.
+      <p>
+        It sees repo names and weekly commit counts, never your code. We keep
+        just the weekly totals.
       </p>
       {remove.isError && (
-        <p role="alert" className="mt-1.5 text-destructive">
+        <p role="alert" className="text-destructive">
           {remove.error.message}
         </p>
       )}
       {notice && (
         <p
           role={notice.tone === "error" ? "alert" : "status"}
-          className={cn(
-            "mt-1.5",
-            notice.tone === "error" ? "text-destructive" : "text-up",
-          )}
+          className={notice.tone === "error" ? "text-destructive" : "text-up"}
         >
           {notice.text}
         </p>
       )}
-    </Row>
+    </Tile>
   );
 }

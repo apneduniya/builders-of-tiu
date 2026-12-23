@@ -3302,11 +3302,36 @@ html[data-view="all"] .px-full {
   color: var(--px-ink-3);
   pointer-events: none;
 }
-.px-hint {
-  display: block;
-  margin-top: 6px;
-  font-size: 14px;
-  color: var(--px-ink-3);
+/* how something stands, in a word: green when it is on or proven, gold for a builder's number */
+.px-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--px-ink-2);
+  font: 500 13px var(--px-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.px-pill.on {
+  background: #dcf3e4;
+  color: #14653f;
+}
+.px-pill.on::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--px-green);
+}
+.px-pill.off {
+  background: var(--px-line);
+}
+.px-pill.gold {
+  background: #ffe9a8;
+  color: #6e4a00;
 }
 .px-msg {
   font: 500 14px var(--px-sans);

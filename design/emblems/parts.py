@@ -12,6 +12,10 @@ Each part is a small filled object; its colour says something real, never decora
   rating     three bars    LeetCode easy, medium, hard
   contests   trophy        gold
   recency    bolt          LeetCode medium amber
+The settings page's own things (a class, a department, leaving) follow the same rules:
+  cap        mortarboard   ink cloth, gold tassel
+  book       textbook      blue cloth
+  bin        dustbin       the brick's clay
 Edges use the darkest tone of the object's own colour, light from the top left (as the emblems).
 Near-black and white fills read CSS variables so a dark theme can swap them.
 Run: python3 -I parts.py  (writes web/src/components/pixel/parts-data.ts and parts.html)
@@ -191,6 +195,48 @@ PARTS = {
         "..ODO.......",
         "..OO........",
     ]),
+    "cap": ({"O": "#1B1D26", "D": "#2F3342", "M": "#474D63", "L": "#737B96", "G": "#E6B73A", "g": "#B8871C"}, [
+        "............",
+        ".....OO.....",
+        "...OOLLOO...",
+        ".OOLLLMMMOO.",
+        "OLLLMMMMMMGO",
+        ".OOMMMMMOOG.",
+        "..OOOMOOO.G.",
+        "..OLMOMMO.G.",
+        "..OLMMMDO.g.",
+        "..OLMMMDO.g.",
+        "...OOOOO....",
+        "............",
+    ]),
+    "book": ({"O": "#16314F", "D": "#25558A", "M": "#3572A5", "L": "#7FB0DA", "W": PAPER, "P": "#D9D1C0"}, [
+        "..OOOOOOOO..",
+        ".OLMMMMMMDO.",
+        ".OLMWWWWMDO.",
+        ".OLMWWWWMDO.",
+        ".OLMMMMMMDO.",
+        ".OLMMMMMMDO.",
+        ".OLMMMMMMDO.",
+        ".OLMMMMMMDO.",
+        ".OLDDDDDDDO.",
+        ".OPWWWWWWWO.",
+        ".OOOOOOOOOO.",
+        "............",
+    ]),
+    "bin": ({"O": "#5A2416", "D": "#9C3F27", "M": "#C9573A", "L": "#E8896A"}, [
+        "....OOOO....",
+        "....O..O....",
+        ".OOOOOOOOOO.",
+        ".OLLLMMMMDO.",
+        ".OOOOOOOOOO.",
+        "..OLMMMMDO..",
+        "..OLOMOMDO..",
+        "..OLOMOMDO..",
+        "..OLOMOMDO..",
+        "..OLMMMMDO..",
+        "..OOOOOOOO..",
+        "............",
+    ]),
 }
 
 
@@ -211,7 +257,7 @@ def main():
     lines.append("} as const satisfies Record<string, readonly Layer[]>;")
     lines.append("export type PartKey = keyof typeof PARTS;")
     open(OUT, "w").write("\n".join(lines) + "\n")
-    subprocess.run(["npx", "biome", "format", "--write", os.path.abspath(OUT)],
+    subprocess.run(["bunx", "biome", "format", "--write", os.path.abspath(OUT)],
                    cwd=os.path.join(HERE, "../../web"), check=True, capture_output=True)
 
     def svg(k, size):

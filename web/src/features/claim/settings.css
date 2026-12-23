@@ -1,187 +1,319 @@
-/* The settings page (/me): the profile's header, then /method's grid of contents and open sections. Only what those
-   two don't already have lives here. */
-.px-setid .px-idrow {
-  grid-template-areas: "face name acts";
-  align-items: center;
-}
-.px-setid .px-face {
-  width: 88px;
-  height: 88px;
-  border-radius: 18px;
-}
-.px-setid .px-acts {
-  align-self: center;
-}
-.px-setdoc {
-  margin-top: 40px;
-}
-.px-setmain {
+/* The settings page (/me). Two columns on the site's grid: the 300px rail says whose page it is (their place on the
+   podium) and where you are in it; the main column is the title and the settings. After dusk.bot, a setting is an
+   object, never a line of text: a tile with its mark, its name, how it stands and one control. */
+.px-set {
   display: grid;
-  gap: 48px;
+  grid-template-columns: var(--px-rail-w) minmax(0, 1fr);
+  grid-template-areas: "rail head" "rail main";
+  grid-template-rows: auto 1fr;
+  gap: 28px var(--px-col-gap);
+  padding-top: 40px;
+}
+.px-set > .head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.px-set h1 {
+  margin: 0;
+  font: 600 clamp(32px, 4vw, 48px) / 1.02 var(--px-display);
+  letter-spacing: -0.035em;
+}
+.px-set > .head .do {
+  display: flex;
+  gap: 8px;
+}
+.px-set > .head .px-btn {
+  padding: 0 16px 0 13px;
+  white-space: nowrap;
+}
+.px-set > .head .px-msg {
+  flex: 0 0 100%;
+}
+.px-set > .rail {
+  grid-area: rail;
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  display: grid;
+  gap: 24px;
+}
+.px-set > .rail .px-toc {
+  position: relative;
+  top: 0;
+}
+.px-set > .main {
+  grid-area: main;
+  display: grid;
+  align-content: start;
+  gap: 44px;
   min-width: 0;
 }
-.px-setmain .px-sec {
+.px-set .px-sec {
   min-width: 0;
   scroll-margin-top: 24px;
 }
-.px-setmain .px-sec > p {
+.px-set .px-sec > p {
   max-width: 72ch;
   text-wrap: pretty;
 }
-.px-setnote {
+.px-set .note {
   display: block;
   padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--px-wash);
+  border-radius: var(--px-r-l);
+  background: var(--px-blue-wash);
   font-size: 15px;
 }
-.px-setform {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px 16px;
-  margin-top: 20px;
+
+/* the builder card */
+.px-bcard {
+  overflow: hidden;
+  border-radius: var(--px-r-xl);
+  background: var(--px-wash);
 }
-.px-save {
-  grid-column: 1 / -1;
+.px-bcard .scene {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  gap: 8px 14px;
+  justify-content: flex-end;
+  height: 264px;
+  padding-bottom: 16px;
+  background: #8ec8ee url("./river-card.png") -44px 0 no-repeat;
+  image-rendering: pixelated;
 }
-/* rows on hairlines */
-.px-setrows {
-  margin-top: 8px;
+/* the stone ledge the welcome's podium stands on */
+.px-bcard .scene::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 16px;
+  background: linear-gradient(#e3d3b4 4px, #c4ad88 4px 12px, #a89069 12px);
 }
-.px-setrow {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px 16px;
-  padding: 16px 0;
-}
-.px-setrow + .px-setrow {
-  border-top: 1px solid var(--px-line);
-}
-.px-setrow:last-child {
-  padding-bottom: 0;
-}
-.px-setrow > .px-spr {
-  align-self: start;
-}
-/* nothing to do at the right: the words get that room, up to the edge */
-.px-setrow > div:nth-child(2):last-child {
-  grid-column: 2 / -1;
-}
-.px-setrow p {
+.px-bcard .px-pav {
+  width: 116px;
+  height: 116px;
   margin: 0;
-  font-size: 14.5px;
-  color: var(--px-ink-3);
+  border-radius: 0;
+  image-rendering: auto;
+}
+.px-bcard canvas {
+  display: block;
+  width: 184px;
+  height: auto;
+  image-rendering: pixelated;
+}
+.px-bcard .who {
+  padding: 14px 16px 16px;
+}
+.px-bcard p {
+  margin: 0;
+}
+.px-bcard .nm {
+  font: 600 20px / 1.2 var(--px-display);
+  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
-.px-setrow p:not(.t) + p {
-  margin-top: 6px;
+.px-bcard .nm .px-tick {
+  margin-left: 2px;
+  vertical-align: -3px;
 }
-.px-setrow p.text-destructive {
-  color: var(--destructive);
+.px-bcard .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
 }
-.px-setrow p.text-up {
-  color: var(--up);
+
+/* a group of settings: tiles with the page showing between them */
+.px-tiles {
+  display: grid;
+  gap: 2px;
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: var(--px-r-xl);
 }
-.px-setrow .t {
+.px-tile {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: start; /* on a tile with more to say, the mark and the control stay beside its name */
+  gap: 12px 14px;
+  min-height: 76px;
+  padding: 14px 16px;
+  background: var(--px-wash);
+}
+.px-tile .ic {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: 2px;
+  border-radius: 12px;
+  background: #fff;
+}
+.px-tile .t {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 8px;
-  overflow-wrap: normal;
-  font: 550 15.5px / 24px var(--px-sans);
+  gap: 2px 8px;
+  margin: 0;
   color: var(--px-ink);
+  font: 600 16px / 24px var(--px-sans);
 }
-.px-setrow .t .ok {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font: 500 13px var(--px-sans);
+.px-tile .d,
+.px-tile .d p,
+.px-tile .d .px-msg.rest {
+  margin: 0;
+  color: var(--px-ink-2);
+  font: 400 14.5px / 1.5 var(--px-sans);
+  overflow-wrap: anywhere;
+}
+.px-tile .d p + p,
+.px-tile .d p[role] {
+  margin-top: 4px;
+}
+.px-tile .text-destructive {
+  color: #c10007; /* the site's red is a shade too light on the wash */
+}
+.px-tile .d .text-up {
   color: var(--up);
 }
-.px-setrow .do {
+.px-tile .ct {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 8px;
+  margin-top: 3px;
 }
-.px-setrow .do a:not(.px-btn) {
-  padding: 8px 0;
-  font-size: 14px;
-  color: var(--px-ink-2);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+.px-tile .ct .px-btn {
+  white-space: nowrap;
 }
-@media (hover: hover) {
-  .px-setrow .do a:not(.px-btn):hover {
-    color: var(--px-ink);
+.px-tile .px-sel {
+  width: 200px;
+}
+.px-tile .ct .px-inp:not(select) {
+  width: 280px;
+}
+/* the group's own Save, on the same edges: what it would do under the names, the button under the controls */
+.px-tile.save {
+  align-items: center;
+  min-height: 0;
+}
+.px-tile.save .px-msg {
+  grid-column: 2;
+}
+.px-tile.save .px-msg.rest {
+  font-weight: 400;
+}
+
+@media (max-width: 980px) {
+  .px-set {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "rail" "main";
+    grid-template-rows: none;
+    gap: 20px;
   }
-}
-.px-setli {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-.px-setli .px-inp {
-  flex: 1 1 0;
-  max-width: 400px;
-}
-.px-setli .px-msg {
-  flex: 0 0 100%;
-}
-.px-setli .px-msg:empty {
-  display: none;
+  .px-set > .rail {
+    position: static;
+    gap: 16px;
+    min-width: 0;
+  }
+  /* on its side: the picture, then who */
+  .px-bcard {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+  }
+  .px-bcard .scene {
+    height: 100%;
+    min-height: 132px;
+    padding-bottom: 12px;
+    background-position: -76px -56px;
+  }
+  .px-bcard .scene::after {
+    height: 12px;
+    background: linear-gradient(#e3d3b4 4px, #c4ad88 4px 8px, #a89069 8px);
+  }
+  .px-bcard .px-pav {
+    width: 60px;
+    height: 60px;
+  }
+  .px-bcard canvas {
+    width: 92px;
+  }
+  .px-bcard .who {
+    align-self: center;
+  }
 }
 @media (max-width: 640px) {
-  .px-setid .px-idrow {
-    grid-template-areas:
-      "face name"
-      "acts acts";
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 16px 14px;
+  .px-set {
+    padding-top: 24px;
   }
-  .px-setid .px-face {
-    width: 64px;
-    height: 64px;
-    border-radius: 14px;
+  .px-set > .head {
+    flex-wrap: nowrap;
   }
-  .px-setdoc {
-    gap: 28px;
-    margin-top: 16px;
+  .px-set > .head:has(.px-msg) {
+    flex-wrap: wrap;
   }
-  .px-setmain {
-    gap: 40px;
-  }
-  .px-setform {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .px-setid .px-acts .px-btn {
-    padding: 0 10px;
+  .px-set h1 {
+    font-size: 28px;
     white-space: nowrap;
   }
-  /* the whole address in view, with Save under it as in About you */
-  .px-setli .px-inp {
-    flex-basis: 100%;
-    max-width: none;
+  .px-set > .head .do {
+    gap: 6px;
   }
-  /* what you can do goes under what it says, in line with it, unless it is one short button */
-  .px-setrow .do:has(a) {
-    grid-column: 2 / -1;
-    justify-content: flex-start;
+  .px-set > .head .px-btn {
+    min-height: 40px;
+    padding: 0 11px;
+    font-size: 14px;
   }
-  .px-setrow .do:has(a:not(.px-btn)) {
-    margin-top: -12px;
+  .px-set > .head .px-spr {
+    display: none;
+  }
+  .px-set .wide-only {
+    display: none;
+  }
+  .px-set > .main {
+    gap: 36px;
+  }
+  /* a field or a pair of buttons takes the tile's full width; one short button stays at the right */
+  .px-tile {
+    padding: 14px;
+    gap: 12px 10px;
+  }
+  .px-tile .t {
+    column-gap: 6px;
+  }
+  .px-tile .ct .px-btn {
+    padding: 0 14px;
+  }
+  .px-tile.roomy .ct,
+  .px-tile .ct:has(.px-inp) {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .px-tile .px-sel,
+  .px-tile .ct .px-inp:not(select) {
+    flex: 1;
+    width: 100%;
+  }
+  .px-tile.roomy .px-btn {
+    flex: 1;
   }
 }
-@media (max-width: 374px) {
-  .px-setrow .do {
-    grid-column: 2 / -1;
-    justify-content: flex-start;
+@media (max-width: 359px) {
+  .px-set h1 {
+    font-size: 25px;
+  }
+  .px-set > .head .px-btn {
+    padding: 0 8px;
+  }
+  /* too narrow for words beside a button */
+  .px-tile:not(.save) .ct {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .px-tile:not(.save) .ct .px-btn:not(.dark) {
+    flex: 1;
   }
 }

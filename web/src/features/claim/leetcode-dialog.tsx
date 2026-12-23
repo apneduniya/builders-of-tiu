@@ -104,8 +104,12 @@ export function LeetCodeDialog({
       }}
     >
       <DialogTrigger asChild>
-        <button type="button" className="px-btn">
-          {me.challenge?.queued ? "Check status" : "Link LeetCode"}
+        <button
+          type="button"
+          className="px-btn"
+          aria-label={me.challenge?.queued ? "Check status" : "Link LeetCode"}
+        >
+          {me.challenge?.queued ? "Check" : "Link"}
         </button>
       </DialogTrigger>
       <DialogContent className="px-dlg gap-0 p-0 sm:max-w-[520px]">
