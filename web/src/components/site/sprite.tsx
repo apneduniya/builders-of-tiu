@@ -1,6 +1,7 @@
 import { BRAND } from "@/components/pixel/brand-data";
 import { EMBLEMS } from "@/components/pixel/emblems-data";
 import { ICONS } from "@/components/pixel/icons-data";
+import { TICK } from "@/components/pixel/tick-data";
 
 // Icons repeated on every row are defined once here and referenced with <use>, so a 50-row board doesn't
 // carry 150 copies of the same paths. Colour marks, plus one grey row glyph (web); the level emblems live here too (see LevelEmblem).
@@ -28,6 +29,11 @@ export function IconSprite() {
         ))}
         <symbol id="i-web" viewBox="0 0 24 24">
           <path fill="currentColor" d={ICONS.globe} />
+        </symbol>
+        <symbol id="i-claimed" viewBox="0 0 16 16">
+          {TICK.map(([fill, d]) => (
+            <path key={fill} fill={fill} d={d} />
+          ))}
         </symbol>
         {Object.entries(EMBLEMS).flatMap(([level, drawings]) =>
           (["sm", "lg"] as const).map((v) => (

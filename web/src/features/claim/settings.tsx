@@ -24,6 +24,7 @@ import { ApiError, call, type Me } from "./client";
 import { LeetCodeDialog } from "./leetcode-dialog";
 import { inputClass, primaryButton, Section, Select } from "./parts";
 import { UnclaimDialog } from "./unclaim-dialog";
+import { useLogOut } from "./use-log-out";
 import "./settings.css";
 
 type OnChange = (patch: Partial<Me>) => void;
@@ -132,13 +133,7 @@ function Ready({
     month: "short",
     timeZone: "Asia/Kolkata",
   });
-  const out = useMutation({
-    mutationFn: () => call("/api/auth/signout", { method: "POST" }),
-    onSuccess: () => {
-      syncSession();
-      window.location.assign("/");
-    },
-  });
+  const out = useLogOut();
   return (
     <div className="px-wrap px-set">
       <header className="head">
@@ -158,12 +153,12 @@ function Ready({
           )}
           <button type="button" onClick={() => out.mutate()} className="px-btn">
             <PixelSprite name="logout" size={18} />
-            Sign out
+            Log out
           </button>
         </div>
         {out.isError && (
           <p role="alert" className="px-msg text-destructive">
-            You're still signed in. {out.error.message}
+            You're still logged in. {out.error.message}
           </p>
         )}
       </header>

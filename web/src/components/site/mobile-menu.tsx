@@ -3,9 +3,9 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
 import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
 import { CONNECT } from "@/features/claim/connect";
+import { useDisclosure } from "@/hooks/use-disclosure";
 import { useSessionId } from "@/hooks/use-session";
 import { CLAIMS } from "@/lib/claims";
 import { type RowIcon, SpriteIcon } from "./sprite";
@@ -38,47 +38,19 @@ const GROUPS: { title: string; items: Item[] }[] = [
  * A list under the header, not a drawer: five links don't need a second screen.
  */
 export function MobileMenu() {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const button = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const { open, setOpen, button, panel, panelId } =
+    useDisclosure<HTMLDivElement>();
   const me = useSessionId();
   const path = (usePathname() ?? "/").replace(/\/$/, "") || "/";
-
-  // close on navigation
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the path changes
-  useEffect(() => setOpen(false), [path]);
-
-  useEffect(() => {
-    if (!open) return;
-    panel.current?.querySelector<HTMLElement>("a")?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        button.current?.focus();
-      }
-    };
-    const onDown = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (!panel.current?.contains(t) && !button.current?.contains(t))
-        setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-    };
-  }, [open]);
 
   return (
     <>
       <button
         ref={button}
         type="button"
-        className="px-chip acct px-mm-btn"
+        className="px-mm-btn"
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={panelId}
         aria-label={open ? "Close menu" : "Menu"}
         onClick={() => setOpen((o) => !o)}
       >
@@ -86,7 +58,7 @@ export function MobileMenu() {
       </button>
       <div
         ref={panel}
-        id={id}
+        id={panelId}
         className="px-mm"
         data-open={open || undefined}
         hidden={!open}

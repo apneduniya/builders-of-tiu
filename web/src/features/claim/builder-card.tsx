@@ -81,7 +81,7 @@ export function BuilderCard({
         <p className="nm">
           {name}
           {"\u00a0"}
-          <ClaimedTick size={18} />
+          <ClaimedTick size={16} />
         </p>
         <p className="tags">
           {number && <span className="px-pill gold">Builder no. {number}</span>}

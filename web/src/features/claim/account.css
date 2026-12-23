@@ -1,0 +1,176 @@
+/* The signed-in half of the header's account control (account.tsx). Its box is the rail's shared one (pixel.css); this is
+   what goes in it: the photo filling the plate's start, the name over the username, and the way down. */
+.px-me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  color: #111114;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.px-me > :is(img, svg:not(.chev)) {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+}
+.px-me > .who {
+  flex: 1;
+}
+.px-me > .who,
+.px-acct > .who {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.px-hrail .who > :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.px-hrail .who > b {
+  color: #111114;
+  font: 550 14px / 16px var(--px-sans);
+}
+.px-hrail .who > small {
+  color: #6b6c74;
+  font: 500 12px / 14px var(--px-sans);
+}
+/* 34px of lines in a 40px plate */
+.px-me > .who {
+  gap: 1px;
+}
+.px-hrail .who > .wait {
+  width: 96px;
+  height: 31px;
+  background:
+    linear-gradient(#ececf0, #ececf0) 0 3px / 100% 10px no-repeat,
+    linear-gradient(#ececf0, #ececf0) 0 20px / 64% 8px no-repeat;
+}
+.px-me > .chev {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-right: 12px;
+}
+.px-me[aria-expanded="true"] > .chev {
+  transform: scaleY(-1);
+}
+.px-me[aria-expanded="true"] {
+  background: #f4f4f6;
+}
+
+/* the panel is the plate again, let down under it: same width, same outline, same right edge */
+.px-acct {
+  /* white at every hour, so it takes the page's own ink back over a dark sky */
+  --px-ink: #111114;
+  --px-blue: #2f5bea;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 2px;
+  z-index: 50;
+  width: 242px;
+  background: #fff;
+  box-shadow:
+    0 -2px var(--plate-edge, #111114),
+    0 2px var(--plate-edge, #111114),
+    -2px 0 var(--plate-edge, #111114),
+    2px 0 var(--plate-edge, #111114);
+  color: #111114;
+}
+.px-acct:not([hidden]) {
+  animation: px-mm-in 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.px-acct > .who {
+  display: none;
+  margin: 0;
+  padding: 12px;
+  gap: 2px;
+  border-bottom: 1px solid var(--px-line);
+}
+.px-acct > .it {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 44px;
+  /* the icon centres under the photo */
+  padding: 0 12px 0 11px;
+  color: #111114;
+  font: 500 14.5px var(--px-sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.px-acct > .it + .it {
+  border-top: 1px solid var(--px-line);
+}
+.px-acct > .it:disabled {
+  color: #6b6c74;
+  cursor: default;
+}
+.px-acct > .it:active:not(:disabled) {
+  background: #ececf0;
+}
+.px-acct > .it:focus-visible {
+  outline: 2px solid var(--px-blue);
+  outline-offset: -2px;
+}
+.px-acct > .err {
+  margin: 0;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--px-line);
+  color: var(--destructive);
+  font: 500 13px / 1.4 var(--px-sans);
+}
+@media (hover: hover) {
+  .px-me:hover,
+  .px-acct > .it:hover:not(:disabled) {
+    background: #f4f4f6;
+  }
+}
+
+/* 900px and under the plate is the photo alone; the name moves to the panel (and is still read out on the button) */
+@media (max-width: 900px) {
+  .px-me > .chev {
+    display: none;
+  }
+  .px-me > .who {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .px-acct > .who {
+    display: grid;
+  }
+}
+/* the panel hangs from the rail; on phones from the header, like the menu's list, but only as wide as itself */
+@media (min-width: 641px) {
+  .px-hrail {
+    position: relative;
+  }
+}
+@media (max-width: 640px) {
+  .px-acct {
+    top: calc(100% - 2px);
+    right: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-acct:not([hidden]) {
+    animation: none;
+  }
+}
+
+/* signed in, the page's first paint holds an empty plate, not a "Connect GitHub" that turns into you (header.tsx) */
+html[data-in] .px-hrail > .px-connect {
+  background: #fff;
+  pointer-events: none;
+}
+html[data-in] .px-hrail > .px-connect > * {
+  visibility: hidden;
+}

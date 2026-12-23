@@ -100,7 +100,11 @@ function readSession(): string | null {
 }
 
 /** Reads the cookie again: after signing out or unclaiming here, or on return from another tab. */
-export const syncSession = () => usePage.setState({ session: readSession() });
+export const syncSession = () => {
+  const session = readSession();
+  document.documentElement.toggleAttribute("data-in", !!session);
+  usePage.setState({ session });
+};
 
 if (typeof window !== "undefined") {
   // after create, so the first render still matches the static HTML and the real value follows straight after
