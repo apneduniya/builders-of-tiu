@@ -20,11 +20,13 @@ import { NextStep } from "@/features/profile/next-step";
 import { OwnerOnly } from "@/features/profile/owner-only";
 import { byPicture, ProjectCard } from "@/features/profile/project-card";
 import { RankChart } from "@/features/profile/rank-chart";
+import { ReadmeBadge } from "@/features/profile/readme-badge";
 import { ShareButton } from "@/features/profile/share-button";
 import { shades } from "@/features/profile/snake-path";
 import { VIEW_SCRIPT } from "@/features/profile/view";
 import { ViewSwitch } from "@/features/profile/view-switch";
 import { fastestWayUp } from "@/lib/advice";
+import { badgeLine, badgeSnippet } from "@/lib/badge";
 import { CLAIMS } from "@/lib/claims";
 import { people, person, rows, snapshot } from "@/lib/data";
 import { facts } from "@/lib/facts";
@@ -33,6 +35,7 @@ import { displayName, nf, siteLabel } from "@/lib/format";
 import { inSearch } from "@/lib/in-search";
 import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
 import { bqGain, payoff } from "@/lib/payoff";
+import { SITE } from "@/lib/site";
 import { profileLd } from "@/lib/structured-data";
 import type { BoardId, Part, Person } from "@/lib/types";
 
@@ -60,6 +63,27 @@ export async function generateMetadata({
     description:
       `${p.name} at Techno India University${ranks ? `: ${ranks}` : ""}. ${p.gh?.why ?? p.lc?.why ?? ""}`.trim(),
   };
+}
+
+/** The README badge, offered to whoever this page may be about: the owner once it is claimed, anyone until then. */
+function BadgeSection({ p }: { p: Person }) {
+  const line = badgeLine(p);
+  const badge = (
+    <section className="px-sec" aria-labelledby="badge-title">
+      <h2 id="badge-title">
+        {p.claimed ? "Your GitHub badge" : "Is this you? Show it on GitHub"}
+      </h2>
+      <p>
+        Paste this into your GitHub profile README. It updates itself every day.
+      </p>
+      <ReadmeBadge
+        id={p.id}
+        line={line}
+        snippet={badgeSnippet(SITE, p.id, line)}
+      />
+    </section>
+  );
+  return p.claimed ? <OwnerOnly id={p.id}>{badge}</OwnerOnly> : badge;
 }
 
 const plain = (s: string) =>
@@ -391,6 +415,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             <PersonTimeline events={recent} joined={joined} />
           </section>
         )}
+        {main && <BadgeSection p={p} />}
       </div>
       <section className="px-wrap px-full" aria-label="All stats">
         {main?.rank && (

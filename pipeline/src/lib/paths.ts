@@ -20,6 +20,7 @@ export const paths = {
   snapshot: join(root, "public", "snapshot.json"),
   activity: join(root, "public", "activity.json"), // the activity feed (feed.ts)
   projects: join(root, "public", "projects.json"), // what project cards show (projects.ts)
+  hackathons: join(root, "public", "hackathons.json"), // upcoming ones near TIU (hackathons.ts)
   claims: join(root, "private", "claims.json"), // exported from the site database by scripts/claims.sh
 };
 

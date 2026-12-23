@@ -1,0 +1,240 @@
+/* /hackathons and /coding-at-tiu: pages for people arriving from search, on the activity page's frame (main column and
+   300px rail, both starting on the same ink rule). */
+.px-gd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--px-rail-w);
+  gap: var(--px-col-gap);
+  align-items: start;
+  padding-top: 32px;
+  padding-bottom: 64px;
+}
+@media (max-width: 980px) {
+  .px-gd {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+.px-gd-none {
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--px-ink);
+  color: var(--px-ink-2);
+  font-size: 16px;
+}
+
+/* hackathons, after dev.events: when, then what and where. The month sits where a day does on /activity */
+.px-hk-month {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 0 24px;
+  border-top: 1px solid var(--px-ink);
+}
+.px-hk-month > h2 {
+  margin: 0;
+  padding-top: 22px;
+  color: var(--px-ink-2);
+  font: 500 13px / 1.45 var(--px-sans);
+}
+.px-hk-month ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.px-hk {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 16px;
+  padding: 20px 0;
+}
+.px-hk + .px-hk {
+  border-top: 1px solid var(--px-line);
+}
+/* a tear-off calendar page in the site's cut-corner frame */
+.px-hk-day {
+  display: grid;
+  grid-template-rows: 20px 1fr;
+  width: 56px;
+  height: 60px;
+  border: 2px solid var(--px-ink);
+  background: #fff;
+  clip-path: polygon(
+    2px 0,
+    calc(100% - 2px) 0,
+    calc(100% - 2px) 2px,
+    100% 2px,
+    100% calc(100% - 2px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 2px) 100%,
+    2px 100%,
+    2px calc(100% - 2px),
+    0 calc(100% - 2px),
+    0 2px,
+    2px 2px
+  );
+  text-align: center;
+}
+.px-hk-day small {
+  background: #a63c26; /* the footer wall's brick */
+  color: #fff;
+  font: 600 12px / 20px var(--px-sans);
+}
+.px-hk-day b {
+  align-self: center;
+  font: 600 24px / 1 var(--px-display);
+  letter-spacing: -0.02em;
+}
+.px-hk h3 {
+  margin: 0;
+  font: 600 19px / 26px var(--px-display);
+  letter-spacing: -0.02em;
+}
+.px-hk h3 a {
+  color: var(--px-ink);
+  text-decoration: none;
+}
+.px-hk h3 .px-spr {
+  margin-left: 8px;
+  color: var(--px-ink-3);
+}
+@media (hover: hover) {
+  .px-hk h3 a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
+.px-hk p {
+  margin: 2px 0 0;
+  color: var(--px-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+.px-hk-month .px-hk-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.px-hk-tags li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--px-wash);
+  color: var(--px-ink);
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .px-hk-month {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .px-hk-month > h2 {
+    padding-top: 12px;
+  }
+  .px-hk {
+    padding: 14px 0 18px;
+  }
+}
+
+.px-gd-wins {
+  display: grid;
+  gap: 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.px-gd-wins :is(b, span, a) {
+  display: block;
+}
+.px-gd-wins b {
+  font-weight: 550;
+}
+.px-gd-wins span {
+  color: var(--px-text);
+}
+.px-gd-wins a {
+  width: fit-content;
+  margin-top: 2px;
+  color: var(--px-ink-2);
+  font-size: 13.5px;
+  line-height: 24px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* the article */
+.px-gd-doc {
+  display: grid;
+  gap: 48px;
+}
+.px-gd-doc .px-sec h2 {
+  margin-bottom: 6px;
+  font-size: 24px;
+}
+.px-gd-doc :is(p, li) {
+  max-width: 64ch;
+  color: var(--px-text);
+  font-size: 16.5px;
+  line-height: 1.6;
+}
+.px-gd-doc .px-sec > p {
+  font-size: 16.5px;
+}
+.px-gd-doc li a {
+  color: var(--px-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.px-gd-doc li b {
+  color: var(--px-ink);
+  font-weight: 550;
+}
+.px-gd-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.px-gd-doc .px-gd-tiles li {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border: 1px solid var(--px-line);
+  border-radius: var(--px-r-l);
+}
+.px-gd-doc .px-gd-tiles b {
+  margin-top: 14px;
+  font: 600 36px / 1 var(--px-display);
+  letter-spacing: -0.03em;
+}
+.px-gd-tiles span {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.px-gd-steps,
+.px-gd-limits {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
+.px-gd-steps {
+  list-style: decimal;
+}
+.px-gd-limits {
+  list-style: disc;
+}
+@media (max-width: 760px) {
+  .px-gd-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

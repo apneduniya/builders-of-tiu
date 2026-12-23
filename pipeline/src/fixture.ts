@@ -1,6 +1,7 @@
 // Synthetic snapshot + activity feed for CI and quick local e2e: fake students, run through the real
 // scoring, schema and feed code, so the site builds without the private daily data (data/ is git-ignored).
 // Deterministic for a given day. Usage: bun src/fixture.ts <out-dir> [count]
+import type { Hackathons } from "./hackathons";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { buildSnapshot, publicFeed } from "./build";
@@ -154,6 +155,20 @@ export function fixture(count = 120, now = Date.now()) {
   return { snapshot, feed };
 }
 
+/** Three made-up hackathons: open near campus, closed to applications, and with the least an organiser fills in. */
+function sampleHackathons(now: number): Hackathons {
+  const at = (days: number) => new Date(now + days * 86_400_000).toISOString();
+  return {
+    schema: 1,
+    checkedAt: at(0),
+    events: [
+      { slug: "sample-hack", name: "Sample Hack 1.0", starts: at(20), ends: at(21), applyBy: at(8), venue: "Sample Building", city: "Salt Lake", team: [2, 4], nearby: true },
+      { slug: "example-jam", name: "Example Jam", starts: at(24), ends: at(25), applyBy: at(-1), venue: "Example College", city: "Kalyani", team: [3, 3], nearby: false },
+      { slug: "bare-hack", name: "Bare Hack", starts: at(60), ends: at(61), applyBy: null, venue: null, city: "Kolkata", team: null, nearby: false },
+    ],
+  };
+}
+
 if (import.meta.main) {
   const out = process.argv[2];
   if (!out) throw new Error("usage: bun src/fixture.ts <out-dir> [count]");
@@ -161,6 +176,7 @@ if (import.meta.main) {
   mkdirSync(out, { recursive: true });
   await Bun.write(join(out, "snapshot.json"), JSON.stringify(snapshot));
   await Bun.write(join(out, "activity.json"), JSON.stringify(feed));
+  await Bun.write(join(out, "hackathons.json"), JSON.stringify(sampleHackathons(Date.parse(snapshot.generatedAt))));
   const levels = snapshot.people.reduce<Record<string, number>>((m, p) => ((m[p.gh?.level ?? "–"] = (m[p.gh?.level ?? "–"] ?? 0) + 1), m), {});
   console.log(`fixture: ${snapshot.people.length} people, ${feed.events.length} feed events, GitHub levels ${JSON.stringify(levels)} → ${out}`);
 }
