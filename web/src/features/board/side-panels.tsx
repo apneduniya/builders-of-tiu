@@ -8,7 +8,7 @@ import type { Level, Row } from "@/lib/types";
 import { climbers } from "./climbers";
 import { Num } from "./hero-band";
 import { Delta, Movement } from "./movement";
-import { pile } from "./solved";
+import { PER_LINE_WIDE, pile } from "./solved";
 import { columnPaths, compared, type Week } from "./week";
 
 /** Five levels as a ladder: what each means and how many people are on it. */
@@ -163,7 +163,9 @@ export function SolvedCard({
   students: number;
 }) {
   const total = split[0] + split[1] + split[2];
-  const { unit, width, height, paths } = pile(split);
+  // CSS shows the one that suits the card's width; a square means the same in both
+  const piles = [pile(split), pile(split, PER_LINE_WIDE)];
+  const unit = piles[0]!.unit;
   return (
     <section className="px-rcard" aria-labelledby="solved-title">
       <h2 id="solved-title">{total.toLocaleString("en-IN")} problems</h2>
@@ -172,17 +174,20 @@ export function SolvedCard({
       </p>
       {total > 0 && (
         <div className="px-lcs">
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            width={width}
-            height={height}
-            shapeRendering="crispEdges"
-            aria-hidden
-          >
-            {DIFFICULTY.map((d, i) => (
-              <path key={d} data-d={d} d={paths[i]} fill={`var(--lc-${d})`} />
-            ))}
-          </svg>
+          {piles.map(({ width, height, paths }) => (
+            <svg
+              key={width}
+              viewBox={`0 0 ${width} ${height}`}
+              width={width}
+              height={height}
+              shapeRendering="crispEdges"
+              aria-hidden
+            >
+              {DIFFICULTY.map((d, i) => (
+                <path key={d} data-d={d} d={paths[i]} fill={`var(--lc-${d})`} />
+              ))}
+            </svg>
+          ))}
           <ul>
             {DIFFICULTY.map((d, i) => (
               <li key={d} data-d={d}>
