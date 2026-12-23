@@ -192,13 +192,42 @@
   gap: 8px;
   margin: 0 0 24px;
 }
+/* pick one of many: the board's switch (pixel.css, .px-tabs) with its segments apart, so they can wrap. The pick is
+   solid ink, the rest flat wash. */
 .px-fd-chips .px-chip {
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 0;
+  margin: 2px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--px-wash);
+  box-shadow: var(--px-step-wash);
+  color: var(--px-ink-2);
   transition: none; /* the pressed state and the rows change in the same frame */
+}
+.px-fd-chips .px-chip.on {
+  background: #111114;
+  box-shadow: var(--px-step);
+  color: #fff;
+}
+@media (hover: hover) {
+  .px-fd-chips .px-chip:not(.on):hover {
+    color: var(--px-ink);
+  }
+}
+.px-fd-chips .px-chip:active {
+  scale: none;
+  transform: translateY(1px);
+}
+.px-fd-chips .px-chip:focus-visible {
+  outline-offset: 4px;
 }
 .px-fd-n {
   font: 400 12.5px var(--px-mono);
   font-variant-numeric: tabular-nums;
-  opacity: 0.72;
+  opacity: 0.85; /* 5.7:1 on the wash; 0.72 was too faint there */
 }
 .px-fd-day {
   display: grid;
