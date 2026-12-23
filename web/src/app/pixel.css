@@ -210,8 +210,8 @@
   width: 18px;
   height: 18px;
 }
-/* boards: a segmented control, the brand mark of each source beside its name.
-   No rule under it, so the table starts at its own column labels. */
+/* segmented controls: the boards (links, each with its source's brand mark), and a pick of two (radios in a fieldset:
+   Active or Everyone, a profile's view). One rail, one segment, whatever they hold. No rule under it, so the table starts at its own column labels. */
 .px-tabs {
   position: relative;
   isolation: isolate; /* the thumb sits under every label but over the rail */
@@ -225,7 +225,12 @@
   scrollbar-width: none;
   font-size: 14px;
 }
-.px-tabs a {
+fieldset.px-tabs {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+}
+.px-tabs :is(a, label) {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -237,13 +242,14 @@
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
 }
 @media (hover: hover) {
-  .px-tabs a:hover {
+  .px-tabs :is(a, label):hover {
     color: var(--px-ink);
   }
 }
-.px-tabs a.on {
+.px-tabs :is(a.on, label:has(:checked)) {
   color: var(--px-ink);
 }
 /* the white thumb: right without a script; components/site/slide-thumb.tsx slides it over from the last tab */
@@ -259,7 +265,7 @@
     0 1px 2px rgba(0, 0, 0, 0.06),
     0 0 0 1px var(--px-line);
 }
-.px-tabs a:focus-visible {
+.px-tabs :is(a:focus-visible, label:has(:focus-visible)) {
   outline: 2px solid var(--px-blue);
   outline-offset: -2px;
 }
@@ -287,13 +293,6 @@
     filter: none;
     opacity: 1;
   }
-}
-/* Active or Everyone */
-fieldset.px-tabs {
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--px-line-2);
-  border-radius: 10px;
 }
 :where(.px-page)
   :where(a, button, summary, input, select, label):focus-visible {
@@ -1875,25 +1874,6 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-view {
   flex: none;
   margin-left: auto;
-}
-.px-view label {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 9px;
-  color: var(--px-ink-3);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.px-view label:has(:checked) {
-  color: var(--px-ink);
-}
-.px-view label:has(:focus-visible) {
-  outline: 2px solid var(--px-blue);
 }
 .px-mine {
   display: flex;
@@ -3904,7 +3884,7 @@ html[data-view="all"] .px-full {
   }
   .px-view label {
     flex: 1;
-    height: 40px;
+    justify-content: center;
   }
   .px-simple {
     gap: 36px;
@@ -4101,6 +4081,24 @@ html[data-view="all"] .px-full {
   .px-bhead .tools .px-youchip {
     order: 1;
     margin-left: auto;
+    padding-right: 10px;
+  }
+  /* signed in, the line also holds your chip, so the filter is its icon, as search is in the header. data-in is there
+     from the first paint (header.tsx), so the filter never changes size under you. */
+  html[data-in] .px-bhead .tools .px-filter {
+    min-width: 44px;
+    justify-content: center;
+    padding: 0 12px;
+  }
+  html[data-in] .px-filter .lb {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .px-bhead fieldset.px-tabs label {
+    padding: 0 10px;
   }
   .px-head {
     display: none;
@@ -4247,6 +4245,23 @@ html[data-view="all"] .px-full {
   }
 }
 
+/* narrow phones: your chip is the tag and the rank, so the toolbar keeps its one line */
+@media (max-width: 389px) {
+  .px-youchip .px-av {
+    display: none;
+  }
+}
+@media (max-width: 343px) {
+  .px-bhead .tools {
+    gap: 6px;
+  }
+  .px-bhead .tools .px-youchip {
+    padding: 0 7px;
+  }
+  .px-bhead fieldset.px-tabs label {
+    padding: 0 7px;
+  }
+}
 /* narrow phones: a row's "stands out for" line is read in full. It wraps, and on LeetCode rows the difficulty bar
    moves under it instead of squeezing it to "Solved so…". */
 @media (max-width: 440px) {

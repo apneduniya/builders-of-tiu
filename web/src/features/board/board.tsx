@@ -102,9 +102,6 @@ const countLevels = (list: Row[]) => {
 const sel = (attr: string, values: string[]) =>
   values.map((v) => `[data-${attr}="${CSS.escape(v)}"]`).join(",");
 
-const SEGMENT =
-  "relative cursor-pointer rounded-[9px] px-3 py-1.5 text-[13px] has-[:focus-visible]:outline-2";
-
 function Options({
   title,
   name,
@@ -297,11 +294,12 @@ export function BoardToolbar({
         />
         <button
           type="button"
-          className={cn("px-chip", active > 0 && "on")}
+          className={cn("px-chip px-filter", active > 0 && "on")}
           popoverTarget="board-filter"
         >
           <PixelSprite name="filter" />
-          Filter{active ? ` · ${active}` : ""}
+          <span className="lb">Filter</span>
+          {active > 0 && <span>{active}</span>}
         </button>
         <div id="board-filter" popover="auto" className="px-pop">
           <Options
@@ -346,10 +344,10 @@ export function BoardToolbar({
           </button>
         ))}
         {totals.everyone > totals.active && (
-          <fieldset className="px-tabs m-0 border-0">
+          <fieldset className="px-tabs">
             <legend className="px-sr">who to show</legend>
             {SHOWS.map((s) => (
-              <label key={s} className={SEGMENT}>
+              <label key={s}>
                 <input
                   type="radio"
                   name="show"
@@ -412,9 +410,9 @@ export function RestingNote({ board }: { board: BoardId }) {
 export function BoardToolbarStatic() {
   return (
     <div className="tools">
-      <button type="button" className="px-chip" disabled>
+      <button type="button" className="px-chip px-filter" disabled>
         <PixelSprite name="filter" />
-        Filter
+        <span className="lb">Filter</span>
       </button>
     </div>
   );

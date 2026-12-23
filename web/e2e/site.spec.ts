@@ -954,6 +954,58 @@ test("signed in, the header shows who you are and opens Manage profile and Log o
   await expect(button).toHaveCount(0);
 });
 
+test("the board's toolbar: one height, one text style, and your chip on the same line", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const claims = (await page.locator(".px-hrail > .px-connect").count()) > 0;
+  test.skip(!claims, "built with claims off");
+  const all = (await (
+    await page.request.get("./search-index.json")
+  ).json()) as { id: string; gh: number | null }[];
+  const ranked = all.find((p) => p.gh)!;
+  await page.context().addCookies([
+    {
+      name: "bt_in",
+      value: ranked.id,
+      domain: new URL(page.url()).hostname,
+      path: "/",
+    },
+  ]);
+  await page.reload();
+  await expect(page.locator(".px-youchip")).toBeVisible();
+  // the widest rank the real board has, whatever the fixture's size
+  await page.locator(".px-youchip .rk").evaluate((el) => {
+    el.textContent = "#188";
+  });
+  for (const width of [320, 360, 375, 390, 430, 640, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const got = await page.evaluate(() => {
+      const box = (q: string) =>
+        document.querySelector(q)!.getBoundingClientRect();
+      const text = (q: string) => {
+        const s = getComputedStyle(document.querySelector(q)!);
+        return `${s.fontSize} ${s.fontWeight}`;
+      };
+      const parts = [".px-filter", ".tools .px-tabs", ".px-youchip"];
+      return {
+        heights: [".px-bhead nav", ...parts].map((q) => box(q).height),
+        lines: new Set(parts.map((q) => Math.round(box(q).top))).size,
+        same: text(".tools .px-tabs label") === text(".px-bhead nav a"),
+        filter: box(".px-filter").width === 44,
+        over: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    expect(got, `at ${width}px`).toEqual({
+      heights: [44, 44, 44, 44],
+      lines: 1,
+      same: true,
+      filter: width <= 640,
+      over: 0,
+    });
+  }
+});
+
 test("header buttons stay readable at night", async ({ page }) => {
   type Shared = Window & { __skyHour?: number };
   await page.goto("./");
