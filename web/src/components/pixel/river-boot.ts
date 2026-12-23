@@ -22,8 +22,10 @@ function measure(host: HTMLElement): Geo | null {
   const height = host.clientHeight;
   if (!width || !height) return null;
   const style = getComputedStyle(host);
-  const num = (v: string, d: number) =>
-    Number.parseFloat(style.getPropertyValue(v)) || d;
+  const num = (v: string, d: number) => {
+    const n = Number.parseFloat(style.getPropertyValue(v));
+    return Number.isNaN(n) ? d : n; // 0 counts: a scene can have no steps
+  };
   const P = Math.round(num("--sky-px", 4));
   const W = Math.ceil(width / P);
   const H = Math.ceil(height / P);

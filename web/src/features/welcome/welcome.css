@@ -3,9 +3,9 @@
    the brick it takes its colour and its tick while the cat jumps and the confetti goes up. */
 .px-sky.px-wl {
   --sky-horizon: 488px;
-  --sky-ghat: 80px; /* four whole steps, so the last one meets the ledge */
+  --sky-ghat: 0px; /* no steps: the podium stands on the ledge, as the cat does in the run */
   --sky-fade: 36px; /* here the ledge: nine cells, like the run's */
-  height: 748px;
+  height: 700px;
 }
 /* the ledge, until the scene is drawn */
 .px-wl::before {
@@ -76,8 +76,7 @@ body:has(.px-wl) .px-foot-by {
 }
 .px-wl .px-figs {
   display: block;
-  /* five cells down is the first step's edge on this taller ghat; off it, the scene would snap the brick away from us */
-  bottom: calc(var(--sky-fade) + var(--sky-ghat) - var(--sky-px) * 5px);
+  bottom: var(--sky-fade);
   width: 320px;
 }
 .px-wl .px-figs .blk {
@@ -158,8 +157,7 @@ body:has(.px-wl) .px-foot-by {
   .px-sky.px-wl {
     --sky-px: 4;
     --sky-horizon: 520px;
-    --sky-ghat: 48px;
-    height: 760px;
+    height: 724px;
   }
   .px-wl .px-sky-text {
     max-width: none;
@@ -181,7 +179,6 @@ body:has(.px-wl) .px-foot-by {
   }
   .px-wl .px-figs {
     right: 0;
-    bottom: calc(var(--sky-fade) + var(--sky-ghat) - var(--sky-px) * 3px);
     left: 0;
     width: 304px;
     margin: 0 auto;

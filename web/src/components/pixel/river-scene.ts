@@ -32,7 +32,7 @@ export type Geo = {
   hz: number;
   gt: number;
   ft: number;
-  /** from `ft` down is the stone ledge on the footer's wall, not the mist into a white page */
+  /** no steps and no mist into a white page: from `ft` (which is `gt`) down is the stone ledge on the footer's wall */
   ledge?: boolean;
   textW: number;
   /** the text block's top and bottom rows, in cells */
@@ -201,14 +201,16 @@ export function buildScene(g: Geo, seed: number) {
   // the ghat under the podium: stone steps, each reaching further into the river, so its end is a staircase
   const STEPS = 4;
   const sh = Math.max(2, Math.floor((ft - gt) / STEPS));
-  const gx = g.plinths.length
-    ? Math.max(0, Math.min(...g.plinths.map((p) => p.x)) - 12)
-    : Math.round(W * 0.55);
+  const gx = g.ledge
+    ? 0
+    : g.plinths.length
+      ? Math.max(0, Math.min(...g.plinths.map((p) => p.x)) - 12)
+      : Math.round(W * 0.55);
   const hash = (hx: number, hy: number) => {
     const v = Math.sin(hx * 127.1 + hy * 311.7 + seed) * 43758.5453;
     return v - Math.floor(v);
   };
-  for (let s = 0; s < STEPS; s++) {
+  for (let s = 0; s < STEPS && !g.ledge; s++) {
     const y0 = gt + s * sh;
     const y1 = y0 + sh;
     const xs = Math.max(0, gx - s * 4);

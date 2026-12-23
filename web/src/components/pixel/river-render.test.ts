@@ -15,7 +15,7 @@ const SIZES: Record<string, Geo> = {
     H: 109,
     P: 4,
     hz: 60,
-    gt: 80,
+    gt: 100,
     ft: 100,
     ledge: true,
     textW: 90,
@@ -23,7 +23,7 @@ const SIZES: Record<string, Geo> = {
     textBottom: 46,
     arc: 0.72,
     top: 12,
-    plinths: plinths(195, 85),
+    plinths: plinths(195, 100),
   },
   desktop: {
     W: 200,
