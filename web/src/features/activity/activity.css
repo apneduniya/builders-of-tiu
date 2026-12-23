@@ -21,11 +21,11 @@
 .px-fd-row:first-child {
   border-top: 0;
 }
+/* the photo is centred on the name and action lines together (43px) */
 .px-fd-av {
   display: block;
-  margin-top: 2px;
+  margin-top: 3px;
 }
-/* 36px: the height of the name and action lines together, so the photo frames them */
 .px-fd-av .px-av {
   width: 36px;
   height: 36px;
@@ -43,7 +43,7 @@
 .px-fd-top .px-fd-who {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
 .px-fd-nm {
@@ -56,7 +56,7 @@
   min-width: 0;
 }
 .px-fd-line {
-  margin: 0;
+  margin: 4px 0 0; /* the emblems on the two lines never touch */
   color: var(--px-ink-2);
   font-size: 13.5px;
   line-height: 19px;
@@ -71,11 +71,12 @@
   color: var(--px-ink);
   font-weight: 550;
 }
-/* the level's emblem sits inside the word, on its baseline */
+/* the level's emblem sits in the sentence with the same air on both sides: 6px, counting the word space before it */
 .px-fd-lv {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  margin-left: 3px;
   vertical-align: bottom;
 }
 @media (hover: hover) {
@@ -91,7 +92,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 16px;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 .px-fd-ln {
   display: inline-flex;
@@ -143,7 +144,7 @@
   }
 }
 .px-fd-text {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   color: var(--px-ink-3);
   font-size: 13px;
   line-height: 1.45;
@@ -388,9 +389,22 @@
 .px-ev-h .px-fd-obj {
   font-weight: 600;
 }
+/* in the heading the emblem stands on the baseline with the words, at a size that fits them */
 .px-ev-h .px-fd-lv {
+  align-items: baseline;
   gap: 0.2em;
+  margin-left: 0;
   vertical-align: baseline;
+}
+.px-ev-h .px-em {
+  width: 32px;
+  height: 32px;
+}
+@media (max-width: 640px) {
+  .px-ev-h .px-em {
+    width: 24px;
+    height: 24px;
+  }
 }
 .px-ev-text {
   margin: 14px 0 0;
