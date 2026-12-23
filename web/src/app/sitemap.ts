@@ -1,18 +1,21 @@
 import type { MetadataRoute } from "next";
 import { people, snapshot } from "@/lib/data";
+import { inSearch } from "@/lib/in-search";
 import { SITE } from "@/lib/site";
 
 export const dynamic = "force-static";
 
-/** The boards, the feed, the rules and every profile. Single activity events are too thin to list. */
+/** The boards, the feed, the names, the rules and every profile search should list (lib/in-search.ts). */
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = snapshot().generatedAt;
   return [
-    ...["/", "/leetcode/", "/activity/"].map((p) => ({
+    ...["/", "/leetcode/", "/activity/", "/students/"].map((p) => ({
       url: SITE + p,
       lastModified,
     })),
     { url: `${SITE}/method/` },
-    ...people().map((p) => ({ url: `${SITE}/u/${p.id}/`, lastModified })),
+    ...people()
+      .filter(inSearch)
+      .map((p) => ({ url: `${SITE}/u/${p.id}/`, lastModified })),
   ];
 }

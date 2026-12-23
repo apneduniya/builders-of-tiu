@@ -28,6 +28,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!e) return {};
   return {
     title: sentence(e, false),
+    // made to be shared: one line about one event is too little for a search result of its own
+    robots: { index: false },
     description:
       e.text ??
       `${e.name} on Builders of TIU, ranked on public GitHub and LeetCode work.`,

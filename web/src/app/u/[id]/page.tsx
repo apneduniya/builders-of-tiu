@@ -30,6 +30,7 @@ import { people, person, rows, snapshot } from "@/lib/data";
 import { facts } from "@/lib/facts";
 import { personFeed } from "@/lib/feed";
 import { displayName, nf, siteLabel } from "@/lib/format";
+import { inSearch } from "@/lib/in-search";
 import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
 import { bqGain, payoff } from "@/lib/payoff";
 import { profileLd } from "@/lib/structured-data";
@@ -55,6 +56,7 @@ export async function generateMetadata({
     .join(", ");
   return {
     title: `${p.name}, Techno India University`,
+    robots: inSearch(p) ? undefined : { index: false },
     description:
       `${p.name} at Techno India University${ranks ? `: ${ranks}` : ""}. ${p.gh?.why ?? p.lc?.why ?? ""}`.trim(),
   };
