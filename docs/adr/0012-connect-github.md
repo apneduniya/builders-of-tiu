@@ -7,7 +7,7 @@ Only 3 of 575 listed students had claimed their profile. The header said "Manage
 
 ## Decision
 - **One door.** "Connect GitHub" goes straight to GitHub. On return, a signed 30-minute pass opens `/claim/join`: "Found you" for a listed student (one tick, 18+), "Join the board" for anyone else (year, department, "I study at TIU", 18+). Then `/welcome`.
-- **Joining lists you.** This changes ADR 0002 for one case: a student's own word, given while signed in to the GitHub account being listed, counts as high confidence. `reject_tiu` in `manual.yaml` and the suppress list still win, every joiner is in `review.md`, and the hourly job tells Adarsh who joined.
+- **Joining lists you.** This changes ADR 0002 for one case: a student's own word, given while signed in to the GitHub account being listed, counts as high confidence. `reject_tiu` in `manual.yaml` and the suppress list still win, every joiner is in `review.md`, and the hourly job tells Adarsh about every new claim, saying who joined and who was already listed.
 - **It is tied to the claim.** Unclaiming removes the only evidence, so someone who joined this way leaves the board.
 - **A builder number.** Claims are numbered in order and a number is kept for good. It is the reward: true, scarce, and equal for a newcomer and for #1. Claiming still never changes a score, level or rank, so the page never says it did.
 

@@ -3,7 +3,7 @@
 // Uses the wrangler CLI with the account token from ~/.secrets/agent.env; nothing here is public.
 import { createHash } from "node:crypto";
 import { chmod } from "node:fs/promises";
-import { type ClaimRow, ClaimsFile, joinedRows, type JoinRow } from "./claims";
+import { claimMessage, type ClaimRow, ClaimsFile, joinedRows, type JoinRow } from "./claims";
 import { paths } from "./lib/paths";
 import { fetchLeetCodeSummary } from "./sources/leetcode";
 
@@ -69,13 +69,13 @@ async function main() {
   const before = new Set(joinedRows(prev).map((j) => j.github_id));
   const joined = joinedRows(file).filter((j) => !before.has(j.github_id)).map((j) => j.login.toLowerCase());
   console.log(`only=${[...new Set([...fresh.map((c) => c.login.toLowerCase()), ...joined])].join(",")}`);
-  // nobody checks them first (ADR 0012), so Adarsh hears who they are; both the hourly and the daily job come through here
-  if (prev && joined.length) {
-    const text = `Builders of TIU: ${joined.map((l) => `github.com/${l}`).join(", ")} joined by connecting GitHub and ${joined.length === 1 ? "goes" : "go"} on the board with this update. Not at TIU? Tell me and I'll take them off.`;
+  // nobody checks joiners first (ADR 0012), so Adarsh hears about every claim; the hourly and the daily job both come through here
+  const text = claimMessage(prev, file);
+  if (text) {
     try {
       await Bun.spawn(["notify", text], { stdout: "ignore", stderr: "ignore" }).exited;
     } catch {
-      console.error("couldn't tell Adarsh who joined"); // no notify here; review.md has them too
+      console.error("couldn't tell Adarsh who claimed"); // no notify here; review.md has them too
     }
   }
   console.log(changed ? "changed" : "same");
