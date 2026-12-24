@@ -14,6 +14,7 @@
   --px-blue: #2f5bea;
   --px-blue-wash: #eef2fe;
   --px-green: #2ea043;
+  --px-fresh: #1a7f37; /* the same green, dark enough for white text: 5:1 */
   --px-r-xl: 20px;
   --px-r-l: 14px;
   --px-r-m: 10px;
@@ -416,6 +417,25 @@ fieldset.px-tabs {
   outline: 2px solid var(--px-blue);
   outline-offset: -2px;
 }
+/* "new since your last visit" (lib/seen.ts): the "You" tag's twin in the green of the Updated square */
+.px-news {
+  flex: none;
+  padding: 1px 6px;
+  background: var(--px-fresh);
+  color: #fff;
+  font: 500 11px / 16px var(--px-pixel);
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+/* on the link's shoulder, out of the flow, so the links don't move when the count arrives */
+.px-nav > a.l > .px-news {
+  position: absolute;
+  bottom: calc(50% + 4px);
+  left: calc(100% - var(--pad) - 1px);
+  padding: 0 4px;
+  font-family: var(--px-mono); /* a number */
+  line-height: 14px;
+}
 /* search, profile and menu share the page grid's rail: the last link ends on the main column's edge, 40px before it */
 .px-hrail {
   display: flex;
@@ -573,6 +593,18 @@ body:has(.px-run, [data-ledge]) .px-wall > .px-wall-mist {
   font: 500 13.5px var(--px-sans);
   font-variant-numeric: tabular-nums;
   color: var(--px-ink-3);
+}
+/* the smallest phones: two short lines without the dot between them, the square beside the first */
+@media (max-width: 359px) {
+  .px-kick {
+    align-items: baseline;
+  }
+  .px-kick .px-nw {
+    display: block;
+  }
+  .px-kick-dot {
+    display: none;
+  }
 }
 .px-kick i {
   width: 8px;
@@ -4476,9 +4508,19 @@ html[data-view="all"] .px-full {
 
 /* between phones and laptops the full header has to fit one row (the hero scene starts under a header of --hdr):
    no wrapping, tighter links */
+/* the hero's line stops before the bridge's first tower */
+@media (max-width: 900px) {
+  .px-sky-text .px-kick .long {
+    display: none;
+  }
+}
 @media (min-width: 641px) and (max-width: 900px) {
   .px-nav > a.l {
     --pad: 9px;
+  }
+  /* the links are closer here: the count stands above the next one's first letter */
+  .px-nav > a.l > .px-news {
+    bottom: calc(50% + 9px);
   }
   .px-hrail {
     width: auto;

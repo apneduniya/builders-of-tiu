@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
 import { CONNECT } from "@/features/claim/connect";
 import { useDisclosure } from "@/hooks/use-disclosure";
+import { useFeedNews } from "@/hooks/use-feed-news";
 import { useSessionId } from "@/hooks/use-session";
 import { CLAIMS } from "@/lib/claims";
 import { type RowIcon, SpriteIcon } from "./sprite";
@@ -41,6 +42,7 @@ export function MobileMenu() {
   const { open, setOpen, button, panel, panelId } =
     useDisclosure<HTMLDivElement>();
   const me = useSessionId();
+  const news = useFeedNews();
   const path = (usePathname() ?? "/").replace(/\/$/, "") || "/";
 
   return (
@@ -51,7 +53,10 @@ export function MobileMenu() {
         className="px-mm-btn"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={open ? "Close menu" : "Menu"}
+        aria-label={
+          open ? "Close menu" : news ? `Menu, ${news} new in Activity` : "Menu"
+        }
+        data-news={(!open && news > 0) || undefined}
         onClick={() => setOpen((o) => !o)}
       >
         <PixelSprite name={open ? "close" : "menu"} size={18} />
@@ -82,6 +87,9 @@ export function MobileMenu() {
                   )}
                 </span>
                 {it.label}
+                {it.href === "/activity" && path !== it.href && news > 0 && (
+                  <span className="px-news">{news} new</span>
+                )}
               </Link>
             ))}
           </div>

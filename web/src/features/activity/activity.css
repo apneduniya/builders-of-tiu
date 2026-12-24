@@ -264,6 +264,33 @@
   margin-top: 6px;
 }
 
+/* rows new to this browser */
+.px-fd-row:not([data-new]) .px-news {
+  display: none;
+}
+/* the tag sits before Share at the row's right edge, so tags line up; without one, Share still goes there */
+.px-fd-top .px-news {
+  align-self: center;
+}
+.px-fd-row:not([data-new]) .px-news + .px-fd-share {
+  margin-left: auto;
+}
+.px-fd-chips [data-fresh][hidden] {
+  display: none;
+}
+.px-fd-chips [data-fresh] i {
+  width: 8px;
+  height: 8px;
+  background: var(--px-green);
+}
+.px-fd-days[data-filter="new"] .px-fd-row:not([data-new]),
+.px-fd-days[data-filter="new"] .px-fd-day:not(:has([data-new])) {
+  display: none;
+}
+.px-fd-days[data-filter="new"] [data-new] ~ [data-new] {
+  border-top: 1px solid var(--px-line);
+}
+
 /* the chosen kind (feed-filter.tsx) hides the other rows, and days left empty; one rule per kind in kinds.ts */
 .px-fd-days[data-filter="pr"] .px-fd-row:not([data-kind="pr"]),
 .px-fd-days[data-filter="shipped"] .px-fd-row:not([data-kind="shipped"]),
@@ -306,11 +333,16 @@
 
 /* the rail travels with the feed, so the right column isn't empty below the fold */
 @media (min-width: 1024px) {
-  /* its first ink rule lies on the first day's rule, under the filter chips (36px + 24px), as on the board */
+  /* its first ink rule lies on the first day's rule, under the filter chips (44px + 24px), as on the board */
   .px-fd-page > .px-rail {
     position: sticky;
     top: 56px;
-    margin-top: calc(36px + 24px);
+    margin-top: calc(44px + 24px);
+  }
+  /* the choices may run over the empty band above the rail: on a second line they would push the first day's rule off
+     the rail's */
+  .px-fd-chips {
+    margin-right: calc(-1 * (var(--px-rail-w) + var(--px-col-gap)));
   }
 }
 @media (max-width: 1023px) {

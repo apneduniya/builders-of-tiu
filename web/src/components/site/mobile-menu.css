@@ -22,6 +22,19 @@
     background: #111114;
     color: #fff;
   }
+  /* something new behind it: a fresh square in the plate's corner, inside the page's edge */
+  .px-nav .px-mm-btn[data-news] {
+    position: relative;
+  }
+  .px-nav .px-mm-btn[data-news]::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    background: var(--px-green);
+  }
   /* the panel is white at every hour: it takes the page's own ink back, even when the bar over a dark sky is light */
   .px-header .px-mm {
     --px-ink: #111114;
@@ -80,6 +93,9 @@
     height: 8px;
     margin-left: auto;
     background: var(--px-ink);
+  }
+  .px-mm-a .px-news {
+    margin-left: auto;
   }
   .px-mm-mk {
     display: grid;

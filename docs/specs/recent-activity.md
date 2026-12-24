@@ -37,7 +37,7 @@ That's about 28 events a month, roughly one a day. The feed is honest but thin f
 
 ## Principles (from PRODUCT.md, applied here)
 
-- **Honest about freshness.** The data refreshes once a day. Group items as "Today", "Yesterday" and "This week". Don't use "live", "x min ago", tickers or presence counts.
+- **Honest about freshness.** The data refreshes four times a day. Group items as "Today", "Yesterday" and "This week". Don't use "live", "x min ago", tickers or presence counts.
 - **Fair before flashy.** An event only goes in the feed if it already passes the scoring filters: repos that pass the project filter, PRs merged by someone else, stars after the star-rate check. Commit counts and streak padding never appear. A feed that rewards volume becomes the farming incentive ADR 0006 was written to stop.
 - **Only good news, never shaming.** Rank drops, people who lost a level and people who went quiet are never shown.
 - **Respect the people listed.** People are listed from public data without signing up, so the feed must honour `suppress.yaml`, and a claimed profile can switch its own events off (see Settings).

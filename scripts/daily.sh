@@ -2,6 +2,7 @@
 # The sync for Builders of TIU (buildersof.tech): fetch public data, rebuild, test, deploy. About an hour, four times a day.
 # Run by the user systemd timer tiu-leaderboard-daily at 06:10, 11:10, 16:10 and 21:10 IST. Keep every run between 05:30
 # and midnight IST: the history files are named by UTC day, and only then is that the same day in India.
+# The site names the next update from these times: change web/src/lib/updates.ts with them.
 # Deploys only when the build and the browser tests pass.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
