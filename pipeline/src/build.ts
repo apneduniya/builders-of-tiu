@@ -68,6 +68,16 @@ export function decide(p: PersonRaw, manual: Manual): { tiu: Claim | null; lc: {
 
 type Raw = { p: PersonRaw; row: Person; ghRaw: ReturnType<typeof githubScore> | null; lcRaw: ReturnType<typeof leetcodeScore> | null; created: number; active: { gh: boolean; lc: boolean } };
 
+/**
+ * How old the data is: the time by which nearly everyone listed had been fetched since. A republish of new code keeps
+ * the old time, a few people refreshed on their own (the hourly claims job) don't move it, and the few GitHub didn't
+ * answer for don't hold it back.
+ */
+export function dataTime(fetched: (string | undefined)[], now: number): string {
+  const times = fetched.flatMap((t) => (t ? [Date.parse(t)] : [])).sort((a, b) => a - b);
+  return new Date(times[Math.floor(times.length * 0.05)] ?? now).toISOString();
+}
+
 const emptyMove = { d7: null, d30: null, d365: null, isNew: false };
 
 export function buildSnapshot(
@@ -82,6 +92,7 @@ export function buildSnapshot(
   const blocked = new Set(suppress.map((s) => s.toLowerCase()));
   const today = new Date(now).toISOString().slice(0, 10);
   const raws: Raw[] = [];
+  const fetched: (string | undefined)[] = [];
   const avatarSources: AvatarSource[] = [];
   for (const p of people) {
     const { tiu, lc } = decide(p, manual);
@@ -95,6 +106,7 @@ export function buildSnapshot(
     const gh = u ? githubScore(u, p.github!.prs, now, p.github!.activity) : null;
     const lcs = lcData ? leetcodeScore(lcData, now) : null;
     if (!gh && !lcs) continue;
+    fetched.push(p.github?.fetchedAt ?? lc?.entry.fetchedAt);
     const classOf = manual.class_of?.[p.key] ?? (u ? classFromText([u.bio, u.company, p.github!.readme]).classOf : null);
     // LinkedIn only when it comes from the person's own profile (GitHub social accounts / README / LeetCode)
     const li =
@@ -185,6 +197,7 @@ export function buildSnapshot(
     schema: 2,
     scoringVersion: SCORING_VERSION,
     generatedAt: new Date(now).toISOString(),
+    dataAt: dataTime(fetched, now),
     college: "Techno India University",
     board: {
       counts: {

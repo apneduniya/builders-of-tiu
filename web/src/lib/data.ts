@@ -21,6 +21,10 @@ export function snapshot(): Snapshot {
   return cached;
 }
 
+/** When the data on the page was fetched. A republish of new code doesn't make it newer. */
+export const dataAt = () =>
+  Date.parse(snapshot().dataAt ?? snapshot().generatedAt);
+
 export const people = () => snapshot().people;
 export const person = (id: string) => people().find((p) => p.id === id) ?? null;
 

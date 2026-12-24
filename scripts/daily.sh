@@ -1,29 +1,44 @@
 #!/usr/bin/env bash
-# The sync for Builders of TIU (buildersof.tech): fetch public data, rebuild, test, deploy. About an hour, four times a day.
-# Run by the user systemd timer tiu-leaderboard-daily at 06:10, 11:10, 16:10 and 21:10 IST. Keep every run between 05:30
-# and midnight IST: the history files are named by UTC day, and only then is that the same day in India.
-# The site names the next update from these times: change web/src/lib/updates.ts with them.
+# Publishes Builders of TIU (buildersof.tech): newest code, build, test, deploy. Two ways to run it:
+#
+#   daily.sh full   the scheduled sync: fetches everyone again first. About 50 minutes. The user systemd service
+#                   tiu-leaderboard-sync, started by the timer tiu-leaderboard-daily at 06:10, 11:10, 16:10 and 21:10 IST.
+#   daily.sh        after a merge: the data already here, plus new claims. About 20 minutes. The user systemd service
+#                   tiu-leaderboard-daily. It is a service of its own because systemd ignores a start while the same
+#                   service runs, and a publish must never swallow a sync.
+#
+# Keep every sync between 05:30 and midnight IST: the history files are named by UTC day, and only then is that the same
+# day in India. The site names the next update from these times: change web/src/lib/updates.ts with them.
 # Deploys only when the build and the browser tests pass.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOG="$ROOT/data/private/daily.log"
 mkdir -p "$(dirname "$LOG")"
 exec >>"$LOG" 2>&1
-exec 9>"$ROOT/data/private/daily.lock"
-# another publish (the hourly claims job, a release) is waited for, not a reason to miss this sync
-flock -w 2400 9 || { echo "$(date -Is) another publish held the lock for 40 minutes, skipping"; exit 0; }
+MODE="${1:-publish}"
+case "$MODE" in full | publish) ;; *) echo "$(date -Is) unknown mode: $MODE"; exit 2 ;; esac
+# after the pull below this script starts again with the lock still held (fd 9), so nobody gets in between
+if [ -z "${DAILY_PULLED:-}" ]; then
+  exec 9>"$ROOT/data/private/daily.lock"
+  # another publish is waited for, not a reason to miss this one
+  flock -w 5400 9 || {
+    echo "$(date -Is) $MODE: another publish held the lock for 90 minutes, skipping"
+    [ "$MODE" = publish ] || notify "Builders of TIU: a scheduled sync was skipped, because other publishes ran for 90 minutes. Log: data/private/daily.log" || true
+    exit 0
+  }
+fi
 
 # site switches (NEXT_PUBLIC_CLAIMS=1 once the GitHub OAuth app exists); private, not in git
 [ -f "$ROOT/data/private/site.env" ] && set -a && . "$ROOT/data/private/site.env" && set +a
 
 fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU sync failed at: $1. ${SITE:-Site left as it was.} Log: data/private/daily.log" || true; exit 1; }
-echo "=== $(date -Is) start"
+echo "=== $(date -Is) start ($MODE)"
 
 # newest merged code first, then start again from it (bash reads a script as it runs, so it must not change underneath).
 # If the pull can't happen (GitHub down, another branch, local edits), refresh the data with the code already here.
 if [ -z "${DAILY_PULLED:-}" ]; then
   if [ "$(git -C "$ROOT" branch --show-current)" = main ] && timeout 120 git -C "$ROOT" pull --ff-only origin main; then
-    DAILY_PULLED=1 exec "$ROOT/scripts/daily.sh"
+    DAILY_PULLED=1 exec "$ROOT/scripts/daily.sh" "$MODE"
   fi
   echo "code: pull failed, using what is here"
   notify "Builders of TIU: the sync couldn't pull the latest code, so it is using the version already on the server. Log: data/private/daily.log" || true
@@ -34,13 +49,22 @@ cd "$ROOT/pipeline"
 # packages a merge may have added; if the registry is down, carry on with what is installed
 bun install --frozen-lockfile || echo "pipeline packages: install failed, using what is there"
 # claimed profiles first, so discover and fetch see verified LeetCode accounts and join requests
-bun src/claims-sync.ts || fail "read claims"
+out=$(bun src/claims-sync.ts) || fail "read claims"
+echo "$out"
 bun src/private-work.ts || echo "private work: skipped after an error"
-bun src/discover.ts || fail "discover"
-bun src/fetch.ts || fail "fetch"
+if [ "$MODE" = full ]; then
+  bun src/discover.ts || fail "discover"
+  FETCH_ALL=1 bun src/fetch.ts || fail "fetch"
+else
+  # just the people who joined or linked LeetCode since the last run, as the hourly job does (claims.sh)
+  only=$(sed -n 's/^only=//p' <<<"$out")
+  if [ -n "$only" ]; then ONLY="$only" bun src/fetch.ts || fail "fetch new people"; fi
+fi
 bun src/build.ts || fail "build snapshot"
 # pictures, stacks and links on project cards; yesterday's are fine if a site or GitHub misbehaves
-timeout 1500 bash ../web/scripts/heavy.sh bun src/projects.ts || echo "project pictures: skipped after an error"
+if [ "$MODE" = full ]; then
+  timeout 1500 bash ../web/scripts/heavy.sh bun src/projects.ts || echo "project pictures: skipped after an error"
+fi
 
 # dates on /hackathons; yesterday's list is fine if Devfolio doesn't answer
 timeout 60 bun src/hackathons.ts || echo "hackathons: skipped after an error"

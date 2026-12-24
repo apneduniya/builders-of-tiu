@@ -31,7 +31,7 @@ The public repo gets free runners. A newer push cancels the older run. A failed 
 
 ## In production (`scripts/daily.sh`)
 
-The sync (four times a day) first pulls `main` (if it can't, it says so on WhatsApp and uses the code already there). It builds from the real data and runs the desktop browser tests before it deploys, then checks that the live site serves the new build and its stylesheet, asking for up to two minutes while the deploy spreads. That covers what synthetic data can't: real names, real sizes, real edge cases.
+The scheduled sync (`daily.sh full`, four times a day) fetches everyone again; after a merge, `daily.sh` publishes the new code with the data already there. Both work the same way from here. The script first pulls `main` (if it can't, it says so on WhatsApp and uses the code already there). It builds from the real data and runs the desktop browser tests before it deploys, then checks that the live site serves the new build and its stylesheet, asking for up to two minutes while the deploy spreads. That covers what synthetic data can't: real names, real sizes, real edge cases.
 
 ## Writing tests
 
