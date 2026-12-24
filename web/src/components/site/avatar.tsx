@@ -15,6 +15,7 @@ export function Avatar({
   className,
   priority,
   fluid,
+  src,
 }: {
   id: string;
   /** kept for callers; images are decorative because the name is always printed beside them */
@@ -25,15 +26,19 @@ export function Avatar({
   priority?: boolean;
   /** size comes from className (responsive); `size` still picks the image file */
   fluid?: boolean;
+  /** a picture that isn't one of the site's files yet (someone who just joined) */
+  src?: string | null;
 }) {
   const box = fluid ? undefined : { width: size, height: size };
   if (has) {
     return (
       // biome-ignore lint/performance/noImgElement: static export, images are pre-sized WebP
       <img
-        src={asset(`/avatars/${id}-${size > 48 ? 256 : 96}.webp`)}
+        src={src ?? asset(`/avatars/${id}-${size > 48 ? 256 : 96}.webp`)}
         srcSet={
-          size <= 48 ? `${asset(`/avatars/${id}-96.webp`)} 2x` : undefined
+          size <= 48 && !src
+            ? `${asset(`/avatars/${id}-96.webp`)} 2x`
+            : undefined
         }
         alt=""
         width={size}

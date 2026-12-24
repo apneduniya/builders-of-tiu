@@ -21,6 +21,9 @@ export const onRequestPost = async ({ request, env, waitUntil }: Ctx) => {
     env.DB.prepare("DELETE FROM lc_challenges WHERE github_id = ?1").bind(
       c.github_id,
     ),
+    env.DB.prepare("DELETE FROM instant WHERE github_id = ?1").bind(
+      c.github_id,
+    ),
     env.DB.prepare("DELETE FROM join_requests WHERE github_id = ?1").bind(
       c.github_id,
     ),

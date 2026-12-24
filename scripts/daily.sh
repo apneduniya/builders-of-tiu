@@ -55,11 +55,13 @@ bun src/private-work.ts || echo "private work: skipped after an error"
 if [ "$MODE" = full ]; then
   bun src/discover.ts || fail "discover"
   FETCH_ALL=1 bun src/fetch.ts || fail "fetch"
-else
-  # just the people who joined or linked LeetCode since the last run, as the hourly job does (claims.sh)
-  only=$(sed -n 's/^only=//p' <<<"$out")
-  if [ -n "$only" ]; then ONLY="$only" bun src/fetch.ts || fail "fetch new people"; fi
+  # that took half an hour: whoever joined meanwhile goes up with this sync too, not the next one
+  out=$(bun src/claims-sync.ts) || fail "read claims"
+  echo "$out"
 fi
+# just the people who joined or linked LeetCode since the last run, as the hourly job does (claims.sh)
+only=$(sed -n 's/^only=//p' <<<"$out")
+if [ -n "$only" ]; then ONLY="$only" bun src/fetch.ts || fail "fetch new people"; fi
 bun src/build.ts || fail "build snapshot"
 # pictures, stacks and links on project cards; yesterday's are fine if a site or GitHub misbehaves
 if [ "$MODE" = full ]; then

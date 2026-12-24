@@ -15,7 +15,9 @@ import { AnchorPopover } from "@/components/site/anchor-popover";
 import { Avatar } from "@/components/site/avatar";
 import { CountTo } from "@/components/site/count-to";
 import { SlideThumb } from "@/components/site/slide-thumb";
+import { useInstant } from "@/features/welcome/instant";
 import { useMe } from "@/hooks/use-me";
+import { useSessionId } from "@/hooks/use-session";
 import { FIRST } from "@/lib/board";
 import { LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import { rowsQuery } from "@/lib/query";
@@ -154,8 +156,28 @@ function YouChip({
   depts: string[];
 }) {
   const me = useMe();
+  const session = useSessionId();
   const { data: all } = useQuery({ ...rowsQuery(board), enabled: !!me });
   const row = me ? all?.find((r) => r.id === me) : null;
+  const { instant } = useInstant(!!session && session === me && !!all && !row);
+  // joined minutes ago: their place is known, their row comes with the next publish
+  if (!row && instant && board === "github")
+    return (
+      <a href={`/u/${me}/`} className="px-chip px-youchip">
+        <Avatar
+          id={me!}
+          name={instant.name}
+          has={!!instant.photo}
+          src={instant.photo}
+          size={24}
+          fluid
+          className="px-av"
+        />
+        <span className="px-you">You</span>{" "}
+        {instant.rank ? <span className="rk">#{instant.rank}</span> : "Resting"}
+        <span className="px-sr">open your profile</span>
+      </a>
+    );
   if (!row) return null;
   const id = CSS.escape(row.id);
   const face = (

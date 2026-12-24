@@ -23,7 +23,12 @@ async function load(ctx: Ctx, c: ClaimRow) {
       expires_at: number;
       queued: number;
     }>();
-  return view(c, ch);
+  const instant = await ctx.env.DB.prepare(
+    "SELECT data FROM instant WHERE github_id = ?1",
+  )
+    .bind(c.github_id)
+    .first<{ data: string | null }>();
+  return view(c, ch, instant);
 }
 
 export const onRequestGet = async (ctx: Ctx) => {

@@ -90,10 +90,11 @@ export function applyClaims(file: ClaimsFile | null, manual: Manual, suppress: s
 export const joinedRows = (file: ClaimsFile | null): JoinRow[] => (file?.joins ?? []).filter((j) => j.status === "joined");
 
 /** The message to Adarsh about claims made since the last run; null when there are none, or on the very first run. */
-export function claimMessage(prev: ClaimsFile | null, file: ClaimsFile): string | null {
+export function claimMessage(prev: ClaimsFile | null, file: ClaimsFile, told: (login: string) => boolean = () => false): string | null {
   if (!prev) return null;
   const had = new Set(prev.claims.map((c) => c.github_id));
-  const fresh = file.claims.filter((c) => !had.has(c.github_id));
+  // instant.ts has already told Adarsh about people who joined, with their rank
+  const fresh = file.claims.filter((c) => !had.has(c.github_id) && !told(c.login));
   if (!fresh.length) return null;
   const isJoin = new Set(joinedRows(file).map((j) => j.github_id));
   const names = (rows: ClaimRow[]) => rows.map((c) => `github.com/${c.login}`).join(", ");

@@ -41,7 +41,11 @@ export function Glance({
   of,
   board,
 }: {
-  p: Person;
+  /** a whole Person, or just the facts of someone whose page isn't published yet */
+  p: {
+    gh: Pick<NonNullable<Person["gh"]>, "level" | "bq" | "rank"> | null;
+    lc: Person["lc"];
+  };
   of: number;
   board: BoardId;
 }) {

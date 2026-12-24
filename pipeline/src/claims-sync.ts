@@ -2,9 +2,10 @@
 // reach LeetCode for, and write data/private/claims.json for the build. Prints "changed", "retry" or "same".
 // Uses the wrangler CLI with the account token from ~/.secrets/agent.env; nothing here is public.
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { chmod } from "node:fs/promises";
 import { claimMessage, type ClaimRow, ClaimsFile, joinedRows, type JoinRow, unfetched } from "./claims";
-import type { PersonRaw } from "./fetch";
+import { joinedFile, type PersonRaw } from "./fetch";
 import { paths, readJson, writeJson } from "./lib/paths";
 import { fetchLeetCodeSummary } from "./sources/leetcode";
 
@@ -78,7 +79,7 @@ async function main() {
   console.log(`claims: ${file.claims.length}, join requests: ${file.joins.filter((j) => j.status === "pending").length} pending`);
   console.log(`only=${only.join(",")}`);
   // nobody checks joiners first (ADR 0012), so Adarsh hears about every claim; the hourly and the daily job both come through here
-  const text = claimMessage(prev, file);
+  const text = claimMessage(prev, file, (login) => existsSync(joinedFile(login)));
   if (text) {
     try {
       await Bun.spawn(["notify", text], { stdout: "ignore", stderr: "ignore" }).exited;
