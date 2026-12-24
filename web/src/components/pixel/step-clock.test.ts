@@ -2,7 +2,13 @@ import { expect, test } from "bun:test";
 import { due, type Steps } from "./step-clock";
 
 // the emblems as anim.py writes them: a base picture that hides while n frames of `ms` each take their turn
-const emblem = (ms: number, n: number, length: number, rest: boolean) => {
+const emblem = (
+  ms: number,
+  n: number,
+  length: number,
+  rest: boolean,
+  lead = 0,
+) => {
   const pct = (t: number) => Number(((t / length) * 100).toFixed(4)) / 100;
   const on = "visible";
   const off = "hidden";
@@ -21,9 +27,9 @@ const emblem = (ms: number, n: number, length: number, rest: boolean) => {
   ];
   if (rest) base.push([pct(ms * (n + 1)), on]);
   return [
-    part(0, base),
+    part(lead, base),
     ...Array.from({ length: n }, (_, i) =>
-      part(ms * (i + 1), [
+      part(lead + ms * (i + 1), [
         [0, on],
         [pct(ms), off],
       ]),
@@ -34,13 +40,14 @@ const ICONS = {
   crown: emblem(40, 10, 3000, true),
   egg: emblem(70, 5, 3700, true),
   flame: emblem(110, 4, 550, false),
+  tick: emblem(40, 10, 3000, true, 2600),
 };
 
 for (const [name, parts] of Object.entries(ICONS))
   test(`${name}: always exactly one picture, and the browser agrees`, () => {
     // from the second cycle on, when every part has started, at uneven fractions of a millisecond
-    const { length } = parts[0].loop;
-    for (let t = length; t < length * 3; t += 0.37) {
+    const { length, delay } = parts[0].loop;
+    for (let t = delay + length; t < delay + length * 3; t += 0.37) {
       const now = 1000 + t;
       let ours = 0;
       let theirs = 0;

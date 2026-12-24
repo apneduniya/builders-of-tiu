@@ -1,0 +1,114 @@
+/* the photo on a profile is a button; its cue stays inside its own edge, so nothing pokes past the header's line */
+.px-face-btn {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  transition: scale var(--px-t-press) var(--px-ease-out);
+}
+.px-face-btn > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.px-face-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--px-ink);
+  opacity: 0;
+  transition: opacity var(--px-t);
+}
+@media (hover: hover) {
+  .px-face-btn:hover::after {
+    opacity: 1;
+  }
+}
+.px-face-btn:active {
+  scale: 0.97;
+}
+
+/* the site's plate: the photo to its edges, and under it the name and the way out, clear of the photo */
+.px-photo {
+  /* as large as the screen gives, never past what the file holds */
+  --side: min(440px, 100vw - 36px, 100dvh - 100px);
+  width: var(--side);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: #fff;
+  color: var(--px-ink);
+  box-shadow: var(--px-step);
+}
+.px-photo::backdrop {
+  background: rgb(17 17 20 / 0.6);
+}
+.px-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  background: var(--px-wash) center / cover;
+  object-fit: cover;
+}
+.px-photo-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding-left: 16px;
+}
+.px-photo-foot h2 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: 600 20px / 1.2 var(--px-display);
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.px-photo-foot button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.px-photo-foot button:focus-visible {
+  outline: 2px solid var(--px-blue);
+  outline-offset: -6px;
+}
+@media (hover: hover) {
+  .px-photo-foot button:hover {
+    background: var(--px-wash);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .px-photo[open] {
+    animation: px-photo-in 0.18s var(--px-ease-out);
+  }
+  .px-photo[open]::backdrop {
+    animation: px-photo-dim 0.18s ease-out;
+  }
+}
+@keyframes px-photo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes px-photo-dim {
+  from {
+    opacity: 0;
+  }
+}
