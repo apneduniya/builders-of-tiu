@@ -6,6 +6,8 @@ import { chromium } from "@playwright/test";
 import sharp from "sharp";
 
 const [base = "http://127.0.0.1:3000", ...only] = process.argv.slice(2);
+// After a new print, look at the sky left of the bridge: a bird held still with flat wings reads as a stray dash, so it was
+// painted out of podium, ghat and stairs (24 Dec 2026).
 // 688 tall and cut at 630, so the mist that dissolves the scene into the page is left out
 const SCENE = `
   .px-sky { --hdr: 0px !important; --sky-px: 4 !important; --sky-horizon: 440px !important; --sky-ghat: 76px !important;
