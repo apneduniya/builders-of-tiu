@@ -101,4 +101,6 @@ until live; do
   [ "$tries" -lt 12 ] || fail "live check (the new build isn't being served properly two minutes after the deploy)"
   sleep 10
 done
+# the instant-join service runs from this checkout: give it the code that is live now (it picks up where it was)
+systemctl --user try-restart tiu-leaderboard-instant.service || true
 echo "=== $(date -Is) done"
