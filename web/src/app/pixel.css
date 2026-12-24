@@ -1844,24 +1844,31 @@ body:has(.px-sky[data-dark]) .px-header {
   grid-area: links;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
+/* where else to find them: the button plate a size down (36px), so Share and Edit profile still lead */
 .px-m {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
+  box-sizing: border-box;
+  height: 32px;
+  margin: 2px;
   padding: 0 10px 0 8px;
-  border: 1px solid var(--px-line-2);
-  border-radius: 8px;
+  box-shadow: var(--px-step);
   color: var(--px-ink);
   font: 500 14px var(--px-sans);
   text-decoration: none;
+  transition: background-color var(--px-t);
 }
 @media (hover: hover) {
   .px-m:hover {
     background: var(--px-wash);
   }
+}
+.px-m:active {
+  background: var(--px-wash-2);
+  transform: translateY(1px);
 }
 .px-acts {
   grid-area: acts;
@@ -2979,13 +2986,28 @@ html[data-view="all"] .px-full {
 /* the buttons of a line of cards share one line, however long the words above */
 .px-proj .open {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap; /* three buttons don't fit a small tablet's card */
+  gap: 6px;
   margin-top: auto;
 }
+/* the button plate a size down: 40px, and 44px on phones */
 .px-proj .open .px-chip {
   gap: 6px;
+  box-sizing: border-box;
+  margin: 2px;
   padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--px-step);
   white-space: nowrap;
+}
+.px-proj .open .px-chip:active {
+  scale: none;
+  transform: translateY(1px);
+}
+:is(.px-m, .px-proj .open .px-chip):focus-visible {
+  outline: 2px solid var(--px-blue);
+  outline-offset: 4px;
 }
 .px-proj .open .px-spr[width="12"] {
   width: 12px;
@@ -4255,9 +4277,6 @@ html[data-view="all"] .px-full {
   .px-simple .px-proj .play {
     width: 36px;
     height: 36px;
-  }
-  .px-simple .px-proj .open {
-    flex-wrap: wrap;
   }
   .px-tl > li {
     column-gap: 12px;
