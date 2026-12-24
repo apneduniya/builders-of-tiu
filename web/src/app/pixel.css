@@ -647,6 +647,32 @@ body:has(.px-run, [data-ledge]) .px-wall > .px-wall-mist {
   color: var(--px-ink-3);
   font-size: 14px;
 }
+/* signed in, the page never opens on an offer to connect (data-in is there from the first paint, header.tsx) */
+html[data-in] [data-claim-card] {
+  display: none;
+}
+/* good news for the person it is about, in the claim line's place (features/board/moved-up.tsx) */
+.px-rise {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  color: var(--px-ink);
+  font: 500 14px / 20px var(--px-sans);
+}
+.px-rise .px-news {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px 0 4px;
+  font: 500 13px / 20px var(--px-mono);
+}
+/* narrow phones: one line, short of the bridge; the "You" chip below has the rank */
+@media (max-width: 389px) {
+  .px-rise .now {
+    display: none;
+  }
+}
 .px-claimlink b {
   color: var(--px-ink);
   font-weight: 550;
@@ -881,7 +907,7 @@ body:has(.px-sky) .px-header {
 /* the slow colour change plays only while the sky turns (data-turning, set by the scene for that moment), so the
    header's own hover keeps its quick timing and the first frame arrives without a fade */
 .px-sky[data-turning] .px-sky-text
-  :is(h1, .px-kick, .px-lede, .px-claimlink, .px-num),
+  :is(h1, .px-kick, .px-lede, .px-claimlink, .px-rise, .px-num),
 body:has(.px-sky[data-turning])
   .px-header
   :is(.px-brand, .px-nav > a.l, .px-find, .px-connect, .px-me, .px-mm-btn) {
@@ -896,7 +922,9 @@ body:has(.px-sky[data-turning])
 .px-sky[data-dark] .px-sky-text .px-num {
   color: #fff;
 }
-.px-sky[data-dark] .px-sky-text :is(.px-kick, .px-lede, .px-claimlink) {
+.px-sky[data-dark]
+  .px-sky-text
+  :is(.px-kick, .px-lede, .px-claimlink, .px-rise) {
   color: rgb(255 255 255 / 0.92);
 }
 /* focus stays visible on the dark sky: the dark-surface blue */
@@ -905,7 +933,7 @@ body:has(.px-sky[data-dark]) .px-header {
   --px-blue: #5b82ff;
 }
 /* the sky behind the text is never quite dark when the switch happens: a soft dark edge keeps light text readable */
-.px-sky[data-dark] .px-sky-text :is(h1, .px-kick, .px-lede) {
+.px-sky[data-dark] .px-sky-text :is(h1, .px-kick, .px-lede, .px-rise) {
   text-shadow: 0 1px 3px rgb(20 20 50 / 0.45);
 }
 body:has(.px-sky[data-dark]) .px-header {
@@ -4314,6 +4342,9 @@ html[data-view="all"] .px-full {
   }
   .px-lede {
     font-size: 15.5px;
+  }
+  .px-rise {
+    margin-top: 8px;
   }
   .px-kick .long,
   .px-bqnote .long,

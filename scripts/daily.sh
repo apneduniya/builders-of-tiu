@@ -16,7 +16,7 @@ flock -w 2400 9 || { echo "$(date -Is) another publish held the lock for 40 minu
 # site switches (NEXT_PUBLIC_CLAIMS=1 once the GitHub OAuth app exists); private, not in git
 [ -f "$ROOT/data/private/site.env" ] && set -a && . "$ROOT/data/private/site.env" && set +a
 
-fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU sync failed at: $1. Site left as it was. Log: data/private/daily.log" || true; exit 1; }
+fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU sync failed at: $1. ${SITE:-Site left as it was.} Log: data/private/daily.log" || true; exit 1; }
 echo "=== $(date -Is) start"
 
 # newest merged code first, then start again from it (bash reads a script as it runs, so it must not change underneath).
@@ -52,26 +52,24 @@ SITE_URL=https://buildersof.tech bun run dist || fail "site build"
 E2E_PORT=4391 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
 bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
+SITE="The new version was published, so open the site and check it."
 
-# quick live check: the page answers and the stylesheet carries the board rules. New files can take a moment to reach
-# every Cloudflare server, so it tries for about a minute before calling it a failure.
+# quick live check: the site serves this build, and a stylesheet carries the board rules. A deploy takes a while to
+# reach every Cloudflare server (30 to 60 s, new pages before their stylesheets), so ask again for two minutes first.
 live() {
-  local css c
-  css=$(curl -fsS --max-time 10 https://buildersof.tech/ | grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' | sort -u) || return 1
-  for c in $css; do
-    curl -fsS --max-time 10 --compressed "https://buildersof.tech$c" | grep "data-you" >/dev/null && return 0
+  local site=https://buildersof.tech page css c
+  [ "$(curl -fsS -m 20 "$site/version.json")" = "$(cat dist/version.json)" ] || return 1
+  page=$(curl -fsS -m 20 "$site/") || return 1
+  for c in $(grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' <<<"$page" | sort -u); do
+    css=$(curl -fsS -m 20 --compressed "$site$c") || return 1
+    [[ $css == *data-you* ]] && return 0
   done
   return 1
 }
-ok=0
-for try in $(seq 12); do
-  if live; then ok=1; break; fi
-  echo "live check: not there yet (try $try)"
-  sleep 5
+tries=0
+until live; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 12 ] || fail "live check (the new build isn't being served properly two minutes after the deploy)"
+  sleep 10
 done
-if [ "$ok" != 1 ]; then
-  echo "$(date -Is) FAILED: live check (stylesheet), after the deploy"
-  notify "Builders of TIU: the new version was published, but its live check failed for a minute. Open https://buildersof.tech and see if it looks right. Log: data/private/daily.log" || true
-  exit 1
-fi
 echo "=== $(date -Is) done"
