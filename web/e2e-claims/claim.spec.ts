@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import {
@@ -26,6 +27,38 @@ const owner = {
   email: "owner@example.com",
 };
 const other = { node_id: otherNode, login: index.people[otherId]!.github };
+
+/** What the instant-join service writes for someone who just joined. */
+function placed(node: string, at: { rank: number; bq: number }) {
+  const data = JSON.stringify({
+    name: "New Person",
+    photo: null,
+    of: 174,
+    level: "top",
+    score: 87,
+    why: "4 projects",
+    linkedin: null,
+    website: null,
+    year: "2nd",
+    dept: "IT",
+    activity: Array(35).fill(1),
+    projects: 4,
+    prs: 2,
+    parts: [{ key: "projects", label: "Projects", points: 28, max: 28 }],
+    ...at,
+  });
+  execFileSync("bunx", [
+    "wrangler",
+    "d1",
+    "execute",
+    "builders-of-tiu",
+    "--local",
+    "--persist-to",
+    ".wrangler/e2e-claims",
+    "--command",
+    `INSERT INTO instant VALUES ('${node}', '2026-12-24', '${data}')`,
+  ]);
+}
 
 async function nextSignIn(
   request: APIRequestContext,
@@ -567,13 +600,49 @@ test.describe
       await expect(page.locator("[data-confetti]")).toBeAttached();
       await expect(page.locator("[data-confetti]")).toHaveCount(0);
       expect(await serious(page)).toEqual([]);
-      // no profile page yet, so nothing links to one
+      await expect(page.getByText("Working out your score")).toBeVisible();
+      // the instant-join service (pipeline/src/instant.ts) answers within seconds: the page picks it up by itself
+      const id = login.toLowerCase();
+      // a place each: the projects share the database, so the other one's newcomer may be there already
+      const at = isMobile ? 2 : 3;
+      placed(`U_${login}`, { rank: at, bq: 9.4 });
       await expect(
-        page.locator(`a[href*="/u/${login.toLowerCase()}"]`),
-      ).toHaveCount(0);
-      await page.getByRole("link", { name: "Set up my profile" }).click();
+        page.getByText(`You're #${at} of 174 on GitHub`),
+      ).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+      await page.getByRole("link", { name: "See my profile" }).click();
+      await expect(page).toHaveURL(new RegExp(`/u/${id}/$`));
       await expect(
-        page.getByText("Your profile page goes live within about an hour."),
+        page.getByRole("heading", { level: 1, name: "New Person" }),
+      ).toBeVisible();
+      await expect(page.getByText("Nothing shipped here")).toBeHidden();
+      await expect(page.locator(".px-glance")).toContainText(`#${at}`);
+      expect(await serious(page)).toEqual([]);
+      // and on the board
+      await page.goto("./");
+      await expect(page.locator(".px-youchip")).toContainText(`#${at}`);
+      const list = page.getByRole("list", { name: "ranked students" });
+      const row = list.locator(`> li[data-rank='${at}']`);
+      await expect(row).toHaveAttribute("data-id", id);
+      // and for everyone, signed out: the podium, search, their page
+      await page.context().clearCookies();
+      await page.goto("./");
+      await expect(page.locator(".px-figs li").nth(at - 1)).toContainText(
+        "New Person",
+      );
+      await expect(list.locator(`> li[data-rank='${at + 1}']`)).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+      await row.locator("a.px-nm").click();
+      await expect(page).toHaveURL(new RegExp(`/u/${id}/?$`));
+      await expect(
+        page.getByRole("heading", { level: 1, name: "New Person" }),
+      ).toBeVisible();
+      await page.goto("u/someone-else/");
+      await expect(page.getByText("Nothing shipped here")).toBeVisible();
+      await nextSignIn(request, { node_id: `U_${login}`, login });
+      await page.goto("api/auth/start?mode=signin");
+      await expect(
+        page.getByText("join your page within the hour"),
       ).toBeVisible();
       await expect(page.locator("#about").getByLabel("Department")).toHaveValue(
         "IT",

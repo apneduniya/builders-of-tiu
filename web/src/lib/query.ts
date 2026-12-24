@@ -1,6 +1,7 @@
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { api, type Me } from "@/features/claim/client";
 import { asset } from "./base";
+import type { NewPerson } from "./new-people";
 import type { BoardId, Row, SearchEntry } from "./types";
 
 // Every request the browser makes goes through here. Two kinds of data, two rules:
@@ -47,6 +48,14 @@ export const searchQuery = queryOptions({
 export const feedKeysQuery = queryOptions({
   queryKey: ["feed-keys"],
   queryFn: () => file<string[]>("/feed-keys.json"),
+});
+
+/** People who joined since the published site was built (functions/api/new.ts). Not knowing is the same as nobody. */
+export const newQuery = queryOptions({
+  queryKey: ["new-people"],
+  queryFn: () => file<NewPerson[]>("/api/new").catch(() => []),
+  staleTime: 15_000,
+  refetchOnWindowFocus: true,
 });
 
 /** Which build is live. The page already knows its own, so nothing is asked until the tab has been open a while. */

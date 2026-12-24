@@ -1,0 +1,60 @@
+/* someone's profile before it is published (just-joined.tsx): the profile's own head and facts, in the 404's place */
+html:not([data-profile]) .px-jj,
+html[data-profile] .px-lost {
+  display: none;
+}
+.px-jj {
+  padding-bottom: 96px;
+}
+.px-jj-wait {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 420px;
+  color: var(--px-ink-2);
+  font: 500 17px var(--px-sans);
+}
+.px-jj-parts {
+  max-width: 820px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.px-jj-parts li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 200px) minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.px-jj-parts li + li {
+  border-top: 1px solid var(--px-line);
+}
+.px-jj-parts i {
+  height: 8px;
+  background: var(--px-wash-2);
+}
+.px-jj-parts i b {
+  display: block;
+  height: 100%;
+  background: var(--px-ink);
+}
+.px-jj-parts .n {
+  font: 500 14px var(--px-mono);
+  text-align: right;
+}
+.px-jj-parts small {
+  color: var(--px-ink-3);
+  font: 400 13px var(--px-sans);
+}
+@media (max-width: 640px) {
+  .px-jj-parts li {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    padding: 10px 0;
+  }
+  .px-jj-parts i {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

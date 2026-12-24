@@ -61,17 +61,16 @@ export function OpenSourceCard({ stars }: { stars: number | null }) {
         Found a bug, or a rule you’d change? Send a fix. Merged code counts on
         your own score.
       </p>
-      <a
-        href={REPO}
-        target="_blank"
-        rel="noopener"
-        className="px-repo"
-        aria-label={label(stars)}
-      >
+      <a href={REPO} target="_blank" rel="noopener" className="px-repo">
         <PixelSprite name="github" size={24} />
-        <span>Star on GitHub</span>
+        <span>Star on GitHub</span>{" "}
         <i>
-          {count && <b>{count}</b>}
+          {count && (
+            <b>
+              {count}
+              <span className="px-sr"> stars</span>
+            </b>
+          )}
           <Star size={18} />
         </i>
       </a>

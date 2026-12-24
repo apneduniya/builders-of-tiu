@@ -55,6 +55,26 @@ body:has(.px-wl) .px-foot-by {
   margin-top: 22px;
   font-size: 19px;
 }
+/* where they stand, worked out as they joined; one line's height from the start, so the buttons never move */
+.px-wl-place {
+  display: block;
+  min-height: 28px;
+  margin-top: 14px;
+  color: inherit;
+  font: 500 19px / 28px var(--px-sans);
+  text-wrap: balance;
+}
+@media (max-width: 640px) {
+  .px-wl-place {
+    min-height: 56px; /* two lines there */
+  }
+}
+.px-wl-place b {
+  font: 600 0.96em var(--px-mono);
+}
+.px-wl[data-dark] .px-wl-place {
+  color: #fff;
+}
 .px-wl-do {
   display: flex;
   gap: 10px;

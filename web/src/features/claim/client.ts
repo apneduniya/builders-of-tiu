@@ -1,4 +1,26 @@
 // Talking to the claim API from the browser.
+import type { Level } from "@/lib/types";
+
+/** Someone's place on the board, worked out as they join, until the published site has it (pipeline/src/instant.ts). */
+export type Instant = {
+  name: string;
+  photo: string | null;
+  rank: number | null;
+  of: number;
+  bq: number;
+  level: Level;
+  score: number;
+  why: string;
+  linkedin: string | null;
+  website: string | null;
+  year: string | null;
+  dept: string | null;
+  /** the last 35 days, as on the board */
+  activity: number[];
+  projects: number;
+  prs: number;
+  parts: { key: string; label: string; points: number; max: number }[];
+};
 
 export type Me = {
   personId: string;
@@ -13,6 +35,8 @@ export type Me = {
   leetcodeVerifiedAt: string | null;
   /** when the GitHub App for verified private work was installed, or null */
   privateVerifiedAt: string | null;
+  /** null: nothing to show, or already on the board */
+  instant: Instant | "waiting" | null;
   challenge: {
     handle: string;
     code: string;

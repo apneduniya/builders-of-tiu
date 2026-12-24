@@ -1,4 +1,5 @@
 // Step 2: fetch GitHub + LeetCode data for every candidate, find cross-platform links, cache privately.
+import { join } from "node:path";
 import type { Candidate } from "./discover";
 import { findLeetCodeUsernames, findLinkedIn } from "./link";
 import { readClaims } from "./build";
@@ -35,6 +36,31 @@ const AT_ONCE = 4;
 const fresh = (iso?: string) => !ALL && !!iso && Date.now() - Date.parse(iso) < FRESH_MS;
 
 const keyOf = (c: Candidate) => (c.github ? c.github.toLowerCase() : `lc:${c.leetcode![0]!.toLowerCase()}`);
+
+/** Everything we ask GitHub about one person. Throws when GitHub doesn't answer, NotFound when the account is gone. */
+export async function fetchGitHub(login: string): Promise<NonNullable<PersonRaw["github"]>> {
+  const user = await fetchUser(login);
+  const { prs, total } = await fetchMergedOutsidePRs(user.login);
+  const readme = await fetchProfileReadme(user.login);
+  const activity = await fetchActivity(user).catch((e) => {
+    console.error(`activity ${user.login}: ${(e as Error).message}`);
+    return undefined;
+  });
+  const text = [user.bio, user.websiteUrl, readme, ...user.socialAccounts.nodes.map((s) => s.url)].join("\n");
+  return {
+    user,
+    prs,
+    prTotal: total,
+    activity,
+    readme: readme.slice(0, 4_000),
+    readmeLinks: { leetcode: findLeetCodeUsernames(text), linkedin: findLinkedIn(text) },
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+/** Where instant.ts leaves the data of someone who just joined, so the next publish doesn't have to ask again. */
+export const joinedFile = (login: string) => join(paths.joined, `${login.toLowerCase().replace(/[^a-z0-9-]/g, "-")}.json`);
+const JUST_MS = 6 * 3_600_000;
 
 async function main() {
   const all = await readJson<Candidate[]>(paths.candidates, []);
@@ -74,23 +100,8 @@ async function main() {
       }
     } else if (c.github && (!fresh(p.github?.fetchedAt) || !p.github?.activity)) {
       try {
-        const user = await fetchUser(c.github);
-        const { prs, total } = await fetchMergedOutsidePRs(user.login);
-        const readme = await fetchProfileReadme(user.login);
-        const activity = await fetchActivity(user).catch((e) => {
-          console.error(`activity ${user.login}: ${(e as Error).message}`);
-          return undefined;
-        });
-        const text = [user.bio, user.websiteUrl, readme, ...user.socialAccounts.nodes.map((s) => s.url)].join("\n");
-        p.github = {
-          user,
-          prs,
-          prTotal: total,
-          activity,
-          readme: readme.slice(0, 4_000),
-          readmeLinks: { leetcode: findLeetCodeUsernames(text), linkedin: findLinkedIn(text) },
-          fetchedAt: new Date().toISOString(),
-        };
+        const saved = only ? await readJson<PersonRaw["github"] | null>(joinedFile(c.github), null) : null;
+        p.github = saved && Date.now() - Date.parse(saved.fetchedAt) < JUST_MS ? saved : await fetchGitHub(c.github);
         delete p.githubMissing;
       } catch (e) {
         if (e instanceof NotFound) p.githubMissing = "not found";

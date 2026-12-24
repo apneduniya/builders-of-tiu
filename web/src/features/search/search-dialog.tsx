@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { Command, useCommandState } from "cmdk";
 import { useRouter } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
@@ -9,8 +8,8 @@ import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { NameMarks } from "@/components/site/name-marks";
 import { useMe } from "@/hooks/use-me";
+import { useSearchIndex } from "@/hooks/use-people";
 import { asset } from "@/lib/base";
-import { searchQuery } from "@/lib/query";
 import { dropRecent, pushRecent, useDevice, usePage } from "@/lib/store";
 import type { SearchEntry } from "@/lib/types";
 
@@ -74,7 +73,7 @@ function Row({
       data-you={you || undefined}
       data-recent={onRemove ? true : undefined}
     >
-      <Avatar id={p.id} name={p.name} has={p.avatar} size={32} />
+      <Avatar id={p.id} name={p.name} has={p.avatar} src={p.photo} size={32} />
       <span className="who">
         <span className="nm">
           <span className="t">
@@ -134,10 +133,7 @@ export default function SearchDialog({
   setOpen: (v: boolean) => void;
 }) {
   // asked again on opening if the last try failed
-  const { data: index, isError: failed } = useQuery({
-    ...searchQuery,
-    enabled: open,
-  });
+  const { data: index, isError: failed } = useSearchIndex(open);
   const [query, setQuery] = useState("");
   const recent = useDevice((s) => s.recent);
   const me = useMe();
@@ -153,7 +149,9 @@ export default function SearchDialog({
     pushRecent(id);
     setOpen(false);
     // a newer build is live (components/site/freshness.tsx): load the page from it
-    if (usePage.getState().outdated) window.location.assign(asset(`/u/${id}/`));
+    // and so does someone who joined since this build: their page isn't a file yet
+    if (usePage.getState().outdated || byId.get(id)?.photo !== undefined)
+      window.location.assign(asset(`/u/${id}/`));
     else router.push(`/u/${id}`);
   };
   const forget = (id: string) => {

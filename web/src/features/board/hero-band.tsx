@@ -1,12 +1,10 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { river } from "@/components/pixel/river-bundle";
 import { RiverSky } from "@/components/pixel/river-sky";
 import { PHASE_SCRIPT } from "@/components/pixel/sky-script";
-import { Avatar } from "@/components/site/avatar";
 import { InlineScript } from "@/components/site/inline-script";
-import { bq1, displayName } from "@/lib/format";
-import type { Row } from "@/lib/types";
+import type { BoardId, Row } from "@/lib/types";
+import { Podium } from "./podium";
 
 /**
  * The board's opening, full width and behind the header: the river at Kolkata, drawn and moving (`RiverSky`). Title and
@@ -21,6 +19,7 @@ export function HeroBand({
   after,
   top,
   label,
+  board,
 }: {
   /** when the board was last updated; sits under the subtitle, so the title leads */
   status: ReactNode;
@@ -29,6 +28,7 @@ export function HeroBand({
   after?: ReactNode;
   top: Row[];
   label: string;
+  board: BoardId;
 }) {
   const scene = river();
   return (
@@ -44,34 +44,11 @@ export function HeroBand({
           {after}
         </div>
         {top.length >= 3 && (
-          <ol className="px-figs" aria-label={label}>
-            {top.slice(0, 3).map((r, i) => (
-              <li key={r.id} data-place={i + 1}>
-                <Link prefetch={false} href={`/u/${r.id}`}>
-                  <Avatar
-                    id={r.id}
-                    name={r.name}
-                    has={r.avatar}
-                    size={72}
-                    className="px-pav"
-                    priority
-                  />
-                  <span className="plq">
-                    <span className="nm">{displayName(r.name)}</span>
-                    <span className="bq">
-                      <span className="px-sr">rank {r.rank}, </span>
-                      {/* the unit shows on phones, where the board's "BQ" heading is below the fold */}
-                      <span className="u">BQ </span>
-                      {bq1(r.bq)}
-                    </span>
-                  </span>
-                </Link>
-                <span className="blk" aria-hidden>
-                  {i + 1}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <Podium
+            top={top.slice(0, 3)}
+            label={label}
+            fresh={board === "github"}
+          />
         )}
       </div>
       {/* last, once everything it measures is in place: starts the scene without waiting for React */}

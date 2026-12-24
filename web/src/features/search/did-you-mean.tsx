@@ -1,12 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
+import { useSearchIndex } from "@/hooks/use-people";
 import { BASE } from "@/lib/base";
-import { searchQuery } from "@/lib/query";
 import { suggest, wantedFrom } from "./suggest";
 
 /** On the 404: the students a mistyped or old profile link most likely meant. Nothing when nobody is close. */
@@ -16,10 +15,7 @@ export function DidYouMean() {
     () => setWanted(wantedFrom(location.pathname.slice(BASE.length)) || null),
     [],
   );
-  const { data: all, isPending } = useQuery({
-    ...searchQuery,
-    enabled: !!wanted,
-  });
+  const { data: all, isPending } = useSearchIndex(!!wanted);
   // "looking" holds one row's height, so the buttons below don't jump when the answer arrives
   const looking = !!wanted && isPending;
   const people = useMemo(

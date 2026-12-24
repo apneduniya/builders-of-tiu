@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import {
   parseAsArrayOf,
@@ -16,6 +16,7 @@ import { Avatar } from "@/components/site/avatar";
 import { CountTo } from "@/components/site/count-to";
 import { SlideThumb } from "@/components/site/slide-thumb";
 import { useMe } from "@/hooks/use-me";
+import { useNewPeople, useRows } from "@/hooks/use-people";
 import { FIRST } from "@/lib/board";
 import { LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import { rowsQuery } from "@/lib/query";
@@ -154,7 +155,7 @@ function YouChip({
   depts: string[];
 }) {
   const me = useMe();
-  const { data: all } = useQuery({ ...rowsQuery(board), enabled: !!me });
+  const { data: all } = useRows(board, !!me);
   const row = me ? all?.find((r) => r.id === me) : null;
   if (!row) return null;
   const id = CSS.escape(row.id);
@@ -164,6 +165,7 @@ function YouChip({
         id={row.id}
         name={row.name}
         has={row.avatar}
+        src={row.photo}
         size={24}
         fluid
         className="px-av"
@@ -219,7 +221,7 @@ export function BoardToolbar({
   const f = useFilters();
   const total = totals[f.show];
   const active = f.levels.length + f.years.length + f.depts.length;
-  const rows = useQuery({ ...rowsQuery(board), enabled: active > 0 });
+  const rows = useRows(board, active > 0);
   const shown =
     active && rows.data
       ? listFor(rows.data, f.show).filter((r) =>
@@ -403,17 +405,24 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
   const everyone = f.show === "everyone";
   const filtered = f.levels.length + f.years.length + f.depts.length > 0;
   const [open, setOpen] = useState(false);
-  const start = everyone ? 0 : FIRST;
   const want = open || filtered || everyone;
-  const none = !everyone && total <= FIRST;
+  // someone who joined since the build belongs in the first 50, which are HTML: draw those here again with them in it
+  const news = useNewPeople();
+  const fresh =
+    board === "github" &&
+    !!news?.some((n) => n.rank !== null && n.rank <= FIRST);
+  const none = !everyone && !fresh && total <= FIRST;
   const client = useQueryClient();
   const {
     data: all,
     isError: failed,
     isFetching,
     refetch,
-  } = useQuery({ ...rowsQuery(board), enabled: want && !none });
+  } = useRows(board, (want && !none) || fresh);
   const list = all && listFor(all, f.show);
+  // until the rows are here, the HTML ones stay
+  const start = everyone || (fresh && list) ? 0 : FIRST;
+  const count = list && !everyone ? list.length : total;
   const goal = usePage((s) => s.goal);
   useEffect(() => {
     if (goal) setOpen(true);
@@ -428,17 +437,38 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
   useEffect(() => () => usePage.setState({ goal: null }), []);
 
   if (none) return null;
-  if (want && list)
+  const rest = !want && count > FIRST && (
+    <div className="px-more">
+      <span className="px-status">
+        Showing {FIRST} of {count}
+      </span>
+      <button
+        type="button"
+        className="px-btn"
+        onClick={() => setOpen(true)}
+        onPointerEnter={() => void client.prefetchQuery(rowsQuery(board))}
+      >
+        Show all {count}
+      </button>
+    </div>
+  );
+  if ((want || fresh) && list)
     return (
       <>
-        {everyone && <style>{"#board-list{display:none}"}</style>}
+        {start === 0 && <style>{"#board-list{display:none}"}</style>}
         <ol
           data-board-list
-          aria-label={everyone ? "all students" : "more ranked students"}
+          aria-label={
+            everyone
+              ? "all students"
+              : fresh
+                ? "ranked students"
+                : "more ranked students"
+          }
           className="px-lb"
         >
           {rowsWithBands(
-            list.slice(start),
+            list.slice(start, want ? undefined : FIRST),
             board,
             start,
             countLevels(list),
@@ -446,6 +476,7 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
             list.length,
           )}
         </ol>
+        {rest}
       </>
     );
   if (want)
@@ -463,21 +494,7 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
         )}
       </div>
     );
-  return (
-    <div className="px-more">
-      <span className="px-status">
-        Showing {FIRST} of {total}
-      </span>
-      <button
-        type="button"
-        className="px-btn"
-        onClick={() => setOpen(true)}
-        onPointerEnter={() => void client.prefetchQuery(rowsQuery(board))}
-      >
-        Show all {total}
-      </button>
-    </div>
-  );
+  return rest;
 }
 
 export function ClearFilters() {

@@ -849,7 +849,9 @@ test("the source is one press away: the header, the board's card, and the menu o
   await expect(header).toHaveAttribute("href", repo);
   // "Star", or the count once there are enough to show (the daily job runs this on the real number)
   await expect(header).toHaveText(/^(Star|[\d.]+k?)$/);
-  const card = page.locator(".px-rail").getByRole("link", star);
+  const card = page
+    .locator(".px-rail")
+    .getByRole("link", { name: /^Star on GitHub/ });
   await expect(card).toHaveAttribute("href", repo);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(header).toBeHidden();

@@ -2,6 +2,14 @@
 import { cleanLinkedIn, DEPARTMENTS } from "../../pipeline/src/claims-shared";
 import type { ClaimRow } from "./core";
 
+const parsed = (s: string | null): unknown => {
+  try {
+    return s ? JSON.parse(s) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const view = (
   c: ClaimRow,
   challenge: {
@@ -10,6 +18,8 @@ export const view = (
     expires_at: number;
     queued: number;
   } | null,
+  /** the instant-join service's row; null while it hasn't got to them */
+  instant: { data: string | null } | null = null,
 ) => ({
   personId: c.person_id,
   login: c.login,
@@ -21,6 +31,7 @@ export const view = (
   leetcode: c.leetcode_verified_at ? c.leetcode : null,
   leetcodeVerifiedAt: c.leetcode_verified_at,
   privateVerifiedAt: c.app_installation_id ? c.app_installed_at : null,
+  instant: instant ? parsed(instant.data) : "waiting",
   challenge:
     challenge && challenge.expires_at > Date.now() / 1000
       ? {

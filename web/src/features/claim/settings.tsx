@@ -154,8 +154,8 @@ function Ready({
       <div className="main">
         {!person && (
           <output className="note">
-            Your profile page goes live within about an hour. What you set here
-            will be on it.
+            You&apos;re on the board. Your projects, and what you set here, join
+            your page within the hour.
           </output>
         )}
         <AboutSection me={me} onChange={onChange} />

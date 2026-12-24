@@ -18,6 +18,7 @@ import { meQuery, searchQuery } from "@/lib/query";
 import type { SearchEntry } from "@/lib/types";
 import { Cat } from "./cat";
 import { confetti } from "./confetti";
+import { useInstant } from "./instant";
 import "./welcome.css";
 
 /** how long the photo falls (welcome.css, px-wl-drop) */
@@ -85,7 +86,9 @@ function Honour({
   // the photo falls once the river is there to land in
   const [falling, setFalling] = useState(false);
   const [landed, setLanded] = useState(false);
-  const name = person ? displayName(person.name) : me.login;
+  const { instant, waiting } = useInstant(!person);
+  const name =
+    person || instant ? displayName((person ?? instant)!.name) : me.login;
   const burst = () => {
     const r = photo.current?.getBoundingClientRect();
     if (r) return confetti(r.left + r.width / 2, r.top + r.height / 2);
@@ -155,13 +158,38 @@ function Honour({
               ? "Your place at TIU is official. The blue tick is on your name"
               : "You're on the board at TIU. The blue tick is on your name"}
             {me.number ? ", and this number is yours for good." : "."}
-            {!person && " Your page goes live in about an hour."}
           </p>
+          {!person && (
+            <output className="px-wl-place">
+              {instant ? (
+                instant.rank ? (
+                  <>
+                    You&apos;re <b>#{instant.rank}</b> of {instant.of} on
+                    GitHub, with a BQ of <b>{instant.bq.toFixed(1)}</b>.
+                  </>
+                ) : (
+                  <>
+                    Your BQ is <b>{instant.bq.toFixed(1)}</b>. A rank takes
+                    activity on GitHub in 3 of the last 12 weeks.
+                  </>
+                )
+              ) : waiting ? (
+                "Working out your score and rank…"
+              ) : (
+                "Your page goes live within the hour."
+              )}
+            </output>
+          )}
           <div className="px-wl-do">
             {person ? (
               <Link href={`/u/${me.personId}`} className="px-btn dark">
                 See my profile
               </Link>
+            ) : instant ? (
+              // a full load: the page isn't a file yet (just-joined.tsx)
+              <a href={`/u/${me.personId}/`} className="px-btn dark">
+                See my profile
+              </a>
             ) : (
               <Link href="/me" className="px-btn dark">
                 Set up my profile
@@ -191,7 +219,8 @@ function Honour({
                 <Avatar
                   id={me.personId}
                   name={name}
-                  has={!!person?.avatar}
+                  has={!!person?.avatar || !!instant?.photo}
+                  src={instant?.photo}
                   size={148}
                   className="px-pav"
                   fluid

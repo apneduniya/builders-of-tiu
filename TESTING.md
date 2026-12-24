@@ -33,6 +33,8 @@ The public repo gets free runners. A newer push cancels the older run. A failed 
 
 The scheduled sync (`daily.sh full`, four times a day) fetches everyone again; after a merge, `daily.sh` publishes the new code with the data already there. Both work the same way from here. The script first pulls `main` (if it can't, it says so on WhatsApp and uses the code already there). It builds from the real data and runs the desktop browser tests before it deploys, then checks that the live site serves the new build and its stylesheet, asking for up to two minutes while the deploy spreads. That covers what synthetic data can't: real names, real sizes, real edge cases.
 
+People who join don't wait for any of this: `pipeline/src/instant.ts` (the user service `tiu-leaderboard-instant`, always on) works out their score within seconds and starts a publish. Its log: `journalctl --user -u tiu-leaderboard-instant`.
+
 ## Writing tests
 
 - Tag a test `@smoke` if it guards something that breaks often and silently (build, styles, privacy). Keep the smoke set under a minute.

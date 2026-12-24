@@ -1,10 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { useMe } from "@/hooks/use-me";
-import { rowsQuery } from "@/lib/query";
+import { useRows } from "@/hooks/use-people";
 import { openRank, type Rise } from "@/lib/rank-visit";
 import type { BoardId } from "@/lib/types";
 
@@ -15,7 +14,7 @@ import type { BoardId } from "@/lib/types";
  */
 export function MovedUp({ board }: { board: BoardId }) {
   const me = useMe();
-  const { data: rows } = useQuery({ ...rowsQuery(board), enabled: !!me });
+  const { data: rows } = useRows(board, !!me);
   const row = me ? rows?.find((r) => r.id === me) : undefined;
   const id = row?.id;
   const rank = row?.rank;

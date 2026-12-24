@@ -36,8 +36,10 @@ function AccountMenu({ id }: { id: string }) {
     ...meQuery,
     enabled: index.isError || (index.isSuccess && !person),
   });
+  const mine = own.data?.instant;
+  const instant = person || mine === "waiting" ? null : mine;
   const login = person?.github ?? own.data?.login ?? null;
-  const name = person?.name ?? (login && `@${login}`);
+  const name = person?.name ?? instant?.name ?? (login && `@${login}`);
   const [first, ...rest] = (name ?? "").split(" ");
   const out = useLogOut();
 
@@ -48,7 +50,7 @@ function AccountMenu({ id }: { id: string }) {
         {/* the plate has room for a first name; the panel under it has the whole one */}
         {rest.length > 0 && <span className="rest"> {rest.join(" ")}</span>}
       </b>
-      {person && login && <small>@{login}</small>}
+      {(person || instant) && login && <small>@{login}</small>}
     </>
   ) : index.isPending || own.isFetching ? (
     // the two lines' own places, so nothing moves when they arrive
@@ -67,14 +69,20 @@ function AccountMenu({ id }: { id: string }) {
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
       >
-        <Photo id={id} has={person?.avatar} />
+        <Photo id={id} has={person?.avatar} src={instant?.photo} />
         <span className="who">{who}</span>
         <span className="px-sr">Account menu</span>
         <PixelSprite name="chevron" size={12} className="chev" />
       </button>
       <div ref={panel} id={panelId} className="px-acct" hidden={!open}>
         <p className="who">{who}</p>
-        {/* someone who joined minutes ago has no page until the next publish */}
+        {/* published, or worked out as they joined (just-joined.tsx): a full load, since that page isn't a file yet */}
+        {instant && (
+          <a href={`/u/${id}/`} className="it">
+            <PixelSprite name="user" size={18} />
+            View profile
+          </a>
+        )}
         {(person || !index.isSuccess) && (
           <Link href={`/u/${id}`} className="it" onClick={() => setOpen(false)}>
             <PixelSprite name="user" size={18} />
@@ -105,16 +113,24 @@ function AccountMenu({ id }: { id: string }) {
 }
 
 /** Their photo, asked for before we know there is one; without it, the pixel face the board draws for them. */
-function Photo({ id, has }: { id: string; has: boolean | undefined }) {
+function Photo({
+  id,
+  has,
+  src,
+}: {
+  id: string;
+  has: boolean | undefined;
+  src?: string | null;
+}) {
   const [broken, setBroken] = useState(false);
-  if (has === false || broken)
+  if (!src && (has === false || broken))
     return (
       <Avatar id={id} name="" has={false} size={40} className="rounded-none" />
     );
   return (
     // biome-ignore lint/performance/noImgElement: static export, pre-sized WebP
     <img
-      src={asset(`/avatars/${id}-96.webp`)}
+      src={src ?? asset(`/avatars/${id}-96.webp`)}
       alt=""
       width={40}
       height={40}

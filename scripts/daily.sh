@@ -55,11 +55,13 @@ bun src/private-work.ts || echo "private work: skipped after an error"
 if [ "$MODE" = full ]; then
   bun src/discover.ts || fail "discover"
   FETCH_ALL=1 bun src/fetch.ts || fail "fetch"
-else
-  # just the people who joined or linked LeetCode since the last run, as the hourly job does (claims.sh)
-  only=$(sed -n 's/^only=//p' <<<"$out")
-  if [ -n "$only" ]; then ONLY="$only" bun src/fetch.ts || fail "fetch new people"; fi
+  # that took half an hour: whoever joined meanwhile goes up with this sync too, not the next one
+  out=$(bun src/claims-sync.ts) || fail "read claims"
+  echo "$out"
 fi
+# just the people who joined or linked LeetCode since the last run, as the hourly job does (claims.sh)
+only=$(sed -n 's/^only=//p' <<<"$out")
+if [ -n "$only" ]; then ONLY="$only" bun src/fetch.ts || fail "fetch new people"; fi
 bun src/build.ts || fail "build snapshot"
 # pictures, stacks and links on project cards; yesterday's are fine if a site or GitHub misbehaves
 if [ "$MODE" = full ]; then
@@ -99,4 +101,6 @@ until live; do
   [ "$tries" -lt 12 ] || fail "live check (the new build isn't being served properly two minutes after the deploy)"
   sleep 10
 done
+# the instant-join service runs from this checkout: give it the code that is live now (it picks up where it was)
+systemctl --user try-restart tiu-leaderboard-instant.service || true
 echo "=== $(date -Is) done"
