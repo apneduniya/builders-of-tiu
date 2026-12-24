@@ -3,6 +3,7 @@
 // visitors' browsers never contact the linked sites (like avatars and favicons, ADR 0005 and 0009).
 // The picture is, in order: the live site's first screen, the README's demo video, the README's first picture.
 // usage: bun src/projects.ts [owner/repo …]   (named repos only: refreshes those and leaves the rest)
+//        bun src/projects.ts --new             (only the ones never looked at, such as a repo someone just picked)
 import { mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser } from "playwright-core";
@@ -99,7 +100,8 @@ async function shoot(browser: Browser, url: string, file: string): Promise<{ sta
 }
 
 if (import.meta.main) {
-  const only = new Set(process.argv.slice(2).map((a) => a.toLowerCase()));
+  const onlyNew = process.argv.includes("--new");
+  const only = new Set(process.argv.slice(2).filter((a) => a !== "--new").map((a) => a.toLowerCase()));
   const snapshot = (await Bun.file(paths.snapshot).json()) as Snapshot;
   const old = await readJson<Record<string, Project>>(paths.projects, {});
   const now = Date.now();
@@ -108,7 +110,11 @@ if (import.meta.main) {
   const out: Record<string, Project> = {};
   for (const { key } of all) if (old[key]) out[key] = old[key];
   // each project is looked at once a week, spread over the days by age
-  const due = all.filter(({ key }) => (only.size ? only.has(key.toLowerCase()) : now - (old[key]?.checkedAt ?? 0) > WEEK));
+  const due = all.filter(({ key }) => (onlyNew ? !old[key] : only.size ? only.has(key.toLowerCase()) : now - (old[key]?.checkedAt ?? 0) > WEEK));
+  if (onlyNew && !due.length) {
+    console.log("projects: nothing new");
+    process.exit(0);
+  }
   const read = new Map<string, RepoFiles | null>();
   const chunks = Array.from({ length: Math.ceil(due.length / 20) }, (_, i) => due.slice(i * 20, i * 20 + 20));
   const pool = async <T>(items: T[], n: number, f: (x: T) => Promise<void>) => {

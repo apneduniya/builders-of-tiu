@@ -390,7 +390,8 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
               </span>
             </div>
             <ul className="px-projs">
-              {byPicture(p.github!, g.repos).map((r) => (
+              {/* the owner's own order stands */}
+              {(g.pinned ? g.repos : byPicture(p.github!, g.repos)).map((r) => (
                 <ProjectCard key={r.name} owner={p.github!} repo={r} />
               ))}
             </ul>

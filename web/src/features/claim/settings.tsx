@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { ApiError, call, type Me } from "./client";
 import { LeetCodeDialog } from "./leetcode-dialog";
 import { inputClass, primaryButton, Section, Select } from "./parts";
+import { PinsDialog } from "./pins-dialog";
 import { UnclaimDialog } from "./unclaim-dialog";
 import { useLogOut } from "./use-log-out";
 import "./settings.css";
@@ -160,6 +161,7 @@ function Ready({
         )}
         <AboutSection me={me} onChange={onChange} />
         <LinksSection me={me} person={person} onChange={onChange} />
+        <ProjectsSection me={me} onChange={onChange} />
         <PrivateSection me={me} person={person} onChange={onChange} />
         <Section
           id="unclaim"
@@ -519,6 +521,12 @@ function LinksSection({
               leetcode.com/u/
               <wbr />
               {me.leetcode}
+              {/* the page is published hourly: until it has this account, it shows the old one or none */}
+              {person &&
+                person.leetcode?.toLowerCase() !==
+                  me.leetcode.toLowerCase() && (
+                  <p>Your profile shows it within the hour.</p>
+                )}
             </>
           ) : me.challenge?.queued ? (
             `We'll check ${me.challenge.handle} within the hour.`
@@ -601,6 +609,33 @@ function LinksSection({
           {person?.website
             ? `${siteLabel(person.website)}, from your GitHub`
             : "Comes from your GitHub profile."}
+        </Tile>
+      </div>
+    </Section>
+  );
+}
+
+function ProjectsSection({ me, onChange }: { me: Me; onChange: OnChange }) {
+  return (
+    <Section
+      id="projects"
+      title="Projects"
+      description="The projects on your profile. Picking them changes what people see, not your score."
+    >
+      <div className="px-tiles">
+        <Tile
+          icon={<PartIcon part="projects" size={24} />}
+          title="Pinned projects"
+          status={
+            me.pins.length
+              ? { on: true, text: `${me.pins.length} pinned` }
+              : { on: false, text: "Automatic" }
+          }
+          control={<PinsDialog me={me} onChange={onChange} />}
+        >
+          {me.pins.length
+            ? me.pins.join(", ")
+            : "We show your top three. Pick your own instead."}
         </Tile>
       </div>
     </Section>

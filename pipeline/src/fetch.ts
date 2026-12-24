@@ -4,6 +4,7 @@ import type { Candidate } from "./discover";
 import { findLeetCodeUsernames, findLinkedIn } from "./link";
 import { readClaims } from "./build";
 import { joinedRows } from "./claims";
+import { readPins } from "./claims-shared";
 import { paths, readJson, writeJson } from "./lib/paths";
 import { pool } from "./lib/pool";
 import {
@@ -15,6 +16,8 @@ import {
   NotFound,
   type GitHubUser,
   type PullRequest,
+  fetchRepos,
+  type Repo,
 } from "./sources/github";
 import { fetchLeetCode, type LeetCodeData } from "./sources/leetcode";
 
@@ -22,7 +25,7 @@ export type LcEntry = { username: string; foundIn: "readme" | "bio" | "website" 
 export type PersonRaw = {
   key: string;
   sources: string[];
-  github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; activity?: Activity; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string };
+  github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; activity?: Activity; /** picked repos beyond the 100 in `user` */ pinned?: Repo[]; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string };
   githubMissing?: string;
   leetcode: LcEntry[];
 };
@@ -68,7 +71,9 @@ async function main() {
   // LeetCode accounts their owners verified on the site count as confirmed links (claims.ts)
   const claimsFile = await readClaims();
   const verifiedLc = new Map<string, string>();
+  const pins = new Map<string, string[]>(); // GitHub node id -> repos picked for the profile
   for (const c of claimsFile?.claims ?? []) {
+    pins.set(c.github_id, readPins(c.pins));
     if (!c.leetcode || !c.leetcode_verified_at) continue;
     const key = [...prev.values()].find((p) => p.github?.user.id === c.github_id)?.key ?? c.login.toLowerCase();
     verifiedLc.set(key, c.leetcode.toLowerCase());
@@ -107,6 +112,14 @@ async function main() {
         if (e instanceof NotFound) p.githubMissing = "not found";
         else console.error(`github ${c.github}: ${(e as Error).message}`);
       }
+    }
+
+    if (p.github) {
+      const u = p.github.user;
+      const have = new Set(u.repositories.nodes.map((r) => r.name.toLowerCase()));
+      const missing = (pins.get(u.id) ?? []).filter((n) => !have.has(n.toLowerCase()));
+      if (missing.length) p.github.pinned = await fetchRepos(u.login, u.id, missing);
+      else delete p.github.pinned;
     }
 
     // LeetCode usernames: from GitHub links first (stronger evidence), then seeds

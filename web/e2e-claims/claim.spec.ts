@@ -406,6 +406,10 @@ test.describe
       await expect(
         page.locator("#links").getByText("leetcode.com/u/owner-lc"),
       ).toBeVisible();
+      // the published page still has the account from before, or none: say when that changes
+      await expect(
+        page.locator("#links").getByText("Your profile shows it within"),
+      ).toBeVisible();
     });
 
     test("when LeetCode is unreachable the check is queued", async ({
@@ -483,6 +487,64 @@ test.describe
         .toBe(before.uninstalled + 1);
     });
 
+    test("projects are picked like GitHub pins: up to six, in the order ticked", async ({
+      page,
+    }) => {
+      const tile = page.locator("#projects");
+      await expect(tile.getByText("Automatic")).toBeVisible();
+      await tile.getByRole("button", { name: "Choose projects" }).click();
+      const dialog = page.getByRole("dialog");
+      const box = (name: string) =>
+        dialog.getByRole("checkbox", { name, exact: true });
+      await expect(box("repo-1")).toBeVisible();
+      await expect(box("a-fork")).toHaveCount(0);
+      await expect(box("a-secret")).toHaveCount(0);
+      await dialog.getByLabel("Find a repo").fill("oldest");
+      await expect(dialog.getByRole("checkbox")).toHaveCount(1);
+      await box("the-oldest").check();
+      await dialog.getByLabel("Find a repo").fill("");
+      for (const n of [3, 1, 2, 4, 5]) await box(`repo-${n}`).check();
+      await expect(dialog.getByText("6 of 6 picked")).toBeVisible();
+      await expect(box("repo-6")).toBeDisabled();
+      await box("repo-2").uncheck();
+      await expect(box("repo-6")).toBeEnabled();
+      expect(await serious(page)).toEqual([]);
+      await dialog.getByRole("button", { name: "Save" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText("Projects saved")).toBeVisible();
+      await page.reload();
+      await expect(
+        tile.getByText("the-oldest, repo-3, repo-1, repo-4, repo-5"),
+      ).toBeVisible();
+      // none ticked hands the choice back to the site; what is pinned is at the top of the list
+      await tile.getByRole("button", { name: "Choose projects" }).click();
+      await expect(dialog.getByRole("checkbox").first()).toHaveAccessibleName(
+        "the-oldest",
+      );
+      for (const n of ["the-oldest", "repo-3", "repo-1", "repo-4", "repo-5"])
+        await box(n).uncheck();
+      await dialog.getByRole("button", { name: "Save" }).click();
+      await expect(tile.getByText("Automatic")).toBeVisible();
+    });
+
+    test("when GitHub doesn't answer, the picker says so and can try again", async ({
+      page,
+    }) => {
+      await page.route("**/api/me/repos", (r) =>
+        r.fulfill({
+          status: 502,
+          json: { error: "github", message: "GitHub didn't answer." },
+        }),
+      );
+      await page.getByRole("button", { name: "Choose projects" }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByText("GitHub didn't answer.")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+      await page.unroute("**/api/me/repos");
+      await dialog.getByRole("button", { name: "Try again" }).click();
+      await expect(dialog.getByRole("checkbox").first()).toBeVisible();
+    });
+
     test("there is no switch to hide from the board", async ({ page }) => {
       await expect(page.getByRole("switch")).toHaveCount(0);
       await expect(page.getByText("Show me on the board")).toHaveCount(0);
@@ -532,7 +594,7 @@ test.describe
         );
       expect(new Set(boxes)).toEqual(new Set(["40 0px"]));
       // every section in reach, and nothing hanging off the side
-      for (const name of ["About you", "Links", "Private work"])
+      for (const name of ["About you", "Links", "Projects", "Private work"])
         await expect(page.getByRole("heading", { name })).toBeVisible();
       expect(
         await page.evaluate(

@@ -123,6 +123,7 @@ export function claimIndex() {
     {
       name: string;
       github: string | null;
+      leetcode: string | null;
       website: string | null;
       avatar: boolean;
       rank: number | null;
@@ -138,6 +139,7 @@ export function claimIndex() {
     list[p.id] = {
       name: p.name,
       github: p.github,
+      leetcode: p.leetcode,
       website: p.website,
       avatar: p.avatar,
       rank: p.gh?.rank ?? null,

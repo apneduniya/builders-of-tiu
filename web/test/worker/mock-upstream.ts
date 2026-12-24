@@ -113,6 +113,28 @@ Bun.serve({
         ? Response.json({ ...who, id: 1 })
         : new Response("unauthorized", { status: 401 });
     }
+    // 101 repos, so the picker has to ask for a second page; a fork and a private one it must leave out
+    if (/^\/users\/[^/]+\/repos$/.test(p)) {
+      if (!req.headers.get("authorization")?.startsWith("Basic "))
+        return new Response("rate limited", { status: 403 });
+      const repo = (name: string, o = {}) => ({
+        name,
+        description: `About ${name}`,
+        stargazers_count: 0,
+        language: "TypeScript",
+        fork: false,
+        private: false,
+        ...o,
+      });
+      const all = [
+        repo("a-fork", { fork: true }),
+        repo("a-secret", { private: true }),
+        ...Array.from({ length: 98 }, (_, i) => repo(`repo-${i + 1}`)),
+        repo("the-oldest", { stargazers_count: 7 }),
+      ];
+      const page = Number(url.searchParams.get("page") ?? 1);
+      return Response.json(all.slice((page - 1) * 100, page * 100));
+    }
     if (p.startsWith("/applications/") && req.method === "DELETE") {
       const b = (await req.json()) as { access_token: string };
       if (tokens.delete(b.access_token)) revoked++;

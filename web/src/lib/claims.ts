@@ -10,6 +10,7 @@ export {
   DEPARTMENTS,
   finalYearClass,
   isTiu,
+  MAX_PINS,
   yearFromClass,
 } from "@pipeline/claims-shared";
 

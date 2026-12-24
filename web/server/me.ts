@@ -1,5 +1,11 @@
 // Settings shape and validation for /api/me (kept apart so tests can import them).
-import { cleanLinkedIn, DEPARTMENTS } from "../../pipeline/src/claims-shared";
+import {
+  cleanLinkedIn,
+  cleanPins,
+  DEPARTMENTS,
+  MAX_PINS,
+  readPins,
+} from "../../pipeline/src/claims-shared";
 import type { ClaimRow } from "./core";
 
 const parsed = (s: string | null): unknown => {
@@ -28,6 +34,7 @@ export const view = (
   classOf: c.class_of,
   dept: c.dept,
   linkedin: c.linkedin,
+  pins: readPins(c.pins),
   leetcode: c.leetcode_verified_at ? c.leetcode : null,
   leetcodeVerifiedAt: c.leetcode_verified_at,
   privateVerifiedAt: c.app_installation_id ? c.app_installed_at : null,
@@ -47,6 +54,8 @@ export type Patch = {
   classOf?: number | null;
   dept?: string | null;
   linkedin?: string | null;
+  /** repo names as JSON, or null for the site's own choice */
+  pins?: string | null;
 };
 
 export function validatePatch(
@@ -58,7 +67,7 @@ export function validatePatch(
   const o = p as Record<string, unknown>;
   const out: Patch = {};
   for (const k of Object.keys(o))
-    if (!["classOf", "dept", "linkedin"].includes(k))
+    if (!["classOf", "dept", "linkedin", "pins"].includes(k))
       return { ok: false, field: k, message: "Unknown setting." };
   if ("classOf" in o) {
     const v = o.classOf;
@@ -102,6 +111,16 @@ export function validatePatch(
         };
       out.linkedin = clean;
     }
+  }
+  if ("pins" in o) {
+    const pins = o.pins === null ? [] : cleanPins(o.pins);
+    if (!pins)
+      return {
+        ok: false,
+        field: "pins",
+        message: `Pick up to ${MAX_PINS} of your own repos.`,
+      };
+    out.pins = pins.length ? JSON.stringify(pins) : null;
   }
   return { ok: true, value: out };
 }

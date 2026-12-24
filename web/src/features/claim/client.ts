@@ -31,6 +31,8 @@ export type Me = {
   classOf: number | null;
   dept: string | null;
   linkedin: string | null;
+  /** repos picked for the profile, in order; empty while the site chooses */
+  pins: string[];
   leetcode: string | null;
   leetcodeVerifiedAt: string | null;
   /** when the GitHub App for verified private work was installed, or null */

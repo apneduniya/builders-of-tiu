@@ -277,6 +277,8 @@ export type ClaimRow = {
   updated_at: string;
   /** the order people claimed in, 1 first (migrations/0003) */
   number: number | null;
+  /** JSON list of repo names (migrations/0008) */
+  pins: string | null;
   /** for Adarsh only: never returned by the API (migrations/0005) */
   email: string | null;
 };
