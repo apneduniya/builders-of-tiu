@@ -115,6 +115,52 @@ export async function revoke(env: Env, token: string): Promise<void> {
   ).catch(() => undefined);
 }
 
+export type OwnRepo = {
+  name: string;
+  description: string | null;
+  stars: number;
+  lang: string | null;
+};
+type GitHubRepo = {
+  name: string;
+  description: string | null;
+  stargazers_count: number;
+  language: string | null;
+  fork: boolean;
+  private: boolean;
+};
+
+/** Someone's own public repos, latest push first. Asked as the app, not as them: public data, no token of theirs. */
+export async function publicRepos(env: Env, login: string): Promise<OwnRepo[]> {
+  const out: OwnRepo[] = [];
+  for (let page = 1; page <= 5; page++) {
+    const u = new URL(
+      `/users/${encodeURIComponent(login)}/repos?type=owner&sort=pushed&per_page=100&page=${page}`,
+      api(env),
+    );
+    const res = await fetch(u, {
+      headers: {
+        Authorization: `Basic ${btoa(`${env.GITHUB_CLIENT_ID}:${env.GITHUB_CLIENT_SECRET}`)}`,
+        Accept: "application/vnd.github+json",
+        "User-Agent": UA,
+      },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) throw new Error(`repos: ${res.status}`);
+    const list = (await res.json()) as GitHubRepo[];
+    for (const r of list)
+      if (!r.fork && !r.private)
+        out.push({
+          name: r.name,
+          description: r.description,
+          stars: r.stargazers_count,
+          lang: r.language,
+        });
+    if (list.length < 100) break;
+  }
+  return out;
+}
+
 export const LC_HANDLE = /^[A-Za-z0-9_-]{1,40}$/;
 
 /** The LeetCode profile summary ("About me"), or null when the user doesn't exist. Throws when LeetCode can't be reached. */

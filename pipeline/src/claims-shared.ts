@@ -37,6 +37,26 @@ export function yearFromClass(classOf: number, now = Date.now()): string | null 
   return left < 0 ? null : ORDINAL[Math.max(0, 3 - left)]!;
 }
 
+/** How many projects an owner can pick for their profile: as many as GitHub pins. */
+export const MAX_PINS = 6;
+const REPO_NAME = /^[A-Za-z0-9._-]{1,100}$/;
+
+/** Picked repo names, in the order picked; null when it isn't such a list. */
+export function cleanPins(v: unknown): string[] | null {
+  if (!Array.isArray(v) || v.length > MAX_PINS) return null;
+  if (!v.every((n): n is string => typeof n === "string" && REPO_NAME.test(n))) return null;
+  return new Set(v.map((n) => n.toLowerCase())).size === v.length ? v : null;
+}
+
+/** The same from the database, where the list is kept as JSON. Anything unreadable is no picks. */
+export function readPins(s: string | null | undefined): string[] {
+  try {
+    return (s && cleanPins(JSON.parse(s))) || [];
+  } catch {
+    return [];
+  }
+}
+
 /** LinkedIn profile URLs only, normalised; anything else is dropped. */
 export function cleanLinkedIn(v: string | null): string | null {
   if (!v) return null;

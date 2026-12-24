@@ -93,6 +93,17 @@ describe("settings validation", () => {
       value: { classOf: null, dept: null, linkedin: null },
     });
   });
+  test("picked projects keep their order; none is the site's own choice", () => {
+    expect(validatePatch({ pins: ["zeta", "a.b_c-1"] })).toEqual({
+      ok: true,
+      value: { pins: '["zeta","a.b_c-1"]' },
+    });
+    for (const none of [[], null])
+      expect(validatePatch({ pins: none })).toEqual({
+        ok: true,
+        value: { pins: null },
+      });
+  });
   test("rejects anything else", () => {
     for (const bad of [
       { classOf: 1990 },
@@ -102,6 +113,10 @@ describe("settings validation", () => {
       { linkedin: "https://x.com/a" },
       { hidden: true }, // the board-visibility switch was removed (Adarsh, 18 Dec 2026)
       { admin: true },
+      { pins: "app" },
+      { pins: ["../etc"] },
+      { pins: ["app", "App"] }, // the same repo twice
+      { pins: ["a", "b", "c", "d", "e", "f", "g"] },
       [],
       null,
     ]) {

@@ -1,5 +1,5 @@
 import { QueryClient, queryOptions } from "@tanstack/react-query";
-import { api, type Me } from "@/features/claim/client";
+import { api, call, type Me } from "@/features/claim/client";
 import { asset } from "./base";
 import type { NewPerson } from "./new-people";
 import type { BoardId, Row, SearchEntry } from "./types";
@@ -77,6 +77,7 @@ export const versionQuery = (own: string) =>
 export type IndexPerson = {
   name: string;
   github: string | null;
+  leetcode: string | null;
   website: string | null;
   avatar: boolean;
   rank: number | null;
@@ -106,6 +107,20 @@ export const meQuery = queryOptions({
   staleTime: 0,
   refetchOnWindowFocus: "always",
 });
+
+/** The owner's public repos, asked for when they open the picker. */
+export const reposQuery = queryOptions({
+  queryKey: ["my-repos"],
+  queryFn: () => call<{ repos: OwnRepo[] }>("/api/me/repos"),
+  staleTime: 60_000,
+  retry: false,
+});
+export type OwnRepo = {
+  name: string;
+  description: string | null;
+  stars: number;
+  lang: string | null;
+};
 
 export type JoinStatus = {
   login: string;

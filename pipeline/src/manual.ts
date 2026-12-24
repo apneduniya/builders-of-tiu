@@ -7,4 +7,5 @@ export type Manual = {
   year?: Record<string, string>;
   dept?: Record<string, string>;
   class_of?: Record<string, number>;
+  pins?: Record<string, string[]>; // repo names the owner picked for their profile, in order (claims.ts)
 };

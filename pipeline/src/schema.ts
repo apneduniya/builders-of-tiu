@@ -53,6 +53,7 @@ export const GitHubBoard = Board.extend({
       commits: z.number(),
     }),
   ),
+  pinned: z.literal(true).optional(), // the owner picked these repos and their order (ADR 0014)
 });
 export type GitHubBoard = z.infer<typeof GitHubBoard>;
 

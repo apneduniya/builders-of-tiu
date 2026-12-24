@@ -48,7 +48,7 @@ export async function finishQueued(now = Date.now()): Promise<number> {
 
 export async function exportClaims(): Promise<ClaimsFile> {
   const claims = await sql<ClaimRow>(
-    "SELECT github_id, person_id, login, class_of, dept, linkedin, leetcode, leetcode_verified_at, hidden, claimed_at, app_installation_id FROM claims ORDER BY claimed_at",
+    "SELECT github_id, person_id, login, class_of, dept, linkedin, leetcode, leetcode_verified_at, hidden, claimed_at, app_installation_id, pins FROM claims ORDER BY claimed_at",
   );
   const joins = await sql<JoinRow>("SELECT github_id, login, class_of, dept, created_at, status, college FROM join_requests ORDER BY created_at");
   return ClaimsFile.parse({ exportedAt: new Date().toISOString(), claims, joins });
@@ -64,6 +64,8 @@ async function main() {
   const changed = !prev || digest(prev) !== digest(file);
   // people whose verified LeetCode we haven't fetched yet: the job refreshes just them
   const fresh = file.claims.filter((c) => c.leetcode_verified_at && !prev?.claims.some((p) => p.github_id === c.github_id && p.leetcode === c.leetcode && p.leetcode_verified_at));
+  // people who picked other projects: one of them may be a repo we haven't fetched (fetch.ts)
+  const picked = file.claims.filter((c) => c.pins && prev?.claims.find((p) => p.github_id === c.github_id)?.pins !== c.pins);
   // and people who joined since the last run: nothing about them has been fetched
   const before = new Set(joinedRows(prev).map((j) => j.github_id));
   const joined = joinedRows(file).filter((j) => !before.has(j.github_id));
@@ -72,7 +74,7 @@ async function main() {
   const waiting = await readJson<string[] | null>(paths.claimsPending, null);
   // someone GitHub didn't answer for last time is asked about again, until their data is here
   const missing = unfetched(file, await readJson<PersonRaw[]>(paths.people, []));
-  const only = [...new Set([...(waiting ?? []), ...[...fresh, ...joined].map((r) => r.login.toLowerCase()), ...missing])];
+  const only = [...new Set([...(waiting ?? []), ...[...fresh, ...picked, ...joined].map((r) => r.login.toLowerCase()), ...missing])];
   if (changed || waiting) await writeJson(paths.claimsPending, only);
   await Bun.write(paths.claims, JSON.stringify(file, null, 1));
   await chmod(paths.claims, 0o600);

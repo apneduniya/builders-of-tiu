@@ -183,6 +183,24 @@ export async function fetchUser(login: string): Promise<GitHubUser> {
   return GitHubUser.parse(user);
 }
 
+/** Someone's own repos by name, for picks that are not among the 100 above. One that is gone is left out. */
+export async function fetchRepos(login: string, id: string, names: string[]): Promise<Repo[]> {
+  const q = `query($l:String!,$n:String!,$id:ID!){ user(login:$l){ repository(name:$n){
+    name isFork isPrivate isArchived isTemplate stargazerCount forkCount createdAt pushedAt homepageUrl diskUsage description
+    primaryLanguage{name} languages(first:6){edges{size node{name}}} ${HISTORY} } } }`;
+  const got = await Promise.all(
+    names.map((n) =>
+      gql<{ user: { repository: unknown } | null }>(q, { l: login, n, id }, 2)
+        .then((d) => (d.user?.repository ? [RepoNode.parse(d.user.repository)] : []))
+        .catch((e) => {
+          if (!(e instanceof NotFound)) console.error(`github ${login}: one picked repo not read (${(e as Error).message})`);
+          return [];
+        }),
+    ),
+  );
+  return got.flat();
+}
+
 export async function fetchMergedOutsidePRs(login: string): Promise<{ total: number; prs: PullRequest[] }> {
   // up to 300 most recent, so a run of self-merged team PRs doesn't hide older PRs that others accepted
   const q = `query($q:String!,$after:String){ search(query:$q, type:ISSUE, first:50, after:$after){ issueCount pageInfo{hasNextPage endCursor} nodes{ ... on PullRequest{

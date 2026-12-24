@@ -121,6 +121,7 @@ export function buildSnapshot(
     });
     const n = (k: string) => lcData?.user.submitStatsGlobal.acSubmissionNum.find((x) => x.difficulty === k)?.count ?? 0;
     const lcDays = new Set((lcData?.recentAcTimestamps ?? []).filter((t) => now - t * 1000 < 30 * 86_400_000).map((t) => new Date(t * 1000).toISOString().slice(0, 10)));
+    const shown = u && topRepos(u, 3, now, manual.pins?.[p.key], p.github!.pinned);
     const row: Person = {
       id,
       name: (u?.name || lcUser?.profile.realName || u?.login || lcUser?.username || "").trim(),
@@ -140,7 +141,8 @@ export function buildSnapshot(
             score: gh.total, bq: bq(gh.total), level: levelKey(gh.total), rank: null, parts: gh.parts, flags: gh.flags,
             move: emptyMove, history: [], why: why(gh.parts), whyRow: why(gh.parts, ["outside", "projects"]),
             stats: githubStats(u, p.github!.prs, now),
-            repos: topRepos(u, 3, now),
+            repos: shown!.repos.map(safeText),
+            ...(shown!.pinned ? { pinned: true as const } : {}),
           }
         : null,
       lc: lcs && lcData
@@ -241,6 +243,11 @@ export function piiIn(value: unknown): string | null {
 export function assertNoPII(value: unknown, file = "public snapshot") {
   const hit = piiIn(value);
   if (hit) throw new Error(`${file} contains a ${hit}`);
+}
+
+/** A repo's own words are its owner's to write, and an email address in them would stop the build for everyone: leave them out. */
+function safeText<T extends { description: string | null; homepage: string | null }>(r: T): T {
+  return { ...r, description: piiIn(r.description) ? null : r.description, homepage: piiIn(r.homepage) ? null : r.homepage };
 }
 
 /** The activity feed, minus any single event that looks like it carries private data (titles are other people's text). */

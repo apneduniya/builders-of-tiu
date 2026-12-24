@@ -1,5 +1,6 @@
 // Derived, display-only numbers for the site. Pure functions over fetched data; no scoring here.
-import type { GitHubUser, PullRequest } from "./sources/github";
+import type { GitHubBoard } from "./schema";
+import type { GitHubUser, PullRequest, Repo } from "./sources/github";
 import { count, isAcceptedByOthers, isMeaningfulPR, isProject, recency } from "./score";
 
 const DAY = 86_400_000;
@@ -64,20 +65,15 @@ export function githubStats(u: GitHubUser, prs: PullRequest[], now: number) {
   };
 }
 
-/** The repos worth showing on a profile: counted projects first, by stars then recent work. */
-export function topRepos(u: GitHubUser, n = 3, now = Date.now()) {
-  return u.repositories.nodes
-    .filter((r) => !r.isFork && !r.isArchived)
-    .map((r) => ({ r, counts: isProject(r).ok, why: isProject(r).why }))
-    .sort(
-      (a, b) =>
-        Number(b.counts) - Number(a.counts) ||
-        b.r.stargazerCount - a.r.stargazerCount ||
-        Date.parse(b.r.pushedAt ?? "0") - Date.parse(a.r.pushedAt ?? "0"),
-    )
-    .filter(({ r }) => r.name.toLowerCase() !== u.login.toLowerCase()) // the profile README repo
-    .slice(0, n)
-    .map(({ r, counts, why }) => ({
+/**
+ * The repos worth showing on a profile: the ones the owner picked, in their order, else counted projects first, by stars
+ * then recent work. Picks only choose what is shown, never what counts. `extra` holds picked repos that are not among
+ * the 100 we fetch for everyone. A pick that is gone, private or a fork is left out.
+ */
+export function topRepos(u: GitHubUser, n = 3, now = Date.now(), pins: string[] = [], extra: Repo[] = []): { repos: ShownRepo[]; pinned: boolean } {
+  const shown = (r: Repo): ShownRepo => {
+    const { ok: counts, why } = isProject(r);
+    return {
       name: r.name,
       counts,
       note: !counts ? `Not counted: ${why}` : recency(r, now) === 1 ? "Counts toward the score" : recency(r, now) === 0.5 ? "Counts half: last own commit over a year ago" : "Counts a quarter: last own commit over two years ago",
@@ -86,8 +82,23 @@ export function topRepos(u: GitHubUser, n = 3, now = Date.now()) {
       lang: r.primaryLanguage?.name ?? null,
       homepage: r.homepageUrl && /^https?:\/\//.test(r.homepageUrl) ? r.homepageUrl : null,
       commits: r.defaultBranchRef?.target?.history?.totalCount ?? 0,
-    }));
+    };
+  };
+  const own = u.repositories.nodes.filter((r) => !r.isFork && !r.isPrivate);
+  const byName = new Map([...extra.filter((r) => !r.isFork && !r.isPrivate), ...own].map((r) => [r.name.toLowerCase(), r]));
+  const picked = pins.flatMap((name) => byName.get(name.toLowerCase()) ?? []);
+  if (picked.length) return { repos: picked.map(shown), pinned: true };
+  const best = own
+    .filter((r) => !r.isArchived && r.name.toLowerCase() !== u.login.toLowerCase()) // not the profile README repo
+    .sort(
+      (a, b) =>
+        Number(isProject(b).ok) - Number(isProject(a).ok) ||
+        b.stargazerCount - a.stargazerCount ||
+        Date.parse(b.pushedAt ?? "0") - Date.parse(a.pushedAt ?? "0"),
+    );
+  return { repos: best.slice(0, n).map(shown), pinned: false };
 }
+type ShownRepo = GitHubBoard["repos"][number];
 
 // Which part to name when several are equally full: the more telling signal first.
 const PRIORITY = ["outside", "rating", "impact", "shipping", "projects", "solved", "consistency", "contests", "breadth", "recency", "tenure"];

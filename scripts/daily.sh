@@ -48,6 +48,8 @@ echo "code: $(git -C "$ROOT" log -1 --format='%h %s')"
 cd "$ROOT/pipeline"
 # packages a merge may have added; if the registry is down, carry on with what is installed
 bun install --frozen-lockfile || echo "pipeline packages: install failed, using what is there"
+# new columns first: reading the claims below may ask for them
+(cd "$ROOT/web" && bunx wrangler d1 migrations apply builders-of-tiu --remote) || fail "database migrations"
 # claimed profiles first, so discover and fetch see verified LeetCode accounts and join requests
 out=$(bun src/claims-sync.ts) || fail "read claims"
 echo "$out"
@@ -66,6 +68,8 @@ bun src/build.ts || fail "build snapshot"
 # pictures, stacks and links on project cards; yesterday's are fine if a site or GitHub misbehaves
 if [ "$MODE" = full ]; then
   timeout 1500 bash ../web/scripts/heavy.sh bun src/projects.ts || echo "project pictures: skipped after an error"
+else
+  timeout 300 bash ../web/scripts/heavy.sh bun src/projects.ts --new || echo "project pictures: skipped after an error"
 fi
 
 # dates on /hackathons; yesterday's list is fine if Devfolio doesn't answer
@@ -78,7 +82,6 @@ bun install --frozen-lockfile || echo "site packages: install failed, using what
 SITE_URL=https://buildersof.tech bun run dist || fail "site build"
 # own port: 4318 is every session's default, and a parallel run there kills this one's static server
 E2E_PORT=4391 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
-bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
 rm -f "$ROOT/data/private/claims-pending.json" # what claims-sync.ts found is live now; until then every run tries again
 SITE="The new version was published, so open the site and check it."

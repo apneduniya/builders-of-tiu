@@ -2,7 +2,7 @@
 // data/private/claims.json by scripts/claims.sh; this file turns it into the same overrides
 // Adarsh writes by hand in manual.yaml, so a claim can never change how anyone is scored.
 import { z } from "zod";
-import { cleanLinkedIn, DEPARTMENTS, isTiu, yearFromClass } from "./claims-shared";
+import { cleanLinkedIn, DEPARTMENTS, isTiu, readPins, yearFromClass } from "./claims-shared";
 import type { Manual } from "./manual";
 
 export { cleanLinkedIn, DEPARTMENTS, finalYearClass, yearFromClass } from "./claims-shared";
@@ -19,6 +19,7 @@ export const ClaimRow = z.object({
   hidden: z.number().int(),
   claimed_at: z.string(),
   app_installation_id: z.number().int().nullable().optional(), // Tier 2: GitHub App for private work (ADR 0008)
+  pins: z.string().nullable().optional(), // JSON list of repo names, in order (ADR 0014)
 });
 export type ClaimRow = z.infer<typeof ClaimRow>;
 
@@ -74,6 +75,8 @@ export function applyClaims(file: ClaimsFile | null, manual: Manual, suppress: s
       else delete m.year?.[key];
     }
     if (c.dept && (DEPARTMENTS as readonly string[]).includes(c.dept)) (m.dept ??= {})[key] = c.dept;
+    const pins = readPins(c.pins);
+    if (pins.length) (m.pins ??= {})[key] = pins;
     if (c.leetcode && c.leetcode_verified_at) {
       (m.leetcode ??= {})[key] = c.leetcode.toLowerCase();
       out.leetcode.set(key, c.leetcode.toLowerCase());

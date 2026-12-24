@@ -234,3 +234,115 @@
     flex: 1;
   }
 }
+
+/* choosing projects: only the list scrolls, so the count and Save stay in reach however many repos there are */
+.px-pins {
+  display: flex;
+  flex-direction: column;
+  max-height: min(720px, calc(100dvh - 32px));
+  overflow: hidden;
+}
+/* the plate's outline is outside the field, so its edge is 2px in */
+.px-pins .px-inp {
+  width: calc(100% - 4px);
+  margin: 18px 2px 2px;
+}
+.px-pins .list {
+  flex: 1 1 320px;
+  min-height: 120px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--px-line);
+  border-bottom: 1px solid var(--px-line);
+}
+.px-pins ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.px-pins li + li {
+  border-top: 1px solid var(--px-line);
+}
+.px-pins li label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 24px;
+  cursor: pointer;
+}
+.px-pins li label:hover {
+  background: var(--px-wash);
+}
+.px-pins li label:has(:disabled) {
+  color: var(--px-ink-3);
+  background: none;
+  cursor: default;
+}
+.px-pins li label:has(:focus-visible) {
+  outline: 2px solid var(--px-blue);
+  outline-offset: -2px;
+}
+.px-pins li .px-box {
+  margin-top: 1px;
+  outline: none;
+}
+.px-pins li .px-box:disabled {
+  border-color: var(--px-line);
+}
+.px-pins .tx {
+  flex: 1;
+  min-width: 0;
+}
+.px-pins .tx b {
+  display: block;
+  font: 600 15px / 22px var(--px-sans);
+  overflow-wrap: anywhere;
+}
+.px-pins .tx .d {
+  display: block;
+  overflow: hidden;
+  color: var(--px-ink-3);
+  font-size: 14px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.px-pins .stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--px-ink-3);
+  font: 500 13px / 22px var(--px-sans);
+}
+.px-pins .place {
+  min-width: 22px;
+  background: var(--px-ink);
+  color: #fff;
+  font: 600 13px / 22px var(--px-sans);
+  text-align: center;
+}
+.px-pins .say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 20px 24px;
+  color: var(--px-ink-2);
+  font-size: 15px;
+}
+.px-pins .foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 16px 24px 20px;
+  color: var(--px-ink-2);
+  font-size: 14.5px;
+}
+.px-pins .foot .do {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
