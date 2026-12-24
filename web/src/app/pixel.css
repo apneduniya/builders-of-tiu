@@ -1850,6 +1850,13 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-acts .px-btn.share {
   min-width: 112px;
 }
+/* the smallest phones: "Claim profile" stays on one line */
+@media (max-width: 350px) {
+  .px-acts .px-btn {
+    gap: 6px;
+    padding: 0 8px;
+  }
+}
 /* level, BQ and rank in one ruled strip. Level and BQ split the main column; the rank cell's divider sits in the
    middle of the column gap, so its 20px padding puts "Rank" on the rail's left edge. */
 .px-stats {

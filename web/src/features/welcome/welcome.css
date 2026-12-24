@@ -80,6 +80,14 @@ body:has(.px-wl) .px-foot-by {
   background: transparent;
   color: #fff;
 }
+@media (hover: hover) {
+  .px-wl[data-dark] .px-btn.dark:hover {
+    background: #ebebef;
+  }
+  .px-wl[data-dark] .px-btn:not(.dark):hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+}
 .px-wl .px-figs {
   display: block;
   bottom: var(--sky-fade);
