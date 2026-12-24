@@ -55,14 +55,12 @@ Your work becomes a **BQ** (builder quotient) out of 10, and it reads like a 10-
 A thousand empty commits score less than one project other people use. Getting that right is most of the code here.
 
 ```mermaid
-flowchart LR
+flowchart TB
     A[GitHub] --> C[Collect public work]
     B[LeetCode] --> C
     C --> D[Filter out bots, clones and dumps]
     D --> E[Score every part, each with a cap]
-    E --> F[One snapshot]
-    F --> G[Static site]
-    G --> H[buildersof.tech]
+    E --> F[buildersof.tech, 4 times a day]
 ```
 
 | What counts on GitHub | Points |
