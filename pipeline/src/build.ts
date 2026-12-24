@@ -12,6 +12,7 @@ import { LEVELS, type Level, type Person, Snapshot as SnapshotSchema, type Snaps
 import { join } from "node:path";
 import { syncFavicons } from "./favicons";
 import { archiveFeed, buildFeed, type Feed } from "./feed";
+import { removedPaths } from "./removed";
 import { captureState, readStates, type StateDay, stateDir, writeState } from "./feed-state";
 import { bq, githubScore, leetcodeScore, levelKey, SCORING_VERSION } from "./score";
 import { githubStats, topRepos, why } from "./stats";
@@ -261,6 +262,7 @@ async function main() {
   const avatars = await syncAvatars(paths.avatars, first.avatarSources, now);
   const { snapshot, ranks } = buildSnapshot(people, manual, suppress, now, history, avatars, claimed);
   await writeJson(paths.snapshot, snapshot);
+  await writeJson(paths.removed, removedPaths(manual, handSuppress, listed));
   // today's state joins the history before the feed compares days (feed-state.ts)
   const sdir = stateDir(paths.root);
   await writeState(sdir, snapshot.generatedAt.slice(0, 10), captureState(snapshot, people));
