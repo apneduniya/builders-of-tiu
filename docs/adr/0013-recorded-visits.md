@@ -16,3 +16,6 @@ The site had just launched. PostHog's cookieless mode counted visits, but a brow
 ## Considered
 - **Emails in PostHog too:** a second copy that unclaiming wouldn't delete. The GitHub name links the two.
 - **Emails of earlier claimers:** they were told we don't take it, so we don't.
+
+## Changed 25 Dec 2026: the recorder starts later
+Starting everything 1.5 s after load froze a mid-range phone for up to two seconds, because the recorder first copies the whole page. PostHog now starts when the browser is idle, so pages and clicks count as before, and the recorder starts about 6 s into the visit, once nobody is touching the page (`lib/quiet.ts`). The cost: a visit shorter than that has its page views but no replay.

@@ -38,10 +38,12 @@ const pixelify = Pixelify_Sans({
   variable: "--font-pixelify",
   subsets: ["latin"],
   weight: ["500", "600"],
+  preload: false, // a few numbers: the text people read comes first
 });
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata: Metadata = {

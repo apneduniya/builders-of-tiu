@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { cleanEvent, cleanUrl, onLiveSite } from "@/lib/analytics";
 import { BASE } from "@/lib/base";
+import { idle, untouched } from "@/lib/quiet";
 import { usePage } from "@/lib/store";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
@@ -15,14 +16,17 @@ type PostHog = typeof import("posthog-js").default;
 /**
  * PostHog for every visit (ADR 0013): pages, clicks, scroll depth, heatmaps and a recording, sent through our own
  * address. No cookie: the browser is remembered in its storage. What people type is never recorded.
+ *
+ * It comes in steps, because all at once it froze a mid-range phone for two seconds just as people start to scroll:
+ * the code, then the start (pages and clicks count from here), and the recorder last (startRecording).
  */
 async function startPostHog(key: string): Promise<PostHog> {
   // these two put themselves where posthog-js looks, so it never fetches a script from elsewhere
   const [{ default: posthog }] = await Promise.all([
     import("posthog-js"),
-    import("posthog-js/dist/posthog-recorder"),
     import("posthog-js/dist/dead-clicks-autocapture"),
   ]);
+  await idle();
   posthog.init(key, {
     api_host: `${window.location.origin}/api/p`,
     ui_host: "https://us.posthog.com",
@@ -33,6 +37,7 @@ async function startPostHog(key: string): Promise<PostHog> {
     autocapture: true,
     capture_heatmaps: true,
     capture_dead_clicks: true,
+    disable_session_recording: true, // until startRecording
     session_recording: {
       maskAllInputs: true,
       maskTextSelector: "code", // the one-time LeetCode code
@@ -48,6 +53,16 @@ async function startPostHog(key: string): Promise<PostHog> {
   });
   return posthog;
 }
+
+/** The recorder first copies the whole page, which stops everything else: it waits until nobody is touching the page. */
+async function startRecording(posthog: PostHog, gone: () => boolean) {
+  await new Promise((r) => setTimeout(r, RECORD_AFTER_MS));
+  await import("posthog-js/dist/posthog-recorder");
+  await untouched(700, 10_000);
+  await idle();
+  if (!gone()) posthog.startSessionRecording();
+}
+const RECORD_AFTER_MS = 4000;
 
 /** Visits carry the GitHub name of whoever is signed in; signing out starts a new, nameless visitor. */
 function nameVisitor(posthog: PostHog, session: string | null) {
@@ -83,6 +98,7 @@ export function Analytics() {
           off = usePage.subscribe((s, was) => {
             if (s.session !== was.session) nameVisitor(posthog, s.session);
           });
+          return startRecording(posthog, () => gone);
         })
         .catch(() => undefined);
     }, 1500);
