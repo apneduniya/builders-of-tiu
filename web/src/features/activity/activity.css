@@ -339,6 +339,11 @@
     top: 56px;
     margin-top: calc(44px + 24px);
   }
+  /* the choices may run over the empty band above the rail: on a second line they would push the first day's rule off
+     the rail's */
+  .px-fd-chips {
+    margin-right: calc(-1 * (var(--px-rail-w) + var(--px-col-gap)));
+  }
 }
 @media (max-width: 1023px) {
   .px-fd-page {

@@ -13,7 +13,7 @@ export const VISIT_MS = 30 * 60_000;
 /**
  * Opens the feed: returns what is new to this browser and remembers all of it as seen. Called again in the same visit
  * it returns the same marks. A first visit has nothing new.
- * It also runs as text before the page paints (OPEN_EARLY), so it must not use anything from outside itself.
+ * It also runs as text before the page paints (openEarly), so it must not use anything from outside itself.
  */
 export function openFeed(
   keys: string[],
@@ -80,6 +80,12 @@ export const keysOnPage = () =>
     (li) => li.getAttribute("data-key") ?? "",
   );
 
-/** The marks before first paint, so nothing appears a moment later and moves the list. */
-export const openEarly = () =>
-  `(function(){var k=[].map.call(document.querySelectorAll("#feed-list [data-key]"),function(l){return l.getAttribute("data-key")});(${markRows})((${openFeed})(k,${JSON.stringify(SEEN)},${VISIT_MS},Date.now()))})()`;
+/**
+ * The marks before first paint, so nothing appears a moment later and moves the list. Two steps, because a browser may
+ * paint the choices while the list is still arriving: `choices` goes right after them, `rows` after the list.
+ */
+export const openEarly = {
+  choices: (keys: string[]) =>
+    `window.btFeed=function(){(${markRows})((${openFeed})(${JSON.stringify(keys)},${JSON.stringify(SEEN)},${VISIT_MS},Date.now()))};btFeed()`,
+  rows: "btFeed()",
+};

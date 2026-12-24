@@ -1,7 +1,7 @@
 "use client";
 
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { keysOnPage, markRows, openFeed, SEEN, VISIT_MS } from "@/lib/seen";
 import { usePage } from "@/lib/store";
 import { FEED_KINDS, KIND_EMPTY, KIND_LABEL, type Kind } from "./kinds";
@@ -9,6 +9,10 @@ import { FEED_KINDS, KIND_EMPTY, KIND_LABEL, type Kind } from "./kinds";
 const KINDS = FEED_KINDS;
 const LABEL = KIND_LABEL;
 const EMPTY = KIND_EMPTY;
+
+/** A kind, or "new": what this browser hasn't been shown yet (lib/seen.ts). */
+type Pick = Kind | "new";
+const PICKS = [...KINDS, "new"] as const satisfies readonly Pick[];
 
 /**
  * Kind chips for /activity. The rows are all in the HTML; the chosen kind goes on the list as data-filter and
@@ -21,45 +25,38 @@ export function FeedFilter({
   counts: Record<Kind, number>;
   rows: Record<Kind, number>;
 }) {
-  const [kind, setKind] = useQueryState(
+  const [asked, setPick] = useQueryState(
     "kind",
-    parseAsStringLiteral(KINDS).withOptions({ history: "replace" }),
+    parseAsStringLiteral(PICKS).withOptions({ history: "replace" }),
   );
-  // what is new to this browser. The early script (page.tsx) has marked it already on a full load; opening the feed
-  // twice in one visit gives the same answer, so arriving by a link and hydrating need no separate path
-  const [fresh, setFresh] = useState(0);
-  const [onlyNew, setOnlyNew] = useState(false);
-  useEffect(() => {
+  // what is new to this browser; null until the list has been read. The early scripts (page.tsx) have marked it already
+  // on a full load; opening the feed twice in one visit gives the same answer, so arriving by a link and hydrating need
+  // no separate path. A layout effect: these chips replace the static ones, and "New to you" must not blink in between.
+  const [fresh, setFresh] = useState<number | null>(null);
+  useLayoutEffect(() => {
     const marks = openFeed(keysOnPage(), SEEN, VISIT_MS, Date.now());
     markRows(marks);
     setFresh(marks.length);
     usePage.setState({ feedNews: 0 });
   }, []);
+  // an old or shared ?kind=new, with nothing new here, is the whole list
+  const pick = asked === "new" && fresh === 0 ? null : asked;
   useEffect(() => {
     const list = document.getElementById("feed-list");
     if (!list) return;
-    if (onlyNew) list.dataset.filter = "new";
-    else if (kind) list.dataset.filter = kind;
+    if (pick) list.dataset.filter = pick;
     else delete list.dataset.filter;
-  }, [kind, onlyNew]);
+  }, [pick]);
   return (
     <>
       <FeedChips
         counts={counts}
-        kind={kind}
-        fresh={fresh}
-        onlyNew={onlyNew}
-        onNew={() => {
-          setOnlyNew(!onlyNew);
-          void setKind(null);
-        }}
-        onSelect={(k) => {
-          setOnlyNew(false);
-          void setKind(k);
-        }}
+        pick={pick}
+        fresh={fresh ?? 0}
+        onSelect={setPick}
       />
-      {!onlyNew && kind && rows[kind] === 0 && (
-        <p className="px-fd-empty">{EMPTY[kind]}</p>
+      {pick && pick !== "new" && rows[pick] === 0 && (
+        <p className="px-fd-empty">{EMPTY[pick]}</p>
       )}
     </>
   );
@@ -68,34 +65,42 @@ export function FeedFilter({
 /** The chip row. Also rendered without onSelect as the static fallback, before the page's script loads. */
 export function FeedChips({
   counts,
-  kind,
+  pick,
   fresh = 0,
-  onlyNew = false,
-  onNew,
   onSelect,
 }: {
   counts: Record<Kind, number>;
-  kind: Kind | null;
+  pick: Pick | null;
   /** events new to this browser; the choice shows only when there are some */
   fresh?: number;
-  onlyNew?: boolean;
-  onNew?: () => void;
-  onSelect?: (k: Kind | null) => void;
+  onSelect?: (k: Pick | null) => void;
 }) {
   // Before the page's script loads (the static fallback), chips are plain links to ?kind=, so a tap still filters:
   // the page reloads filtered (the early script in page.tsx). After it loads, buttons filter in place.
   // a render function, not a component: a component defined here would remount on every render and drop focus
-  const chip = (k: Kind | null, children: React.ReactNode) => {
-    const on = !onlyNew && kind === k;
-    const className = on ? "px-chip on" : "px-chip";
+  const chip = (k: Pick | null, children: React.ReactNode) => {
+    const on = pick === k;
+    // the early script shows "New to you" and writes its count before React arrives
+    const own =
+      k === "new"
+        ? {
+            "data-fresh": "",
+            hidden: !fresh,
+            suppressHydrationWarning: true,
+          }
+        : {};
+    const shared = {
+      "data-k": k ?? "",
+      className: on ? "px-chip on" : "px-chip",
+      ...own,
+    };
     if (!onSelect)
       return (
         <a
           key={k ?? "all"}
           href={k ? `?kind=${k}` : "./"}
-          data-k={k ?? ""}
-          className={className}
           aria-current={on || undefined}
+          {...shared}
         >
           {children}
         </a>
@@ -104,10 +109,9 @@ export function FeedChips({
       <button
         key={k ?? "all"}
         type="button"
-        data-k={k ?? ""}
-        className={className}
         aria-pressed={on}
         onClick={() => onSelect(k === null || on ? null : k)}
+        {...shared}
       >
         {children}
       </button>
@@ -117,23 +121,17 @@ export function FeedChips({
     <fieldset className="px-fd-chips">
       <legend className="px-sr">Show</legend>
       {chip(null, "All")}
-      <button
-        type="button"
-        data-fresh
-        className={onlyNew ? "px-chip on" : "px-chip"}
-        aria-pressed={onlyNew}
-        hidden={!fresh}
-        onClick={onNew}
-        // the early script shows it with its count before hydration
-        suppressHydrationWarning
-      >
-        <i aria-hidden />
-        New
-        <span className="px-fd-n" suppressHydrationWarning>
-          {fresh}
-        </span>
-      </button>
-      {KINDS.filter((k) => counts[k] > 0 || k === kind).map((k) =>
+      {chip(
+        "new",
+        <>
+          <i aria-hidden />
+          New to you
+          <span className="px-fd-n" suppressHydrationWarning>
+            {fresh}
+          </span>
+        </>,
+      )}
+      {KINDS.filter((k) => counts[k] > 0 || k === pick).map((k) =>
         chip(
           k,
           <>

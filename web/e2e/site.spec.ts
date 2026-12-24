@@ -503,11 +503,17 @@ test("new since your last visit: counted in the header, marked on the feed, once
     await page.locator('header a[href$="/activity/"]').first().click();
   }
   // arrived by a link: marked, counted the same, and the header is clear
-  await expect(chip).toHaveText("New2");
+  await expect(chip).toHaveText("New to you2");
   await expect(rows.nth(0).locator(".px-news")).toBeVisible();
   await expect(rows.nth(1).locator(".px-news")).toBeHidden();
   await expect(page.locator("header .px-news:visible")).toHaveCount(0);
   await chip.click();
+  await expect(page.locator("#feed-list .px-fd-row:visible")).toHaveCount(2);
+  // opening one and coming back keeps the choice
+  await rows.nth(2).locator("a.px-fd-who").click();
+  await expect(page).toHaveURL(/\/u\//);
+  await page.goBack();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#feed-list .px-fd-row:visible")).toHaveCount(2);
   await page.locator(".px-fd-chips button").first().click();
   await expect(page.locator("#feed-list .px-fd-row:visible")).toHaveCount(
@@ -515,9 +521,19 @@ test("new since your last visit: counted in the header, marked on the feed, once
   );
   // a reload is the same visit; the marks are there before the page's code runs
   await page.reload({ waitUntil: "commit" });
-  await expect(chip).toHaveText("New2");
+  await expect(chip).toHaveText("New to you2");
   await page.goto("./");
   await expect(page.locator("header .px-news")).toHaveCount(0);
+  // someone with nothing new who opens that link gets the whole list
+  await page.evaluate(() => localStorage.removeItem("standings:feed"));
+  await page.goto("activity/?kind=new");
+  await expect(page.locator(".px-fd-chips button").first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#feed-list .px-fd-row:visible")).toHaveCount(
+    total,
+  );
   expect(errors).toEqual([]);
 });
 

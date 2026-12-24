@@ -433,6 +433,7 @@ fieldset.px-tabs {
   bottom: calc(50% + 4px);
   left: calc(100% - var(--pad) - 1px);
   padding: 0 4px;
+  font-family: var(--px-mono); /* a number */
   line-height: 14px;
 }
 /* search, profile and menu share the page grid's rail: the last link ends on the main column's edge, 40px before it */
@@ -4507,9 +4508,19 @@ html[data-view="all"] .px-full {
 
 /* between phones and laptops the full header has to fit one row (the hero scene starts under a header of --hdr):
    no wrapping, tighter links */
+/* the hero's line stops before the bridge's first tower */
+@media (max-width: 900px) {
+  .px-sky-text .px-kick .long {
+    display: none;
+  }
+}
 @media (min-width: 641px) and (max-width: 900px) {
   .px-nav > a.l {
     --pad: 9px;
+  }
+  /* the links are closer here: the count stands above the next one's first letter */
+  .px-nav > a.l > .px-news {
+    bottom: calc(50% + 9px);
   }
   .px-hrail {
     width: auto;
