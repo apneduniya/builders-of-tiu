@@ -16,7 +16,7 @@ flock -w 2400 9 || { echo "$(date -Is) another publish held the lock for 40 minu
 # site switches (NEXT_PUBLIC_CLAIMS=1 once the GitHub OAuth app exists); private, not in git
 [ -f "$ROOT/data/private/site.env" ] && set -a && . "$ROOT/data/private/site.env" && set +a
 
-fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU sync failed at: $1. Site left as it was. Log: data/private/daily.log" || true; exit 1; }
+fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU sync failed at: $1. ${SITE:-Site left as it was.} Log: data/private/daily.log" || true; exit 1; }
 echo "=== $(date -Is) start"
 
 # newest merged code first, then start again from it (bash reads a script as it runs, so it must not change underneath).
@@ -52,6 +52,7 @@ SITE_URL=https://buildersof.tech bun run dist || fail "site build"
 E2E_PORT=4391 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
 bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
+SITE="The new version was published, so open the site and check it."
 
 # quick live check: the site serves this build, and a stylesheet carries the board rules. A deploy takes a while to
 # reach every Cloudflare server (30 to 60 s, new pages before their stylesheets), so ask again for two minutes first.

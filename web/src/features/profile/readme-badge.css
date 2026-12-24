@@ -27,13 +27,6 @@
 }
 .px-bdg .px-btn {
   flex: none;
-  margin: 2px;
-  border: 0;
-  border-radius: 0;
-  box-shadow: var(--px-step);
-}
-.px-bdg .px-btn:focus-visible {
-  outline-offset: 4px;
 }
 @media (max-width: 760px) {
   .px-bdg {

@@ -108,16 +108,20 @@
   white-space: nowrap;
 }
 
-/* buttons, chips, tabs */
+/* buttons, chips, tabs. A button is the header's plate: 44px with its stepped 2px outline, which is drawn outside the
+   40px box, so the margin gives it room. Ink outline for a button, solid ink for the one main thing to do. */
 .px-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 42px;
+  box-sizing: border-box;
+  min-height: 40px;
+  margin: 2px;
   padding: 0 18px;
-  border: 1px solid var(--px-line-2);
-  border-radius: 12px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--px-step);
   background: #fff;
   color: var(--px-ink);
   font: 500 15px var(--px-sans);
@@ -125,8 +129,7 @@
   cursor: pointer;
   transition:
     background-color var(--px-t),
-    border-color var(--px-t),
-    scale var(--px-t-press) var(--px-ease-out);
+    box-shadow var(--px-t);
 }
 @media (hover: hover) {
   .px-btn:hover {
@@ -136,8 +139,14 @@
 .px-btn:active {
   background: var(--px-wash-2);
 }
+.px-btn:not([disabled]):active {
+  transform: translateY(1px);
+}
+.px-btn:focus-visible {
+  outline: 2px solid var(--px-blue);
+  outline-offset: 4px;
+}
 .px-btn.dark {
-  border-color: var(--px-ink);
   background: var(--px-ink);
   color: #fff;
 }
@@ -148,7 +157,12 @@
 }
 /* "This is me": the board's blue for "you", a wash while it is an offer, solid once picked */
 .px-btn.me {
-  border-color: #cbd7fb;
+  --edge: #2449c4;
+  box-shadow:
+    0 -2px var(--edge),
+    0 2px var(--edge),
+    -2px 0 var(--edge),
+    2px 0 var(--edge);
   background: var(--px-blue-wash);
   color: #2449c4;
 }
@@ -156,7 +170,7 @@
   background: #d5dffc;
 }
 .px-btn.me[aria-pressed="true"] {
-  border-color: var(--px-blue);
+  --edge: var(--px-blue);
   background: var(--px-blue);
   color: #fff;
 }
@@ -169,8 +183,8 @@
   }
 }
 .px-btn.wide {
-  width: 100%;
-  min-height: 50px;
+  width: calc(100% - 4px);
+  min-height: 48px;
 }
 .px-btn[disabled] {
   opacity: 0.6;
@@ -194,7 +208,7 @@
     scale var(--px-t-press) var(--px-ease-out);
 }
 /* a press gives a little. Not on a button that opens a popover: the popover is placed from the button's edges */
-:is(.px-btn, .px-chip):not([popovertarget], [disabled]):active {
+.px-chip:not([popovertarget], [disabled]):active {
   scale: 0.97;
 }
 @media (hover: hover) {
@@ -1864,6 +1878,13 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-acts .px-btn.share {
   min-width: 112px;
 }
+/* the smallest phones: "Claim profile" stays on one line */
+@media (max-width: 350px) {
+  .px-acts .px-btn {
+    gap: 6px;
+    padding: 0 8px;
+  }
+}
 /* level, BQ and rank in one ruled strip. Level and BQ split the main column; the rank cell's divider sits in the
    middle of the column gap, so its 20px padding puts "Rank" on the rail's left edge. */
 .px-stats {
@@ -3321,9 +3342,7 @@ html[data-view="all"] .px-full {
   font-size: 15.5px;
 }
 
-/* where every control is one of the header's plates: settings, the claim screens and what they open. 44px with the
-   stepped 2px outline; ink for a button, solid ink for the one main thing to do, red for undoing. */
-.px-plates .px-btn,
+/* where chips and fields are plates like the buttons: settings, the claim screens and what they open. Red for undoing. */
 .px-plates .px-chip,
 .px-inp {
   box-sizing: border-box;
@@ -3334,18 +3353,14 @@ html[data-view="all"] .px-full {
   border-radius: 0;
   box-shadow: var(--px-step);
 }
-.px-plates :is(.px-btn, .px-chip):not([disabled]):active {
+.px-plates .px-chip:not([disabled]):active {
   scale: none;
   transform: translateY(1px);
 }
-.px-plates :is(.px-btn, .px-chip):focus-visible,
+.px-plates .px-chip:focus-visible,
 .px-inp:focus-visible {
   outline: 2px solid var(--px-blue);
   outline-offset: 4px;
-}
-.px-plates .px-btn.wide {
-  width: calc(100% - 4px);
-  height: 48px;
 }
 /* the one thing a claim screen asks for, clear of what is above it */
 .px-fcard .px-btn.wide {
@@ -4494,7 +4509,7 @@ html[data-view="all"] .px-full {
   .px-find {
     transition: none;
   }
-  :is(.px-btn, .px-chip):active {
+  .px-chip:active {
     scale: none;
   }
 }

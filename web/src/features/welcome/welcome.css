@@ -64,15 +64,29 @@ body:has(.px-wl) .px-foot-by {
   min-height: 48px;
   padding-inline: 22px;
 }
+/* on a night sky the ink turns white */
+.px-wl[data-dark] .px-btn {
+  box-shadow:
+    0 -2px #fff,
+    0 2px #fff,
+    -2px 0 #fff,
+    2px 0 #fff;
+}
 .px-wl[data-dark] .px-btn.dark {
-  border-color: #fff;
   background: #fff;
   color: #111114;
 }
 .px-wl[data-dark] .px-btn:not(.dark) {
-  border-color: rgb(255 255 255 / 0.5);
   background: transparent;
   color: #fff;
+}
+@media (hover: hover) {
+  .px-wl[data-dark] .px-btn.dark:hover {
+    background: #ebebef;
+  }
+  .px-wl[data-dark] .px-btn:not(.dark):hover {
+    background: rgb(255 255 255 / 0.14);
+  }
 }
 .px-wl .px-figs {
   display: block;
