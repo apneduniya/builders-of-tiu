@@ -1174,8 +1174,10 @@ test("signed in, the header shows who you are and opens their profile, its setti
   await expect(panel).toBeHidden();
   await expect(button).toBeFocused();
   await button.click();
-  // a press elsewhere closes it (on a phone the panel covers the title)
-  await page.locator(".px-sky-text .px-kick").click();
+  // a press elsewhere closes it (on a phone the panel covers most of the text, but not the page's left edge)
+  await page
+    .locator(".px-sky-text .px-kick")
+    .click({ position: { x: 4, y: 8 } });
   await expect(panel).toBeHidden();
 
   // a log-out that didn't reach us says so, and leaves you signed in
