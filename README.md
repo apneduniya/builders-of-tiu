@@ -146,7 +146,6 @@ First time doing this? [CONTRIBUTING.md](CONTRIBUTING.md) walks you through it. 
 - [Pixelarticons](https://github.com/halfmage/pixelarticons) for the icons, and [Devicon](https://github.com/devicons/devicon) for the tool logos.
 - [shadcn/ui](https://ui.shadcn.com) and Detent UI for components.
 - [Platane/snk](https://github.com/Platane/snk) for the snake that eats your contributions.
-- [dusk.bot](https://dusk.bot) and [boat.dev](https://boat.dev) for showing how much fun a site can be.
 
 Every borrowed part and its licence is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
