@@ -37,9 +37,7 @@
 - 🛡️ **Hard to game**: bot commits, course templates, one-day commit dumps and stars from throwaway accounts don't count.
 - 📣 **Activity feed**: who got a PR merged, launched something or levelled up.
 - ✅ **Claim your profile**: sign in with GitHub and get the blue tick. It never changes your score.
-- 📌 **README badge**: put your level on your own GitHub. It updates itself.
-
-  [![Adarsh Gupta on Builders of TIU](https://buildersof.tech/u/apneduniya/badge.png)](https://buildersof.tech/u/apneduniya/)
+- 📌 **README badge**: put your level on your own GitHub. It updates itself.<br><a href="https://buildersof.tech/u/apneduniya/"><img src="https://buildersof.tech/u/apneduniya/badge.png" alt="Adarsh Gupta on Builders of TIU" width="260"></a>
 - 📅 **[Hackathons in Kolkata](https://buildersof.tech/hackathons/)**: dates, venues, team sizes and deadlines in one place.
 - 🐈 **A cat**: it sleeps on the board. Stroke it and it purrs.
 
@@ -85,7 +83,7 @@ On 24 December 2026:
 
 | | |
 |---|---|
-| Students and graduates listed | **574** |
+| Students and graduates listed | **570+** |
 | Building right now | **170** |
 | Pull requests merged into other people's projects | **552** |
 | Projects that passed the filters | **1,833** |
