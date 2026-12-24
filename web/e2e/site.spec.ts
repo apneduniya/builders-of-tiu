@@ -706,7 +706,26 @@ test("hackathons say when, where and how to apply, and leave out what the organi
   page,
 }) => {
   await page.goto("hackathons/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // the daily job runs this on the real list, which can be any length
   const rows = page.locator(".px-hk");
+  const listed = await rows.evaluateAll((all) =>
+    all.map((row) => ({
+      text: row.textContent ?? "",
+      when: row.querySelector("time")?.dateTime ?? "",
+      href: row.querySelector("a")?.href ?? "",
+    })),
+  );
+  if (listed.length === 0)
+    await expect(page.locator(".px-gd-none")).toBeVisible();
+  for (const { text, when, href } of listed) {
+    expect(Date.parse(when), text).not.toBeNaN();
+    expect(href).toMatch(/^https:\/\/[a-z0-9-]+\.devfolio\.co\/$/);
+    expect(text).not.toMatch(/null|undefined|NaN|Invalid/);
+  }
+  // the sample data CI builds from: open, closed, and with the least filled in
+  if (!listed.some((e) => e.href === "https://sample-hack.devfolio.co/"))
+    return;
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText("Sample Building, Salt Lake");
   await expect(rows.nth(0)).toContainText("Apply by");
