@@ -59,10 +59,10 @@ export async function generateMetadata({
     .filter(Boolean)
     .join(", ");
   return {
-    title: `${p.name}, Techno India University`,
+    title: p.elsewhere ? p.name : `${p.name}, Techno India University`,
     robots: inSearch(p) ? undefined : { index: false },
     description:
-      `${p.name} at Techno India University${ranks ? `: ${ranks}` : ""}. ${p.gh?.why ?? p.lc?.why ?? ""}`.trim(),
+      `${p.name}${p.elsewhere ? "" : " at Techno India University"}${ranks ? `: ${ranks}` : ""}. ${p.gh?.why ?? p.lc?.why ?? ""}`.trim(),
   };
 }
 
@@ -80,7 +80,7 @@ function BadgeSection({ p }: { p: Person }) {
       <ReadmeBadge
         id={p.id}
         line={line}
-        snippet={badgeSnippet(SITE, p.id, line)}
+        snippet={badgeSnippet(SITE, p.id, line, p.elsewhere)}
       />
     </section>
   );
@@ -189,7 +189,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
   const meta = [
     p.year ? `${p.year} year` : null,
     p.dept,
-    "Techno India University",
+    p.elsewhere ? null : "Techno India University",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -342,7 +342,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             <ProfileActions id={p.id} claimed={p.claimed} />
             <ShareButton
               title={`${p.name} on Builders of TIU`}
-              text={`${p.name}${g?.rank ? ` is #${g.rank} of ${N} on GitHub` : ""} at TIU`}
+              text={`${p.name}${g?.rank ? ` is #${g.rank} of ${N} on GitHub` : ""}${p.elsewhere ? " on Builders of TIU" : " at TIU"}`}
             />
           </div>
         </div>

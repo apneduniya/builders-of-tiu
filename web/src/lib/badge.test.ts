@@ -22,3 +22,15 @@ test("the snippet links to the profile and says where the visit came from", () =
   expect(s).toContain('href="https://tiu.example/u/alice/?utm_source=readme"');
   expect(s).toContain('src="https://tiu.example/u/alice/badge.png"');
 });
+
+test("someone from another college never gets a badge that says they are at TIU", () => {
+  const p = {
+    gh: { rank: 4, level: "top" as const },
+    lc: null,
+    elsewhere: true,
+  };
+  expect(badgeLine(p)).not.toContain("TIU");
+  expect(
+    badgeSnippet("https://tiu.example", "a", badgeLine(p), true),
+  ).not.toContain("Techno India University");
+});

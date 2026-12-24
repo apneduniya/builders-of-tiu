@@ -1,7 +1,7 @@
 // Step 3: decide who is publishable, score them, and write the public snapshot from an allow-list of fields.
 import YAML from "yaml";
 import { githubActive, leetcodeActive } from "./active";
-import { applyClaims, ClaimsFile, joinLines } from "./claims";
+import { applyClaims, type Claimed, ClaimsFile, joinLines } from "./claims";
 import { type PrivateWork, privateWorkPath } from "./private-work";
 import type { PersonRaw } from "./fetch";
 import { atLeast, best, linkedInUrl, linkGitHubLeetCode, portfolioUrl, classFromText, tiuFromOrgs, tiuFromText, type Claim } from "./link";
@@ -87,7 +87,7 @@ export function buildSnapshot(
   now = Date.now(),
   history: History = [],
   avatars: Set<string> = new Set(),
-  claimed: Map<string, { linkedin: string | null }> = new Map(),
+  claimed: Map<string, Claimed> = new Map(),
 ): { snapshot: Snapshot; ranks: DayRanks; avatarSources: AvatarSource[] } {
   const blocked = new Set(suppress.map((s) => s.toLowerCase()));
   const today = new Date(now).toISOString().slice(0, 10);
@@ -127,6 +127,7 @@ export function buildSnapshot(
       github: u?.login ?? null,
       ghId: u?.id ?? null,
       claimed: !!claim,
+      ...(claim?.elsewhere ? { elsewhere: true as const } : {}),
       leetcode: lcUser?.username ?? null,
       linkedin: claim?.linkedin ?? li ?? null,
       website: portfolioUrl(u?.websiteUrl),
