@@ -1,6 +1,6 @@
 // Mirror profile photos into the site's public folder (ADR 0005): GitHub avatar, else LeetCode avatar.
-// Two sizes as WebP. Refreshed weekly; people no longer listed are removed.
-import { mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+// Three sizes as WebP: rows, the profile, and the profile photo opened large. Refreshed weekly; people no longer listed are removed.
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 
@@ -46,14 +46,14 @@ export async function syncAvatars(dir: string, sources: AvatarSource[], now = Da
   for (const { id, urls } of sources) {
     const sm = join(dir, `${id}-96.webp`);
     const lg = join(dir, `${id}-256.webp`);
+    const xl = join(dir, `${id}-512.webp`);
     const none = join(markers, `${id}.none`); // remembers "no usable photo" for a week, so default avatars aren't refetched daily
-    keep.add(`${id}-96.webp`).add(`${id}-256.webp`);
+    keep.add(`${id}-96.webp`).add(`${id}-256.webp`).add(`${id}-512.webp`);
     if (fresh(none)) continue;
-    if (fresh(lg)) {
-      if (!(await isIdenticon(lg))) {
-        have.add(id);
-        continue;
-      }
+    const good = fresh(lg) && !(await isIdenticon(lg));
+    if (good && existsSync(xl)) {
+      have.add(id);
+      continue;
     }
     let found = false;
     for (const url of urls) {
@@ -63,7 +63,8 @@ export async function syncAvatars(dir: string, sources: AvatarSource[], now = Da
         if (!res.ok) continue;
         const buf = Buffer.from(await res.arrayBuffer());
         if (await isIdenticon(buf)) continue; // try the next source (LeetCode), else the gradient
-        // strip metadata; square crop; two sizes
+        // strip metadata; square crop; three sizes, the large one never blown up past its source
+        await sharp(buf).resize(512, 512, { fit: "cover", withoutEnlargement: true }).webp({ quality: 82 }).toFile(xl);
         await sharp(buf).resize(256, 256, { fit: "cover" }).webp({ quality: 82 }).toFile(lg);
         await sharp(buf).resize(96, 96, { fit: "cover" }).webp({ quality: 80 }).toFile(sm);
         have.add(id);
@@ -73,10 +74,13 @@ export async function syncAvatars(dir: string, sources: AvatarSource[], now = Da
         console.error(`avatar ${id}: ${(e as Error).message}`);
       }
     }
-    if (!found) await Bun.write(none, "");
+    if (found) continue;
+    // only the large size was missing and the source didn't answer: keep the photo there is, try again next run
+    if (good) have.add(id);
+    else await Bun.write(none, "");
   }
   for (const f of readdirSync(dir)) {
-    const id = f.replace(/-(96|256)\.webp$/, "");
+    const id = f.replace(/-(96|256|512)\.webp$/, "");
     if (!keep.has(f) || (f.endsWith(".webp") && !have.has(id))) rmSync(join(dir, f));
   }
   return have;

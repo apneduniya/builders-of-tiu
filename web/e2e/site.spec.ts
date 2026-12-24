@@ -331,6 +331,35 @@ test("Active is the default; Everyone adds the resting, without a rank, and live
   await expect(page.locator(".px-stats")).toContainText("Resting");
 });
 
+test("a profile photo opens large, and closes with the button, Escape or a press outside", async ({
+  page,
+  request,
+}) => {
+  const all: { id: string; name: string; avatar: boolean }[] = await (
+    await request.get("search-index.json")
+  ).json();
+  const who = all.find((p) => p.avatar);
+  await page.goto(`u/${who?.id}/`);
+  const face = page.locator("button.px-face");
+  const dialog = page.getByRole("dialog", { name: who?.name });
+  const photo = dialog.getByRole("img");
+  for (const close of [
+    () => dialog.getByRole("button", { name: "Close" }).click(),
+    () => page.keyboard.press("Escape"),
+    () => page.mouse.click(5, 5),
+  ]) {
+    await face.click();
+    await expect(dialog).toBeVisible();
+    await expect(photo).toHaveJSProperty("complete", true);
+    expect(
+      await photo.evaluate((i: HTMLImageElement) => i.naturalWidth),
+    ).toBeGreaterThan(0);
+    await close();
+    await expect(dialog).toBeHidden();
+    await expect(face).toBeFocused();
+  }
+});
+
 test("a claimed person has the blue tick on the board and on their profile", async ({
   page,
 }) => {

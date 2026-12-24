@@ -20,7 +20,7 @@ export function NameMarks({
   if (!claimed && !level) return null;
   return (
     <span className="px-marks">
-      {claimed && <ClaimedTick />}
+      {claimed && <ClaimedTick still={still} />}
       {level && (
         <span className="px-marks-lv" title={`Level: ${LEVEL_NAME[level]}`}>
           <LevelEmblem level={level} label animate={!still} still={still} />

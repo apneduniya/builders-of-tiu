@@ -4,6 +4,7 @@
 import type { Hackathons } from "./hackathons";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import sharp from "sharp";
 import { buildSnapshot, publicFeed } from "./build";
 import type { PersonRaw } from "./fetch";
 import type { History } from "./history";
@@ -147,10 +148,12 @@ export function fixture(count = 120, now = Date.now()) {
 
   const claimed = new Map(people.flatMap((p, i) => (p.github && i % 10 === 0 ? [[p.github.user.id, { linkedin: null }] as const] : [])));
   // a month of history with neighbours swapped, so movement and "Climbers" have something to show
-  const { ranks } = buildSnapshot(people, manual, [], now);
+  const { ranks, snapshot: first } = buildSnapshot(people, manual, [], now);
   const shuffled = (by: number) => Object.fromEntries(Object.entries(ranks).map(([id, [g, l]]) => [id, [g && g + ((g * 7) % by), l && l + ((l * 5) % by)] as [number | null, number | null]]));
   const history: History = [31, 8].map((d) => ({ date: iso(d * DAY).slice(0, 10), ranks: shuffled(d) }));
-  const { snapshot } = buildSnapshot(people, manual, [], now, history, new Set(), claimed);
+  // one person has a photo (drawn below), everyone else the identicon
+  const photo = first.people[0]!.id;
+  const { snapshot } = buildSnapshot(people, manual, [], now, history, new Set([photo]), claimed);
   const feed = publicFeed(people, snapshot, null, now);
   return { snapshot, feed };
 }
@@ -177,6 +180,12 @@ if (import.meta.main) {
   await Bun.write(join(out, "snapshot.json"), JSON.stringify(snapshot));
   await Bun.write(join(out, "activity.json"), JSON.stringify(feed));
   await Bun.write(join(out, "hackathons.json"), JSON.stringify(sampleHackathons(Date.parse(snapshot.generatedAt))));
+  // the made-up photo, where the site serves the mirrored ones from
+  const avatars = join(out, "..", "public", "avatars");
+  const face = snapshot.people.find((p) => p.avatar)!.id;
+  mkdirSync(avatars, { recursive: true });
+  const art = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#7cc4e8"/><circle cx="256" cy="210" r="96" fill="#f3c9a5"/><rect x="96" y="330" width="320" height="182" rx="90" fill="#2f5bea"/></svg>');
+  for (const size of [96, 256, 512]) await sharp(art).resize(size).webp().toFile(join(avatars, `${face}-${size}.webp`));
   const levels = snapshot.people.reduce<Record<string, number>>((m, p) => ((m[p.gh?.level ?? "–"] = (m[p.gh?.level ?? "–"] ?? 0) + 1), m), {});
   console.log(`fixture: ${snapshot.people.length} people, ${feed.events.length} feed events, GitHub levels ${JSON.stringify(levels)} → ${out}`);
 }

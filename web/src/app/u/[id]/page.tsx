@@ -18,6 +18,7 @@ import { FieldChart } from "@/features/profile/field-chart";
 import { Glance } from "@/features/profile/glance";
 import { NextStep } from "@/features/profile/next-step";
 import { OwnerOnly } from "@/features/profile/owner-only";
+import { ProfilePhoto } from "@/features/profile/profile-photo";
 import { byPicture, ProjectCard } from "@/features/profile/project-card";
 import { RankChart } from "@/features/profile/rank-chart";
 import { ReadmeBadge } from "@/features/profile/readme-badge";
@@ -298,15 +299,20 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
       </noscript>
       <section className="px-wrap px-phead">
         <div className="px-idrow">
-          <Avatar
-            id={p.id}
-            name={p.name}
-            has={p.avatar}
-            size={112}
-            priority
-            fluid
-            className="px-face"
-          />
+          {p.avatar ? (
+            <ProfilePhoto id={p.id} name={p.name}>
+              <Avatar id={p.id} name={p.name} has size={112} priority fluid />
+            </ProfilePhoto>
+          ) : (
+            <Avatar
+              id={p.id}
+              name={p.name}
+              has={false}
+              size={112}
+              fluid
+              className="px-face"
+            />
+          )}
           <div className="px-idname min-w-0">
             <h1>
               {p.name}

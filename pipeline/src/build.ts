@@ -105,7 +105,7 @@ export function buildSnapshot(
     const id = (u?.login ?? `lc-${lcUser!.username}`).toLowerCase().replace(/[^a-z0-9-]/g, "-");
     avatarSources.push({
       id,
-      urls: [u ? `https://avatars.githubusercontent.com/${u.login}?s=256` : null, lcUser?.profile.userAvatar ?? null].filter(Boolean) as string[],
+      urls: [u ? `https://avatars.githubusercontent.com/${u.login}?s=512` : null, lcUser?.profile.userAvatar ?? null].filter(Boolean) as string[],
     });
     const n = (k: string) => lcData?.user.submitStatsGlobal.acSubmissionNum.find((x) => x.difficulty === k)?.count ?? 0;
     const lcDays = new Set((lcData?.recentAcTimestamps ?? []).filter((t) => now - t * 1000 < 30 * 86_400_000).map((t) => new Date(t * 1000).toISOString().slice(0, 10)));
