@@ -118,7 +118,7 @@ Left out on purpose: rank climbs (see Decisions), single LeetCode solves (too fr
 ## Success measures
 
 - At least 25% of home visits open a profile or link from the feed (needs privacy-safe page analytics; we have none today, so this is open).
-- The weekly digest gets shared in both the Takshila and GDG TIU groups every week.
+- The weekly digest gets shared in student groups every week.
 - No complaints about the feed showing something someone didn't want shown. Track this through the opt-out count.
 
 ## Decisions (22 Dec 2026)

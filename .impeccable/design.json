@@ -394,7 +394,7 @@
       "**Don't** use the accent in any chart, including a highlight or a rank-over-time line; the highlighted bar is ink.",
       "**Don't** mark active tabs or toggles in blue; they are ink or a raised white pill.",
       "**Don't** use Geist Mono for labels, headings or kickers.",
-      "**Don't** add Takshila, GDG or any club branding.",
+      "**Don't** add any club branding.",
       "**Don't** use textured styles: dither, ASCII art, foil, or editorial serifs.",
       "**Don't** render one DOM element per grid cell, or hydrate per-row JavaScript on the board.",
       "**Don't** add a global motion provider or an animation library for list or tab transitions.",

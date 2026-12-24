@@ -14,6 +14,7 @@
     "check": "bun run check:fast && bun run dist && bun run e2e",
     "dist": "node scripts/fonts.mjs && bash scripts/heavy.sh sh -c 'next build && node scripts/package.mjs'",
     "dist:fixture": "bun run fixture && NEXT_PUBLIC_CLAIMS=${NEXT_PUBLIC_CLAIMS-1} SNAPSHOT_PATH=$PWD/.fixture/snapshot.json ACTIVITY_PATH=$PWD/.fixture/activity.json bun run dist",
+    "dev:sample": "bun run fixture && NEXT_PUBLIC_CLAIMS=1 SNAPSHOT_PATH=$PWD/.fixture/snapshot.json ACTIVITY_PATH=$PWD/.fixture/activity.json bun run dev",
     "fixture": "bun ../pipeline/src/fixture.ts .fixture",
     "e2e": "bash scripts/heavy.sh playwright test",
     "e2e:smoke": "bash scripts/heavy.sh playwright test --grep @smoke --project=desktop",

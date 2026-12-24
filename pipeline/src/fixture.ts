@@ -2,6 +2,7 @@
 // scoring, schema and feed code, so the site builds without the private daily data (data/ is git-ignored).
 // Deterministic for a given day. Usage: bun src/fixture.ts <out-dir> [count]
 import type { Hackathons } from "./hackathons";
+import type { RepoStats } from "./repo";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -180,6 +181,7 @@ if (import.meta.main) {
   await Bun.write(join(out, "snapshot.json"), JSON.stringify(snapshot));
   await Bun.write(join(out, "activity.json"), JSON.stringify(feed));
   await Bun.write(join(out, "hackathons.json"), JSON.stringify(sampleHackathons(Date.parse(snapshot.generatedAt))));
+  await Bun.write(join(out, "repo.json"), JSON.stringify({ schema: 1, checkedAt: snapshot.generatedAt, stars: 1234 } satisfies RepoStats));
   // the made-up photo, where the site serves the mirrored ones from
   const avatars = join(out, "..", "public", "avatars");
   const face = snapshot.people.find((p) => p.avatar)!.id;

@@ -9,7 +9,9 @@ import { useDisclosure } from "@/hooks/use-disclosure";
 import { useFeedNews } from "@/hooks/use-feed-news";
 import { useSessionId } from "@/hooks/use-session";
 import { CLAIMS } from "@/lib/claims";
+import { REPO } from "@/lib/stars";
 import { type RowIcon, SpriteIcon } from "./sprite";
+import { Star } from "./star-link";
 import "./mobile-menu.css";
 
 type Item = {
@@ -38,7 +40,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
  * The phone menu: under 640px the header keeps the logo, search and profile, and every page link lives here.
  * A list under the header, not a drawer: five links don't need a second screen.
  */
-export function MobileMenu() {
+export function MobileMenu({ stars }: { stars: string | null }) {
   const { open, setOpen, button, panel, panelId } =
     useDisclosure<HTMLDivElement>();
   const me = useSessionId();
@@ -94,6 +96,21 @@ export function MobileMenu() {
             ))}
           </div>
         ))}
+        <div className="px-mm-g">
+          <p className="px-mm-t">Open source</p>
+          <a href={REPO} target="_blank" rel="noopener" className="px-mm-a">
+            <span className="px-mm-mk" aria-hidden>
+              <Star size={18} />
+            </span>
+            Star on GitHub
+            {stars && (
+              <span className="px-mm-n">
+                {stars}
+                <span className="px-sr"> stars</span>
+              </span>
+            )}
+          </a>
+        </div>
         {CLAIMS && !me && (
           <div className="px-mm-g">
             <p className="px-mm-t">You</p>

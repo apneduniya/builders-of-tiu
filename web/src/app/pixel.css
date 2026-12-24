@@ -3671,9 +3671,9 @@ html[data-view="all"] .px-full {
 /* header search opens the palette: its icon on a name plate like the podium's (white, one 2px outline with stepped
    corners). The same white plate at every hour, so its colours are fixed; only the outline turns white on a dark sky
    (--plate-edge). */
-/* every control in the rail (search, Connect GitHub, your photo, the phone menu) is this one box, at every width:
+/* every control in the rail (search, the star, Connect GitHub, your photo, the phone menu) is this one box, at every width:
    44px with its outline. Only the account control stretches. */
-.px-nav .px-hrail > :is(.px-find, .px-connect, .px-me, .px-mm-btn) {
+.px-nav .px-hrail > :is(.px-find, .px-star, .px-connect, .px-me, .px-mm-btn) {
   box-sizing: border-box;
   flex: none;
   width: 40px;
@@ -3754,11 +3754,12 @@ html[data-view="all"] .px-full {
     color: #111114;
   }
 }
-.px-hrail > :is(.px-find, .px-connect, .px-me, .px-mm-btn):active {
+.px-hrail > :is(.px-find, .px-star, .px-connect, .px-me, .px-mm-btn):active {
   scale: none;
   transform: translateY(1px);
 }
-.px-hrail > :is(.px-find, .px-connect, .px-me, .px-mm-btn):focus-visible {
+.px-hrail
+  > :is(.px-find, .px-star, .px-connect, .px-me, .px-mm-btn):focus-visible {
   outline: 2px solid var(--px-blue);
   outline-offset: 4px;
 }

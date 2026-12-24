@@ -3,13 +3,13 @@
 Working name. The final name is an open decision (see the end).
 
 ## Why (problem, evidence)
-- Nobody can see who the real builders and problem-solvers at Techno India University are. Clubs (Takshila, GDG TIU) recruit and judge on interviews and "felt like" impressions, and HackRIT (Sep 2026) showed how badly that goes.
-- Existing tools don't cover it. Codolio and CodEyes are self-signup portfolios ranked mostly by LeetCode rating. checkgithub.fun, committers.top and GitRanks are GitHub-only, rank raw counts, and have no college view. The college leaderboards (CodeOvertake at NSUT, CodePVG and others) each serve one campus and look basic. Research: `../takshila/hack-day` chat, 17 Dec.
+- There is no easy way to see what students at Techno India University build and solve, or for a student to see where they stand.
+- Existing tools answer other questions: some are self-signup portfolios built around LeetCode, others rank raw GitHub counts, and none has a view of this college.
 - Evidence it works: when we checked a set of TIU students' GitHub one by one (17 Dec), the result separated real builders (merged PRs into other people's repos, sustained projects) from new or empty accounts. Raw counts would have ranked them differently.
 
 ## Who
-- **First users:** TIU students in Takshila, GDG TIU and the computing departments. About 206 public GitHub profiles already say "Techno India University".
-- **Second:** club leads choosing members, organisers judging events, and recruiters looking at TIU.
+- **First users:** TIU students in the computing departments. About 206 public GitHub profiles already say "Techno India University".
+- **Second:** organisers looking for teammates and judges, and recruiters looking at TIU.
 - **Later:** other Kolkata colleges (TMSL, Heritage, IEM, JIS, Narula and more), then a college-vs-college view.
 
 ## Goals (v1, measurable)
@@ -58,12 +58,10 @@ Working name. The final name is an open decision (see the end).
 - No rank challenged that the published method can't explain.
 
 ## Risks and riskiest assumption
-- **Riskiest assumption:** students see a public ranking as motivating, not hostile. **Cheapest test:** show the GitHub-only TIU list privately to 10 to 15 people from Takshila and GDG before launch and watch how they react.
+- **Riskiest assumption:** students see a public ranking as motivating, not hostile. **Cheapest test:** show the GitHub-only TIU list privately to 10 to 15 students before launch and watch how they react.
 - **LeetCode blocks or changes its unofficial API.** Mitigation: cache, throttle, and let the site run on GitHub alone if LeetCode fails.
 - **Wrong identity links.** Mitigation: high-confidence links only, with the evidence stored. Anything ambiguous stays out until confirmed.
 - **Private seed data.** Used only to find usernames to check against public data. It's never the public source for someone's name or college.
 
 ## Open decisions
-- Product name and domain (a takshila.club subdomain or boogles.dev).
-- Whether the site credits Takshila.
 - Whether year and department come only from public data or also from private lists (that would be internal knowledge).

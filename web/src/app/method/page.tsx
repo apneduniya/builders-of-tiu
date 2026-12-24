@@ -9,6 +9,7 @@ import type { PartKey } from "@/components/pixel/parts-data";
 import { Contents } from "@/components/site/contents";
 import { snapshot } from "@/lib/data";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
+import { REPO } from "@/lib/stars";
 
 export const metadata: Metadata = {
   title: "How ranking works",
@@ -271,7 +272,11 @@ export default function Method() {
             . Type is General Sans, Bricolage Grotesque, Pixelify Sans and Geist
             Mono. Pixel icons are from Pixelarticons by Gerrit Halfmann (MIT),
             with the GitHub and LeetCode marks drawn on the same grid. The level
-            emblems and the river scene are drawn for this site.
+            emblems and the river scene are drawn for this site. The code is{" "}
+            <a href={REPO} target="_blank" rel="noopener">
+              open source on GitHub
+            </a>
+            , so you can check any rule here or suggest a better one.
           </p>
         </article>
       </div>

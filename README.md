@@ -1,44 +1,63 @@
+<a href="https://buildersof.tech"><img src=".github/assets/board.webp" alt="The Builders of TIU board: a pixel river with the top three on a podium, above the ranked list" width="100%"></a>
+<sub>The board, shown with made-up students.</sub>
+
 # Builders of TIU
 
-Ranks Techno India University students by their public GitHub and LeetCode work, with every rule published.
+A leaderboard of [Techno India University](https://buildersof.tech/coding-at-tiu/) students, ranked by what they ship on GitHub and solve on LeetCode. Every rule behind a rank is published.
 
-- Plan: `docs/PRD.md` · Scoring (public): `docs/SCORING.md` · Decisions: `docs/adr/` · Threat model: `docs/THREAT-MODEL.md`
-- Pipeline (`pipeline/`, Bun): `bun run discover` → `bun run fetch` → `bun run build` writes `data/public/snapshot.json`.
-- Private data (`data/private/`, git-ignored): candidates, cache, evidence, `seeds.yaml`, `manual.yaml` (hand confirmations), `suppress.yaml` (opt-outs).
-- Site (`web/`, Next.js static export): reads `data/public/snapshot.json` at build time and writes `web/out/`.
+**[Open the site](https://buildersof.tech)** · **[How ranking works](https://buildersof.tech/method/)** · **[Contribute](CONTRIBUTING.md)**
 
-## Run it
+## What's different here
+
+- **It counts work, not activity.** Code merged into someone else's project, projects you keep going back to, and things that are live. A thousand empty commits score less than one project other people use.
+- **Every rank explains itself.** Each profile shows the parts of its score, and [docs/SCORING.md](docs/SCORING.md) is the page the site shows, so the rules and the site can't disagree.
+- **It's hard to game.** Bot commits, course templates, commit dumps and stars from throwaway accounts don't count.
+- **It's for one college.** You're compared with people you can sit next to and ask.
+
+<img src=".github/assets/profile.webp" alt="A profile: level, builder quotient, rank and what the person has built" width="100%">
+
+## Your pull request counts
+
+If you're on the board, a code change merged here is an outside contribution, and those raise your score like any merged pull request to a project that isn't yours. Typo fixes and README edits are welcome too, but [the rules](docs/SCORING.md#filters-what-doesnt-count) don't give points for them, here or anywhere else.
+
+New to open source? Start with a [first issue](https://github.com/apneduniya/builders-of-tiu/contribute) and read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Run it on your laptop
+
+You need [Bun](https://bun.sh) and Node.js 24. No keys, accounts or real data: it starts with 120 made-up students.
+
 ```sh
-cd pipeline && bun install && bun run all      # discover → fetch → build snapshot (+ photos into web/public/avatars)
-cd ../web && bun install && bun run check:fast  # typecheck, lint, unit tests (what to run when: TESTING.md)
-python3 -m http.server 4317 --directory out     # preview at http://127.0.0.1:4317
+git clone https://github.com/apneduniya/builders-of-tiu.git
+cd builders-of-tiu
+(cd pipeline && bun install)
+cd web && bun install
+bun run dev:sample
 ```
-Deploy (live at https://buildersof.tech, Cloudflare Pages project `builders-of-tiu`):
-```sh
-cd web && SITE_URL=https://buildersof.tech bun run dist      # next build + package into dist/ (with _headers)
-wrangler pages deploy dist --project-name builders-of-tiu --branch main
+
+Then open http://localhost:3000.
+
+## How it works
+
 ```
-Four times a day (`scripts/daily.sh`): `bun run fetch && bun run build` in `pipeline/`, then the two deploy commands. To serve it under a path when other colleges join: `BASE_PATH=/tiu`.
-
-## Claimed profiles
-Students can claim their profile by signing in with GitHub (spec: `docs/specs/claim-profile.md`). The claim API is Cloudflare Pages Functions in `web/functions/` (shared code in `web/server/`) with one D1 database (`web/migrations/`). It is switched off until the site is built with `NEXT_PUBLIC_CLAIMS=1`.
-```sh
-cd web
-wrangler d1 migrations apply builders-of-tiu --remote                 # database schema
-wrangler pages secret put GITHUB_CLIENT_ID --project-name builders-of-tiu      # from the GitHub OAuth app (no scopes)
-wrangler pages secret put GITHUB_CLIENT_SECRET --project-name builders-of-tiu
-wrangler pages secret put SESSION_KEY --project-name builders-of-tiu           # 32+ random characters
-# phase 3 (verified private work, ADR 0008): GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY (PKCS#8 PEM) as Pages secrets,
-# the same id plus ~/.secrets/tiu-github-app.pem on the VPS, and NEXT_PUBLIC_GITHUB_APP_SLUG in data/private/site.env
-bun run e2e:claims      # after `NEXT_PUBLIC_CLAIMS=1 bun run dist`: the whole flow against a mock GitHub and LeetCode
+GitHub + LeetCode  →  pipeline/  →  one snapshot  →  web/  →  buildersof.tech
+   public data        finds, links     (JSON)       static      four times a day
+                       and scores                     site
 ```
-`scripts/claims.sh` (hourly) exports the claims to `data/private/claims.json`, finishes LeetCode checks the site couldn't reach LeetCode for, and republishes only when something changed. The build treats claims like hand overrides, so they never change a score.
 
-## Visits, PostHog and search
-- **Visit counts** (whole site and each profile) are kept in D1 (`web/functions/api/visit.ts`). See them with `scripts/visits.sh`. Only the published `SITE_URL` counts, never dev, previews or tests.
-- **PostHog** is off until `NEXT_PUBLIC_POSTHOG_KEY=phc_...` is in `data/private/site.env`. In the PostHog project, first turn on *Settings > Web analytics > Cookieless tracking* (without it every event is dropped) and *Discard client IP data*. For an EU project, set `POSTHOG_HOST=https://eu.i.posthog.com` as a Pages variable.
-- **Search**: `/sitemap.xml`, `/robots.txt`, canonical addresses and structured data are built from the snapshot. When the domain changes, change `SITE_URL` in `scripts/` and add the new site in Search Console.
+| Folder | What's in it |
+|---|---|
+| [`pipeline/`](pipeline) | Finds students, reads their public work, scores it. TypeScript on Bun |
+| [`web/`](web) | The site: Next.js static export, React, Tailwind |
+| [`web/functions/`](web/functions) | The small API behind claiming a profile, on Cloudflare Pages and D1 |
+| [`design/`](design) | The scripts that draw the pixel art |
+| [`docs/`](docs) | [Scoring](docs/SCORING.md), [decisions and why](docs/adr), [threat model](docs/THREAT-MODEL.md), [running the live site](docs/OPERATIONS.md) |
 
-## Design
-- Product context: `PRODUCT.md` · design system: `DESIGN.md` · component sources: `design/COMPONENTS.md`
-- Blue marks only the active control, "you", #1 and the claimed tick. Charts use GitHub greens, LeetCode's difficulty colours and greys.
+The look and its rules are in [DESIGN.md](DESIGN.md).
+
+## Bring it to your college
+
+The code is MIT, so you can run a board for your own college. The name, the search terms and the matching rules are written for TIU today, so expect to change them in `pipeline/` and `web/`. If you try it, [open an issue](https://github.com/apneduniya/builders-of-tiu/issues/new/choose) and say where you got stuck.
+
+## Licence
+
+[MIT](LICENSE) © [Adarsh Gupta](https://thatsmeadarsh.com). Parts from other projects keep their own licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This is a student's project, not run by the university.

@@ -839,6 +839,27 @@ test("the students page links to every profile, and search lists only those with
   await expect(page.locator(".px-az-group").last()).toBeInViewport();
 });
 
+test("the source is one press away: the header, the board's card, and the menu on phones", async ({
+  page,
+}) => {
+  const repo = "https://github.com/apneduniya/builders-of-tiu";
+  const star = { name: /^Star this open source site on GitHub/ };
+  await page.goto("./");
+  const header = page.locator(".px-header").getByRole("link", star);
+  await expect(header).toHaveAttribute("href", repo);
+  // "Star", or the count once there are enough to show (the daily job runs this on the real number)
+  await expect(header).toHaveText(/^(Star|[\d.]+k?)$/);
+  const card = page.locator(".px-rail").getByRole("link", star);
+  await expect(card).toHaveAttribute("href", repo);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(header).toBeHidden();
+  await expect(card).toBeVisible();
+  await page.getByRole("button", { name: /^Menu/ }).click();
+  await expect(
+    page.locator(".px-mm").getByRole("link", { name: /^Star on GitHub/ }),
+  ).toHaveAttribute("href", repo);
+});
+
 test("hackathons say when, where and how to apply, and leave out what the organiser didn't", async ({
   page,
 }) => {
@@ -1098,7 +1119,7 @@ test("header controls are one size at every width, signed in or out", async ({
         expect(
           boxes.map((b) => b.w),
           at,
-        ).toEqual([40, 242]);
+        ).toEqual([40, 72, 156]);
     }
   }
 });
@@ -1140,10 +1161,8 @@ test("signed in, the header shows who you are and opens Manage profile and Log o
   expect(p.y).toBeGreaterThan(b.y + b.height);
   expect(p.x).toBeGreaterThanOrEqual(0);
   expect(p.x + p.width).toBeLessThanOrEqual(wide);
-  if (wide > 900) {
-    expect(p.width).toBe(b.width);
-    expect(p.x).toBe(b.x);
-  } else await expect(panel.getByText(first!.name)).toBeVisible();
+  if (wide > 900) expect(p.x + p.width).toBe(b.x + b.width);
+  await expect(panel.getByText(first!.name)).toBeVisible();
   const { violations } = await new AxeBuilder({ page })
     .include(".px-header")
     .analyze();

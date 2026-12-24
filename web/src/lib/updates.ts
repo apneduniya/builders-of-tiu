@@ -21,18 +21,18 @@ export function nextUpdate(generated: number, now: number): number {
     }
 }
 
-const inIndia = (o: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("en-IN", { ...o, timeZone: "Asia/Kolkata" });
+// Written out by hand: "en-IN" comes out as "5:15 pm" on Linux and "5:15 PM" on a Mac.
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
+/** "5:15 pm", in India */
+export const clock = (t: number) => {
+  const d = new Date(t + IST);
+  const h = d.getUTCHours();
+  return `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+};
 
 /** "24 Dec, 12:24 pm" */
-export const updatedLabel = (t: number) =>
-  inIndia({
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(t);
-
-/** "5:15 pm" */
-export const clock = (t: number) =>
-  inIndia({ hour: "numeric", minute: "2-digit" }).format(t);
+export const updatedLabel = (t: number) => {
+  const d = new Date(t + IST);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}, ${clock(t)}`;
+};

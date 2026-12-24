@@ -1,4 +1,5 @@
 import { type ReactNode, Suspense } from "react";
+import { OpenSourceCard } from "@/components/site/star-link";
 import { Updated } from "@/components/site/updated";
 import { FeedCard } from "@/features/activity/feed-card";
 import { CONNECT } from "@/features/claim/connect";
@@ -6,6 +7,7 @@ import { RunBand } from "@/features/run/run-band";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
 import { everyone, rows, snapshot, thisWeek } from "@/lib/data";
+import { repoStars } from "@/lib/repo";
 import type { BoardId, Level, Row } from "@/lib/types";
 import {
   BoardToolbar,
@@ -248,6 +250,7 @@ export function BoardPage({
                   </p>
                 </section>
               )}
+              <OpenSourceCard stars={repoStars()} />
             </div>
           </aside>
         </div>

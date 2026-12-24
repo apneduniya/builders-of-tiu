@@ -3,6 +3,7 @@ import { Heart } from "@/components/pixel/heart";
 import { PixelMark } from "@/components/pixel/mark";
 import { CLAIMS } from "@/lib/claims";
 import { people, person } from "@/lib/data";
+import { REPO } from "@/lib/stars";
 import { Avatar } from "./avatar";
 import { WallView } from "./wall-view";
 
@@ -34,11 +35,7 @@ export function SiteFooter() {
             <Link href="/method">How ranking works</Link>
             <Link href="/coding-at-tiu">Coding at TIU</Link>
             {CLAIMS && <Link href="/me">Manage your profile</Link>}
-            <a
-              href="https://github.com/apneduniya/builders-of-tiu"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a href={REPO} target="_blank" rel="noopener">
               Source code
             </a>
           </div>

@@ -97,6 +97,11 @@
   .px-mm-a .px-news {
     margin-left: auto;
   }
+  .px-mm-n {
+    margin-left: auto;
+    font: 500 15px var(--px-mono);
+    font-variant-numeric: tabular-nums;
+  }
   .px-mm-mk {
     display: grid;
     place-items: center;

@@ -22,7 +22,7 @@ Affiliation (is this person at TIU):
 |---|---|
 | Manual confirmation | certain |
 | GitHub bio or company, or LeetCode school, names Techno India University or TIU, Kolkata | high |
-| Member or contributor of a TIU org (GDG-on-Campus-TIU, Takshila) | high |
+| Member or contributor of a TIU organisation on GitHub | high |
 | On a private candidate list Adarsh has checked and marked confirmed | high |
 | Joined by connecting that GitHub account and saying so (ADR 0012, 23 Dec 2026) | high; Adarsh's `reject_tiu` wins |
 | Only on a private candidate list, with no public signal | medium: not published |

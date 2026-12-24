@@ -1,0 +1,79 @@
+.px-star-i {
+  flex: none;
+}
+.px-star-i .in {
+  fill: transparent;
+}
+@media (hover: hover) {
+  a:hover > .px-star-i .in,
+  a:hover > i > .px-star-i .in {
+    fill: #ffc51f;
+  }
+}
+
+/* in the header: the rail's shared box (pixel.css), as wide as its word. Phones and small tablets have no room for it. */
+.px-star {
+  display: none;
+}
+@media (min-width: 901px) {
+  .px-nav .px-hrail > .px-star {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: auto;
+    min-width: 72px;
+    padding: 0 10px;
+    background: #fff;
+    color: #111114;
+    font: 550 14px var(--px-sans);
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    transition: background-color var(--px-t);
+  }
+}
+@media (hover: hover) {
+  .px-hrail > .px-star:hover {
+    background: #f4f4f6;
+  }
+}
+
+/* on a page: the header's plate across the card, with the star (and its count) on an end of its own */
+.px-repo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  margin: 16px 2px 2px;
+  padding-left: 12px;
+  background: #fff;
+  box-shadow: var(--px-step);
+  color: var(--px-ink);
+  font: 550 15px var(--px-sans);
+  text-decoration: none;
+  transition: background-color var(--px-t);
+}
+.px-repo > span {
+  flex: 1;
+}
+.px-repo > i {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  padding: 0 13px;
+  border-left: 2px solid var(--px-ink);
+  font-style: normal;
+}
+.px-repo b {
+  font: 500 14px var(--px-mono);
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) {
+  .px-repo:hover {
+    background: var(--px-wash);
+  }
+}
+.px-repo:active {
+  transform: translateY(1px);
+}
