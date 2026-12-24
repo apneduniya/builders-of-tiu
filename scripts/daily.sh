@@ -53,9 +53,22 @@ E2E_PORT=4391 bunx playwright test --project=desktop --reporter=line || fail "br
 bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
 
-# quick live check: the page answers and the stylesheet carries the board rules
-css=$(curl -fsS https://buildersof.tech/ | grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' | sort -u)
-ok=0
-for c in $css; do curl -fsS --compressed "https://buildersof.tech$c" | grep -q "data-you" && ok=1; done
-[ "$ok" = 1 ] || fail "live check (stylesheet)"
+# quick live check: the site serves this build, and a stylesheet carries the board rules. A deploy takes a while to
+# reach every Cloudflare server (30 to 60 s, new pages before their stylesheets), so ask again for two minutes first.
+live() {
+  local site=https://buildersof.tech page css c
+  [ "$(curl -fsS -m 20 "$site/version.json")" = "$(cat dist/version.json)" ] || return 1
+  page=$(curl -fsS -m 20 "$site/") || return 1
+  for c in $(grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' <<<"$page" | sort -u); do
+    css=$(curl -fsS -m 20 --compressed "$site$c") || return 1
+    [[ $css == *data-you* ]] && return 0
+  done
+  return 1
+}
+tries=0
+until live; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 12 ] || fail "live check (the new build isn't being served properly two minutes after the deploy)"
+  sleep 10
+done
 echo "=== $(date -Is) done"
