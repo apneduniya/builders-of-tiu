@@ -1124,7 +1124,7 @@ test("header controls are one size at every width, signed in or out", async ({
   }
 });
 
-test("signed in, the header shows who you are and opens Manage profile and Log out @phone", async ({
+test("signed in, the header shows who you are and opens their profile, its settings and Log out @phone", async ({
   page,
 }) => {
   await page.goto("./");
@@ -1153,7 +1153,9 @@ test("signed in, the header shows who you are and opens Manage profile and Log o
 
   await button.click();
   const manage = panel.getByRole("link", { name: "Manage profile" });
-  await expect(manage).toBeFocused();
+  const view = panel.getByRole("link", { name: "View profile" });
+  await expect(view).toBeFocused();
+  await expect(view).toHaveAttribute("href", new RegExp(`/u/${first!.id}/?$`));
   await expect(manage).toHaveAttribute("href", /\/me\/?$/);
   // under the button, on its right edge or the rail's, and inside the screen
   const [b, p] = [(await button.boundingBox())!, (await panel.boundingBox())!];
@@ -1172,8 +1174,10 @@ test("signed in, the header shows who you are and opens Manage profile and Log o
   await expect(panel).toBeHidden();
   await expect(button).toBeFocused();
   await button.click();
-  // a press elsewhere closes it (on a phone the panel covers the title)
-  await page.locator(".px-sky-text .px-kick").click();
+  // a press elsewhere closes it (on a phone the panel covers most of the text, but not the page's left edge)
+  await page
+    .locator(".px-sky-text .px-kick")
+    .click({ position: { x: 4, y: 8 } });
   await expect(panel).toBeHidden();
 
   // a log-out that didn't reach us says so, and leaves you signed in
