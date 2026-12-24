@@ -7,15 +7,12 @@ export const onLiveSite = (here: string, site: string | undefined) => {
   }
 };
 
-/** Settings and claim pages are the owner's business: no clicks from there, and no query strings (sign-in results). */
-export const PRIVATE_PAGES = /\/(me|claim|welcome)(\/|$|\?)/;
-
-/** An address without its query, except where the visit came from. */
+/** An address without its query, except where the visit came from and how a sign-in ended (`r`, a fixed word). */
 export function cleanUrl(raw: string): string {
   try {
     const u = new URL(raw);
     for (const k of [...u.searchParams.keys()])
-      if (!/^(utm_\w+|ref)$/.test(k)) u.searchParams.delete(k);
+      if (!/^(utm_\w+|ref|r)$/.test(k)) u.searchParams.delete(k);
     u.hash = "";
     return u.toString();
   } catch {

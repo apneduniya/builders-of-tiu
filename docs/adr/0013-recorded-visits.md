@@ -1,0 +1,16 @@
+# 0013. Recorded visits, and an email with a claim
+
+Date: 24 Dec 2026. Status: accepted (Adarsh). Replaces the cookieless setup in THREAT-MODEL 3e.
+
+## Context
+The site had just launched. PostHog's cookieless mode counted visits, but a browser was new every day, and it can't record a visit, so we couldn't see where people got stuck.
+
+## Decision
+- **Every visit is recorded**: pages, clicks, scroll depth, heatmaps, clicks that do nothing, and a replay. Inputs are masked.
+- **No popup, but it is said.** A line in the footer of every page. The browser is remembered in its own storage; there is no cookie.
+- **Named after connecting.** A signed-in visit carries the GitHub name, and what that browser did before is joined to it. The claim and join pages say so first. Signing out starts a new, nameless visitor.
+- **Email.** Connecting GitHub asks for `user:email`. The verified primary address is kept on the claim for Adarsh and nowhere else: not on the site, not in PostHog. Refusing it doesn't stop a claim.
+
+## Considered
+- **Emails in PostHog too:** a second copy that unclaiming wouldn't delete. The GitHub name links the two.
+- **Emails of earlier claimers:** they were told we don't take it, so we don't.

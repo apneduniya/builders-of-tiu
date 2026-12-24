@@ -1,5 +1,5 @@
 // Shared helpers for the claim API (Cloudflare Pages Functions under functions/api).
-// docs/specs/claim-profile.md §4. No tokens, emails, names or IP addresses are ever stored.
+// docs/specs/claim-profile.md §4. No tokens, names or IP addresses are ever stored; the email only on a claim (ADR 0013).
 
 export interface Env {
   DB: D1Database;
@@ -277,6 +277,8 @@ export type ClaimRow = {
   updated_at: string;
   /** the order people claimed in, 1 first (migrations/0003) */
   number: number | null;
+  /** for Adarsh only: never returned by the API (migrations/0005) */
+  email: string | null;
 };
 
 export const SESSION_DAYS = 30;
@@ -324,5 +326,5 @@ export async function currentClaim(
   return row && row.v === s.v ? row : null;
 }
 
-export const CONSENT_VERSION = "2026-12-23";
+export const CONSENT_VERSION = "2026-12-24";
 export const UA = "BuildersOfTIU (+https://buildersof.tech)";

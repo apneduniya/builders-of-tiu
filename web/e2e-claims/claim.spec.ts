@@ -20,7 +20,11 @@ const [[ownerNode, ownerId], [otherNode, otherId]] = Object.entries(
 ).filter(([, id]) =>
   readFileSync(`dist/u/${id}/index.html`, "utf8").includes("Claim profile"),
 ) as [string, string][];
-const owner = { node_id: ownerNode, login: index.people[ownerId]!.github };
+const owner = {
+  node_id: ownerNode,
+  login: index.people[ownerId]!.github,
+  email: "owner@example.com",
+};
 const other = { node_id: otherNode, login: index.people[otherId]!.github };
 
 async function nextSignIn(
@@ -81,7 +85,7 @@ test.describe
         page.getByRole("heading", { name: "Claim your profile" }),
       ).toBeVisible();
       await expect(
-        page.getByText("Not your code, private repos or email."),
+        page.getByText("Not your code or private repos."),
       ).toBeVisible();
       await page.getByRole("button", { name: "Continue with GitHub" }).click();
       // the browser blocks the submit until the box is ticked: still on the page
@@ -132,7 +136,7 @@ test.describe
       expect(await serious(page)).toEqual([]);
     });
 
-    test("the owner claims: settings open, the grant is deleted, and the scope asked for nothing", async ({
+    test("the owner claims: settings open, the grant is deleted, and only the email address is asked for", async ({
       page,
       request,
     }) => {
@@ -170,7 +174,11 @@ test.describe
         lastAuthorize: Record<string, string>;
       };
       expect(stats.revoked).toBe(before.revoked + 1);
-      expect(stats.lastAuthorize.scope).toBeUndefined();
+      expect(stats.lastAuthorize.scope).toBe("user:email");
+      // kept for Adarsh, never handed back to a page
+      expect(await (await page.request.get("/api/me")).text()).not.toContain(
+        "owner@example.com",
+      );
       expect(stats.lastAuthorize.code_challenge_method).toBe("S256");
       const cookies = await page.context().cookies();
       expect(cookies.find((c) => c.name === "s")?.httpOnly).toBe(true);

@@ -111,7 +111,7 @@ describe("settings validation", () => {
 });
 
 describe("GitHub and LeetCode", () => {
-  test("the authorize URL asks for no scopes and uses PKCE", () => {
+  test("the authorize URL asks only for the email address and uses PKCE", () => {
     const u = new URL(
       authorizeUrl(
         { GITHUB_CLIENT_ID: "cid" } as never,
@@ -121,7 +121,7 @@ describe("GitHub and LeetCode", () => {
       ),
     );
     expect(u.origin).toBe("https://github.com");
-    expect(u.searchParams.get("scope")).toBeNull();
+    expect(u.searchParams.get("scope")).toBe("user:email");
     expect(u.searchParams.get("code_challenge_method")).toBe("S256");
     expect(u.searchParams.get("state")).toBe("st");
   });

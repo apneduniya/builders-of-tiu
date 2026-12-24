@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { forwardHeaders, isEventPath } from "./posthog";
+import { forwardHeaders, isConfigPath, isEventPath } from "./posthog";
 import { countVisit, isBot, istDay, profileId } from "./visits";
 
 /** Enough of D1 over SQLite for these statements, on the real migration. */
@@ -68,10 +68,20 @@ describe("visits", () => {
 
 describe("PostHog pass-through", () => {
   test("event endpoints only", () => {
-    for (const p of ["/e/", "/i/v0/e/", "/batch/"])
+    for (const p of ["/e/", "/i/v0/e/", "/batch/", "/s/"])
       expect(isEventPath(p)).toBe(true);
     for (const p of ["/", "/api/projects/", "/e/../api", "//evil.example/e/"])
       expect(isEventPath(p)).toBe(false);
+  });
+  test("only the public settings can be read", () => {
+    expect(isConfigPath("/array/phc_abc123/config")).toBe(true);
+    for (const p of [
+      "/array/phc_abc123/config.js",
+      "/array/../api/projects/config",
+      "/array/x/config",
+      "/e/",
+    ])
+      expect(isConfigPath(p)).toBe(false);
   });
   test("cookies and authorization never leave", () => {
     const h = forwardHeaders(

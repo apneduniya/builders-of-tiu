@@ -207,8 +207,9 @@ export function JoinForm() {
         {listed
           ? "Your score and rank stay as they are. "
           : "Your public GitHub work, year and department go on the board. "}
-        GitHub shared only your username and account ID, and that sign-in is
-        already thrown away. You can undo this any time.
+        GitHub shared only your username, account ID and email, which only
+        Adarsh sees. Your visits here are recorded with your GitHub name. You
+        can undo this any time, which deletes your details and email.
       </p>
     </>
   );

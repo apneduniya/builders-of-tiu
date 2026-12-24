@@ -1,4 +1,4 @@
-// Outbound calls: GitHub OAuth (no scopes = public data only) and LeetCode's public profile.
+// Outbound calls: GitHub OAuth (public data and the email address, nothing else) and LeetCode's public profile.
 import { b64url, type Env, UA } from "./core";
 
 const web = (env: Env) => env.GITHUB_WEB ?? "https://github.com";
@@ -28,7 +28,8 @@ export function authorizeUrl(
   u.searchParams.set("code_challenge", challenge);
   u.searchParams.set("code_challenge_method", "S256");
   u.searchParams.set("allow_signup", "false");
-  // no `scope`: read-only access to public information only
+  // read-only: public information and the email addresses, never code or private repos
+  u.searchParams.set("scope", "user:email");
   return u.toString();
 }
 
@@ -62,21 +63,39 @@ export async function exchangeCode(
   return data.access_token;
 }
 
-export type GitHubIdentity = { node_id: string; login: string };
+export type GitHubIdentity = {
+  node_id: string;
+  login: string;
+  email: string | null;
+};
+
+type GitHubEmail = { email?: string; primary?: boolean; verified?: boolean };
+/** The address GitHub has checked and uses for them; null when there is none. */
+export const primaryEmail = (list: unknown): string | null =>
+  (Array.isArray(list) ? (list as GitHubEmail[]) : []).find(
+    (e) => e?.primary && e.verified && typeof e.email === "string",
+  )?.email ?? null;
 
 export async function whoAmI(env: Env, token: string): Promise<GitHubIdentity> {
-  const res = await fetch(new URL("/user", api(env)), {
+  const init = {
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: "application/vnd.github+json",
       "User-Agent": UA,
       "X-GitHub-Api-Version": "2022-11-28",
     },
-  });
+  };
+  const [res, emails] = await Promise.all([
+    fetch(new URL("/user", api(env)), init),
+    // claiming works without it: they can refuse the permission, and GitHub can fail
+    fetch(new URL("/user/emails", api(env)), init)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null),
+  ]);
   if (!res.ok) throw new Error(`user: ${res.status}`);
   const u = (await res.json()) as { node_id?: string; login?: string };
   if (!u.node_id || !u.login) throw new Error("user: missing id");
-  return { node_id: u.node_id, login: u.login };
+  return { node_id: u.node_id, login: u.login, email: primaryEmail(emails) };
 }
 
 /** Delete the grant straight away: we keep no token, and the app keeps no access. */

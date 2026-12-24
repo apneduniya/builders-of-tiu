@@ -574,9 +574,18 @@ body:has(.px-run, [data-ledge]) .px-wall > .px-wall-mist {
   justify-content: center;
   gap: 8px;
   margin: 0;
-  padding: 12px 16px 32px;
+  padding: 12px 16px 8px;
   color: #f6dfd0;
   font: 500 15px / 24px var(--px-sans);
+}
+/* what the site records, in the credit's own voice but smaller */
+.px-wall .px-foot-note {
+  margin: 0;
+  padding: 0 16px 32px;
+  color: #f6dfd0;
+  font: 500 13px / 20px var(--px-sans);
+  text-align: center;
+  text-wrap: balance;
 }
 .px-foot-by a {
   display: inline-flex;

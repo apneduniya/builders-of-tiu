@@ -7,7 +7,7 @@ import {
 } from "./core";
 
 /** What a finished GitHub sign-in may do for the next 30 minutes: confirm this one account. Signed, never typed. */
-export type Pass = { g: string; login: string };
+export type Pass = { g: string; login: string; email?: string | null };
 
 /** The profile id a GitHub username gets (the same rule as pipeline/src/build.ts). */
 export const idFor = (login: string) =>
@@ -39,8 +39,8 @@ export async function createClaim(
 ): Promise<ClaimRow | null> {
   const now = new Date().toISOString();
   const { meta } = await env.DB.prepare(
-    `INSERT INTO claims (github_id, person_id, login, claimed_at, consent_version, adult_confirmed_at, class_of, dept, hidden, v, updated_at, number)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?6, ?7, 0, 1, ?4, (SELECT COALESCE(MAX(number), 0) + 1 FROM claims)) ON CONFLICT DO NOTHING`,
+    `INSERT INTO claims (github_id, person_id, login, claimed_at, consent_version, adult_confirmed_at, class_of, dept, hidden, v, updated_at, number, email)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?6, ?7, 0, 1, ?4, (SELECT COALESCE(MAX(number), 0) + 1 FROM claims), ?8) ON CONFLICT DO NOTHING`,
   )
     .bind(
       who.g,
@@ -50,6 +50,7 @@ export async function createClaim(
       CONSENT_VERSION,
       about.classOf,
       about.dept,
+      who.email ?? null,
     )
     .run();
   if (meta.changes)

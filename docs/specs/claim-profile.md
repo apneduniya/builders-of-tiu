@@ -94,7 +94,7 @@ VPS hourly job ── wrangler d1 export (claims) ──► pipeline build ─�
 | `join_requests` | `github_id` PK, `login`, `class_of`, `dept`, `created_at`, `status` | Reviewed by hand. |
 | `rate` | `key`, `window`, `count` | Simple per-IP and per-account limits (e.g. 10 sign-ins and 20 writes an hour). |
 
-- **Stored:** no email, no name from GitHub, no IP addresses.
+- **Stored:** the verified primary email, for Adarsh only (ADR 0013; claims before 24 Dec 2026 have none). No name from GitHub, no IP addresses.
 - **Unclaim deletes** the `claims` row, any challenge and any join request.
 
 ### API (Pages Functions, zod-validated)
