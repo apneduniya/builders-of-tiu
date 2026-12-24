@@ -2,7 +2,6 @@
 
 import { Check, Copy, LoaderCircle } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -105,23 +104,27 @@ export function LeetCodeDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          {me.challenge?.queued ? "Check status" : "Link LeetCode"}
-        </Button>
+        <button
+          type="button"
+          className="px-btn"
+          aria-label={me.challenge?.queued ? "Check status" : "Link LeetCode"}
+        >
+          {me.challenge?.queued ? "Check" : "Link"}
+        </button>
       </DialogTrigger>
-      <DialogContent className="gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[520px]">
+      <DialogContent className="px-dlg px-plates gap-0 p-0 sm:max-w-[520px]">
         <div className="p-6">
-          <DialogTitle className="text-lg font-semibold tracking-[-0.025em]">
-            Link your LeetCode
-          </DialogTitle>
-          <DialogDescription className="mt-1.5 text-sm text-muted-foreground">
+          <DialogTitle className="px-dlg-t">Link your LeetCode</DialogTitle>
+          <DialogDescription className="mt-2 text-[15px] text-muted-foreground">
             Put a one-time code in your LeetCode summary, then check. You can
             delete it straight after.
           </DialogDescription>
-          <ol className="mt-5 grid gap-4 text-sm">
+          <ol className="mt-5 grid gap-4 text-[15px]">
             <Step n={1}>
               <form onSubmit={getCode}>
-                <label htmlFor="lc-handle">Your LeetCode username</label>
+                <label htmlFor="lc-handle" className="text-foreground">
+                  Your LeetCode username
+                </label>
                 <div className="mt-2 flex gap-2">
                   <input
                     id="lc-handle"
@@ -133,20 +136,20 @@ export function LeetCodeDialog({
                     required
                     className={inputClass}
                   />
-                  <Button
+                  <button
                     type="submit"
-                    variant="outline"
-                    className="h-9 rounded-lg"
+                    className="px-btn shrink-0"
                     disabled={busy !== null}
                   >
                     {busy === "code" && (
                       <LoaderCircle
+                        size={16}
                         className="animate-spin motion-reduce:animate-none"
                         aria-hidden
                       />
                     )}
                     {ch ? "New code" : "Get code"}
-                  </Button>
+                  </button>
                 </div>
               </form>
             </Step>
@@ -154,19 +157,19 @@ export function LeetCodeDialog({
               Paste this into{" "}
               <b className="font-medium">Edit profile → Summary</b> on LeetCode
               {ch && (
-                <div className="mt-2 flex items-center gap-2.5 rounded-lg border border-dashed border-line-2 bg-background px-3 py-2.5">
+                <div className="mt-2 flex items-center gap-2.5 border-2 border-dashed border-line-2 py-1.5 pr-1.5 pl-3.5">
                   <code className="font-mono text-lg tracking-[0.06em]">
                     {ch.code}
                   </code>
                   <button
                     type="button"
                     onClick={copy}
-                    className="ml-auto flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:text-foreground"
+                    className="px-chip ml-auto"
                   >
                     {copied ? (
-                      <Check size={13} aria-hidden />
+                      <Check size={15} aria-hidden />
                     ) : (
-                      <Copy size={13} aria-hidden />
+                      <Copy size={15} aria-hidden />
                     )}
                     {copied ? "Copied" : "Copy"}
                   </button>
@@ -181,7 +184,7 @@ export function LeetCodeDialog({
             <p
               role={msg.tone === "error" ? "alert" : "status"}
               className={cn(
-                "mt-4 text-sm",
+                "mt-4 text-[14.5px]",
                 msg.tone === "error"
                   ? "text-destructive"
                   : msg.tone === "ok"
@@ -193,27 +196,29 @@ export function LeetCodeDialog({
             </p>
           )}
         </div>
-        <div className="flex flex-col-reverse gap-2 border-t border-border bg-muted/45 px-6 py-3.5 sm:flex-row sm:justify-end">
-          <Button
-            variant="outline"
-            className="h-9 rounded-lg"
+        <div className="flex flex-col-reverse gap-2 px-6 pb-6 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            className="px-btn"
             onClick={() => setOpen(false)}
           >
             Cancel
-          </Button>
-          <Button
-            className="h-9 rounded-lg"
+          </button>
+          <button
+            type="button"
+            className="px-btn dark"
             onClick={check}
             disabled={!ch || busy !== null}
           >
             {busy === "check" && (
               <LoaderCircle
+                size={16}
                 className="animate-spin motion-reduce:animate-none"
                 aria-hidden
               />
             )}
             Check my summary
-          </Button>
+          </button>
         </div>
       </DialogContent>
     </Dialog>
@@ -232,13 +237,13 @@ function Step({
   return (
     <li
       className={cn(
-        "grid grid-cols-[22px_1fr] gap-2.5 leading-normal",
+        "grid grid-cols-[22px_1fr] gap-3 leading-normal",
         dim && "text-muted-foreground",
       )}
     >
       <span
         aria-hidden
-        className="mt-px grid size-5 place-items-center rounded-full border border-line-2 font-mono text-[11px] font-medium"
+        className="mt-px grid size-[22px] place-items-center bg-muted font-mono text-[12px] font-medium"
       >
         {n}
       </span>

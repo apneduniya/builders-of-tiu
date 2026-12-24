@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { cn } from "@/lib/utils";
 
 /** One line of an explanatory list: faint 15px icon, 13px text, optional quieter tail. */
@@ -26,83 +26,44 @@ export function Point({
   );
 }
 
-/** Settings section: white card, title, explainer, body, optional footer bar holding the action. */
+/** Settings section: the site's open section, an ink rule, what it is, then what it holds. */
 export function Section({
   id,
   title,
   description,
   children,
-  footer,
-  tone,
-  aside,
 }: {
-  id?: string;
+  id: string;
   title: string;
-  description?: React.ReactNode;
+  description: React.ReactNode;
   children?: React.ReactNode;
-  footer?: React.ReactNode;
-  tone?: "danger";
-  aside?: React.ReactNode;
 }) {
   return (
-    <section
-      id={id}
-      aria-labelledby={id ? `${id}-title` : undefined}
-      className={cn(
-        "scroll-mt-24 overflow-hidden rounded-2xl border",
-        tone === "danger" ? "border-destructive/30" : "border-[var(--px-line)]",
-      )}
-    >
-      <div className="flex items-start gap-6 p-5 sm:p-6">
-        <div className="min-w-0 flex-1">
-          <h2
-            id={id ? `${id}-title` : undefined}
-            className="font-heading text-[22px] font-semibold tracking-[-0.03em]"
-          >
-            {title}
-          </h2>
-          {description && (
-            <p className="mt-1 max-w-[58ch] text-sm text-muted-foreground">
-              {description}
-            </p>
-          )}
-          {children}
-        </div>
-        {aside && <div className="mt-1 shrink-0">{aside}</div>}
+    <section id={id} aria-labelledby={`${id}-title`} className="px-sec">
+      <div className="about">
+        <h2 id={`${id}-title`}>{title}</h2>
+        <p>{description}</p>
       </div>
-      {footer && (
-        <div
-          className={cn(
-            "flex flex-wrap items-center gap-3 px-5 pb-5 font-mono text-xs text-faint sm:px-6",
-          )}
-        >
-          {footer}
-        </div>
-      )}
+      {children}
     </section>
   );
 }
 
-export const fieldLabel =
-  "mb-1.5 block text-xs font-medium text-muted-foreground";
-const selectClass =
-  "h-9 w-full appearance-none rounded-lg border border-line-2 bg-card pr-9 pl-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
+export const fieldLabel = "px-lab";
+export const inputClass = "px-inp";
 
 /** Native select (fast, accessible, the phone's own picker) styled as the site's field, with a chevron. */
-export function Select(props: React.ComponentProps<"select">) {
+export function Select({
+  className,
+  ...props
+}: React.ComponentProps<"select">) {
   return (
-    <span className="relative block">
-      <select {...props} className={cn(selectClass, props.className)} />
-      <ChevronDown
-        size={14}
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-faint"
-      />
+    <span className="px-sel">
+      <select {...props} className={cn(inputClass, className)} />
+      <PixelSprite name="chevron" size={12} />
     </span>
   );
 }
-export const inputClass =
-  "h-9 w-full rounded-lg border border-line-2 bg-card px-3 text-sm text-foreground outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
-export const checkboxClass = "size-5 shrink-0 accent-foreground";
+export const checkboxClass = "px-box";
 export const primaryButton = "px-btn dark wide";
 export const secondaryButton = "px-btn wide";

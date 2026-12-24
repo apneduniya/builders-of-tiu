@@ -37,7 +37,7 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
             If it&apos;s yours, sign in with the same GitHub account to manage
             it.
           </p>
-          <form action="/api/auth/start" method="get" style={{ marginTop: 24 }}>
+          <form action="/api/auth/start" method="get">
             <input type="hidden" name="mode" value="signin" />
             <button type="submit" className={primaryButton}>
               <PixelSprite name="github" size={18} />
@@ -102,7 +102,13 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
             <input type="hidden" name="u" value={p.id} />
             <input type="hidden" name="mode" value="claim" />
             <label className="px-check">
-              <input type="checkbox" name="adult" value="1" required />
+              <input
+                type="checkbox"
+                name="adult"
+                value="1"
+                required
+                className="px-box"
+              />
               I&apos;m 18 or older
             </label>
             <button type="submit" className={primaryButton}>

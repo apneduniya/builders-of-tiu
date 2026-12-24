@@ -59,7 +59,7 @@ export function JoinForm() {
         <p className="lead">Check your connection and try again.</p>
         <button
           type="button"
-          className={`${secondaryButton} mt-6`}
+          className={secondaryButton}
           disabled={isFetching}
           onClick={() => refetch()}
         >
@@ -74,7 +74,7 @@ export function JoinForm() {
         <p className="lead">
           Connect GitHub and we&apos;ll find you on the board, or add you to it.
         </p>
-        <a href={CONNECT} className={`${primaryButton} mt-6`}>
+        <a href={CONNECT} className={primaryButton}>
           <PixelSprite name="github" size={18} />
           Connect GitHub
         </a>
@@ -192,11 +192,7 @@ export function JoinForm() {
             {err.message}
           </p>
         )}
-        <button
-          type="submit"
-          aria-disabled={busy}
-          className={`${primaryButton} mt-3`}
-        >
+        <button type="submit" aria-disabled={busy} className={primaryButton}>
           {busy && (
             <LoaderCircle
               size={16}

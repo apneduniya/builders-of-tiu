@@ -1,0 +1,236 @@
+/* The settings page (/me). Each section says what it is in the rail's 300px on the left and holds its settings on the
+   right, so names, tiles and controls meet the header's own edges. After dusk.bot, a setting is an object, never a line
+   of text: a tile with its mark, its name, how it stands and one control. */
+.px-set {
+  padding-top: 40px;
+}
+.px-set > .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.px-set h1 {
+  margin: 0;
+  font: 600 clamp(32px, 4vw, 48px) / 1.02 var(--px-display);
+  letter-spacing: -0.035em;
+}
+.px-set > .head .do {
+  display: flex;
+  gap: 8px;
+}
+.px-set > .head .px-btn {
+  padding: 0 16px 0 13px;
+  white-space: nowrap;
+}
+.px-set > .head .px-msg {
+  flex: 0 0 100%;
+}
+.px-set > .main {
+  display: grid;
+  gap: 48px;
+  margin-top: 32px;
+}
+.px-set .px-sec {
+  display: grid;
+  grid-template-columns: var(--px-rail-w) minmax(0, 1fr);
+  gap: 16px var(--px-col-gap);
+  align-items: start;
+  padding-top: 20px;
+  scroll-margin-top: 24px;
+}
+.px-set .about h2 {
+  margin: 0 0 6px;
+  font: 600 22px / 1.2 var(--px-display);
+  letter-spacing: -0.03em;
+}
+.px-set .about p {
+  margin: 0;
+  color: var(--px-text);
+  font-size: 14.5px;
+  text-wrap: pretty;
+}
+.px-set .note {
+  display: block;
+  padding: 14px 16px;
+  margin: 2px;
+  background: var(--px-blue-wash);
+  box-shadow:
+    0 -2px var(--px-blue-wash),
+    0 2px var(--px-blue-wash),
+    -2px 0 var(--px-blue-wash),
+    2px 0 var(--px-blue-wash);
+  font-size: 15px;
+}
+
+/* a group of settings: tiles with the page showing between them */
+.px-tiles {
+  display: grid;
+  gap: 2px;
+  margin: 2px;
+}
+.px-tile {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: start; /* on a tile with more to say, the mark and the control stay beside its name */
+  gap: 12px 14px;
+  min-height: 76px;
+  padding: 14px;
+  background: var(--px-wash);
+}
+/* the group has the plates' stepped corners, in its own grey: only the controls in it are outlined */
+.px-tiles > :first-child,
+.px-tiles > :last-child,
+.px-tiles > * {
+  --l: -2px 0 var(--px-wash), 2px 0 var(--px-wash);
+  box-shadow: var(--l);
+}
+.px-tiles > :first-child {
+  box-shadow:
+    var(--l),
+    0 -2px var(--px-wash);
+}
+.px-tiles > :last-child {
+  box-shadow:
+    var(--l),
+    0 2px var(--px-wash);
+}
+.px-tiles > :only-child {
+  box-shadow: var(--px-step-wash);
+}
+.px-tile .ic {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 4px 2px 2px;
+  background: #fff;
+  box-shadow:
+    0 -2px #fff,
+    0 2px #fff,
+    -2px 0 #fff,
+    2px 0 #fff;
+}
+.px-tile .t {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0;
+  color: var(--px-ink);
+  font: 600 16px / 24px var(--px-sans);
+}
+.px-tile .d,
+.px-tile .d p,
+.px-tile .d .px-msg.rest {
+  margin: 0;
+  color: var(--px-ink-2);
+  font: 400 14.5px / 1.5 var(--px-sans);
+  overflow-wrap: anywhere;
+}
+.px-tile .d p + p,
+.px-tile .d p[role] {
+  margin-top: 4px;
+}
+.px-tile .text-destructive {
+  color: #c10007; /* the site's red is a shade too light on the wash */
+}
+.px-tile .d .text-up {
+  color: var(--up);
+}
+.px-tile .ct {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+.px-tile .ct .px-btn {
+  white-space: nowrap;
+}
+.px-tile .px-sel {
+  width: 200px;
+}
+.px-tile .ct .px-inp:not(select) {
+  width: 280px;
+}
+@media (max-width: 980px) {
+  .px-set .px-sec {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 14px;
+  }
+  .px-set .about p {
+    max-width: 72ch;
+  }
+}
+@media (max-width: 640px) {
+  .px-set {
+    padding-top: 24px;
+  }
+  .px-set > .head {
+    flex-wrap: nowrap;
+  }
+  .px-set > .head:has(.px-msg) {
+    flex-wrap: wrap;
+  }
+  .px-set h1 {
+    font-size: 28px;
+    white-space: nowrap;
+  }
+  .px-set > .head .do {
+    gap: 6px;
+  }
+  .px-set > .head .px-btn {
+    padding: 0 11px;
+    font-size: 14px;
+  }
+  .px-set > .head .px-spr {
+    display: none;
+  }
+  .px-set .wide-only {
+    display: none;
+  }
+  .px-set > .main {
+    gap: 36px;
+    margin-top: 20px;
+  }
+  /* a field or a pair of buttons takes the tile's full width; one short button stays at the right */
+  .px-tile {
+    padding: 14px;
+    gap: 12px 10px;
+  }
+  .px-tile .t {
+    column-gap: 6px;
+  }
+  .px-tile .ct .px-btn {
+    padding: 0 14px;
+  }
+  .px-tile.roomy .ct,
+  .px-tile .ct:has(.px-inp) {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .px-tile .px-sel,
+  .px-tile .ct .px-inp:not(select) {
+    flex: 1;
+    width: 100%;
+  }
+  .px-tile.roomy .px-btn {
+    flex: 1;
+  }
+}
+@media (max-width: 359px) {
+  .px-set h1 {
+    font-size: 25px;
+  }
+  .px-set > .head .px-btn {
+    padding: 0 8px;
+  }
+  /* too narrow for words beside a button */
+  .px-tile .ct {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .px-tile .ct .px-btn:not(.dark) {
+    flex: 1;
+  }
+}

@@ -100,7 +100,7 @@ export function ClaimResult() {
             Try again
           </a>
         )}
-        <Link href="/" className={`${secondaryButton} w-auto`}>
+        <Link href="/" className="px-btn">
           Back to the board
         </Link>
       </div>
@@ -119,7 +119,7 @@ function Shell({
 }) {
   return (
     <div>
-      <span className="mb-4 grid size-10 place-items-center rounded-lg bg-muted">
+      <span className="mb-4 grid size-10 place-items-center bg-muted">
         {icon}
       </span>
       <h1 className="font-heading text-[1.4375rem] leading-[1.15] font-semibold tracking-[-0.03em]">

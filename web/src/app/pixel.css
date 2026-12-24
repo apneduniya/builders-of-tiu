@@ -298,7 +298,7 @@ fieldset.px-tabs {
     opacity: 1;
   }
 }
-:where(.px-page)
+:where(.px-page, .px-dlg)
   :where(a, button, summary, input, select, label):focus-visible {
   outline: 2px solid var(--px-blue);
   outline-offset: 2px;
@@ -1360,7 +1360,8 @@ body:has(.px-sky[data-dark]) .px-header {
   }
 }
 /* a pixel box: 2px cells, the tick six of them */
-.px-pop input {
+.px-pop input,
+.px-box {
   appearance: none;
   flex: none;
   width: 16px;
@@ -1370,14 +1371,16 @@ body:has(.px-sky[data-dark]) .px-header {
   background: #fff;
   cursor: inherit;
 }
-.px-pop input:checked {
+.px-pop input:checked,
+.px-box:checked {
   background:
     #111114
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M0 2h1v1H0zM1 3h1v1H1zM2 4h1v1H2zM3 3h1v1H3zM4 2h1v1H4zM5 1h1v1H5z'/%3E%3C/svg%3E")
     center / 12px no-repeat;
 }
 @media (forced-colors: active) {
-  .px-pop input {
+  .px-pop input,
+  .px-box {
     appearance: auto;
   }
 }
@@ -3258,6 +3261,215 @@ html[data-view="all"] .px-full {
   font-size: 15.5px;
 }
 
+/* where every control is one of the header's plates: settings, the claim screens and what they open. 44px with the
+   stepped 2px outline; ink for a button, solid ink for the one main thing to do, red for undoing. */
+.px-plates .px-btn,
+.px-plates .px-chip,
+.px-inp {
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 0;
+  margin: 2px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--px-step);
+}
+.px-plates :is(.px-btn, .px-chip):not([disabled]):active {
+  scale: none;
+  transform: translateY(1px);
+}
+.px-plates :is(.px-btn, .px-chip):focus-visible,
+.px-inp:focus-visible {
+  outline: 2px solid var(--px-blue);
+  outline-offset: 4px;
+}
+.px-plates .px-btn.wide {
+  width: calc(100% - 4px);
+  height: 48px;
+}
+/* the one thing a claim screen asks for, clear of what is above it */
+.px-fcard .px-btn.wide {
+  margin-top: 24px;
+}
+.px-fcard label + .px-btn.wide,
+.px-fcard div + .px-btn.wide {
+  margin-top: 14px;
+}
+.px-plates .px-chip.ml-auto {
+  margin-left: auto;
+}
+.px-plates .px-btn.danger {
+  box-shadow:
+    0 -2px #c10007,
+    0 2px #c10007,
+    -2px 0 #c10007,
+    2px 0 #c10007;
+  color: #c10007;
+}
+
+.px-lab {
+  display: block;
+  margin-bottom: 6px;
+  font: 500 14px var(--px-sans);
+  color: var(--px-ink);
+}
+.px-inp {
+  width: calc(100% - 4px);
+  min-width: 0;
+  padding: 0 12px;
+  background: #fff;
+  color: var(--px-ink);
+  font: 500 15px var(--px-sans);
+}
+.px-inp::placeholder {
+  color: var(--px-ink-3);
+  font-weight: 400;
+}
+.px-inp[aria-invalid="true"] {
+  box-shadow:
+    0 -2px #c10007,
+    0 2px #c10007,
+    -2px 0 #c10007,
+    2px 0 #c10007;
+}
+/* under 16px, iPhones zoom the page when a field is tapped */
+@media (max-width: 640px), (pointer: coarse) {
+  .px-inp {
+    font-size: 16px;
+  }
+}
+.px-sel {
+  position: relative;
+  display: block;
+}
+.px-sel select {
+  appearance: none;
+  padding-right: 34px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color var(--px-t);
+}
+@media (hover: hover) {
+  .px-sel select:hover {
+    background: #f4f4f6;
+  }
+}
+.px-sel svg {
+  position: absolute;
+  top: calc(50% - 6px);
+  right: 14px;
+  color: var(--px-ink);
+  pointer-events: none;
+}
+.px-sel:has(select:open) svg {
+  transform: scaleY(-1);
+}
+/* with a mouse, the list is the account menu's panel, let down under its button. It is still the browser's own select, so
+   keys, typing ahead and screen readers work as ever. Phones keep their own picker, and so do browsers without this. */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    .px-sel select,
+    /* biome-ignore lint/correctness/noUnknownPseudoElement: customizable select, newer than the linter */
+      .px-sel select::picker(select) {
+      appearance: base-select;
+    }
+    .px-sel select {
+      display: flex;
+      align-items: center;
+    }
+    /* biome-ignore lint/correctness/noUnknownPseudoElement: customizable select, newer than the linter */
+    .px-sel select::picker-icon {
+      display: none;
+    }
+    /* biome-ignore lint/correctness/noUnknownPseudoElement: customizable select, newer than the linter */
+    .px-sel select::picker(select) {
+      width: anchor-size(width);
+      max-height: 320px;
+      margin: 8px 0;
+      padding: 0;
+      border: 0;
+      background: #fff;
+      box-shadow: var(--px-step);
+      scrollbar-width: thin;
+    }
+    .px-sel option {
+      min-height: 38px;
+      padding: 0 12px;
+      color: #111114;
+      font: 500 14.5px / 38px var(--px-sans);
+      cursor: pointer;
+    }
+    /* biome-ignore lint/correctness/noUnknownPseudoElement: customizable select, newer than the linter */
+    .px-sel option::checkmark {
+      display: none;
+    }
+    .px-sel option:is(:hover, :focus-visible) {
+      outline: 0;
+      background: var(--px-wash-2);
+    }
+    .px-sel option:checked {
+      background: #111114;
+      color: #fff;
+    }
+    .px-sel option:checked:focus-visible {
+      background: #2b2c33;
+    }
+  }
+}
+.px-msg {
+  font: 500 14px var(--px-sans);
+  color: var(--px-ink-3);
+}
+.px-msg.text-up {
+  color: var(--up);
+}
+.px-msg.text-destructive {
+  color: #c10007;
+}
+
+/* a question asked over the page, on a plate */
+.px-dlg {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 0;
+  box-shadow: var(--px-step);
+}
+.px-dlg [data-slot="dialog-close"] {
+  border-radius: 0;
+}
+.px-dlg-t {
+  padding-right: 28px; /* clear of the close button */
+  font: 600 24px / 1.15 var(--px-display);
+  letter-spacing: -0.03em;
+}
+
+/* how something stands, in a word: green when it is on or proven */
+.px-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  background: #fff;
+  color: var(--px-ink-2);
+  font: 500 13px var(--px-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.px-pill.on {
+  background: #dcf3e4;
+  color: #14653f;
+}
+.px-pill.on::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--px-green);
+}
+.px-pill.off {
+  background: var(--px-line);
+}
 /* forms on a pixel scene (sign in, claim, results) */
 .px-fposter {
   padding: 56px 0 24px;
@@ -3266,10 +3478,8 @@ html[data-view="all"] .px-full {
   max-width: 540px;
   margin: 0 auto;
   padding: 36px;
-  border: 1px solid var(--px-line);
-  border-radius: var(--px-r-xl);
   background: #fff;
-  box-shadow: var(--px-lift);
+  box-shadow: var(--px-step);
 }
 .px-fcard h1 {
   margin: 0;
@@ -3354,11 +3564,10 @@ html[data-view="all"] .px-full {
   font-weight: 550;
   cursor: pointer;
 }
-.px-check input {
+/* alone beside a sentence, not in a list: ten 2px cells */
+.px-box {
   width: 20px;
   height: 20px;
-  margin: 0;
-  accent-color: var(--px-ink);
 }
 .px-fine {
   margin: 14px 0 0;

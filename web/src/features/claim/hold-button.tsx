@@ -63,7 +63,7 @@ export function HoldButton({
       onBlur={stop}
       onContextMenu={(e) => e.preventDefault()}
       className={cn(
-        "relative inline-flex h-9 touch-none items-center justify-center overflow-hidden rounded-lg border border-destructive/35 bg-card px-4 text-sm font-medium text-destructive select-none outline-none hover:bg-destructive/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50",
+        "px-btn danger relative touch-none overflow-hidden select-none",
         className,
       )}
     >
