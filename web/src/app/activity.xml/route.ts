@@ -33,7 +33,7 @@ export function GET() {
     <title>What TIU is building</title>
     <link>${SITE}/activity/</link>
     <atom:link href="${SITE}/activity.xml" rel="self" type="application/rss+xml" />
-    <description>Merged pull requests, new projects, live launches, level ups and milestones from Techno India University students, from the daily update.</description>
+    <description>Merged pull requests, new projects, live launches, level ups and milestones from Techno India University students, updated through the day.</description>
     <language>en-in</language>
     <lastBuildDate>${new Date(snapshot().generatedAt).toUTCString()}</lastBuildDate>
 ${items}

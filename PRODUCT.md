@@ -24,7 +24,7 @@ The only board scoped to one college that ranks GitHub on what counts (merged PR
 - Discovered by word of mouth in WhatsApp groups and on LinkedIn, at both Takshila and GDG TIU; links get opened on phones in class and hostels on patchy Wi-Fi.
 - People arrive at a profile or a share card first, then the board.
 - Everyone is listed by default from public data. There is no opt-out on the site and no mention of one (Adarsh, 24 Dec 2026); Adarsh handles requests in person, through a suppress list.
-- Data refreshes once a day; nothing is live.
+- Data refreshes four times a day; nothing is live.
 
 ## Capabilities and Constraints
 - Boards: GitHub and LeetCode. Everyone who built in at least 3 of the last 12 weeks is ranked, graduates included; the rest are "resting", shown under "Everyone" (23 Dec 2026, ADR 0010). No combined rank.

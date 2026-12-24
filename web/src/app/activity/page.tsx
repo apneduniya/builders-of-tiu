@@ -11,7 +11,7 @@ import { type FeedItem, feedDays, feedItems } from "@/lib/feed";
 export const metadata: Metadata = {
   title: "What Techno India University students are building",
   description:
-    "The latest from TIU coders: pull requests merged into other people's repos, new projects and launches, from the daily update.",
+    "The latest from TIU coders: pull requests merged into other people's repos, new projects and launches, updated through the day.",
   // the RSS feed, for readers and bots that look for it
   alternates: {
     canonical: "./",
@@ -106,7 +106,7 @@ export default function Activity() {
             ) : (
               <p className="px-fd-empty">
                 Nothing in the last {n} days yet. The feed fills in with the
-                next daily update.
+                next update.
               </p>
             )}
           </div>
@@ -143,8 +143,8 @@ export default function Activity() {
             <section className="px-rcard">
               <h2>Not showing up?</h2>
               <p>
-                The feed reads the same public data as the board, once a day, so
-                new work appears the morning after.
+                The feed reads the same public data as the board, four times a
+                day, so new work usually appears the same day.
               </p>
             </section>
           </aside>
