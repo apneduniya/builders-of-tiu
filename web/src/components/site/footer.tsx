@@ -27,10 +27,12 @@ export function SiteFooter() {
             <Link href="/leetcode">LeetCode</Link>
             <Link href="/activity">Activity</Link>
             <Link href="/students">All students</Link>
+            <Link href="/hackathons">Hackathons</Link>
           </div>
           <div>
             <h2>About</h2>
             <Link href="/method">How ranking works</Link>
+            <Link href="/coding-at-tiu">Coding at TIU</Link>
             {CLAIMS && <Link href="/me">Manage your profile</Link>}
             <a
               href="https://github.com/apneduniya/builders-of-tiu"

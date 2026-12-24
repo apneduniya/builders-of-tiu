@@ -9,7 +9,14 @@ export const dynamic = "force-static";
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = snapshot().generatedAt;
   return [
-    ...["/", "/leetcode/", "/activity/", "/students/"].map((p) => ({
+    ...[
+      "/",
+      "/leetcode/",
+      "/activity/",
+      "/students/",
+      "/hackathons/",
+      "/coding-at-tiu/",
+    ].map((p) => ({
       url: SITE + p,
       lastModified,
     })),

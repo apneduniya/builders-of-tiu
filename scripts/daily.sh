@@ -38,6 +38,9 @@ bun src/build.ts || fail "build snapshot"
 # pictures, stacks and links on project cards; yesterday's are fine if a site or GitHub misbehaves
 timeout 1500 bash ../web/scripts/heavy.sh bun src/projects.ts || echo "project pictures: skipped after an error"
 
+# dates on /hackathons; yesterday's list is fine if Devfolio doesn't answer
+timeout 60 bun src/hackathons.ts || echo "hackathons: skipped after an error"
+
 cd "$ROOT/web"
 bun install --frozen-lockfile || echo "site packages: install failed, using what is there"
 SITE_URL=https://buildersof.tech bun run dist || fail "site build"

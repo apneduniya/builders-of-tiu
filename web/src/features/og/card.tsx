@@ -65,10 +65,14 @@ async function loadFonts() {
 // read once per build worker: there are hundreds of these images
 let fonts: ReturnType<typeof loadFonts> | undefined;
 export const size = { width: 1200, height: 630 };
-export async function shareImage(el: ReactElement) {
+export async function image(
+  el: ReactElement,
+  dims: { width: number; height: number },
+) {
   fonts ??= loadFonts();
-  return new ImageResponse(el, { ...size, fonts: await fonts });
+  return new ImageResponse(el, { ...dims, fonts: await fonts });
 }
+export const shareImage = (el: ReactElement) => image(el, size);
 
 export const INK = "#111114";
 /** Next to nothing lighter than ink reads on the sky, so quiet text is ink too, set smaller and at a lighter weight. */
@@ -95,10 +99,10 @@ export function riverPng(scene: Backdrop) {
   return url;
 }
 
-const svgUrl = (svg: string) =>
+export const svgUrl = (svg: string) =>
   `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 /** A pixel drawing's colour layers as an image. Outside a page there are no CSS variables, so their fallbacks count. */
-const layersUrl = (
+export const layersUrl = (
   layers: readonly (readonly [string, string])[],
   cells: number,
 ) =>
@@ -260,7 +264,7 @@ export function Words({
   );
 }
 
-const Img = (p: {
+export const Img = (p: {
   src: string;
   w: number;
   h?: number;

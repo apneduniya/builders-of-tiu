@@ -27,6 +27,10 @@
 /*/opengraph-image
   Content-Type: image/png
 
+# GitHub keeps a copy of README pictures for as long as this says, so a new rank shows within the day
+/u/*/badge.png
+  Cache-Control: public, max-age=3600
+
 /activity.xml
   Content-Type: application/rss+xml; charset=utf-8
   Cache-Control: public, max-age=3600

@@ -20,6 +20,28 @@ export const siteLd = () => ({
   about: TIU,
 });
 
+/** An article of ours that is redone with the daily numbers. */
+export const articleLd = (
+  headline: string,
+  path: string,
+  published: string,
+  updated: string,
+) => ({
+  "@context": "https://schema.org",
+  "@type": "Article",
+  headline,
+  url: SITE + path,
+  image: `${SITE}${path}opengraph-image`,
+  datePublished: published,
+  dateModified: updated,
+  about: TIU,
+  author: {
+    "@type": "Person",
+    name: "Adarsh Gupta",
+    url: `${SITE}/u/apneduniya/`,
+  },
+});
+
 export const profileLd = (p: Person, updated: string) => ({
   "@context": "https://schema.org",
   "@type": "ProfilePage",

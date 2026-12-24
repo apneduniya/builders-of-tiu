@@ -702,6 +702,48 @@ test("the students page links to every profile, and search lists only those with
   await expect(page.locator(".px-az-group").last()).toBeInViewport();
 });
 
+test("hackathons say when, where and how to apply, and leave out what the organiser didn't", async ({
+  page,
+}) => {
+  await page.goto("hackathons/");
+  const rows = page.locator(".px-hk");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("Sample Building, Salt Lake");
+  await expect(rows.nth(0)).toContainText("Apply by");
+  await expect(rows.nth(0)).toContainText("near campus");
+  await expect(rows.nth(0).getByRole("link")).toHaveAttribute(
+    "href",
+    "https://sample-hack.devfolio.co/",
+  );
+  await expect(rows.nth(1)).toContainText("Applications closed");
+  await expect(rows.nth(2).locator(".px-hk-tags li")).toHaveCount(0);
+});
+
+test("a profile offers its README badge until someone else has claimed it", async ({
+  page,
+  request,
+  context,
+}) => {
+  const all: { id: string; claimed: boolean }[] = await (
+    await request.get("search-index.json")
+  ).json();
+  const open = all.find((p) => !p.claimed)?.id;
+  const claimed = all.find((p) => p.claimed)?.id;
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`u/${open}/`);
+  const badge = page.locator(".px-bdg");
+  const src = await badge.locator("img").getAttribute("src");
+  const png = await (await request.get(src ?? "")).body();
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  await badge.getByRole("button").click();
+  await expect(badge.getByRole("button")).toHaveText("Copied");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain(`/u/${open}/badge.png`);
+  await page.goto(`u/${claimed}/`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator(".px-bdg")).toHaveCount(0);
+});
+
 test("RSS lists the feed, and each item opens the event's own page", async ({
   page,
   request,
@@ -733,7 +775,15 @@ test("RSS lists the feed, and each item opens the event's own page", async ({
   expect(errors).toEqual([]);
 });
 
-for (const path of ["./", "leetcode/", "method/", "activity/", "students/"]) {
+for (const path of [
+  "./",
+  "leetcode/",
+  "method/",
+  "activity/",
+  "students/",
+  "hackathons/",
+  "coding-at-tiu/",
+]) {
   test(`no serious accessibility violations on ${path}${path === "./" ? " @smoke @phone" : ""}`, async ({
     page,
   }) => {
@@ -770,6 +820,8 @@ test("every kind of page has a share image of its own", async ({
     "activity/",
     "method/",
     "students/",
+    "hackathons/",
+    "coding-at-tiu/",
     "me/",
     "claim/join/",
     "claim/result/",
@@ -785,7 +837,7 @@ test("every kind of page has a share image of its own", async ({
     expect(png.subarray(1, 4).toString(), path).toBe("PNG");
     seen.add(png.toString("base64"));
   }
-  expect(seen.size).toBe(10);
+  expect(seen.size).toBe(12);
 });
 
 test("the river and the run share one hour, both ways", async ({ page }) => {

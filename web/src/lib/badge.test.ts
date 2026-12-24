@@ -1,0 +1,24 @@
+import { expect, test } from "bun:test";
+import { badgeLine, badgeSnippet } from "./badge";
+
+test("shows a rank in the top 50 and the level below it", () => {
+  const gh = (
+    rank: number | null,
+    level: "top" | "builder" | "starting" | "newcomer",
+  ) => ({ gh: { rank, level }, lc: null });
+  expect(badgeLine(gh(4, "top"))).toBe("#4 at TIU on GitHub");
+  expect(badgeLine(gh(50, "builder"))).toBe("#50 at TIU on GitHub");
+  expect(badgeLine(gh(51, "builder"))).toBe("Builder on GitHub");
+  expect(badgeLine(gh(null, "starting"))).toBe("Building on GitHub");
+  expect(badgeLine(gh(170, "newcomer"))).toBe("Building in public");
+  expect(badgeLine({ gh: null, lc: { rank: 2, level: "strong" } })).toBe(
+    "#2 at TIU on LeetCode",
+  );
+  expect(badgeLine({ gh: null, lc: null })).toBe("Building in public");
+});
+
+test("the snippet links to the profile and says where the visit came from", () => {
+  const s = badgeSnippet("https://tiu.example", "alice", "#4 at TIU on GitHub");
+  expect(s).toContain('href="https://tiu.example/u/alice/?utm_source=readme"');
+  expect(s).toContain('src="https://tiu.example/u/alice/badge.png"');
+});
