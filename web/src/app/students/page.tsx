@@ -60,7 +60,7 @@ export default function Students() {
                       <Link href={`/u/${s.id}`} prefetch={false}>
                         <span>{s.name}</span>
                         {s.handle && <small>{s.handle}</small>}
-                        {s.claimed && <ClaimedTick size={16} />}
+                        {s.claimed && <ClaimedTick still />}
                       </Link>
                     </li>
                   ))}

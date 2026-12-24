@@ -5,6 +5,7 @@ export const LOOPS: ReadonlySet<string> = new Set([
   "globe",
   "top",
   "newcomer",
+  "claimed",
 ]);
 export const EMBLEM_TIMING = {
   top: { ms: 40, n: 10 },
