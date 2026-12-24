@@ -48,10 +48,9 @@ export default function CodingAtTiu() {
           </p>
           <h1>{TITLE}</h1>
           <p className="px-lede">
-            It can be, if you build things yourself. {n.active} Techno India
-            University students are building in public right now, so you would
-            have company. Most of the {n.listed} we found on GitHub are not, so
-            joining alone won’t make you a coder.
+            {n.active} Techno India University students are building in public
+            right now, and {n.shippers} have a project live on the web. Here is
+            what they make, what they code in, and how to join them.
           </p>
         </div>
       </section>
@@ -99,11 +98,11 @@ export default function CodingAtTiu() {
             <section className="px-sec" aria-labelledby="cp">
               <h2 id="cp">Competitive programming</h2>
               <p>
-                This looks smaller. Of {n.leetcode} students whose LeetCode we
-                could match, {n.solved300} have solved 300 problems or more and{" "}
-                {n.contests} have entered a rated contest. We only count people
-                who link the two accounts, so the real numbers are likely
-                higher. See the <Link href="/leetcode">LeetCode board</Link>.
+                Of {n.leetcode} students whose LeetCode we could match,{" "}
+                {n.solved300} have solved 300 problems or more and {n.contests}{" "}
+                have entered a rated contest. We only count people who link the
+                two accounts, so the real numbers are likely higher. See the{" "}
+                <Link href="/leetcode">LeetCode board</Link>.
               </p>
             </section>
             <section className="px-sec" aria-labelledby="start">
@@ -115,16 +114,8 @@ export default function CodingAtTiu() {
                 </li>
                 <li>
                   <b>Find the people already building.</b> Read what they{" "}
-                  <Link href="/activity">shipped this month</Link>, and join a
-                  campus club such as{" "}
-                  <a
-                    href="https://gdg.community.dev/gdg-on-campus-techno-india-university-kolkata-india/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    GDG on Campus TIU
-                  </a>
-                  .
+                  <Link href="/activity">shipped this month</Link>, and ask one
+                  of them how they started.
                 </li>
                 <li>
                   <b>Enter a hackathon.</b> Here are the ones{" "}
@@ -137,8 +128,8 @@ export default function CodingAtTiu() {
               <h2 id="limits">What these numbers can’t tell you</h2>
               <ul className="px-gd-limits">
                 <li>
-                  Teaching, fees and placements. We have no data on them, so ask
-                  current students and check the university’s own reports.
+                  Teaching, fees and placements. This page only covers code that
+                  students publish.
                 </li>
                 <li>
                   How many students code in all. We only find people whose
