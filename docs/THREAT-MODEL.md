@@ -32,6 +32,7 @@ Trust boundaries: (a) external APIs → pipeline, (b) private store → public s
 | GitHub limits | GraphQL with cost-aware batching, conditional requests, cache | build |
 | Secrets | GitHub token stays on the VPS; the static site has none | build |
 | Opt-out not honoured | Suppress list applied at the snapshot stage, with a test | build |
+| A removed person's page still opens | Cloudflare Pages keeps deleted files for up to a week per city, and purging doesn't clear them. Their old page and photo addresses redirect to the board (`pipeline/src/removed.ts`); the list stays in `data/private/` | build |
 
 ## 3b. Delta for the web build (18 Dec 2026)
 | Risk | Mitigation | Status |

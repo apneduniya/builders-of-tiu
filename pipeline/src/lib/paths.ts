@@ -16,6 +16,7 @@ export const paths = {
   eventSeeds: join(root, "private", "events", "seeds.yaml"),
   manual: join(root, "private", "manual.yaml"),
   suppress: join(root, "private", "suppress.yaml"),
+  removed: join(root, "private", "removed.json"), // addresses that lead to the board now (removed.ts)
   people: join(root, "private", "people.json"),
   snapshot: join(root, "public", "snapshot.json"),
   activity: join(root, "public", "activity.json"), // the activity feed (feed.ts)
