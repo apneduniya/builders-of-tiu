@@ -20,6 +20,7 @@ import { BoardHead, rowsWithBands } from "./board-row";
 import { BoardTabs } from "./board-tabs";
 import { climbers } from "./climbers";
 import { HeroBand, Num } from "./hero-band";
+import { MovedUp } from "./moved-up";
 import { ClimbersCard, LevelsCard, SolvedCard, WeekCard } from "./side-panels";
 
 // Layout: design/prototypes/strategy/STRATEGY.md (board) and design/prototypes/hero (Dec 2026, direction B). A short band of
@@ -127,12 +128,14 @@ export function BoardPage({
             />
           }
           after={
-            CLAIMS &&
-            c.claim && (
-              <p className="px-claimlink" data-claim-card>
-                At TIU? <a href={CONNECT}>Connect GitHub</a> {c.claim}
-              </p>
-            )
+            <>
+              {CLAIMS && c.claim && (
+                <p className="px-claimlink" data-claim-card>
+                  At TIU? <a href={CONNECT}>Connect GitHub</a> {c.claim}
+                </p>
+              )}
+              <MovedUp board={board} />
+            </>
           }
           top={data.slice(0, 3)}
           label={c.podium}

@@ -260,6 +260,38 @@ test("'This is me' (or the signed-in owner) pins the person on the board", async
   await expect(mine).toBeInViewport();
 });
 
+test("the board says how far you rose since your last visit, and nothing when you fell @phone", async ({
+  page,
+  request,
+}) => {
+  const errors = errorsOf(page);
+  const rows = await (await request.get("rows/github")).json();
+  const me = rows.find((r: { rank: number | null }) => r.rank === 6);
+  await page.goto("./");
+  const from = (rank: number) =>
+    page.evaluate(
+      ([id, rank]) => {
+        localStorage.setItem("standings:me", String(id));
+        localStorage.setItem(
+          "standings:rank:github",
+          JSON.stringify({ id, rank, at: Date.now() - 86_400_000 }),
+        );
+      },
+      [me.id, rank] as const,
+    );
+  const line = page.locator(".px-rise");
+  await from(9);
+  await page.reload();
+  await expect(line).toHaveText(/^3places up since your last visit\./);
+  await page.reload(); // the same visit
+  await expect(line).toBeVisible();
+  await from(2);
+  await page.reload();
+  await expect(page.locator(".px-youchip")).toContainText("#6");
+  await expect(line).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("the 'You' chip: draws the rest of the board to reach a far row, and opens the profile when a filter hides it", async ({
   page,
 }) => {
