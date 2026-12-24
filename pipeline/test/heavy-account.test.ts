@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { fetchUser } from "../src/sources/github";
+import { fetchActivity, fetchUser } from "../src/sources/github";
 
 process.env.GITHUB_TOKEN ??= "test";
 const realFetch = globalThis.fetch;
@@ -54,4 +54,24 @@ test("one repo GitHub can't count loses only its own number", async () => {
   github(10, 10, "R3");
   // the all-in-one request fails because of R3, and so does its group; the other nine still count
   expect(commits(await fetchUser("heavy"))).toEqual([1, 2, 3, null, 5, 6, 7, 8, 9, 10]);
+});
+
+test("one repo too big for GitHub to search doesn't cost the activity in the others", async () => {
+  globalThis.setTimeout = ((f: () => void) => realTimeout(f, 0)) as typeof setTimeout;
+  const day = "2026-12-01T10:00:00Z";
+  const by = (name: string) => ({ repository: { name, owner: { login: "someone" }, isPrivate: false, isFork: false, createdAt: "2026-01-01T00:00:00Z" }, contributions: { nodes: [{ occurredAt: day }] } });
+  const commit = { authoredDate: day, committedDate: day, additions: 40, deletions: 3, message: "Add the parser", committer: { user: { login: "heavy" } } };
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    const { query, variables } = JSON.parse(String(init.body)) as { query: string; variables: Record<string, string> };
+    if (query.includes("contributionsCollection"))
+      return Response.json({ data: { user: { contributionsCollection: {
+        commitContributionsByRepository: ["a", "linux", "b"].map(by),
+        pullRequestContributions: { nodes: [] }, issueContributions: { nodes: [] }, pullRequestReviewContributions: { nodes: [] },
+      } } } });
+    const names = Object.entries(variables).filter(([k]) => /^n\d/.test(k)).map(([, v]) => v);
+    if (names.includes("linux")) return new Response("<html>502</html>", { status: 502 });
+    return Response.json({ data: Object.fromEntries(names.map((_, i) => [`r${i}`, { defaultBranchRef: { target: { history: { nodes: [commit] } } } }])) });
+  }) as unknown as typeof fetch;
+  const a = await fetchActivity(user([]) as unknown as Parameters<typeof fetchActivity>[0], Date.parse("2026-12-24T00:00:00Z"));
+  expect(a.repos.map((r) => [r.repo, r.days.length])).toEqual([["someone/a", 1], ["someone/linux", 0], ["someone/b", 1]]);
 });

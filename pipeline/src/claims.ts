@@ -36,6 +36,15 @@ export type JoinRow = z.infer<typeof JoinRow>;
 export const ClaimsFile = z.object({ exportedAt: z.string(), claims: z.array(ClaimRow), joins: z.array(JoinRow) });
 export type ClaimsFile = z.infer<typeof ClaimsFile>;
 
+/** People who joined and still have no GitHub data, because the fetch failed: they are on no board until it works.
+ *  Not those whose account is gone. */
+export function unfetched(file: ClaimsFile | null, people: { key: string; github?: { user: { id: string } }; githubMissing?: string }[]): string[] {
+  const settled = new Set(people.flatMap((p) => (p.github ? [p.key, p.github.user.id] : p.githubMissing ? [p.key] : [])));
+  return joinedRows(file)
+    .filter((j) => !settled.has(j.login.toLowerCase()) && !settled.has(j.github_id))
+    .map((j) => j.login.toLowerCase());
+}
+
 /** `elsewhere`: they joined from another college, so their own page never says TIU. */
 export type Claimed = { linkedin: string | null; elsewhere?: boolean };
 

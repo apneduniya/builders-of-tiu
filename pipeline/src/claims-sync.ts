@@ -1,9 +1,10 @@
 // Hourly (scripts/claims.sh): read the site's claim database, finish LeetCode checks the site couldn't
-// reach LeetCode for, and write data/private/claims.json for the build. Prints "changed" or "same".
+// reach LeetCode for, and write data/private/claims.json for the build. Prints "changed", "retry" or "same".
 // Uses the wrangler CLI with the account token from ~/.secrets/agent.env; nothing here is public.
 import { createHash } from "node:crypto";
 import { chmod } from "node:fs/promises";
-import { claimMessage, type ClaimRow, ClaimsFile, joinedRows, type JoinRow } from "./claims";
+import { claimMessage, type ClaimRow, ClaimsFile, joinedRows, type JoinRow, unfetched } from "./claims";
+import type { PersonRaw } from "./fetch";
 import { paths, readJson, writeJson } from "./lib/paths";
 import { fetchLeetCodeSummary } from "./sources/leetcode";
 
@@ -68,7 +69,9 @@ async function main() {
   // Left by a run that didn't reach the site: its changes still need publishing, though claims.json already has them.
   // Written before claims.json, so a run stopped in between is tried again too.
   const waiting = await readJson<string[] | null>(paths.claimsPending, null);
-  const only = [...new Set([...(waiting ?? []), ...[...fresh, ...joined].map((r) => r.login.toLowerCase())])];
+  // someone GitHub didn't answer for last time is asked about again, until their data is here
+  const missing = unfetched(file, await readJson<PersonRaw[]>(paths.people, []));
+  const only = [...new Set([...(waiting ?? []), ...[...fresh, ...joined].map((r) => r.login.toLowerCase()), ...missing])];
   if (changed || waiting) await writeJson(paths.claimsPending, only);
   await Bun.write(paths.claims, JSON.stringify(file, null, 1));
   await chmod(paths.claims, 0o600);
@@ -83,7 +86,8 @@ async function main() {
       console.error("couldn't tell Adarsh who claimed"); // no notify here; review.md has them too
     }
   }
-  console.log(changed || waiting ? "changed" : "same");
+  // "retry": nothing new but people still to fetch, so there is something to publish only if that works
+  console.log(changed || waiting ? "changed" : missing.length ? "retry" : "same");
 }
 
 if (import.meta.main) await main();
