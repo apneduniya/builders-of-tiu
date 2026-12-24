@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How ranking works
+    url: https://buildersof.tech/method/
+    about: Why a rank is what it is. Most scoring questions are answered here.
+  - name: Security or privacy problem
+    url: https://github.com/apneduniya/builders-of-tiu/security/advisories/new
+    about: Please report it privately, not in an issue.

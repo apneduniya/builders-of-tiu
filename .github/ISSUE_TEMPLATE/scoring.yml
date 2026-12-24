@@ -1,0 +1,17 @@
+name: A scoring rule is unfair
+description: Suggest a change to how work is counted
+labels: [scoring]
+body:
+  - type: markdown
+    attributes:
+      value: The rules are in [docs/SCORING.md](https://github.com/apneduniya/builders-of-tiu/blob/main/docs/SCORING.md). They apply to everyone the same way, so ranks aren't changed one by one.
+  - type: textarea
+    attributes:
+      label: Which rule, and who does it treat unfairly?
+      description: Use your own work or a made-up example, not someone else's profile.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What should it do instead?
+      description: How could someone game your version?

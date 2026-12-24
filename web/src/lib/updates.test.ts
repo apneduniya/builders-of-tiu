@@ -19,4 +19,7 @@ test("never names a time that has passed by more than half an hour", () => {
 
 test("the clock is India's", () => {
   expect(clock(at("24T07:15"))).toBe("7:15 am");
+  expect(clock(at("24T00:05"))).toBe("12:05 am");
+  expect(clock(at("24T12:00"))).toBe("12:00 pm");
+  expect(updatedLabel(at("25T00:05"))).toBe("25 Dec, 12:05 am"); // still the 24th in UTC
 });

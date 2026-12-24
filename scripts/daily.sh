@@ -44,6 +44,8 @@ timeout 1500 bash ../web/scripts/heavy.sh bun src/projects.ts || echo "project p
 
 # dates on /hackathons; yesterday's list is fine if Devfolio doesn't answer
 timeout 60 bun src/hackathons.ts || echo "hackathons: skipped after an error"
+# the number on the Star button; an old one is fine
+timeout 30 bun src/repo.ts || echo "stars: skipped after an error"
 
 cd "$ROOT/web"
 bun install --frozen-lockfile || echo "site packages: install failed, using what is there"

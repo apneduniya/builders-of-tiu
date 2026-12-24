@@ -38,11 +38,16 @@ function AccountMenu({ id }: { id: string }) {
   });
   const login = person?.github ?? own.data?.login ?? null;
   const name = person?.name ?? (login && `@${login}`);
+  const [first, ...rest] = (name ?? "").split(" ");
   const out = useLogOut();
 
   const who = name ? (
     <>
-      <b>{name}</b>
+      <b>
+        {first}
+        {/* the plate has room for a first name; the panel under it has the whole one */}
+        {rest.length > 0 && <span className="rest"> {rest.join(" ")}</span>}
+      </b>
       {person && login && <small>@{login}</small>}
     </>
   ) : index.isPending || own.isFetching ? (
@@ -68,7 +73,6 @@ function AccountMenu({ id }: { id: string }) {
         <PixelSprite name="chevron" size={12} className="chev" />
       </button>
       <div ref={panel} id={panelId} className="px-acct" hidden={!open}>
-        {/* where the button is only the photo, the panel says whose it is */}
         <p className="who">{who}</p>
         <Link href="/me" className="it" onClick={() => setOpen(false)}>
           <PixelSprite name="user" size={18} />
