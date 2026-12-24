@@ -53,9 +53,25 @@ E2E_PORT=4391 bunx playwright test --project=desktop --reporter=line || fail "br
 bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
 
-# quick live check: the page answers and the stylesheet carries the board rules
-css=$(curl -fsS https://buildersof.tech/ | grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' | sort -u)
+# quick live check: the page answers and the stylesheet carries the board rules. New files can take a moment to reach
+# every Cloudflare server, so it tries for about a minute before calling it a failure.
+live() {
+  local css c
+  css=$(curl -fsS --max-time 10 https://buildersof.tech/ | grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' | sort -u) || return 1
+  for c in $css; do
+    curl -fsS --max-time 10 --compressed "https://buildersof.tech$c" | grep "data-you" >/dev/null && return 0
+  done
+  return 1
+}
 ok=0
-for c in $css; do curl -fsS --compressed "https://buildersof.tech$c" | grep -q "data-you" && ok=1; done
-[ "$ok" = 1 ] || fail "live check (stylesheet)"
+for try in $(seq 12); do
+  if live; then ok=1; break; fi
+  echo "live check: not there yet (try $try)"
+  sleep 5
+done
+if [ "$ok" != 1 ]; then
+  echo "$(date -Is) FAILED: live check (stylesheet), after the deploy"
+  notify "Builders of TIU: the new version was published, but its live check failed for a minute. Open https://buildersof.tech and see if it looks right. Log: data/private/daily.log" || true
+  exit 1
+fi
 echo "=== $(date -Is) done"
