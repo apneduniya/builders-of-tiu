@@ -66,7 +66,8 @@ export function OpenSourceCard({ stars }: { stars: number | null }) {
         target="_blank"
         rel="noopener"
         className="px-repo"
-        aria-label={label(stars)}
+        // starts with the words on it, so saying them out loud presses it
+        aria-label={count ? `Star on GitHub, ${count} stars` : undefined}
       >
         <PixelSprite name="github" size={24} />
         <span>Star on GitHub</span>

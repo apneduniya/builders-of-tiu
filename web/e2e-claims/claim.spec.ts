@@ -603,8 +603,12 @@ test.describe
       await expect(page.getByText("Working out your score")).toBeVisible();
       // the instant-join service (pipeline/src/instant.ts) answers within seconds: the page picks it up by itself
       const id = login.toLowerCase();
-      placed(`U_${login}`, { rank: 3, bq: 9.4 });
-      await expect(page.getByText("You're #3 of 174 on GitHub")).toBeVisible();
+      // a place each: the projects share the database, so the other one's newcomer may be there already
+      const at = isMobile ? 2 : 3;
+      placed(`U_${login}`, { rank: at, bq: 9.4 });
+      await expect(
+        page.getByText(`You're #${at} of 174 on GitHub`),
+      ).toBeVisible();
       expect(await serious(page)).toEqual([]);
       await page.getByRole("link", { name: "See my profile" }).click();
       await expect(page).toHaveURL(new RegExp(`/u/${id}/$`));
@@ -612,23 +616,23 @@ test.describe
         page.getByRole("heading", { level: 1, name: "New Person" }),
       ).toBeVisible();
       await expect(page.getByText("Nothing shipped here")).toBeHidden();
-      await expect(page.locator(".px-glance")).toContainText("#3");
+      await expect(page.locator(".px-glance")).toContainText(`#${at}`);
       expect(await serious(page)).toEqual([]);
       // and on the board
       await page.goto("./");
-      await expect(page.locator(".px-youchip")).toContainText("#3");
+      await expect(page.locator(".px-youchip")).toContainText(`#${at}`);
       const list = page.getByRole("list", { name: "ranked students" });
-      const third = list.locator("> li[data-rank='3']");
-      await expect(third).toHaveAttribute("data-id", id);
+      const row = list.locator(`> li[data-rank='${at}']`);
+      await expect(row).toHaveAttribute("data-id", id);
       // and for everyone, signed out: the podium, search, their page
       await page.context().clearCookies();
       await page.goto("./");
-      await expect(page.locator(".px-figs li").nth(2)).toContainText(
+      await expect(page.locator(".px-figs li").nth(at - 1)).toContainText(
         "New Person",
       );
-      await expect(list.locator("> li[data-rank='4']")).toBeVisible();
+      await expect(list.locator(`> li[data-rank='${at + 1}']`)).toBeVisible();
       expect(await serious(page)).toEqual([]);
-      await third.locator("a.px-nm").click();
+      await row.locator("a.px-nm").click();
       await expect(page).toHaveURL(new RegExp(`/u/${id}/?$`));
       await expect(
         page.getByRole("heading", { level: 1, name: "New Person" }),
