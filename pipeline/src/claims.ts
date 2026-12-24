@@ -75,6 +75,22 @@ export function applyClaims(file: ClaimsFile | null, manual: Manual, suppress: s
 
 export const joinedRows = (file: ClaimsFile | null): JoinRow[] => (file?.joins ?? []).filter((j) => j.status === "joined");
 
+/** The message to Adarsh about claims made since the last run; null when there are none, or on the very first run. */
+export function claimMessage(prev: ClaimsFile | null, file: ClaimsFile): string | null {
+  if (!prev) return null;
+  const had = new Set(prev.claims.map((c) => c.github_id));
+  const fresh = file.claims.filter((c) => !had.has(c.github_id));
+  if (!fresh.length) return null;
+  const isJoin = new Set(joinedRows(file).map((j) => j.github_id));
+  const names = (rows: ClaimRow[]) => rows.map((c) => `github.com/${c.login}`).join(", ");
+  const joined = fresh.filter((c) => isJoin.has(c.github_id));
+  const listed = fresh.filter((c) => !isJoin.has(c.github_id));
+  const lines: string[] = [];
+  if (joined.length) lines.push(`New on the board: ${names(joined)} joined by connecting GitHub and ${joined.length === 1 ? "goes" : "go"} up with this update. Not at TIU? Tell me and I'll take them off.`);
+  if (listed.length) lines.push(`Claimed their profile (already on the board): ${names(listed)}.`);
+  return `Builders of TIU: ${fresh.length} new ${fresh.length === 1 ? "claim" : "claims"}, ${file.claims.length} in total.\n${lines.join("\n")}`;
+}
+
 /** People who joined, and older requests still waiting, for Adarsh's review list (private). */
 export function joinLines(file: ClaimsFile | null): string[] {
   const pending = (file?.joins ?? []).filter((j) => j.status === "pending");

@@ -24,6 +24,7 @@ export const paths = {
   hackathons: join(root, "public", "hackathons.json"), // upcoming ones near TIU (hackathons.ts)
   repo: join(root, "public", "repo.json"), // this site's own stars on GitHub (repo.ts)
   claims: join(root, "private", "claims.json"), // exported from the site database by scripts/claims.sh
+  claimsPending: join(root, "private", "claims-pending.json"), // logins to fetch for changes not live yet; claims.sh and daily.sh delete it after a deploy
 };
 
 for (const dir of [paths.private, paths.cache, paths.public]) mkdirSync(dir, { recursive: true });

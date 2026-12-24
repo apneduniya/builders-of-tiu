@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildSnapshot } from "../src/build";
-import { applyClaims, type ClaimRow, type ClaimsFile, cleanLinkedIn, finalYearClass, joinLines, yearFromClass } from "../src/claims";
+import { applyClaims, claimMessage, type ClaimRow, type ClaimsFile, cleanLinkedIn, finalYearClass, joinLines, yearFromClass } from "../src/claims";
 import type { PersonRaw } from "../src/fetch";
 import type { GitHubUser } from "../src/sources/github";
 
@@ -117,6 +117,30 @@ describe("join requests", () => {
   });
   test("who joined is on the review list", () => {
     expect(joinLines(file([mine], [row])).join("\n")).toContain("newbie: graduating 2029, CSE");
+  });
+});
+
+describe("the message about new claims", () => {
+  const old = claim();
+  const join = { github_id: "U_new", login: "newbie", class_of: 2029, dept: "CSE", created_at: "2026-12-24T00:00:00Z", status: "joined" };
+  const joiner = claim({ github_id: "U_new", person_id: "newbie", login: "newbie" });
+  const listed = claim({ github_id: "U_bob", person_id: "bob", login: "bob" });
+  test("says who joined and who was already on the board", () => {
+    const text = claimMessage(file([old]), file([old, joiner, listed], [join]));
+    expect(text).toContain("2 new claims, 3 in total");
+    expect(text).toContain("New on the board: github.com/newbie joined");
+    expect(text).toContain("already on the board): github.com/bob.");
+    expect(text).not.toContain("alice");
+  });
+  test("a claim of a listed profile alone still sends one", () => {
+    const text = claimMessage(file([old]), file([old, listed]));
+    expect(text).toContain("1 new claim, 2 in total");
+    expect(text).not.toContain("New on the board");
+  });
+  test("nothing new, an edited profile, a renamed login or a first run stays quiet", () => {
+    expect(claimMessage(file([old]), file([old]))).toBeNull();
+    expect(claimMessage(file([old]), file([{ ...old, dept: "CSE", login: "alice2" }]))).toBeNull();
+    expect(claimMessage(null, file([old]))).toBeNull();
   });
 });
 

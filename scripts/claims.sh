@@ -7,8 +7,13 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOG="$ROOT/data/private/claims.log"
 mkdir -p "$(dirname "$LOG")"
 exec >>"$LOG" 2>&1
-exec 9>"$ROOT/data/private/daily.lock"
-flock -n 9 || { echo "$(date -Is) daily job running, skipping"; exit 0; }
+# Another publish is waited for, not a reason to skip the hour: whoever claimed after it started isn't in it. Then this
+# script starts again with the lock held (fd 9), because that publish may have pulled a newer version of it.
+if [ -z "${CLAIMS_LOCKED:-}" ]; then
+  exec 9>"$ROOT/data/private/daily.lock"
+  flock -w 5400 9 || { echo "$(date -Is) other publishes held the lock for 90 minutes, skipping"; exit 0; }
+  CLAIMS_LOCKED=1 exec "$ROOT/scripts/claims.sh"
+fi
 # site switches (NEXT_PUBLIC_CLAIMS=1 once the GitHub OAuth app exists); private, not in git
 [ -f "$ROOT/data/private/site.env" ] && set -a && . "$ROOT/data/private/site.env" && set +a
 
@@ -30,4 +35,5 @@ SITE_URL=https://buildersof.tech bun run dist || fail "site build"
 E2E_PORT=4392 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
 bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
+rm -f "$ROOT/data/private/claims-pending.json" # what claims-sync.ts found is live now; until then every run tries again
 echo "=== $(date -Is) done"

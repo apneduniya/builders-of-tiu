@@ -28,7 +28,7 @@ wrangler pages secret put SESSION_KEY --project-name builders-of-tiu           #
 # the same id plus ~/.secrets/tiu-github-app.pem on the VPS, and NEXT_PUBLIC_GITHUB_APP_SLUG in data/private/site.env
 bun run e2e:claims      # after `NEXT_PUBLIC_CLAIMS=1 bun run dist`: the whole flow against a mock GitHub and LeetCode
 ```
-`scripts/claims.sh` (hourly) exports the claims to `data/private/claims.json`, finishes LeetCode checks the site couldn't reach LeetCode for, and republishes only when something changed. The build treats claims like hand overrides, so they never change a score.
+`scripts/claims.sh` (hourly) exports the claims to `data/private/claims.json`, finishes LeetCode checks the site couldn't reach LeetCode for, and republishes only when something changed. It waits for a publish that is already running, and an update that fails is tried again the next hour (`data/private/claims-pending.json` stays until a deploy). The build treats claims like hand overrides, so they never change a score.
 
 ## Visits, PostHog and search
 - **Visit counts** (whole site and each profile) are kept in D1 (`web/functions/api/visit.ts`). See them with `scripts/visits.sh`. Only the published `SITE_URL` counts, never dev, previews or tests.

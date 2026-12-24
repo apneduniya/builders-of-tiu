@@ -78,6 +78,7 @@ SITE_URL=https://buildersof.tech bun run dist || fail "site build"
 E2E_PORT=4391 bunx playwright test --project=desktop --reporter=line || fail "browser tests"
 bunx wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
 bunx wrangler pages deploy dist --project-name builders-of-tiu --branch main --commit-dirty=true || fail "deploy"
+rm -f "$ROOT/data/private/claims-pending.json" # what claims-sync.ts found is live now; until then every run tries again
 SITE="The new version was published, so open the site and check it."
 
 # quick live check: the site serves this build, and a stylesheet carries the board rules. A deploy takes a while to
