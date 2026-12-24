@@ -1,5 +1,5 @@
 // Draws one frame of the hero scene into a pixel buffer. Every cell gets a brightness level on the hour's ramp and is
-// filled with a 1px ordered dither between the two nearest shades (how boat.dev draws its lake). No DOM and no canvas.
+// filled with a 1px ordered dither between the two nearest shades. No DOM and no canvas.
 //
 // Kept cheap in three ways, none of which changes a pixel (river-render.test.ts holds it to that):
 // - only cells whose shade or dither really changed are written, and only the rows that hold one are handed back;

@@ -1,4 +1,4 @@
-// The hero scene's day, after boat.dev: not the visitor's clock but a loop. The sun rises at the right, arcs up and sets
+// The hero scene's day: not the visitor's clock but a loop. The sun rises at the right, arcs up and sets
 // behind the bridge; then the moon does the same. One turn takes CYCLE seconds and starts late in the afternoon, so a
 // visitor sees the sun go down within the first quarter of a minute. `?sky=dawn|day|dusk|night` pins one moment.
 export type Phase = "dawn" | "day" | "dusk" | "night";

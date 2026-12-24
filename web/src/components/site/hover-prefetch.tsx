@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 /**
- * Loads a page when someone points at, touches or tabs to a link to it, once per path (after dusk.bot's site.js).
+ * Loads a page when someone points at, touches or tabs to a link to it, once per path.
  * Board rows, the podium and the activity list link to profiles with `prefetch={false}`, because 300 rows prefetching
  * as they scroll by would be wasteful; this fetches only the one a visitor is about to open. One listener for the whole
  * page, so rows still hydrate no JavaScript of their own.

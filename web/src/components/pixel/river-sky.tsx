@@ -1,8 +1,8 @@
 "use client";
 
-// The board's hero scene: the Hooghly at Kolkata, full width behind the header and the hero, drawn the way boat.dev draws
-// its lake. Every cell of the scene (one cell = --sky-px CSS px) gets a brightness level on the hour's colour ramp, 21
-// shades from its darkest to the page's white, and is filled with a fine 1px ordered dither between the two nearest.
+// The board's hero scene: the Hooghly at Kolkata, full width behind the header and the hero. Every
+// cell of the scene (one cell = --sky-px CSS px) gets a brightness level on the hour's colour ramp, 21 shades from its
+// darkest to the page's white, and is filled with a fine 1px ordered dither between the two nearest.
 // So gradients, glows and mist come out soft and printed, while shapes keep the cell grid. The ghat's stone has a ramp of
 // its own; only the lights after dark and the podium's brick (podium-art.ts) are off the ramps.
 //

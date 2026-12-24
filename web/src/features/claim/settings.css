@@ -1,5 +1,5 @@
 /* The settings page (/me). Each section says what it is in the rail's 300px on the left and holds its settings on the
-   right, so names, tiles and controls meet the header's own edges. After dusk.bot, a setting is an object, never a line
+   right, so names, tiles and controls meet the header's own edges. A setting is an object, never a line
    of text: a tile with its mark, its name, how it stands and one control. */
 .px-set {
   padding-top: 40px;

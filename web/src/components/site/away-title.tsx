@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-/** Lines for the tab title while the visitor is on another tab (after dusk.bot's home page). Friendly, never a claim
+/** Lines for the tab title while the visitor is on another tab. Friendly, never a claim
  * about the board we can't back. */
 const LINES = [
   "The board is still here",
