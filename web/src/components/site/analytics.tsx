@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { cleanUrl, onLiveSite } from "@/lib/analytics";
+import { cleanEvent, cleanUrl, onLiveSite } from "@/lib/analytics";
 import { BASE } from "@/lib/base";
 import { usePage } from "@/lib/store";
 
@@ -44,13 +44,7 @@ async function startPostHog(key: string): Promise<PostHog> {
     disable_surveys: true,
     disable_external_dependency_loading: true,
     advanced_disable_feature_flags: true,
-    before_send: (e) => {
-      if (!e) return e;
-      for (const k of ["$current_url", "$referrer", "$initial_current_url"])
-        if (typeof e.properties[k] === "string")
-          e.properties[k] = cleanUrl(e.properties[k]);
-      return e;
-    },
+    before_send: (e) => e && cleanEvent(e),
   });
   return posthog;
 }

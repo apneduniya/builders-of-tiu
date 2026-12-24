@@ -19,3 +19,21 @@ export function cleanUrl(raw: string): string {
     return raw;
   }
 }
+
+/**
+ * Cleans every address in an event, however deep, and the ones used as names (heatmaps are kept per address).
+ * A recording's own data is left alone: the recorder cleans its addresses itself (maskCapturedNetworkRequestFn).
+ */
+export function cleanEvent<T>(value: T): T {
+  if (typeof value === "string")
+    return (/^https?:\/\//.test(value) ? cleanUrl(value) : value) as T;
+  if (Array.isArray(value)) return value.map(cleanEvent) as T;
+  if (value && Object.getPrototypeOf(value) === Object.prototype)
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [
+        cleanEvent(k),
+        k === "$snapshot_data" ? v : cleanEvent(v),
+      ]),
+    ) as T;
+  return value;
+}
