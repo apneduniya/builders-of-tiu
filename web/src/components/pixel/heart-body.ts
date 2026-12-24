@@ -1,7 +1,6 @@
 // The footer's heart, as shapes on a 16-cell grid: how its body and eyes look for a given squash, lean, turn and mood.
 // It is never scaled or rotated as a picture: every pose is worked out afresh in whole cells, which is what keeps it
 // pixel art while it moves. No DOM, so the server draws it at rest and tests can check it. heart-life.ts moves it.
-// Behaviour after the heart on dusk.bot/docs, written for this site.
 
 export const N = 16;
 /** room around the grid for leaning (left and right) and hopping (above) */

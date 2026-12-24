@@ -3,7 +3,7 @@
 // and whether the sky behind the hero text wants light or ink text. No DOM here, so the server can use it too.
 import type { Phase } from "./sky-phase";
 
-// ---- colour: boat.dev's way of drawing (levels on a ramp, dithered), in our own light ----
+// ---- colour: levels on a ramp, dithered ----
 // Each time of day has its own ramp of 21 shades from its darkest to the page's white: Kolkata's sky blue by day,
 // lavender and peach at dawn, indigo to orange at dusk, deep navy at night. The ghat's stone has a ramp of its own
 // (sandstone by day, grey-violet under the moon), so the coast never melts into the river. Between keyframes the

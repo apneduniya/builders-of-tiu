@@ -75,7 +75,7 @@
   gap: 16px;
   margin-top: 20px;
 }
-/* the button is cut on the scene's grid, after dusk.bot: corners stepped in by one scene pixel and a darker lip along the
+/* the button is cut on the scene's grid: corners stepped in by one scene pixel and a darker lip along the
    foot. The shape is drawn behind the label, so the focus ring around it is never clipped. */
 .px-run-btn {
   --n: calc(var(--run-px) * 1px);
