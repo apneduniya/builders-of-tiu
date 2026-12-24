@@ -62,6 +62,7 @@ body:has(.px-wl) .px-foot-by {
   margin-top: 14px;
   color: inherit;
   font: 500 19px / 28px var(--px-sans);
+  text-wrap: balance;
 }
 @media (max-width: 640px) {
   .px-wl-place {
