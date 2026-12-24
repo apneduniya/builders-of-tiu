@@ -270,7 +270,8 @@ export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise
     .sort((a, b) => b.contributions.nodes.length - a.contributions.nodes.length)
     .slice(0, 15);
   const out: Activity["repos"] = [];
-  for (const group of chunks(repos, 5)) {
+  type Histories = Record<string, { defaultBranchRef: { target: { history?: { nodes: CommitMeta[] } } | null } | null } | null>;
+  const histories = (group: typeof repos, tries: number) => {
     const vars: Record<string, string> = { id: user.id, since };
     const parts = group.map((r, i) => {
       vars[`o${i}`] = r.repository.owner.login;
@@ -278,7 +279,20 @@ export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise
       return `r${i}: repository(owner:$o${i}, name:$n${i}){ defaultBranchRef{ target{ ... on Commit{ history(first:100, author:{id:$id}, since:$since){ nodes{ authoredDate committedDate additions deletions message committer{ user{login} } } } } } } }`;
     });
     const q = `query($id:ID!,$since:GitTimestamp!,${group.map((_, i) => `$o${i}:String!,$n${i}:String!`).join(",")}){ ${parts.join("\n")} }`;
-    const h = await gql<Record<string, { defaultBranchRef: { target: { history?: { nodes: CommitMeta[] } } | null } | null } | null>>(q, vars);
+    return gql<Histories>(q, vars, tries);
+  };
+  for (const group of chunks(repos, 5)) {
+    // GitHub gives up on finding one person's commits in a huge repo, and the other four go down with it. Then ask one by
+    // one. Commits in the huge one can't be checked, so they don't count here; PRs merged into it still do.
+    const h: Histories = await histories(group, 2).catch(async () => {
+      const each: Histories = {};
+      for (const [i, r] of group.entries())
+        each[`r${i}`] = await histories([r], 2).then((x) => x.r0 ?? null).catch((e) => {
+          console.error(`activity ${user.login}: no commits read for one repo (${(e as Error).message})`);
+          return null;
+        });
+      return each;
+    });
     group.forEach((r, i) => {
       const nodes = h[`r${i}`]?.defaultBranchRef?.target?.history?.nodes ?? [];
       const isProfile = r.repository.owner.login.toLowerCase() === login && r.repository.name.toLowerCase() === login;
