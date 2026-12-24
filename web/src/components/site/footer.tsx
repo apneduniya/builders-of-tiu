@@ -54,8 +54,7 @@ export function SiteFooter() {
           </a>
         </p>
         <p className="px-foot-note">
-          We record how the site is used to improve it. If you connect GitHub,
-          that includes your GitHub name.
+          We record how the site is used to improve it.
         </p>
       </WallView>
     </footer>

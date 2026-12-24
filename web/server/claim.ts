@@ -61,7 +61,7 @@ export async function createClaim(
           who.g,
         )
       : env.DB.prepare(
-          "INSERT INTO join_requests (github_id, login, class_of, dept, created_at, status, college) VALUES (?1, ?2, ?3, ?4, ?5, 'joined', ?6) ON CONFLICT(github_id) DO UPDATE SET login = ?2, class_of = ?3, dept = ?4, status = 'joined', college = ?6, email = NULL",
+          "INSERT INTO join_requests (github_id, login, class_of, dept, created_at, status, college) VALUES (?1, ?2, ?3, ?4, ?5, 'joined', ?6) ON CONFLICT(github_id) DO UPDATE SET login = ?2, class_of = ?3, dept = ?4, status = 'joined', college = ?6",
         ).bind(who.g, who.login, about.classOf, about.dept, now, college)
     ).run();
   // also the second press of the button: the claim is there already, and it is theirs
@@ -69,24 +69,6 @@ export async function createClaim(
     .bind(who.g)
     .first<ClaimRow>();
 }
-
-/** Someone from another college: remembered for Adarsh, not claimed and never listed. */
-export const saveElsewhere = (env: Env, who: Pass, about: Join) =>
-  env.DB.prepare(
-    `INSERT INTO join_requests (github_id, login, class_of, dept, created_at, status, college, email)
-     VALUES (?1, ?2, ?3, ?4, ?5, 'other', ?6, ?7)
-     ON CONFLICT(github_id) DO UPDATE SET login = ?2, class_of = ?3, dept = ?4, college = ?6, email = ?7, status = 'other' WHERE status != 'joined'`,
-  )
-    .bind(
-      who.g,
-      who.login,
-      about.classOf,
-      about.dept,
-      new Date().toISOString(),
-      about.college,
-      who.email ?? null,
-    )
-    .run();
 
 export type Join = {
   classOf: number | null;

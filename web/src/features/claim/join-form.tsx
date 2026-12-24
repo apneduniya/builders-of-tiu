@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
@@ -29,14 +28,12 @@ export function JoinForm() {
   const index = useQuery({ ...claimIndexQuery, enabled: !!who?.personId });
   const join = useMutation({
     mutationFn: (form: Record<string, unknown>) =>
-      call<{ elsewhere?: string }>("/api/join", {
+      call("/api/join", {
         method: "POST",
         body: JSON.stringify(form),
       }),
     // a full load, so the header reads the new session with the page
-    onSuccess: (r) => {
-      if (!r.elsewhere) window.location.assign("/welcome/");
-    },
+    onSuccess: () => window.location.assign("/welcome/"),
     onError: (e) => {
       if (e instanceof ApiError && e.status === 401)
         client.setQueryData(joinQuery.queryKey, null);
@@ -73,26 +70,6 @@ export function JoinForm() {
           onClick={() => refetch()}
         >
           Try again
-        </button>
-      </>
-    );
-  if (join.data?.elsewhere)
-    return (
-      <>
-        <h1>Saved</h1>
-        <p className="lead">
-          This board is only for {COLLEGE} students, so you&apos;re not on it.
-          If {join.data.elsewhere} gets a board, Adarsh can tell you.
-        </p>
-        <Link href="/" className={primaryButton}>
-          See the board
-        </Link>
-        <button
-          type="button"
-          className={`${secondaryButton} mt-3`}
-          onClick={() => join.reset()}
-        >
-          Change my college
         </button>
       </>
     );
@@ -251,30 +228,16 @@ export function JoinForm() {
               aria-hidden
             />
           )}
-          {listed
-            ? "Claim my profile"
-            : elsewhere
-              ? "Save my college"
-              : "Join the board"}
+          {listed ? "Claim my profile" : "Join the board"}
         </button>
       </form>
       <p className="px-fine">
-        {elsewhere ? (
-          <>
-            This board is only for {COLLEGE} students. We keep your GitHub
-            username, email, year, department and college so Adarsh can tell you
-            if your college gets a board. None of it is shown on the site.
-          </>
-        ) : (
-          <>
-            {listed
-              ? "Your score and rank stay as they are. "
-              : "Your public GitHub work, year and department go on the board. "}
-            GitHub shared only your username, account ID and email, which only
-            Adarsh sees. Your visits here are recorded with your GitHub name.
-            You can undo this any time, which deletes your details and email.
-          </>
-        )}
+        {listed
+          ? "Your score and rank stay as they are. "
+          : "Your public GitHub work, year and department go on the board. "}
+        GitHub shared only your username, account ID and email, which is never
+        shown on the site. Your visits here are recorded with your GitHub name.
+        You can undo this any time, which deletes your details and email.
       </p>
     </>
   );

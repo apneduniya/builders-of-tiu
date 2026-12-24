@@ -92,7 +92,7 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
             </div>
             <div>
               <b>Your email</b>
-              <small>Only Adarsh sees it. Never shown on the site.</small>
+              <small>Never shown on the site.</small>
             </div>
             <div>
               <b>Nothing else</b>
