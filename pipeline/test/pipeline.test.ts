@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assertNoPII, buildSnapshot } from "../src/build";
+import { assertNoPII, buildSnapshot, dataTime } from "../src/build";
 import type { PersonRaw } from "../src/fetch";
 import { findLeetCodeUsernames, findLinkedIn, linkGitHubLeetCode, portfolioUrl, classFromText, tiuFromText } from "../src/link";
 import { bq, githubScore, isMeaningfulPR, isProject, leetcodeScore, level } from "../src/score";
@@ -364,4 +364,18 @@ describe("graduating class", () => {
 test("LinkedIn links left as template placeholders are ignored", () => {
   expect(findLinkedIn("https://www.linkedin.com/in/your-link and linkedin.com/in/your-username/")).toEqual([]);
   expect(findLinkedIn("https://www.linkedin.com/in/yourik-das")).toEqual(["yourik-das"]);
+});
+
+describe("dataTime", () => {
+  const at = (h: number) => new Date(Date.UTC(2026, 11, 24, h)).toISOString();
+  test("is the full fetch, not the few people refreshed since or left over from before", () => {
+    const sync = Array.from({ length: 95 }, () => at(5));
+    expect(dataTime([...sync, at(9), at(9), at(9), at(1), at(1)], 0)).toBe(at(5));
+  });
+  test("stays old while much of the data is", () => {
+    expect(dataTime([...Array(30).fill(at(2)), ...Array(70).fill(at(9))], 0)).toBe(at(2));
+  });
+  test("falls back to now with nothing fetched", () => {
+    expect(dataTime([undefined], Date.parse(at(3)))).toBe(at(3));
+  });
 });

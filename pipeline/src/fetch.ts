@@ -26,11 +26,13 @@ export type PersonRaw = {
   leetcode: LcEntry[];
 };
 
-/** The syncs are 5 hours apart (06:10, 11:10, 16:10, 21:10 IST), so each one asks again; a rerun soon after a failed one doesn't. */
+/** A scheduled sync (scripts/daily.sh full) sets FETCH_ALL and asks about everyone, whenever they were last fetched.
+ *  Without it, a fetch run by hand skips whoever was fetched in the last 4 hours. */
+const ALL = process.env.FETCH_ALL === "1";
 const FRESH_MS = 4 * 3_600_000;
 /** People fetched at once. GitHub locks us out for 5 minutes when we ask for too much in one minute: 8 did, 4 did not (22 Dec 2026). */
 const AT_ONCE = 4;
-const fresh = (iso?: string) => !!iso && Date.now() - Date.parse(iso) < FRESH_MS;
+const fresh = (iso?: string) => !ALL && !!iso && Date.now() - Date.parse(iso) < FRESH_MS;
 
 const keyOf = (c: Candidate) => (c.github ? c.github.toLowerCase() : `lc:${c.leetcode![0]!.toLowerCase()}`);
 

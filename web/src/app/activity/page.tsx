@@ -6,7 +6,7 @@ import { Updated } from "@/components/site/updated";
 import { FeedChips, FeedFilter } from "@/features/activity/feed-filter";
 import { FeedRow } from "@/features/activity/feed-row";
 import { FEED_KINDS, zeroCounts } from "@/features/activity/kinds";
-import { snapshot } from "@/lib/data";
+import { dataAt } from "@/lib/data";
 import { type FeedItem, feedDays, feedItems } from "@/lib/feed";
 import { feedKey, openEarly } from "@/lib/seen";
 
@@ -55,7 +55,7 @@ export default function Activity() {
           <p className="px-kick">
             <i aria-hidden />
             <span>
-              <Updated at={Date.parse(snapshot().generatedAt)} />
+              <Updated at={dataAt()} />
             </span>
           </p>
           <h1>What TIU is building</h1>

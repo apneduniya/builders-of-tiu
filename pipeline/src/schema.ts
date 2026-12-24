@@ -88,7 +88,8 @@ const LevelCounts = z.record(Level, z.number());
 export const Snapshot = z.object({
   schema: z.literal(2),
   scoringVersion: z.string(),
-  generatedAt: z.string(),
+  generatedAt: z.string(), // when this file was made
+  dataAt: z.string().optional(), // when the data in it was fetched (build.ts); missing before 24 Dec 2026
   college: z.string(),
   board: z.object({
     counts: z.object({ listed: z.number(), rankedGithub: z.number(), rankedLeetcode: z.number() }),
