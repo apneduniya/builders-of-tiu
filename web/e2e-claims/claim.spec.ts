@@ -14,8 +14,11 @@ const index = JSON.parse(readFileSync("dist/claim-index.json", "utf8")) as {
   byNode: Record<string, string>;
   people: Record<string, { name: string; github: string }>;
 };
+// some of the made-up people are built as already claimed, and who comes first changes with the date
 const [[ownerNode, ownerId], [otherNode, otherId]] = Object.entries(
   index.byNode,
+).filter(([, id]) =>
+  readFileSync(`dist/u/${id}/index.html`, "utf8").includes("Claim profile"),
 ) as [string, string][];
 const owner = { node_id: ownerNode, login: index.people[ownerId]!.github };
 const other = { node_id: otherNode, login: index.people[otherId]!.github };
@@ -54,10 +57,19 @@ async function signInOwner(page: Page, request: APIRequestContext) {
   }
   await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
 }
-const serious = async (page: Page) =>
-  (await new AxeBuilder({ page }).analyze()).violations.filter(
+const serious = async (page: Page) => {
+  // a notice still fading in has half-faded text, which reads as low contrast
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll("[data-sonner-toast]")].every(
+      (n) =>
+        n.getAttribute("data-mounted") === "true" &&
+        n.getAnimations({ subtree: true }).length === 0,
+    ),
+  );
+  return (await new AxeBuilder({ page }).analyze()).violations.filter(
     (v) => v.impact === "serious" || v.impact === "critical",
   );
+};
 
 test.describe
   .serial("claim a profile", () => {
