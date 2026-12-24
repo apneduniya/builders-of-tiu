@@ -23,10 +23,14 @@ echo "=== $(date -Is) start"
 cd "$ROOT/pipeline"
 out=$(bun src/claims-sync.ts) || fail "read claims"
 echo "$out"
-if ! grep -qx changed <<<"$out"; then echo "=== $(date -Is) nothing changed"; exit 0; fi
+if ! grep -qxE "changed|retry" <<<"$out"; then echo "=== $(date -Is) nothing changed"; exit 0; fi
 only=$(grep '^only=' <<<"$out" | cut -d= -f2)
 bun src/private-work.ts || echo "private work: skipped after an error"
-if [ -n "$only" ]; then ONLY="$only" bun src/fetch.ts || fail "fetch new people"; fi
+if [ -n "$only" ]; then
+  got=$(ONLY="$only" bun src/fetch.ts) || fail "fetch new people"
+  echo "$got"
+  if grep -qx retry <<<"$out" && grep -qx got=0 <<<"$got"; then echo "=== $(date -Is) still no answer from GitHub, trying again next hour"; exit 0; fi
+fi
 bun src/build.ts || fail "build snapshot"
 
 cd "$ROOT/web"

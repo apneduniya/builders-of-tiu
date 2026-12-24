@@ -29,7 +29,12 @@ export async function gql<T>(query: string, variables: Record<string, unknown>, 
       signal: AbortSignal.timeout(60_000),
     }).catch(() => null);
     if (res?.ok) {
-      const body = (await res.json()) as { data?: T; errors?: { message: string; type?: string }[] };
+      // now and then GitHub answers a slow query with "null", or half a reply: ask again, like any other failure
+      const body = (await res.json().catch(() => null)) as { data?: T; errors?: { message: string; type?: string }[] } | null;
+      if (!body) {
+        await sleep(2_000 * (attempt + 1));
+        continue;
+      }
       if (body.data && !body.errors?.length) return body.data;
       if (body.errors?.some((e) => e.type === "RATE_LIMITED")) {
         await sleep(limitWait(res.headers));

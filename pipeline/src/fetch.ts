@@ -139,6 +139,7 @@ async function main() {
   if (only) {
     await writeJson(paths.people, [...prev.values()].map((p) => done.get(p.key) ?? p).concat(out.filter((o) => !prev.has(o.key))));
     console.log(`refreshed ${out.length} of ${all.length} people (ONLY)`);
+    console.log(`got=${out.filter((p) => p.github).length}`); // claims.sh: is there anything new to publish?
     return;
   }
   await writeJson(paths.people, out);

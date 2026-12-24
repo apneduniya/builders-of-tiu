@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildSnapshot } from "../src/build";
-import { applyClaims, claimMessage, type ClaimRow, type ClaimsFile, cleanLinkedIn, finalYearClass, joinLines, yearFromClass } from "../src/claims";
+import { applyClaims, claimMessage, type ClaimRow, type ClaimsFile, cleanLinkedIn, finalYearClass, joinLines, unfetched, yearFromClass } from "../src/claims";
 import type { PersonRaw } from "../src/fetch";
 import type { GitHubUser } from "../src/sources/github";
 
@@ -195,4 +195,17 @@ describe("verified private work (Tier 2)", () => {
     expect(payload.exp - payload.iat).toBeLessThanOrEqual(600);
     expect(createVerify("RSA-SHA256").update(`${h}.${p}`).verify(publicKey, sig!, "base64url")).toBe(true);
   });
+});
+
+test("someone who joined is asked about again until GitHub answers", () => {
+  const join = (login: string, github_id: string) => ({ github_id, login, class_of: null, dept: null, created_at: "2026-12-24T10:00:00Z", status: "joined" });
+  const f = file([], [join("Late", "U_late"), join("here", "U_here"), join("renamed", "U_old"), join("gone", "U_gone"), join("never", "U_never")]);
+  const people = [
+    { key: "late" }, // the fetch failed: a row with nothing in it
+    { key: "here", github: { user: { id: "U_here" } } },
+    { key: "newname", github: { user: { id: "U_old" } } },
+    { key: "gone", githubMissing: "not found" },
+  ];
+  expect(unfetched(f, people)).toEqual(["late", "never"]);
+  expect(unfetched(null, people)).toEqual([]);
 });
