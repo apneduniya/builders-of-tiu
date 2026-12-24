@@ -9,7 +9,14 @@ export type Instant = {
   of: number;
   bq: number;
   level: Level;
+  score: number;
   why: string;
+  linkedin: string | null;
+  website: string | null;
+  year: string | null;
+  dept: string | null;
+  /** the last 35 days, as on the board */
+  activity: number[];
   projects: number;
   prs: number;
   parts: { key: string; label: string; points: number; max: number }[];

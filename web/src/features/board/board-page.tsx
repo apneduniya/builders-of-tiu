@@ -141,6 +141,7 @@ export function BoardPage({
           }
           top={data.slice(0, 3)}
           label={c.podium}
+          board={board}
         />
       )}
       <section className="px-wrap" aria-labelledby="board-title">

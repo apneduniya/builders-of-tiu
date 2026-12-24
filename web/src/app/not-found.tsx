@@ -5,7 +5,7 @@ import { InlineScript } from "@/components/site/inline-script";
 import { DidYouMean } from "@/features/search/did-you-mean";
 import { FindStudentButton } from "@/features/search/find-button";
 import { JustJoined } from "@/features/welcome/just-joined";
-import { MINE_EARLY } from "@/features/welcome/mine-early";
+import { PROFILE_EARLY } from "@/features/welcome/mine-early";
 import "./not-found.css";
 
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <>
-      <InlineScript code={MINE_EARLY} />
+      <InlineScript code={PROFILE_EARLY} />
       <JustJoined />
       <section className="px-lost">
         <EmptyYear />

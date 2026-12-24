@@ -3,8 +3,8 @@
 //
 //   1. sees that they joined within seconds (it asks the site's database every 5 s)
 //   2. asks GitHub about that one person and ranks them with the same code as the board (build.ts)
-//   3. writes the result to the database, where the site shows it to them (/api/me), and tells Adarsh
-//   4. starts a publish, so everyone else sees them too, and starts it again until they are really there
+//   3. writes the result to the database, where the site picks it up (/api/me for them, /api/new for everyone), and tells Adarsh
+//   4. starts a publish, which gives them their full page, and starts it again until they are really there
 //
 // It never takes the publish lock and never writes a file a sync writes. The user systemd service tiu-leaderboard-instant.
 import { mkdirSync } from "node:fs";
@@ -22,12 +22,12 @@ import { NotFound } from "./sources/github";
 const DB = "2df9536a-d837-4447-b959-6b1a0e245cfe"; // web/wrangler.toml
 const SITE = "https://buildersof.tech";
 const LOOK_MS = 5_000;
-const PUBLISH_MS = 60_000;
+const PUBLISH_MS = 30_000;
 /** A publish that didn't bring them is started again, but not more often than this. */
 const AGAIN_MS = 10 * 60_000;
 const log = (s: string) => console.log(`${new Date().toISOString()} ${s}`);
 
-/** What the site shows someone until their page is published. Public facts only, the same as the board's. */
+/** What the site shows of someone until it is published with them in it. Public facts only, the same as the board's. */
 export type Instant = {
   name: string;
   /** a small data: picture; their real one is published with the site */
@@ -36,7 +36,14 @@ export type Instant = {
   of: number;
   bq: number;
   level: string;
+  score: number;
   why: string;
+  linkedin: string | null;
+  website: string | null;
+  year: string | null;
+  dept: string | null;
+  /** the last 35 days, for the board row's week */
+  activity: number[];
   projects: number;
   prs: number;
   parts: { key: string; label: string; points: number; max: number }[];
@@ -44,17 +51,21 @@ export type Instant = {
 
 export function instantOf(p: Person, of: number, photo: string | null): Instant | null {
   if (!p.gh) return null;
-  const { rank, bq, level, why, stats, parts } = p.gh;
+  const { rank, bq, level, score, whyRow, stats, parts } = p.gh;
   return {
-    name: p.name, photo, rank, of, bq, level, why, projects: stats.projects, prs: stats.outsidePRs,
+    name: p.name, photo, rank, of, bq, level, score, why: whyRow, linkedin: p.linkedin, website: p.website, year: p.year, dept: p.dept, activity: stats.daily, projects: stats.projects, prs: stats.outsidePRs,
     parts: parts.map(({ key, label, points, max }) => ({ key, label, points, max })),
   };
 }
 
+/** People to bring to the site, by GitHub id: when their publish was last started. */
+const unpublished = new Map<string, number>();
+
 /** Ranks one new person among everyone, exactly as the next publish will. Null when they may not be listed. */
 export function place(raw: PersonRaw, claim: ClaimRow, join: JoinRow, now: { people: PersonRaw[]; claims: ClaimsFile | null; manual: Manual; suppress: string[] }) {
   const id = raw.github!.user.id;
-  const others = now.people.filter((p) => p.github?.user.id !== id && p.key !== raw.key);
+  // others who are as new are placed by the site itself (web/src/lib/new-people.ts), so they don't count here
+  const others = now.people.filter((p) => p.github?.user.id !== id && p.key !== raw.key && !unpublished.has(p.github?.user.id ?? ""));
   const people = [...others, raw];
   const file: ClaimsFile = {
     exportedAt: now.claims?.exportedAt ?? "",
@@ -116,9 +127,6 @@ const waiting = () =>
      WHERE j.status = 'joined' AND i.github_id IS NULL`,
   );
 
-/** People to bring to the site, by GitHub id: when their publish was last started. */
-const unpublished = new Map<string, number>();
-
 async function welcome(w: Waiting) {
   const t = Date.now();
   const listed = await readJson<Snapshot | null>(paths.snapshot, null);
@@ -139,7 +147,23 @@ async function welcome(w: Waiting) {
   log(`${w.login}: ${data ? `#${data.rank ?? "-"} of ${data.of}, BQ ${data.bq}` : "not listed"} after ${Math.round((Date.now() - t) / 1000)} s`);
   if (!data) return;
   unpublished.set(w.github_id, 0);
-  await run("notify", `Builders of TIU: github.com/${w.login} just joined: ${data.rank ? `#${data.rank} of ${data.of} on GitHub` : "resting, no rank yet"}, BQ ${data.bq}. They see it already, and everyone else will within the hour. Not at TIU? Tell me and I'll take them off.`);
+  await run("notify", `Builders of TIU: github.com/${w.login} just joined: ${data.rank ? `#${data.rank} of ${data.of} on GitHub` : "resting, no rank yet"}, BQ ${data.bq}. They're on the board already; their full page follows within the hour. Not at TIU? Tell me and I'll take them off.`);
+}
+
+/** Adarsh said no (manual.yaml `reject_tiu`, or suppress.yaml): off the board now, not with the next publish. */
+export const refused = (login: string, manual: Manual, suppress: string[]) =>
+  [...(manual.reject_tiu ?? []), ...suppress].some((s) => s.toLowerCase() === login.toLowerCase());
+
+async function takeOff() {
+  if (!unpublished.size) return;
+  const manual = await readYaml<Manual>(paths.manual, {});
+  const suppress = await readYaml<string[]>(paths.suppress, []);
+  for (const c of await sql<{ github_id: string; login: string }>("SELECT i.github_id, c.login FROM instant i JOIN claims c ON c.github_id = i.github_id WHERE i.data IS NOT NULL"))
+    if (refused(c.login, manual, suppress)) {
+      await save(c.github_id, null);
+      unpublished.delete(c.github_id);
+      log(`${c.login}: taken off`);
+    }
 }
 
 /** Starts the job that publishes claims (scripts/claims.sh) until the live site has everyone who joined. */
@@ -179,6 +203,7 @@ async function main() {
       }
       if (Date.now() - lastPublish > PUBLISH_MS) {
         lastPublish = Date.now();
+        await takeOff();
         await publish();
       }
       failing = 0;

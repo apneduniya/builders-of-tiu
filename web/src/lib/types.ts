@@ -24,6 +24,8 @@ export type Row = {
   linkedin: string | null;
   website: string | null;
   avatar: boolean;
+  /** joined since the build: their picture isn't one of the site's files yet (lib/new-people.ts) */
+  photo?: string | null;
   claimed: boolean;
   year: string | null;
   dept: string | null;
@@ -50,6 +52,7 @@ export type SearchEntry = {
   github: string | null;
   leetcode: string | null;
   avatar: boolean;
+  photo?: string | null;
   claimed: boolean;
   gh: number | null;
   lc: number | null;

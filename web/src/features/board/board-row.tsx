@@ -119,6 +119,7 @@ export function BoardRow({
           id={row.id}
           name={row.name}
           has={row.avatar}
+          src={row.photo}
           size={36}
           fluid // .px-av sets the size: 36px on the board, 32px in compact rows
           className="px-av"

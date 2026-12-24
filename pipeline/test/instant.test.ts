@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { ClaimRow, JoinRow } from "../src/claims";
 import type { PersonRaw } from "../src/fetch";
-import { instantOf, place } from "../src/instant";
+import { instantOf, place, refused } from "../src/instant";
 import type { GitHubUser } from "../src/sources/github";
 
 const user = (login: string) =>
@@ -21,9 +21,15 @@ test("someone who just joined is placed by the board's own code, before any publ
   const i = instantOf(r!.person, r!.of, null)!;
   expect(i.rank).toBeNull(); // nothing built lately: resting, as on the board
   // only what the board shows: no email, ids or anything typed while joining
-  expect(Object.keys(i).sort()).toEqual(["bq", "level", "name", "of", "parts", "photo", "projects", "prs", "rank", "why"]);
+  expect(Object.keys(i).sort()).toEqual(["activity", "bq", "dept", "level", "linkedin", "name", "of", "parts", "photo", "projects", "prs", "rank", "score", "website", "why", "year"]);
 });
 
 test("someone taken off the board isn't put back by joining again", () => {
   expect(place(raw("new"), claim, join, { people: [], claims: null, manual: {}, suppress: ["new"] })).toBeNull();
+});
+
+test("a no from Adarsh is found however the login is written", () => {
+  expect(refused("New-Person", { reject_tiu: ["new-person"] }, [])).toBe(true);
+  expect(refused("new-person", {}, ["New-Person"])).toBe(true);
+  expect(refused("someone", { reject_tiu: ["new-person"] }, [])).toBe(false);
 });

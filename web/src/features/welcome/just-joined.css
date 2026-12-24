@@ -1,6 +1,6 @@
-/* your profile before it is published (just-joined.tsx): the profile's own head and facts, in the 404's place */
-html:not([data-mine]) .px-jj,
-html[data-mine] .px-lost {
+/* someone's profile before it is published (just-joined.tsx): the profile's own head and facts, in the 404's place */
+html:not([data-profile]) .px-jj,
+html[data-profile] .px-lost {
   display: none;
 }
 .px-jj {

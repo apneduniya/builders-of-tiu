@@ -35,7 +35,13 @@ function placed(node: string, at: { rank: number; bq: number }) {
     photo: null,
     of: 174,
     level: "top",
-    why: "",
+    score: 87,
+    why: "4 projects",
+    linkedin: null,
+    website: null,
+    year: "2nd",
+    dept: "IT",
+    activity: Array(35).fill(1),
     projects: 4,
     prs: 2,
     parts: [{ key: "projects", label: "Projects", points: 28, max: 28 }],
@@ -611,12 +617,28 @@ test.describe
       // and on the board
       await page.goto("./");
       await expect(page.locator(".px-youchip")).toContainText("#3");
-      // nobody else is shown it
+      const list = page.getByRole("list", { name: "ranked students" });
+      const third = list.locator("> li[data-rank='3']");
+      await expect(third).toHaveAttribute("data-id", id);
+      // and for everyone, signed out: the podium, search, their page
+      await page.context().clearCookies();
+      await page.goto("./");
+      await expect(page.locator(".px-figs li").nth(2)).toContainText(
+        "New Person",
+      );
+      await expect(list.locator("> li[data-rank='4']")).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+      await third.locator("a.px-nm").click();
+      await expect(page).toHaveURL(new RegExp(`/u/${id}/?$`));
+      await expect(
+        page.getByRole("heading", { level: 1, name: "New Person" }),
+      ).toBeVisible();
       await page.goto("u/someone-else/");
       await expect(page.getByText("Nothing shipped here")).toBeVisible();
-      await page.goto("me/");
+      await nextSignIn(request, { node_id: `U_${login}`, login });
+      await page.goto("api/auth/start?mode=signin");
       await expect(
-        page.getByText("Everyone else sees you on the board within the hour"),
+        page.getByText("join your page within the hour"),
       ).toBeVisible();
       await expect(page.locator("#about").getByLabel("Department")).toHaveValue(
         "IT",

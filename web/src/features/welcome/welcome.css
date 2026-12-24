@@ -63,6 +63,11 @@ body:has(.px-wl) .px-foot-by {
   color: inherit;
   font: 500 19px / 28px var(--px-sans);
 }
+@media (max-width: 640px) {
+  .px-wl-place {
+    min-height: 56px; /* two lines there */
+  }
+}
 .px-wl-place b {
   font: 600 0.96em var(--px-mono);
 }
