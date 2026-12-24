@@ -53,6 +53,9 @@ export function SiteFooter() {
             <span>Adarsh Gupta</span>
           </a>
         </p>
+        <p className="px-foot-note">
+          We record how the site is used to improve it.
+        </p>
       </WallView>
     </footer>
   );

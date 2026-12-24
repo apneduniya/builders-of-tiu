@@ -50,7 +50,7 @@ export const profileLd = (p: Person, updated: string) => ({
   mainEntity: {
     "@type": "Person",
     name: p.name,
-    affiliation: TIU,
+    ...(p.elsewhere ? {} : { affiliation: TIU }),
     ...(p.avatar ? { image: `${SITE}/avatars/${p.id}-256.webp` } : {}),
     sameAs: [
       p.github && `https://github.com/${p.github}`,

@@ -17,6 +17,12 @@ export const DEPARTMENTS = [
   "Other",
 ] as const;
 
+/** The college this board is for, filled in for everyone who joins. */
+export const COLLEGE = "Techno India University";
+
+/** TIU however it is typed ("tiu", "Techno India University, West Bengal"), not the group's other colleges. */
+export const isTiu = (college: string) => /^(tiu|techno india university)(?![a-z0-9])/i.test(college.trim());
+
 const ORDINAL = ["1st", "2nd", "3rd", "4th"] as const;
 
 /** The class that graduates at the end of the current academic year (TIU's year starts in July). */

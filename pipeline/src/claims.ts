@@ -2,7 +2,7 @@
 // data/private/claims.json by scripts/claims.sh; this file turns it into the same overrides
 // Adarsh writes by hand in manual.yaml, so a claim can never change how anyone is scored.
 import { z } from "zod";
-import { cleanLinkedIn, DEPARTMENTS, yearFromClass } from "./claims-shared";
+import { cleanLinkedIn, DEPARTMENTS, isTiu, yearFromClass } from "./claims-shared";
 import type { Manual } from "./manual";
 
 export { cleanLinkedIn, DEPARTMENTS, finalYearClass, yearFromClass } from "./claims-shared";
@@ -29,17 +29,21 @@ export const JoinRow = z.object({
   dept: z.string().nullable(),
   created_at: z.string(),
   status: z.string(),
+  college: z.string().nullable().optional(), // as typed when joining; not published
 });
 export type JoinRow = z.infer<typeof JoinRow>;
 
 export const ClaimsFile = z.object({ exportedAt: z.string(), claims: z.array(ClaimRow), joins: z.array(JoinRow) });
 export type ClaimsFile = z.infer<typeof ClaimsFile>;
 
+/** `elsewhere`: they joined from another college, so their own page never says TIU. */
+export type Claimed = { linkedin: string | null; elsewhere?: boolean };
+
 export type Applied = {
   manual: Manual;
   suppress: string[];
   /** keyed by GitHub node id */
-  claimed: Map<string, { linkedin: string | null }>;
+  claimed: Map<string, Claimed>;
   leetcode: Map<string, string>; // github login (lower) -> verified LeetCode username
 };
 
@@ -50,9 +54,10 @@ export type Applied = {
 export function applyClaims(file: ClaimsFile | null, manual: Manual, suppress: string[], loginOf: Map<string, string>, now = Date.now()): Applied {
   const m: Manual = structuredClone(manual);
   const out: Applied = { manual: m, suppress: [...suppress], claimed: new Map(), leetcode: new Map() };
+  const elsewhere = new Set(joinedRows(file).filter((j) => j.college && !isTiu(j.college)).map((j) => j.github_id));
   for (const c of file?.claims ?? []) {
     const key = (loginOf.get(c.github_id) ?? c.login).toLowerCase();
-    out.claimed.set(c.github_id, { linkedin: cleanLinkedIn(c.linkedin) });
+    out.claimed.set(c.github_id, { linkedin: cleanLinkedIn(c.linkedin), elsewhere: elsewhere.has(c.github_id) });
     if (c.class_of) {
       const y = yearFromClass(c.class_of, now);
       (m.class_of ??= {})[key] = c.class_of;

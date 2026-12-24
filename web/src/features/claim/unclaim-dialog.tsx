@@ -35,10 +35,10 @@ export function UnclaimDialog() {
         <div className="p-6">
           <DialogTitle className="px-dlg-t">Unclaim your profile?</DialogTitle>
           <DialogDescription className="mt-2 text-[15px] text-muted-foreground">
-            This deletes your year, department, links and settings, and signs
-            you out. If you were on the board before you connected GitHub, your
-            public GitHub data stays there. If you joined by connecting, you
-            come off it.
+            This deletes your year, department, links, email and settings, and
+            signs you out. If you were on the board before you connected GitHub,
+            your public GitHub data stays there. If you joined by connecting,
+            you come off it.
           </DialogDescription>
           {unclaim.isError && (
             <p role="alert" className="mt-3 text-[14.5px] text-destructive">

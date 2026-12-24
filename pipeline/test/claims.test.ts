@@ -107,6 +107,12 @@ describe("join requests", () => {
     const [p] = listed(file([mine], [row]));
     expect(p).toMatchObject({ id: "newbie", claimed: true, dept: "CSE", year: "2nd" });
   });
+  test("someone from another college is listed, and marked so their page doesn't say TIU", () => {
+    const [p] = listed(file([mine], [{ ...row, college: "Jadavpur University" }]));
+    expect(p).toMatchObject({ id: "newbie", claimed: true, elsewhere: true });
+    expect(JSON.stringify(p)).not.toContain("Jadavpur");
+    for (const college of ["Techno India University", null]) expect(listed(file([mine], [{ ...row, college }]))[0]).not.toHaveProperty("elsewhere");
+  });
   test("a veto and an opt-out win over joining, and unclaiming takes them off", () => {
     expect(listed(file([mine], [row]), { reject_tiu: ["newbie"] })).toHaveLength(0);
     expect(listed(file([mine], [row]), {}, ["newbie"])).toHaveLength(0);

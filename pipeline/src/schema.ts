@@ -71,6 +71,7 @@ export const Person = z.object({
   github: z.string().nullable(),
   ghId: z.string().nullable(), // GitHub node id (public): how a sign-in is matched to this profile
   claimed: z.boolean(), // the owner signed in with GitHub and claimed it (docs/specs/claim-profile.md)
+  elsewhere: z.literal(true).optional(), // joined from another college: their page doesn't say TIU (ADR 0013)
   leetcode: z.string().nullable(),
   linkedin: z.string().nullable(),
   website: z.string().url().nullable(),

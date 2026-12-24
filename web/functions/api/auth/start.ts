@@ -1,4 +1,4 @@
-// GET /api/auth/start?u=<profile id>&mode=claim|signin&adult=1 → GitHub's consent screen (no scopes).
+// GET /api/auth/start?u=<profile id>&mode=claim|signin&adult=1 → GitHub's consent screen (public data and email).
 import {
   COOKIE,
   type Ctx,

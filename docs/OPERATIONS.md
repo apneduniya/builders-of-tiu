@@ -32,5 +32,6 @@ bun run e2e:claims      # after `NEXT_PUBLIC_CLAIMS=1 bun run dist`: the whole f
 
 ## Visits, PostHog and search
 - **Visit counts** (whole site and each profile) are kept in D1 (`web/functions/api/visit.ts`). See them with `scripts/visits.sh`. Only the published `SITE_URL` counts, never dev, previews or tests.
-- **PostHog** is off until `NEXT_PUBLIC_POSTHOG_KEY=phc_...` is in `data/private/site.env`. In the PostHog project, first turn on *Settings > Web analytics > Cookieless tracking* (without it every event is dropped) and *Discard client IP data*. For an EU project, set `POSTHOG_HOST=https://eu.i.posthog.com` as a Pages variable.
+- **PostHog** is off until `NEXT_PUBLIC_POSTHOG_KEY=phc_...` is in `data/private/site.env`. It records every visit: pages, clicks, scroll depth, heatmaps and a replay (ADR 0013). In the PostHog project, turn on *Session replay* (nothing is recorded without it) and *Discard client IP data*. For an EU project, set `POSTHOG_HOST=https://eu.i.posthog.com` as a Pages variable.
+- **Who claimed**, with the email GitHub shared: `scripts/claimers.sh`. The addresses are only in D1, never in PostHog.
 - **Search**: `/sitemap.xml`, `/robots.txt`, canonical addresses and structured data are built from the snapshot. When the domain changes, change `SITE_URL` in `scripts/` and add the new site in Search Console.

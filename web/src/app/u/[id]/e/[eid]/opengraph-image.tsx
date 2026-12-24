@@ -12,7 +12,7 @@ import { displayName } from "@/lib/format";
 import { LEVEL_NAME } from "@/lib/levels";
 import type { Level } from "@/lib/types";
 
-export const alt = "What a TIU student did, on Builders of TIU";
+export const alt = "What someone built, on Builders of TIU";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const dynamic = "force-static";

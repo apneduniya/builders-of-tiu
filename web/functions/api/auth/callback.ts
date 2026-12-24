@@ -16,7 +16,12 @@ import {
   sign,
   verify,
 } from "../../../server/core";
-import { exchangeCode, revoke, whoAmI } from "../../../server/upstream";
+import {
+  exchangeCode,
+  type GitHubIdentity,
+  revoke,
+  whoAmI,
+} from "../../../server/upstream";
 
 type OAuthState = {
   state: string;
@@ -41,7 +46,7 @@ export const onRequestGet = async ({ request, env, waitUntil }: Ctx) => {
   if (await limited(env, request, "callback", 300))
     return redirect(request, "/claim/result/?r=busy", [clearOa]);
 
-  let who: { node_id: string; login: string };
+  let who: GitHubIdentity;
   try {
     const callback = new URL("/api/auth/callback", request.url).toString();
     const token = await exchangeCode(
@@ -86,7 +91,7 @@ export const onRequestGet = async ({ request, env, waitUntil }: Ctx) => {
 
   const index = await claimIndex(env, request);
   const own = index.byNode[who.node_id] ?? null;
-  const pass = { g: who.node_id, login: who.login };
+  const pass = { g: who.node_id, login: who.login, email: who.email };
 
   // They came from their own profile's consent page, where they read what claiming does and said they are 18
   if (own && own === st.u && st.mode === "claim" && st.adult) {

@@ -91,10 +91,14 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
               <small>To match this profile. Public data only.</small>
             </div>
             <div>
+              <b>Your email</b>
+              <small>Never shown on the site.</small>
+            </div>
+            <div>
               <b>Nothing else</b>
               <small>
-                Not your code, private repos or email. The sign-in is thrown
-                away right after.
+                Not your code or private repos. The sign-in is thrown away right
+                after.
               </small>
             </div>
           </div>
@@ -117,8 +121,9 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
             </button>
           </form>
           <p className="px-fine">
-            GitHub asks you to confirm next. You can unclaim and delete
-            everything later.
+            GitHub asks you to confirm next. After that, your visits here are
+            recorded with your GitHub name. You can unclaim later, which deletes
+            your details and email.
           </p>
         </>
       )}

@@ -55,7 +55,7 @@ New boundary: **visitors → claim API** (Pages Functions on the same origin, on
 |---|---|---|
 | Claiming someone else's profile | Matched on the GitHub account's node id from GitHub itself, never on a typed name; one claim per account and per profile (unique keys) | build |
 | OAuth login CSRF / code injection | `state` in a signed 10-minute HttpOnly cookie scoped to `/api/auth`, plus PKCE (S256); a mismatch is treated as cancelled | build |
-| Token theft or over-reach | No scopes requested (public data only); the grant is deleted right after reading the account id; no token, code or email is stored | build |
+| Token theft or over-reach | Only `user:email` is requested, never code or private repos; the grant is deleted right after reading the account; no token or code is stored. The email is kept on the claim (3f) | build |
 | Session theft | HMAC-signed HttpOnly, Secure, SameSite=Lax cookie; a per-claim version `v` means unclaiming signs out every device | build |
 | CSRF on settings | Writes need the session cookie, a same-origin `Origin` header and a JSON body; unknown fields are rejected | build |
 | Borrowing a stranger's LeetCode | A one-time code (30 min) must appear in that account's LeetCode summary; one verified owner per LeetCode account | build |
@@ -72,13 +72,24 @@ Adarsh asked for visit records (whole site and per profile) and PostHog before l
 
 | Risk | Mitigation | Status |
 |---|---|---|
-| Counting visits turns into tracking people | Our own table holds totals per page and day. "Already counted today" is a hash keyed with a secret that changes every day; those rows are deleted after the day. No IP, cookie or account is stored | build |
-| PostHog builds profiles of students, some under 18 | Cookieless mode, `person_profiles: "never"`, no `identify()`, no session recording, nothing stored in the browser | build |
-| Visitors' addresses reach PostHog | The address and browser name are passed on, because the cookieless daily count needs them. Turn on "Discard client IP data" in the PostHog project so they aren't kept | open |
+| Our own visit counts identify people | Our own table holds totals per page and day. "Already counted today" is a hash keyed with a secret that changes every day; those rows are deleted after the day. No IP, cookie or account is stored | build |
+| PostHog builds profiles of students, some under 18 | Replaced by 3f (24 Dec 2026) | accepted |
+| Visitors' addresses reach PostHog | The address and browser name are passed on, so PostHog can read the device. "Discard client IP data" is on in the PostHog project, so addresses aren't kept | build |
 | Session cookies leaking to PostHog | The pass-through copies four named headers and never cookies or authorization (tested) | build |
 | The pass-through used as an open proxy | POST from our own pages to the event endpoints only; 1 MB cap | build |
-| Private pages in analytics | No click capture on settings, claim or welcome pages; query strings dropped except `utm_*` and `ref` | build |
+| Sign-in details in analytics | Query strings dropped except `utm_*`, `ref` and `r` (how a sign-in ended) | build |
 | Inflated counts | Crawlers and link previews left out, owners don't count on their own profile, 3,000 views an hour per address. Counts are for us, not a ranking input | accepted |
+
+## 3f. Delta for recorded visits and email (24 Dec 2026, ADR 0013)
+| Risk | Mitigation | Status |
+|---|---|---|
+| People don't know they are recorded | A line in the footer of every page says use is recorded; the claim and join pages say visits carry the GitHub name before a claim is made | build |
+| Recordings hold what someone typed | All inputs masked in the browser, and the one-time LeetCode code; typed text is never sent | build |
+| Under-18s among visitors | Only people who say they are 18+ can connect and be named. DPDP Act section 9 limits tracking of under-18s; reported to apply from May 2027 | open: decide before then |
+| Emails leak | Only the verified primary address, only on the claim row; never in the API, the snapshot, `claims.json` or PostHog; deleted by unclaiming (tested) | build |
+| People from other colleges on a board that says TIU | Accepted while they are few; `scripts/claimers.sh` shows each college | accepted |
+| Older claims were promised no email | Not collected for them, even when they sign in again | build |
+| Named visits outlive a claim | Unclaiming deletes the claim, not the visit history. Delete the person in PostHog by hand when asked | accepted |
 
 ## 4. Review
 Review before launch and after adding each new college. Open accepted risks: LeetCode's unofficial API; self-declared TIU claims.

@@ -1,11 +1,16 @@
 // Stand-in for github.com, api.github.com and leetcode.com in the claim e2e tests (e2e-claims/).
 // Tests set who signs in next with POST /__next, and LeetCode summaries with POST /__lc.
 const PORT = Number(process.env.MOCK_PORT ?? 4411);
-let next: { node_id: string; login: string; deny?: boolean } = {
+let next: {
+  node_id: string;
+  login: string;
+  email?: string;
+  deny?: boolean;
+} = {
   node_id: "U_none",
   login: "nobody",
 };
-const tokens = new Map<string, { node_id: string; login: string }>();
+const tokens = new Map<string, typeof next>();
 const lc = new Map<string, string | "blocked">();
 let revoked = 0;
 const installs = new Map<number, { node_id: string; type: string }>();
@@ -86,6 +91,19 @@ Bun.serve({
         token_type: "bearer",
         scope: "",
       });
+    }
+    if (p === "/user/emails") {
+      const who = tokens.get(
+        (req.headers.get("authorization") ?? "").replace("Bearer ", ""),
+      );
+      return Response.json(
+        who?.email
+          ? [
+              { email: "old@example.com", primary: false, verified: true },
+              { email: who.email, primary: true, verified: true },
+            ]
+          : [],
+      );
     }
     if (p === "/user") {
       const who = tokens.get(

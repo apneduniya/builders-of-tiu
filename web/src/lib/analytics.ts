@@ -7,18 +7,33 @@ export const onLiveSite = (here: string, site: string | undefined) => {
   }
 };
 
-/** Settings and claim pages are the owner's business: no clicks from there, and no query strings (sign-in results). */
-export const PRIVATE_PAGES = /\/(me|claim|welcome)(\/|$|\?)/;
-
-/** An address without its query, except where the visit came from. */
+/** An address without its query, except where the visit came from and how a sign-in ended (`r`, a fixed word). */
 export function cleanUrl(raw: string): string {
   try {
     const u = new URL(raw);
     for (const k of [...u.searchParams.keys()])
-      if (!/^(utm_\w+|ref)$/.test(k)) u.searchParams.delete(k);
+      if (!/^(utm_\w+|ref|r)$/.test(k)) u.searchParams.delete(k);
     u.hash = "";
     return u.toString();
   } catch {
     return raw;
   }
+}
+
+/**
+ * Cleans every address in an event, however deep, and the ones used as names (heatmaps are kept per address).
+ * A recording's own data is left alone: the recorder cleans its addresses itself (maskCapturedNetworkRequestFn).
+ */
+export function cleanEvent<T>(value: T): T {
+  if (typeof value === "string")
+    return (/^https?:\/\//.test(value) ? cleanUrl(value) : value) as T;
+  if (Array.isArray(value)) return value.map(cleanEvent) as T;
+  if (value && Object.getPrototypeOf(value) === Object.prototype)
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [
+        cleanEvent(k),
+        k === "$snapshot_data" ? v : cleanEvent(v),
+      ]),
+    ) as T;
+  return value;
 }

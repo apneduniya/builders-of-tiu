@@ -20,7 +20,11 @@ const [[ownerNode, ownerId], [otherNode, otherId]] = Object.entries(
 ).filter(([, id]) =>
   readFileSync(`dist/u/${id}/index.html`, "utf8").includes("Claim profile"),
 ) as [string, string][];
-const owner = { node_id: ownerNode, login: index.people[ownerId]!.github };
+const owner = {
+  node_id: ownerNode,
+  login: index.people[ownerId]!.github,
+  email: "owner@example.com",
+};
 const other = { node_id: otherNode, login: index.people[otherId]!.github };
 
 async function nextSignIn(
@@ -81,7 +85,7 @@ test.describe
         page.getByRole("heading", { name: "Claim your profile" }),
       ).toBeVisible();
       await expect(
-        page.getByText("Not your code, private repos or email."),
+        page.getByText("Not your code or private repos."),
       ).toBeVisible();
       await page.getByRole("button", { name: "Continue with GitHub" }).click();
       // the browser blocks the submit until the box is ticked: still on the page
@@ -132,7 +136,7 @@ test.describe
       expect(await serious(page)).toEqual([]);
     });
 
-    test("the owner claims: settings open, the grant is deleted, and the scope asked for nothing", async ({
+    test("the owner claims: settings open, the grant is deleted, and only the email address is asked for", async ({
       page,
       request,
     }) => {
@@ -170,7 +174,11 @@ test.describe
         lastAuthorize: Record<string, string>;
       };
       expect(stats.revoked).toBe(before.revoked + 1);
-      expect(stats.lastAuthorize.scope).toBeUndefined();
+      expect(stats.lastAuthorize.scope).toBe("user:email");
+      // kept for Adarsh, never handed back to a page
+      expect(await (await page.request.get("/api/me")).text()).not.toContain(
+        "owner@example.com",
+      );
       expect(stats.lastAuthorize.code_challenge_method).toBe("S256");
       const cookies = await page.context().cookies();
       expect(cookies.find((c) => c.name === "s")?.httpOnly).toBe(true);
@@ -570,6 +578,30 @@ test.describe
       await expect(page.locator("#about").getByLabel("Department")).toHaveValue(
         "IT",
       );
+    });
+
+    test("someone from another college joins like anyone else, without the TIU tick @phone", async ({
+      page,
+      request,
+    }, info) => {
+      const login = `elsewhere-${info.project.name}`;
+      await nextSignIn(request, { node_id: `U_${login}`, login });
+      await page.goto("api/auth/start?mode=signin");
+      const college = page.getByLabel("College", { exact: true });
+      await expect(college).toHaveValue("Techno India University");
+      await college.fill("Jadavpur University");
+      await expect(
+        page.getByLabel("I study at Techno India University"),
+      ).toHaveCount(0);
+      expect(await serious(page)).toEqual([]);
+      await page.getByLabel("Graduating in").selectOption("2028");
+      await page.getByLabel("Department").selectOption("Other");
+      await page.getByLabel("I'm 18 or older").check();
+      await page.getByRole("button", { name: "Join the board" }).click();
+      await expect(page).toHaveURL(/\/welcome\/$/);
+      await expect(
+        page.getByRole("heading", { name: /You're builder no\. \d+/ }),
+      ).toBeVisible();
     });
 
     test("reduced motion: the same page, no confetti", async ({

@@ -58,7 +58,13 @@ export const onRequestPost = async (ctx: Ctx) => {
       { error: "invalid", field: form.field, message: form.message },
       400,
     );
-  const row = await createClaim(env, pass, profile, form.value);
+  const row = await createClaim(
+    env,
+    pass,
+    profile,
+    form.value,
+    form.value.college,
+  );
   if (!row)
     return error("taken", 409, "Someone has already claimed this profile.");
   return json({ ok: true, personId: row.person_id }, 200, [
