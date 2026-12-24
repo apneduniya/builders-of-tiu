@@ -580,6 +580,41 @@ test.describe
       );
     });
 
+    test("someone from another college is remembered, not listed, and can put it right @phone", async ({
+      page,
+      request,
+    }, info) => {
+      const login = `elsewhere-${info.project.name}`;
+      await nextSignIn(request, { node_id: `U_${login}`, login });
+      await page.goto("api/auth/start?mode=signin");
+      const college = page.getByLabel("College", { exact: true });
+      await expect(college).toHaveValue("Techno India University");
+      await page.getByLabel("Graduating in").selectOption("2028");
+      await page.getByLabel("Department").selectOption("Other");
+      await page.getByLabel("I'm 18 or older").check();
+      await college.fill("Jadavpur University");
+      await expect(
+        page.getByLabel("I study at Techno India University"),
+      ).toHaveCount(0);
+      expect(await serious(page)).toEqual([]);
+      await page.getByRole("button", { name: "Save my college" }).click();
+      await expect(page.getByRole("heading", { name: "Saved" })).toBeVisible();
+      await expect(page.getByText("If Jadavpur University gets")).toBeVisible();
+      expect(
+        (await page.context().cookies()).find((c) => c.name === "s"),
+      ).toBeUndefined();
+      expect(await serious(page)).toEqual([]);
+      // it was TIU after all
+      await page.getByRole("button", { name: "Change my college" }).click();
+      await college.fill("TIU");
+      await page.getByLabel("Graduating in").selectOption("2028");
+      await page.getByLabel("Department").selectOption("Other");
+      await page.getByLabel("I study at Techno India University").check();
+      await page.getByLabel("I'm 18 or older").check();
+      await page.getByRole("button", { name: "Join the board" }).click();
+      await expect(page).toHaveURL(/\/welcome\/$/);
+    });
+
     test("reduced motion: the same page, no confetti", async ({
       page,
       request,

@@ -87,6 +87,7 @@ Adarsh asked for visit records (whole site and per profile) and PostHog before l
 | Recordings hold what someone typed | All inputs masked in the browser, and the one-time LeetCode code; typed text is never sent | build |
 | Under-18s among visitors | Only people who say they are 18+ can connect and be named. DPDP Act section 9 limits tracking of under-18s; reported to apply from May 2027 | open: decide before then |
 | Emails leak | Only the verified primary address, only on the claim row; never in the API, the snapshot, `claims.json` or PostHog; deleted by unclaiming (tested) | build |
+| Details of people from other colleges | Kept in `join_requests` with status `other`, for Adarsh only; left out of `claims.json`, so never listed. No account to delete it from: removed by hand when asked | accepted |
 | Older claims were promised no email | Not collected for them, even when they sign in again | build |
 | Named visits outlive a claim | Unclaiming deletes the claim, not the visit history. Delete the person in PostHog by hand when asked | accepted |
 

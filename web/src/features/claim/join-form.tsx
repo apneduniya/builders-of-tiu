@@ -2,9 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
-import { classOptions, DEPARTMENTS } from "@/lib/claims";
+import { COLLEGE, classOptions, DEPARTMENTS, isTiu } from "@/lib/claims";
 import { displayName } from "@/lib/format";
 import { claimIndexQuery, joinQuery } from "@/lib/query";
 import { ApiError, call } from "./client";
@@ -12,6 +14,7 @@ import { CONNECT } from "./connect";
 import {
   checkboxClass,
   fieldLabel,
+  inputClass,
   primaryButton,
   Select,
   secondaryButton,
@@ -22,12 +25,18 @@ import {
 export function JoinForm() {
   const client = useQueryClient();
   const { data: who, isPending, isFetching, refetch } = useQuery(joinQuery);
+  const [college, setCollege] = useState<string>(COLLEGE);
   const index = useQuery({ ...claimIndexQuery, enabled: !!who?.personId });
   const join = useMutation({
     mutationFn: (form: Record<string, unknown>) =>
-      call("/api/join", { method: "POST", body: JSON.stringify(form) }),
+      call<{ elsewhere?: string }>("/api/join", {
+        method: "POST",
+        body: JSON.stringify(form),
+      }),
     // a full load, so the header reads the new session with the page
-    onSuccess: () => window.location.assign("/welcome/"),
+    onSuccess: (r) => {
+      if (!r.elsewhere) window.location.assign("/welcome/");
+    },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 401)
         client.setQueryData(joinQuery.queryKey, null);
@@ -67,6 +76,26 @@ export function JoinForm() {
         </button>
       </>
     );
+  if (join.data?.elsewhere)
+    return (
+      <>
+        <h1>Saved</h1>
+        <p className="lead">
+          This board is only for {COLLEGE} students, so you&apos;re not on it.
+          If {join.data.elsewhere} gets a board, Adarsh can tell you.
+        </p>
+        <Link href="/" className={primaryButton}>
+          See the board
+        </Link>
+        <button
+          type="button"
+          className={`${secondaryButton} mt-3`}
+          onClick={() => join.reset()}
+        >
+          Change my college
+        </button>
+      </>
+    );
   if (who === null)
     return (
       <>
@@ -82,6 +111,8 @@ export function JoinForm() {
     );
 
   const listed = who.personId;
+  // an empty field is still being typed, so nothing jumps
+  const elsewhere = !listed && !!college.trim() && !isTiu(college);
   const person = listed ? index.data?.people[listed] : undefined;
   const name = person ? displayName(person.name) : who.login;
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -91,6 +122,7 @@ export function JoinForm() {
     join.mutate({
       classOf: f.get("classOf") ? Number(f.get("classOf")) : null,
       dept: f.get("dept") || null,
+      college: listed ? undefined : college,
       tiu: f.get("tiu") === "on",
       adult: f.get("adult") === "on",
     });
@@ -121,6 +153,25 @@ export function JoinForm() {
         </div>
       </div>
       <form onSubmit={submit} className="mt-5">
+        {!listed && (
+          <div className="mb-4">
+            <label htmlFor="join-college" className={fieldLabel}>
+              College
+            </label>
+            <input
+              id="join-college"
+              name="college"
+              value={college}
+              onChange={(e) => setCollege(e.target.value)}
+              required
+              minLength={2}
+              maxLength={80}
+              autoComplete="organization"
+              className={inputClass}
+              aria-invalid={err?.field === "college"}
+            />
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="join-classOf" className={fieldLabel}>
@@ -166,7 +217,7 @@ export function JoinForm() {
           </div>
         </div>
         <div className="mt-3">
-          {!listed && (
+          {!listed && !elsewhere && (
             <label className="flex min-h-11 items-center gap-2.5 text-[15px]">
               <input
                 type="checkbox"
@@ -200,16 +251,30 @@ export function JoinForm() {
               aria-hidden
             />
           )}
-          {listed ? "Claim my profile" : "Join the board"}
+          {listed
+            ? "Claim my profile"
+            : elsewhere
+              ? "Save my college"
+              : "Join the board"}
         </button>
       </form>
       <p className="px-fine">
-        {listed
-          ? "Your score and rank stay as they are. "
-          : "Your public GitHub work, year and department go on the board. "}
-        GitHub shared only your username, account ID and email, which only
-        Adarsh sees. Your visits here are recorded with your GitHub name. You
-        can undo this any time, which deletes your details and email.
+        {elsewhere ? (
+          <>
+            This board is only for {COLLEGE} students. We keep your GitHub
+            username, email, year, department and college so Adarsh can tell you
+            if your college gets a board. None of it is shown on the site.
+          </>
+        ) : (
+          <>
+            {listed
+              ? "Your score and rank stay as they are. "
+              : "Your public GitHub work, year and department go on the board. "}
+            GitHub shared only your username, account ID and email, which only
+            Adarsh sees. Your visits here are recorded with your GitHub name.
+            You can undo this any time, which deletes your details and email.
+          </>
+        )}
       </p>
     </>
   );

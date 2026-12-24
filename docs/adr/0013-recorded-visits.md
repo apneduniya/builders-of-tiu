@@ -11,6 +11,8 @@ The site had just launched. PostHog's cookieless mode counted visits, but a brow
 - **Named after connecting.** A signed-in visit carries the GitHub name, and what that browser did before is joined to it. The claim and join pages say so first. Signing out starts a new, nameless visitor.
 - **Email.** Connecting GitHub asks for `user:email`. The verified primary address is kept on the claim for Adarsh and nowhere else: not on the site, not in PostHog. Refusing it doesn't stop a claim.
 
+- **College.** The join form has a college field, filled in with Techno India University. Someone who changes it is remembered (GitHub username, email, year, department, college) and told so, but not claimed or listed: the board says "TIU students". TIU students still tick that they study there, because a filled-in field nobody touched isn't their word.
+
 ## Considered
 - **Emails in PostHog too:** a second copy that unclaiming wouldn't delete. The GitHub name links the two.
 - **Emails of earlier claimers:** they were told we don't take it, so we don't.

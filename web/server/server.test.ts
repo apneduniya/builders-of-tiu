@@ -181,7 +181,13 @@ describe("claiming and joining", () => {
     expect(profileFor(index, { g: "U_new", login: "Old-Name" })).toBeNull());
 
   const depts = ["CSE"];
-  const full = { tiu: true, adult: true, classOf: 2028, dept: "CSE" };
+  const full = {
+    college: "Techno India University",
+    tiu: true,
+    adult: true,
+    classOf: 2028,
+    dept: "CSE",
+  };
   const bad = (b: Record<string, unknown> | null, listed: boolean) => {
     const r = validateJoin(b, listed, depts, 2026);
     return r.ok ? null : r.field;
@@ -189,11 +195,24 @@ describe("claiming and joining", () => {
   test("joining needs everything; claiming a listed profile only 18+", () => {
     expect(bad(full, false)).toBeNull();
     expect(bad({ ...full, tiu: false }, false)).toBe("tiu");
+    expect(bad({ ...full, college: " " }, false)).toBe("college");
     expect(bad({ ...full, adult: "yes" }, false)).toBe("adult");
     expect(bad({ ...full, classOf: null }, false)).toBe("classOf");
     expect(bad({ ...full, dept: null }, false)).toBe("dept");
     expect(bad({ adult: true }, true)).toBeNull();
     expect(bad({}, true)).toBe("adult");
+  });
+  test("another college needs no TIU tick, and TIU is known however it is typed", () => {
+    const college = (c: string, tiu = false) => {
+      const r = validateJoin({ ...full, tiu, college: c }, false, depts, 2026);
+      return r.ok ? r.value.college : r.field;
+    };
+    expect(college("  Jadavpur   University ")).toBe("Jadavpur University");
+    expect(college("Techno Main Salt Lake")).toBe("Techno Main Salt Lake");
+    expect(college("Tiuman College")).toBe("Tiuman College");
+    expect(college("tiu")).toBe("tiu"); // the field in error: the tick is missing
+    for (const c of ["TIU", "techno india university, West Bengal"])
+      expect(college(c, true)).toBe("Techno India University");
   });
   test("what is sent is still checked for a listed profile", () => {
     expect(bad({ adult: true, classOf: 1999 }, true)).toBe("classOf");

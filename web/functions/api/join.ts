@@ -1,11 +1,12 @@
 // The "Found you" page, after connecting GitHub (docs/specs/claim-profile.md, 3C). The sign-in left a signed 30-minute pass.
 // GET /api/join: whose GitHub it is, and the profile it matches, if the board lists them.
 // POST /api/join: makes the profile theirs. Someone who isn't listed joins the board with the next publish.
-import { DEPARTMENTS } from "../../../pipeline/src/claims-shared";
+import { DEPARTMENTS, isTiu } from "../../../pipeline/src/claims-shared";
 import {
   createClaim,
   type Pass,
   profileFor,
+  saveElsewhere,
   validateJoin,
 } from "../../server/claim";
 import {
@@ -58,7 +59,13 @@ export const onRequestPost = async (ctx: Ctx) => {
       { error: "invalid", field: form.field, message: form.message },
       400,
     );
-  const row = await createClaim(env, pass, profile, form.value);
+  const { college } = form.value;
+  // the pass stays for its 30 minutes, so a wrong college can be put right
+  if (college && !isTiu(college)) {
+    await saveElsewhere(env, pass, form.value);
+    return json({ ok: true, elsewhere: college });
+  }
+  const row = await createClaim(env, pass, profile, form.value, college);
   if (!row)
     return error("taken", 409, "Someone has already claimed this profile.");
   return json({ ok: true, personId: row.person_id }, 200, [

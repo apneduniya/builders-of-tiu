@@ -1,4 +1,5 @@
 // Making a profile someone's own: used by the consent page's callback and by the "Found you" page (functions/api/join.ts).
+import { COLLEGE, isTiu } from "../../pipeline/src/claims-shared";
 import {
   type ClaimIndex,
   type ClaimRow,
@@ -36,6 +37,7 @@ export async function createClaim(
   who: Pass,
   profile: { id: string; listed: boolean },
   about: { classOf: number | null; dept: string | null },
+  college: string | null = null,
 ): Promise<ClaimRow | null> {
   const now = new Date().toISOString();
   const { meta } = await env.DB.prepare(
@@ -59,8 +61,8 @@ export async function createClaim(
           who.g,
         )
       : env.DB.prepare(
-          "INSERT INTO join_requests (github_id, login, class_of, dept, created_at, status) VALUES (?1, ?2, ?3, ?4, ?5, 'joined') ON CONFLICT(github_id) DO UPDATE SET login = ?2, class_of = ?3, dept = ?4, status = 'joined'",
-        ).bind(who.g, who.login, about.classOf, about.dept, now)
+          "INSERT INTO join_requests (github_id, login, class_of, dept, created_at, status, college) VALUES (?1, ?2, ?3, ?4, ?5, 'joined', ?6) ON CONFLICT(github_id) DO UPDATE SET login = ?2, class_of = ?3, dept = ?4, status = 'joined', college = ?6, email = NULL",
+        ).bind(who.g, who.login, about.classOf, about.dept, now, college)
     ).run();
   // also the second press of the button: the claim is there already, and it is theirs
   return env.DB.prepare("SELECT * FROM claims WHERE github_id = ?1")
@@ -68,20 +70,48 @@ export async function createClaim(
     .first<ClaimRow>();
 }
 
+/** Someone from another college: remembered for Adarsh, not claimed and never listed. */
+export const saveElsewhere = (env: Env, who: Pass, about: Join) =>
+  env.DB.prepare(
+    `INSERT INTO join_requests (github_id, login, class_of, dept, created_at, status, college, email)
+     VALUES (?1, ?2, ?3, ?4, ?5, 'other', ?6, ?7)
+     ON CONFLICT(github_id) DO UPDATE SET login = ?2, class_of = ?3, dept = ?4, college = ?6, email = ?7, status = 'other' WHERE status != 'joined'`,
+  )
+    .bind(
+      who.g,
+      who.login,
+      about.classOf,
+      about.dept,
+      new Date().toISOString(),
+      about.college,
+      who.email ?? null,
+    )
+    .run();
+
+export type Join = {
+  classOf: number | null;
+  dept: string | null;
+  /** null for a listed profile, which isn't asked */
+  college: string | null;
+};
+
 /** The form on the "Found you" page. A listed student may leave year and department for later. */
 export function validateJoin(
   b: Record<string, unknown> | null,
   listed: boolean,
   departments: readonly string[],
   year = new Date().getUTCFullYear(),
-):
-  | { ok: true; value: { classOf: number | null; dept: string | null } }
-  | { ok: false; field: string; message: string } {
+): { ok: true; value: Join } | { ok: false; field: string; message: string } {
   const no = (field: string, message: string) =>
     ({ ok: false, field, message }) as const;
   if (!b) return no("body", "Send the form as JSON.");
-  if (!listed && b.tiu !== true)
-    return no("tiu", "Only Techno India University students are listed.");
+  const typed =
+    typeof b.college === "string" ? b.college.trim().replace(/\s+/g, " ") : "";
+  if (!listed && (typed.length < 2 || typed.length > 80))
+    return no("college", "Write your college's name.");
+  const tiu = isTiu(typed);
+  if (!listed && tiu && b.tiu !== true)
+    return no("tiu", "Tick the box if you study at Techno India University.");
   if (b.adult !== true) return no("adult", "You need to be 18 or older.");
   const classOf = b.classOf ?? null;
   const dept = b.dept ?? null;
@@ -95,7 +125,11 @@ export function validateJoin(
     return no("dept", "Pick your department.");
   return {
     ok: true,
-    value: { classOf: classOf as number | null, dept: dept as string | null },
+    value: {
+      classOf: classOf as number | null,
+      dept: dept as string | null,
+      college: listed ? null : tiu ? COLLEGE : typed,
+    },
   };
 }
 const validClass = (v: unknown, year: number) =>

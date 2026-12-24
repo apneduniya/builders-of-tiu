@@ -48,7 +48,7 @@ export async function exportClaims(): Promise<ClaimsFile> {
   const claims = await sql<ClaimRow>(
     "SELECT github_id, person_id, login, class_of, dept, linkedin, leetcode, leetcode_verified_at, hidden, claimed_at, app_installation_id FROM claims ORDER BY claimed_at",
   );
-  const joins = await sql<JoinRow>("SELECT github_id, login, class_of, dept, created_at, status FROM join_requests ORDER BY created_at");
+  const joins = await sql<JoinRow>("SELECT github_id, login, class_of, dept, created_at, status FROM join_requests WHERE status != 'other' ORDER BY created_at");
   return ClaimsFile.parse({ exportedAt: new Date().toISOString(), claims, joins });
 }
 

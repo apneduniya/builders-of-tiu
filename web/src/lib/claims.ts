@@ -6,8 +6,10 @@ export const APP_INSTALL_URL = process.env.NEXT_PUBLIC_GITHUB_APP_SLUG
   ? `https://github.com/apps/${process.env.NEXT_PUBLIC_GITHUB_APP_SLUG}/installations/new`
   : null;
 export {
+  COLLEGE,
   DEPARTMENTS,
   finalYearClass,
+  isTiu,
   yearFromClass,
 } from "@pipeline/claims-shared";
 
