@@ -108,8 +108,15 @@ for (const [board, path] of [
   }) => {
     await page.setViewportSize({ width: 901, height: 800 });
     await page.goto(path);
-    await page.locator(".has-cat").scrollIntoViewIfNeeded(); // it is only there once it is near the screen
-    await expect(page.locator(".px-cat-body")).toHaveCount(1); // one cat, on either board
+    // the shipped HTML's toolbar has no switch: once it is there, the page's code has read the URL. The card beside
+    // the board is redrawn around then, so a scroll that lands on the old one is tried again.
+    await expect(page.locator(".tools > .px-tabs")).toBeVisible();
+    await expect(async () => {
+      await page.locator(".has-cat").scrollIntoViewIfNeeded(); // it is only there once it is near the screen
+      await expect(page.locator(".px-cat-body")).toHaveCount(1, {
+        timeout: 3_000,
+      }); // one cat, on either board
+    }).toPass();
     // the card narrows with no resize event, so nothing puts the cat back: it has to follow by itself
     const over = await page.evaluate(() => {
       const card = document.querySelector<HTMLElement>(".has-cat");
