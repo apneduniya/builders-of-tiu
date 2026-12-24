@@ -26,7 +26,7 @@ const busy = (path: string) =>
   );
 
 /**
- * Keeps an open tab in step with the site. The site is published again every day, and within the hour of someone
+ * Keeps an open tab in step with the site. The site is published again four times a day, and within the hour of someone
  * claiming their profile, so a tab left open (or a page brought back with Back) could show yesterday's home page beside
  * today's activity. On return to a tab with a newer build live, the page reloads if that costs the visitor nothing;
  * otherwise the next link they follow is a full load. It never reloads under someone who is reading.

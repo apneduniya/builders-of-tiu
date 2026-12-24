@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Daily refresh for Builders of TIU (buildersof.tech): fetch public data, rebuild, test, deploy.
-# Run by the user systemd timer tiu-leaderboard-daily. Deploys only when the build and the browser tests pass.
+# The sync for Builders of TIU (buildersof.tech): fetch public data, rebuild, test, deploy. About an hour, four times a day.
+# Run by the user systemd timer tiu-leaderboard-daily at 06:10, 11:10, 16:10 and 21:10 IST. Keep every run between 05:30
+# and midnight IST: the history files are named by UTC day, and only then is that the same day in India.
+# Deploys only when the build and the browser tests pass.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOG="$ROOT/data/private/daily.log"
 mkdir -p "$(dirname "$LOG")"
 exec >>"$LOG" 2>&1
 exec 9>"$ROOT/data/private/daily.lock"
-flock -n 9 || { echo "$(date -Is) already running"; exit 0; }
+# another publish (the hourly claims job, a release) is waited for, not a reason to miss this sync
+flock -w 2400 9 || { echo "$(date -Is) another publish held the lock for 40 minutes, skipping"; exit 0; }
 
 # site switches (NEXT_PUBLIC_CLAIMS=1 once the GitHub OAuth app exists); private, not in git
 [ -f "$ROOT/data/private/site.env" ] && set -a && . "$ROOT/data/private/site.env" && set +a
 
-fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU daily refresh failed at: $1. Site left as it was. Log: data/private/daily.log" || true; exit 1; }
+fail() { echo "$(date -Is) FAILED: $1"; notify "Builders of TIU sync failed at: $1. Site left as it was. Log: data/private/daily.log" || true; exit 1; }
 echo "=== $(date -Is) start"
 
 # newest merged code first, then start again from it (bash reads a script as it runs, so it must not change underneath).
@@ -22,7 +25,7 @@ if [ -z "${DAILY_PULLED:-}" ]; then
     DAILY_PULLED=1 exec "$ROOT/scripts/daily.sh"
   fi
   echo "code: pull failed, using what is here"
-  notify "Builders of TIU: the daily job couldn't pull the latest code, so it is using the version already on the server. Log: data/private/daily.log" || true
+  notify "Builders of TIU: the sync couldn't pull the latest code, so it is using the version already on the server. Log: data/private/daily.log" || true
 fi
 echo "code: $(git -C "$ROOT" log -1 --format='%h %s')"
 

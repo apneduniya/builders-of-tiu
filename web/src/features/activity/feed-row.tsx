@@ -11,7 +11,7 @@ import type { Level } from "@/lib/types";
 import "./activity.css";
 import { ShareEvent } from "./share-event";
 
-/** "21 Dec" for a YYYY-MM-DD day. The feed is built once a day, so dates, never "2h ago". */
+/** "21 Dec" for a YYYY-MM-DD day. The feed is built a few times a day, so dates, never "2h ago". */
 export function shortDay(date: string) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", {
     day: "numeric",

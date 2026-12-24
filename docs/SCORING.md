@@ -69,7 +69,7 @@ Excluded commits are shown on the person's profile as a plain count ("14 small o
 ## Boards and ranks
 - GitHub and LeetCode are separate boards with separate ranks. There is no combined or overall rank (decided 17 Dec 2026).
 - Ranks are for people building now. You hold a rank on GitHub if your profile shows contributions in at least 3 different weeks of the last 12 (the columns of your contribution graph; private ones count if you show them on GitHub, or let us verify them), and on LeetCode if you solved something in the last 90 days. One quick commit doesn't earn a rank, and a month of exams doesn't cost a regular builder theirs.
-- Everyone else is **resting**: listed under "Everyone", with their profile and score but no rank. A GitHub rank comes with the first daily update after their third active week, a LeetCode one after their next solution.
+- Everyone else is **resting**: listed under "Everyone", with their profile and score but no rank. A GitHub rank comes with the first update after their third active week, a LeetCode one after their next solution.
 - Everyone active is ranked the same way, whatever their year. There is no separate graduates list (22 Dec 2026).
 - Ties: higher score part "Outside contributions" (GitHub) or "Contest rating" (LeetCode), then the older account.
 - Movement (▲/▼) compares today's rank with the snapshot 7 days earlier (30 days in "Climbers"), counted among the people ranked on both days, so someone joining or leaving the board moves nobody.

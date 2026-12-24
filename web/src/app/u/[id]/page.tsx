@@ -619,7 +619,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     <p>
                       {CLAIMS
                         ? "Link LeetCode from your settings. It shows up here within a day."
-                        : "Add your LeetCode profile link to your GitHub profile README. It shows up after the next daily update."}
+                        : "Add your LeetCode profile link to your GitHub profile README. It shows up after the next update."}
                     </p>
                   </section>
                 </OwnerOnly>

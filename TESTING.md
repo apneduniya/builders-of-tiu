@@ -1,6 +1,6 @@
 # Testing: what to run, when
 
-Builders of TIU is a static site rebuilt once a day, plus a small claim API. What can go wrong: a broken build or stylesheet, a privacy leak (a request to another site, private data in the snapshot), an accessibility regression, a scoring bug, or a hole in the claim flow. Every check below guards one of those, and each runs where it costs least.
+Builders of TIU is a static site rebuilt four times a day, plus a small claim API. What can go wrong: a broken build or stylesheet, a privacy leak (a request to another site, private data in the snapshot), an accessibility regression, a scoring bug, or a hole in the claim flow. Every check below guards one of those, and each runs where it costs least.
 
 The development VPS has 4 cores and 8 GB shared with T3 and the model proxy. **CI owns the full suite. Locally, run the smallest check that proves your change.**
 
@@ -31,7 +31,7 @@ The public repo gets free runners. A newer push cancels the older run. A failed 
 
 ## In production (`scripts/daily.sh`)
 
-The daily job first pulls `main` (if it can't, it says so on WhatsApp and uses the code already there). It builds from the real data and runs the desktop browser tests before it deploys, then checks the live stylesheet. That covers what synthetic data can't: real names, real sizes, real edge cases.
+The sync (four times a day) first pulls `main` (if it can't, it says so on WhatsApp and uses the code already there). It builds from the real data and runs the desktop browser tests before it deploys, then checks the live stylesheet. That covers what synthetic data can't: real names, real sizes, real edge cases.
 
 ## Writing tests
 

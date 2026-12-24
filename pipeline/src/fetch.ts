@@ -26,7 +26,8 @@ export type PersonRaw = {
   leetcode: LcEntry[];
 };
 
-const FRESH_MS = 20 * 3_600_000;
+/** The syncs are 5 hours apart (06:10, 11:10, 16:10, 21:10 IST), so each one asks again; a rerun soon after a failed one doesn't. */
+const FRESH_MS = 4 * 3_600_000;
 /** People fetched at once. GitHub locks us out for 5 minutes when we ask for too much in one minute: 8 did, 4 did not (22 Dec 2026). */
 const AT_ONCE = 4;
 const fresh = (iso?: string) => !!iso && Date.now() - Date.parse(iso) < FRESH_MS;

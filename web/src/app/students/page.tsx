@@ -78,7 +78,7 @@ export default function Students() {
                     add yourself.
                   </>
                 ) : (
-                  "Put Techno India University in your GitHub bio or company. New names join with the daily update."
+                  "Put Techno India University in your GitHub bio or company. New names join with the next update."
                 )}
               </p>
             </section>

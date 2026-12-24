@@ -1,5 +1,5 @@
 // Upcoming in-person hackathons in West Bengal, for /hackathons. Organisers list them on Devfolio, whose own search
-// answers with dates, deadlines and venues, so nothing here is typed by hand. Asked once a day, two requests.
+// answers with dates, deadlines and venues, so nothing here is typed by hand. Asked at every sync, two requests.
 // Writes data/public/hackathons.json; if Devfolio doesn't answer, yesterday's file stays and the site drops past dates.
 // usage: bun src/hackathons.ts
 import { z } from "zod";
