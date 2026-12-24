@@ -1124,7 +1124,7 @@ test("header controls are one size at every width, signed in or out", async ({
   }
 });
 
-test("signed in, the header shows who you are and opens Manage profile and Log out @phone", async ({
+test("signed in, the header shows who you are and opens their profile, its settings and Log out @phone", async ({
   page,
 }) => {
   await page.goto("./");
@@ -1153,7 +1153,9 @@ test("signed in, the header shows who you are and opens Manage profile and Log o
 
   await button.click();
   const manage = panel.getByRole("link", { name: "Manage profile" });
-  await expect(manage).toBeFocused();
+  const view = panel.getByRole("link", { name: "View profile" });
+  await expect(view).toBeFocused();
+  await expect(view).toHaveAttribute("href", new RegExp(`/u/${first!.id}/?$`));
   await expect(manage).toHaveAttribute("href", /\/me\/?$/);
   // under the button, on its right edge or the rail's, and inside the screen
   const [b, p] = [(await button.boundingBox())!, (await panel.boundingBox())!];
