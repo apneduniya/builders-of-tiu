@@ -448,7 +448,11 @@ test("activity feed: grouped by day, the side card links to it, chips filter by 
     /\/u\//,
   );
   // pick the first kind chip: only that kind stays visible, and the URL says so
-  const chip = page.locator(".px-fd-chips button").nth(1);
+  const chip = page
+    .locator(
+      ".px-fd-chips button[data-k=pr], .px-fd-chips button[data-k=shipped]",
+    )
+    .first();
   await chip.click();
   await expect(page).toHaveURL(/kind=/);
   const kind = new URL(page.url()).searchParams.get("kind")!;
@@ -458,6 +462,62 @@ test("activity feed: grouped by day, the side card links to it, chips filter by 
     els.map((e) => e.getAttribute("data-kind")),
   ))
     expect(k).toBe(kind);
+  expect(errors).toEqual([]);
+});
+
+test("new since your last visit: counted in the header, marked on the feed, once @phone", async ({
+  page,
+  isMobile,
+}) => {
+  const errors = errorsOf(page);
+  const count = page.locator('header a.l[href$="/activity/"] .px-news');
+  // a first visit has nothing new, anywhere
+  await page.goto("activity/");
+  const rows = page.locator("#feed-list .px-fd-row");
+  const total = await rows.count();
+  test.skip(total < 3, "a snapshot without a feed");
+  const chip = page.locator(".px-fd-chips button[data-fresh]");
+  await expect(page.locator(".px-fd-chips button").first()).toBeVisible();
+  await expect(chip).toBeHidden();
+  await expect(page.locator("#feed-list [data-new]")).toHaveCount(0);
+  // last here yesterday, before the first and third events
+  await page.evaluate(() => {
+    const keys = [...document.querySelectorAll("#feed-list [data-key]")].map(
+      (e) => e.getAttribute("data-key"),
+    );
+    const seen = keys.filter((_, i) => i !== 0 && i !== 2);
+    localStorage.setItem(
+      "standings:feed",
+      JSON.stringify({ seen, fresh: [], at: Date.now() - 86_400_000 }),
+    );
+  });
+  await page.goto("./");
+  if (isMobile) {
+    await page.getByRole("button", { name: "Menu, 2 new in Activity" }).click();
+    await page
+      .locator(".px-mm")
+      .getByRole("link", { name: "Activity 2 new" })
+      .click();
+  } else {
+    await expect(count).toHaveText("2 new");
+    await page.locator('header a[href$="/activity/"]').first().click();
+  }
+  // arrived by a link: marked, counted the same, and the header is clear
+  await expect(chip).toHaveText("New2");
+  await expect(rows.nth(0).locator(".px-news")).toBeVisible();
+  await expect(rows.nth(1).locator(".px-news")).toBeHidden();
+  await expect(page.locator("header .px-news:visible")).toHaveCount(0);
+  await chip.click();
+  await expect(page.locator("#feed-list .px-fd-row:visible")).toHaveCount(2);
+  await page.locator(".px-fd-chips button").first().click();
+  await expect(page.locator("#feed-list .px-fd-row:visible")).toHaveCount(
+    total,
+  );
+  // a reload is the same visit; the marks are there before the page's code runs
+  await page.reload({ waitUntil: "commit" });
+  await expect(chip).toHaveText("New2");
+  await page.goto("./");
+  await expect(page.locator("header .px-news")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

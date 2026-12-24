@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useCountFeedNews, useFeedNews } from "@/hooks/use-feed-news";
 
 const LINKS = [
   ["/", "Board"],
@@ -14,6 +15,8 @@ const BOARDS = new Set(["/", "/leetcode"]);
 /** Marks the page you're on. The static export serves paths with a trailing slash, so compare without it. */
 export function NavLinks() {
   const path = (usePathname() ?? "/").replace(/\/$/, "") || "/";
+  useCountFeedNews();
+  const news = useFeedNews();
   return LINKS.map(([href, label]) => {
     const here = href === "/" ? BOARDS.has(path) : path === href;
     return (
@@ -24,6 +27,12 @@ export function NavLinks() {
         aria-current={here ? "page" : undefined}
       >
         {label}
+        {href === "/activity" && !here && news > 0 && (
+          <span className="px-news">
+            {news}
+            <span className="px-sr"> new</span>
+          </span>
+        )}
       </Link>
     );
   });

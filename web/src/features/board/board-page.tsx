@@ -1,4 +1,5 @@
 import { type ReactNode, Suspense } from "react";
+import { Updated } from "@/components/site/updated";
 import { FeedCard } from "@/features/activity/feed-card";
 import { CONNECT } from "@/features/claim/connect";
 import { RunBand } from "@/features/run/run-band";
@@ -82,13 +83,6 @@ export function BoardPage({
   hero?: ReactNode;
 }) {
   const s = snapshot();
-  const updated = new Date(s.generatedAt).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
   const data = rows(board);
   const all = everyone(board);
   const yearOptions = [
@@ -114,7 +108,7 @@ export function BoardPage({
               {/* one span after the square, so the flex gap sits only between square and text and the dot keeps
                   its spaces */}
               <span>
-                Updated {updated}
+                <Updated at={Date.parse(s.generatedAt)} />
                 {board === "github" && (
                   <span className="long">
                     {" · "}

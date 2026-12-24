@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { InlineScript } from "@/components/site/inline-script";
+import { Updated } from "@/components/site/updated";
 import { FeedChips, FeedFilter } from "@/features/activity/feed-filter";
 import { FeedRow } from "@/features/activity/feed-row";
 import { FEED_KINDS, zeroCounts } from "@/features/activity/kinds";
 import { snapshot } from "@/lib/data";
 import { type FeedItem, feedDays, feedItems } from "@/lib/feed";
+import { openEarly } from "@/lib/seen";
 
 export const metadata: Metadata = {
   title: "What Techno India University students are building",
@@ -44,13 +46,6 @@ export default function Activity() {
     rows[e.kind]++;
   }
   const people = new Set(items.map((e) => e.person)).size;
-  const updated = new Date(snapshot().generatedAt).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
   const n = feedDays();
 
   return (
@@ -59,7 +54,9 @@ export default function Activity() {
         <div className="px-intro">
           <p className="px-kick">
             <i aria-hidden />
-            Updated {updated}
+            <span>
+              <Updated at={Date.parse(snapshot().generatedAt)} />
+            </span>
           </p>
           <h1>What TIU is building</h1>
           <p className="px-lede">
@@ -102,7 +99,7 @@ export default function Activity() {
               </div>
             ) : null}
             {items.length ? (
-              <InlineScript code={FILTER_EARLY} />
+              <InlineScript code={`${openEarly()};${FILTER_EARLY}`} />
             ) : (
               <p className="px-fd-empty">
                 Nothing in the last {n} days yet. The feed fills in with the

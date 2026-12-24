@@ -7,6 +7,7 @@ import { type RowIcon, SpriteIcon } from "@/components/site/sprite";
 import { asset } from "@/lib/base";
 import type { FeedItem } from "@/lib/feed";
 import { LEVEL_NAME } from "@/lib/levels";
+import { feedKey } from "@/lib/seen";
 import type { Level } from "@/lib/types";
 import "./activity.css";
 import { ShareEvent } from "./share-event";
@@ -235,7 +236,10 @@ export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
     <li
       className="px-fd-row"
       data-kind={e.kind}
+      data-key={date ? undefined : feedKey(e)}
       title={date ? sentence(e) : undefined}
+      // /activity marks new rows (data-new) before hydration
+      suppressHydrationWarning
     >
       <Link
         href={`/u/${e.person}`}
@@ -259,6 +263,8 @@ export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
             <span className="px-fd-nm">{e.name}</span>
             <NameMarks claimed={e.claimed} level={e.personLevel} />
           </Link>
+          {/* shown only on rows new to this browser (lib/seen.ts) */}
+          {!date && <span className="px-news">New</span>}
           {date ? (
             <time className="px-fd-date" dateTime={e.date}>
               {shortDay(e.date)}

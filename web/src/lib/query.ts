@@ -43,6 +43,12 @@ export const searchQuery = queryOptions({
   queryFn: () => file<SearchEntry[]>("/search-index.json"),
 });
 
+/** The feed's events by key, for the header's count of new ones (lib/seen.ts). */
+export const feedKeysQuery = queryOptions({
+  queryKey: ["feed-keys"],
+  queryFn: () => file<string[]>("/feed-keys.json"),
+});
+
 /** Which build is live. The page already knows its own, so nothing is asked until the tab has been open a while. */
 export const versionQuery = (own: string) =>
   queryOptions({
