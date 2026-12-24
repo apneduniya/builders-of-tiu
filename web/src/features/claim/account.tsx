@@ -14,7 +14,7 @@ import { CONNECT } from "./connect";
 import { useLogOut } from "./use-log-out";
 import "./account.css";
 
-/** The header's account control: "Connect GitHub", or who is signed in, in the same box, opening their two choices. */
+/** The header's account control: "Connect GitHub", or who is signed in, in the same box, opening their choices. */
 export function Account() {
   const me = useSessionId();
   if (me) return <AccountMenu key={me} id={me} />;
@@ -74,8 +74,15 @@ function AccountMenu({ id }: { id: string }) {
       </button>
       <div ref={panel} id={panelId} className="px-acct" hidden={!open}>
         <p className="who">{who}</p>
+        {/* someone who joined minutes ago has no page until the next publish */}
+        {(person || !index.isSuccess) && (
+          <Link href={`/u/${id}`} className="it" onClick={() => setOpen(false)}>
+            <PixelSprite name="user" size={18} />
+            View profile
+          </Link>
+        )}
         <Link href="/me" className="it" onClick={() => setOpen(false)}>
-          <PixelSprite name="user" size={18} />
+          <PixelSprite name="pencil" size={18} />
           Manage profile
         </Link>
         <button
