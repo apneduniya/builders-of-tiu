@@ -4700,3 +4700,8 @@ html[data-view="all"] .px-full {
     inset: -10px -6px;
   }
 }
+/* the activity total: the number in ink, the words stay quiet */
+.px-cal-total b {
+  color: var(--px-ink);
+  font-weight: 600;
+}

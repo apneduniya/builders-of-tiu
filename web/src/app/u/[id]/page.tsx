@@ -144,22 +144,51 @@ function Parts({ parts }: { parts: Part[] }) {
   );
 }
 
-/** A year of daily contributions in week columns, oldest first. Phones show the latest 26 weeks. */
-function Calendar({ start, days }: { start: string; days: number[] }) {
+function calWeeks(start: string, days: number[]) {
   const lead = new Date(`${start}T00:00:00Z`).getUTCDay();
   const cells: (number | null)[] = [...Array(lead).fill(null), ...days];
-  const t0 = Date.parse(`${start}T00:00:00Z`);
   // keep whole weeks so the phone view (last 26 weeks = 182 cells) lines up
   const pad = (7 - (cells.length % 7)) % 7;
   const all = [...cells, ...Array(pad).fill(null)];
   const drop = Math.max(0, all.length - 371);
-  const year = all.slice(drop);
+  return { lead, drop, year: all.slice(drop) };
+}
+
+/** What the calendar shows, added up: the whole year, and the part phones show (they hide the first 182 squares). */
+function calTotals(start: string, days: number[]) {
+  const { year } = calWeeks(start, days);
+  const sum = (xs: (number | null)[]) =>
+    xs.reduce<number>((a, b) => a + (b ?? 0), 0);
+  return { year: sum(year), half: sum(year.slice(182)) };
+}
+
+/** "1,284 contributions in the last year": the number carries the line, the words say what it counts. */
+function ContribCount({ start, days }: { start: string; days: number[] }) {
+  const t = calTotals(start, days);
+  const say = (n: number, span: string) => (
+    <>
+      <b>{nf.format(n)}</b> {n === 1 ? "contribution" : "contributions"} in the
+      last {span}
+    </>
+  );
+  return (
+    <span className="px-meta px-cal-total">
+      <span className="px-cal-year">{say(t.year, "year")}</span>
+      <span className="px-cal-half">{say(t.half, "6 months")}</span>
+    </span>
+  );
+}
+
+/** A year of daily contributions in week columns, oldest first. Phones show the latest 26 weeks. */
+function Calendar({ start, days }: { start: string; days: number[] }) {
+  const { lead, drop, year } = calWeeks(start, days);
+  const t0 = Date.parse(`${start}T00:00:00Z`);
   const shade = shades(year);
   const grid = (
     <div
       className="px-cal"
       role="img"
-      aria-label={`github contributions over the last year: ${nf.format(days.reduce((a, b) => a + b, 0))} in total`}
+      aria-label={`github contributions over the last year: ${nf.format(calTotals(start, days).year)} in total`}
     >
       {year.map((v, i) => {
         const day = i + drop - lead;
@@ -401,10 +430,10 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
           <section className="px-sec" aria-labelledby="activity-title">
             <div className="px-sechead">
               <h2 id="activity-title">Activity</h2>
-              <span className="px-meta">
-                <span className="px-cal-year">Last 12 months</span>
-                <span className="px-cal-half">Last 6 months</span>
-              </span>
+              <ContribCount
+                start={g.stats.calendarStart}
+                days={g.stats.calendar}
+              />
             </div>
             <figure className="px-fig">
               <Calendar start={g.stats.calendarStart} days={g.stats.calendar} />
