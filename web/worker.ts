@@ -71,13 +71,15 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
   return Response.json({ live: version ?? "again" });
 }
 
-/** Pages end in a slash, as they always have; files, share images and rows don't, and must answer without a detour. */
-function withSlash(req: Request): Response | null {
+/**
+ * Pages end in a slash, and Next redirects an address without one. Share images and rows have always been without, so they
+ * are asked for with one here rather than sending every app that previews a link on a detour.
+ */
+function forNext(req: Request): Request {
   const url = new URL(req.url);
-  if (/\/$|\.[a-z\d]+$|\/opengraph-image$|^\/rows\//.test(url.pathname))
-    return null;
+  if (!/\/opengraph-image$|^\/rows\/\w+$/.test(url.pathname)) return req;
   url.pathname += "/";
-  return Response.redirect(url.toString(), 308);
+  return new Request(url, req);
 }
 
 async function answer(req: Request, env: Env, ctx: ExecutionContext) {
@@ -104,8 +106,9 @@ async function answer(req: Request, env: Env, ctx: ExecutionContext) {
   if (path === "/internal/release" && req.method === "POST")
     return goLive(req, env, ctx);
   if (isInternal(path)) return error("not-found", 404, "Nothing here.");
-  const moved = withSlash(req);
-  return moved ?? (await picture(req, env, ctx)) ?? pages.fetch(req, env, ctx);
+  return (
+    (await picture(req, env, ctx)) ?? pages.fetch(forNext(req), env, ctx)
+  );
 }
 
 export default {

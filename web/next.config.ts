@@ -47,8 +47,6 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_GITHUB_APP_SLUG: process.env.NEXT_PUBLIC_GITHUB_APP_SLUG ?? "",
   },
   trailingSlash: true,
-  // worker.ts does it, so share images and rows keep the addresses they have always had
-  skipTrailingSlashRedirect: true,
   images: { unoptimized: true }, // the pipeline's pictures are already the right size
   typedRoutes: true,
   reactStrictMode: true,
