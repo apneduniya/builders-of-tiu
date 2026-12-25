@@ -3,8 +3,15 @@
 // Uploads one immutable releases/<version>.json and any new pictures, then asks the site to switch to it.
 // Needs CLOUDFLARE_API_TOKEN and RELEASE_KEY in the environment; neither is ever printed.
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { S3Client } from "bun";
 import sharp from "sharp";
@@ -23,12 +30,16 @@ const { values: arg } = parseArgs({
       type: "string",
       default: join(import.meta.dir, "../../data/private"),
     },
-    pictures: { type: "string", default: join(import.meta.dir, "../public") },
+    pictures: {
+      type: "string",
+      default: process.env.PICTURES_DIR || join(import.meta.dir, "../public"),
+    },
     og: {
       type: "string",
       default: join(import.meta.dir, "../src/features/og"),
     },
     "no-pictures": { type: "boolean", default: false },
+    force: { type: "boolean", default: false },
   },
 });
 const token = process.env.CLOUDFLARE_API_TOKEN;
@@ -64,17 +75,21 @@ const s3 = new S3Client({
 });
 
 /** The network drops one now and then; a release shouldn't fail for it. */
-async function put(key: string, body: string | Buffer, type?: string) {
+async function kept<T>(what: string, f: () => Promise<T>): Promise<T> {
   for (let tries = 1; ; tries++)
     try {
-      await s3.write(key, body, type ? { type } : {});
-      return;
+      return await f();
     } catch (e) {
       if (tries === 4)
-        throw new Error(`upload ${key}: ${(e as Error).message}`);
+        throw new Error(
+          `${what}: ${(e as { code?: string }).code ?? ""} ${(e as Error).message}`,
+        );
       await Bun.sleep(300 * 2 ** tries);
     }
 }
+const put = (key: string, body: string | Buffer, type?: string) =>
+  kept(`upload ${key}`, () => s3.write(key, body, type ? { type } : {}));
+const drop = (key: string) => kept(`delete ${key}`, () => s3.delete(key));
 
 async function pool<T>(items: T[], n: number, f: (x: T) => Promise<void>) {
   const left = [...items];
@@ -85,20 +100,16 @@ async function pool<T>(items: T[], n: number, f: (x: T) => Promise<void>) {
   );
 }
 
-/** every object under a prefix, with its MD5 (R2's ETag for a plain upload) */
-async function listed(prefix: string) {
-  const out = new Map<string, string>();
-  let after: string | undefined;
-  do {
-    const r = await s3.list({ prefix, maxKeys: 1000, startAfter: after });
-    for (const o of r.contents ?? [])
-      out.set(o.key, (o.eTag ?? "").replaceAll('"', ""));
-    after = r.isTruncated ? r.contents?.at(-1)?.key : undefined;
-  } while (after);
-  return out;
-}
+type Sent = Record<string, string>;
+/** What this bucket has been sent, by name, with each file's size and time: asking R2 for every file takes longer than a release. */
+const ledger = join(arg.data!, "..", "cache", `sent-${arg.bucket}.json`);
+const stamp = (file: string) => {
+  const s = statSync(file);
+  return `${s.size} ${Math.round(s.mtimeMs)}`;
+};
 
-async function pictures() {
+/** Sends what is new, and deletes what is gone here: the photo of someone who was taken off goes too. */
+async function pictures(): Promise<{ sent: number; gone: number }> {
   const TYPE: Record<string, string> = {
     webp: "image/webp",
     png: "image/png",
@@ -106,52 +117,64 @@ async function pictures() {
     ico: "image/x-icon",
     jpg: "image/jpeg",
   };
-  let sent = 0;
+  const before: Sent = existsSync(ledger)
+    ? JSON.parse(readFileSync(ledger, "utf8"))
+    : {};
+  const files: { key: string; file: string; type?: string }[] = [];
   for (const dir of ["avatars", "projects", "favicons"]) {
     const from = join(arg.pictures!, dir);
     if (!existsSync(from)) continue;
-    const [there, portraits] = await Promise.all([
-      listed(`${dir}/`),
-      dir === "avatars" ? listed("og/people/") : new Map<string, string>(),
-    ]);
-    await pool(readdirSync(from), 24, async (f) => {
+    for (const f of readdirSync(from)) {
       const type = TYPE[f.split(".").at(-1)!];
-      if (!type) return;
-      const body = readFileSync(join(from, f));
-      const same =
-        there.get(`${dir}/${f}`) ===
-        createHash("md5").update(body).digest("hex");
-      if (!same) {
-        await put(`${dir}/${f}`, body, type);
-        sent++;
-      }
-      // share images can't read WebP, so each person's photo is kept as a JPEG too
-      const id =
-        dir === "avatars" ? f.match(/^(.+)-256\.webp$/)?.[1] : undefined;
-      if (id && (!same || !portraits.has(`og/people/${id}.jpg`)))
+      if (type) files.push({ key: `${dir}/${f}`, file: join(from, f), type });
+    }
+  }
+  for (const dir of ["fonts", "assets"])
+    for (const f of readdirSync(join(arg.og!, dir)))
+      files.push({ key: `og/${dir}/${f}`, file: join(arg.og!, dir, f) });
+
+  // share images can't read WebP, so each person's photo is kept as a JPEG too
+  const portrait = (key: string) => {
+    const id = key.match(/^avatars\/(.+)-256\.webp$/)?.[1];
+    return id && `og/people/${id}.jpg`;
+  };
+  const now: Sent = {};
+  let sent = 0;
+  await pool(files, 24, async ({ key, file, type }) => {
+    const mark = stamp(file);
+    if (before[key] !== mark) {
+      const body = readFileSync(file);
+      await put(key, body, type);
+      const jpeg = portrait(key);
+      if (jpeg)
         await put(
-          `og/people/${id}.jpg`,
+          jpeg,
           await sharp(body)
             .flatten({ background: "#fff" })
             .jpeg({ quality: 86 })
             .toBuffer(),
           "image/jpeg",
         );
-    });
-  }
-  const og = await listed("og/");
-  for (const dir of ["fonts", "assets"])
-    for (const f of readdirSync(join(arg.og!, dir))) {
-      const body = readFileSync(join(arg.og!, dir, f));
-      if (
-        og.get(`og/${dir}/${f}`) !==
-        createHash("md5").update(body).digest("hex")
-      ) {
-        await put(`og/${dir}/${f}`, body);
-        sent++;
-      }
+      sent++;
     }
-  return sent;
+    now[key] = mark;
+  });
+  const gone = Object.keys(before).filter((k) => !(k in now));
+  // a missing folder is a mistake, not a thousand people leaving
+  if (gone.length > 20 && gone.length > Object.keys(before).length * 0.1)
+    throw new Error(
+      `${gone.length} pictures are missing here: nothing deleted`,
+    );
+  await pool(gone, 8, async (k) => {
+    await drop(k);
+    const jpeg = portrait(k);
+    if (jpeg) await drop(jpeg);
+  });
+  if (sent || gone.length) {
+    mkdirSync(dirname(ledger), { recursive: true });
+    writeFileSync(ledger, JSON.stringify(now));
+  }
+  return { sent, gone: gone.length };
 }
 
 const read = <T>(dir: string, file: string): T | null =>
@@ -181,8 +204,19 @@ const hash = createHash("sha256")
   .slice(0, 10);
 const version = `${new Date().toISOString().replace(/[-:]|\.\d+Z$/g, "")}-${hash}`;
 
+// The data doesn't pass the browser tests on its way out, so a release that lost people is stopped here.
+const was = (await s3
+  .file("current.json")
+  .json()
+  .catch(() => null)) as { version: string; people?: number } | null;
+const people = snapshot.people.length;
+if (!arg.force && was?.people && people < was.people * 0.95)
+  throw new Error(
+    `${people} people, but ${was.people} are live: not released. If that is right, run again with --force`,
+  );
+
 // pictures first, so no page ever points at one that isn't there yet
-const sent = arg["no-pictures"] ? 0 : await pictures();
+const pics = arg["no-pictures"] ? { sent: 0, gone: 0 } : await pictures();
 const t = Date.now();
 await Promise.all([
   put(
@@ -203,13 +237,33 @@ const live = await fetch(new URL("/internal/release", arg.site), {
     Authorization: `Bearer ${key}`,
     "Content-Type": "application/json",
   },
-  body: JSON.stringify({ version }),
+  body: JSON.stringify({ version, people }),
   signal: AbortSignal.timeout(30_000),
 });
 if (!live.ok)
   throw new Error(
     `the site refused the release: ${live.status} ${(await live.text()).slice(0, 200)}`,
   );
+const switched = Date.now();
+
+// Old releases still name people who have left: a day of them is enough to go back to. It is live already, so tidying up
+// that fails waits for the next release.
+try {
+  const dayAgo = Date.now() - 86_400_000;
+  const { contents = [] } = await s3.list({
+    prefix: "releases/",
+    maxKeys: 1000,
+  });
+  const old = contents.filter(
+    (o) =>
+      !o.key.includes(version) &&
+      !(was && o.key.includes(was.version)) &&
+      Date.parse(String(o.lastModified)) < dayAgo,
+  );
+  await pool(old, 8, (o) => drop(o.key));
+} catch (e) {
+  console.error(`old releases not deleted: ${(e as Error).message}`);
+}
 console.log(
-  `live: ${version} · ${snapshot.people.length} people · ${sent} pictures · upload ${uploaded - t} ms · switch ${Date.now() - uploaded} ms · all ${Date.now() - started} ms`,
+  `live: ${version} · ${people} people · ${pics.sent} pictures sent, ${pics.gone} deleted · upload ${uploaded - t} ms · switch ${switched - uploaded} ms · all ${Date.now() - started} ms`,
 );

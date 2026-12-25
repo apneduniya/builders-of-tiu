@@ -57,13 +57,19 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
   const key = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? null;
   if (!(await sameKey(key, env.RELEASE_KEY)))
     return error("not-found", 404, "Nothing here.");
-  const { version } = (await req.json()) as { version?: unknown };
+  const { version, people } = (await req.json()) as {
+    version?: unknown;
+    people?: unknown;
+  };
   if (version !== undefined) {
     if (typeof version !== "string" || !/^[\w.-]{1,80}$/.test(version))
       return error("invalid", 400, "Send the release's version.");
     if (!(await env.DATA.head(`releases/${version}.json`)))
       return error("missing", 409, "Upload the release first.");
-    await env.DATA.put("current.json", JSON.stringify({ version }));
+    await env.DATA.put(
+      "current.json",
+      JSON.stringify({ version, people: Number(people) || undefined }),
+    );
   }
   // for five minutes a page may be shown as it was while the new one is drawn; nobody waits, and nobody sees older
   const grace = version === undefined ? 0 : 300;
@@ -106,9 +112,7 @@ async function answer(req: Request, env: Env, ctx: ExecutionContext) {
   if (path === "/internal/release" && req.method === "POST")
     return goLive(req, env, ctx);
   if (isInternal(path)) return error("not-found", 404, "Nothing here.");
-  return (
-    (await picture(req, env, ctx)) ?? pages.fetch(forNext(req), env, ctx)
-  );
+  return (await picture(req, env, ctx)) ?? pages.fetch(forNext(req), env, ctx);
 }
 
 export default {

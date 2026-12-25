@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { LevelPill } from "@/components/pixel/level";
 import { PixelMark } from "@/components/pixel/mark";
 import { PartIcon } from "@/components/pixel/part-icon";
@@ -37,6 +37,7 @@ import { inSearch } from "@/lib/in-search";
 import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
 import { bqGain, payoff } from "@/lib/payoff";
 import { SITE } from "@/lib/site";
+import { release } from "@/lib/release";
 import { profileLd } from "@/lib/structured-data";
 import type { BoardId, Part, Person } from "@/lib/types";
 
@@ -212,8 +213,13 @@ function Calendar({ start, days }: { start: string; days: number[] }) {
 }
 
 export default async function Profile({ params }: PageProps<"/u/[id]">) {
-  const p = await person((await params).id);
-  if (!p) notFound();
+  const { id } = await params;
+  const p = await person(id);
+  if (!p) {
+    // someone who was taken off: their old links lead to the board (pipeline/src/removed.ts)
+    if ((await release()).removed.includes(`/u/${id}/`)) redirect("/");
+    notFound();
+  }
   const s = await snapshot();
   const meta = [
     p.year ? `${p.year} year` : null,

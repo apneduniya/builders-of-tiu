@@ -14,12 +14,12 @@ import { type AvatarSource, isIdenticon } from "./avatars";
 import { buildSnapshot, readClaims } from "./build";
 import { applyClaims, type ClaimRow, type ClaimsFile, type JoinRow } from "./claims";
 import { fetchGitHub, joinedFile, type PersonRaw } from "./fetch";
+import { sql } from "./lib/d1";
 import { paths, readJson, writeJson } from "./lib/paths";
 import type { Manual } from "./manual";
 import type { Person, Snapshot } from "./schema";
 import { NotFound } from "./sources/github";
 
-const DB = "2df9536a-d837-4447-b959-6b1a0e245cfe"; // web/wrangler.toml
 const SITE = "https://buildersof.tech";
 const LOOK_MS = 5_000;
 const PUBLISH_MS = 30_000;
@@ -97,22 +97,6 @@ async function photoOf(source: AvatarSource | undefined): Promise<string | null>
   }
 }
 
-let account: string | null = null;
-async function cf<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
-    ...init,
-    headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(15_000),
-  });
-  const body = (await res.json().catch(() => null)) as { success: boolean; result: T; errors?: { message: string }[] } | null;
-  if (!body?.success) throw new Error(`cloudflare ${res.status}: ${body?.errors?.map((e) => e.message).join("; ") ?? "no answer"}`);
-  return body.result;
-}
-async function sql<T>(query: string, ...params: (string | null)[]): Promise<T[]> {
-  account ??= process.env.CLOUDFLARE_ACCOUNT_ID ?? (await cf<{ id: string }[]>("/accounts"))[0]!.id;
-  const [r] = await cf<{ results: T[] }[]>(`/accounts/${account}/d1/database/${DB}/query`, { method: "POST", body: JSON.stringify({ sql: query, params }) });
-  return r?.results ?? [];
-}
 const run = (...cmd: string[]) => Bun.spawn(cmd, { stdout: "ignore", stderr: "ignore" }).exited.catch(() => 1);
 const save = (id: string, data: Instant | null) =>
   // only while the claim stands: someone who unclaimed meanwhile leaves nothing behind

@@ -34,8 +34,9 @@ export type PersonRaw = {
  *  Without it, a fetch run by hand skips whoever was fetched in the last 4 hours. */
 const ALL = process.env.FETCH_ALL === "1";
 const FRESH_MS = 4 * 3_600_000;
-/** People fetched at once. GitHub locks us out for 5 minutes when we ask for too much in one minute: 8 did, 4 did not (22 Dec 2026). */
-const AT_ONCE = 4;
+/** People fetched at once, about three questions each. GitHub locks us out for 5 minutes when we ask for too much in one minute: the
+ *  sync of everyone asks for 2 people at once (daily.sh), a few who changed go 4 at a time. */
+const AT_ONCE = Number(process.env.AT_ONCE) || 4;
 const fresh = (iso?: string) => !ALL && !!iso && Date.now() - Date.parse(iso) < FRESH_MS;
 
 const keyOf = (c: Candidate) => (c.github ? c.github.toLowerCase() : `lc:${c.leetcode![0]!.toLowerCase()}`);
@@ -43,12 +44,14 @@ const keyOf = (c: Candidate) => (c.github ? c.github.toLowerCase() : `lc:${c.lee
 /** Everything we ask GitHub about one person. Throws when GitHub doesn't answer, NotFound when the account is gone. */
 export async function fetchGitHub(login: string): Promise<NonNullable<PersonRaw["github"]>> {
   const user = await fetchUser(login);
-  const { prs, total } = await fetchMergedOutsidePRs(user.login);
-  const readme = await fetchProfileReadme(user.login);
-  const activity = await fetchActivity(user).catch((e) => {
-    console.error(`activity ${user.login}: ${(e as Error).message}`);
-    return undefined;
-  });
+  const [{ prs, total }, readme, activity] = await Promise.all([
+    fetchMergedOutsidePRs(user.login),
+    fetchProfileReadme(user.login),
+    fetchActivity(user).catch((e) => {
+      console.error(`activity ${user.login}: ${(e as Error).message}`);
+      return undefined;
+    }),
+  ]);
   const text = [user.bio, user.websiteUrl, readme, ...user.socialAccounts.nodes.map((s) => s.url)].join("\n");
   return {
     user,

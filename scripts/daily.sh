@@ -56,7 +56,7 @@ echo "$out"
 bun src/private-work.ts || echo "private work: skipped after an error"
 if [ "$MODE" = full ]; then
   bun src/discover.ts || fail "discover"
-  FETCH_ALL=1 bun src/fetch.ts || fail "fetch"
+  AT_ONCE=2 FETCH_ALL=1 bun src/fetch.ts || fail "fetch"
   # that took half an hour: whoever joined meanwhile goes up with this sync too, not the next one
   out=$(bun src/claims-sync.ts) || fail "read claims"
   echo "$out"

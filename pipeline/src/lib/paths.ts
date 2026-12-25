@@ -2,12 +2,14 @@ import { mkdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..", "..", "..", "data");
+// Photos, project covers and site icons. The watcher keeps them out of web/public: there they would be packed into a deploy.
+const pictures = process.env.PICTURES_DIR || join(import.meta.dir, "..", "..", "..", "web", "public");
 
 export const paths = {
   root,
-  avatars: join(import.meta.dir, "..", "..", "..", "web", "public", "avatars"),
-  favicons: join(import.meta.dir, "..", "..", "..", "web", "public", "favicons"), // live links in the feed (favicons.ts)
-  projectShots: join(import.meta.dir, "..", "..", "..", "web", "public", "projects"), // pictures on project cards (projects.ts)
+  avatars: join(pictures, "avatars"),
+  favicons: join(pictures, "favicons"), // live links in the feed (favicons.ts)
+  projectShots: join(pictures, "projects"), // pictures on project cards (projects.ts)
   private: join(root, "private"),
   cache: join(root, "cache"),
   public: join(root, "public"),

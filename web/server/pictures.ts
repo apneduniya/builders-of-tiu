@@ -2,8 +2,9 @@
 import type { Env } from "./core";
 
 const PATH = /^\/(avatars|projects|favicons)\/[\w.-]+\.(webp|png|svg|ico|jpg)$/;
-// a day, then the old photo once more while the new one is fetched
-const KEEP = "public, max-age=86400, stale-while-revalidate=604800";
+// a browser keeps a photo for a day; we keep it ten minutes, so the photo of someone who left is gone soon after they are
+const KEEP =
+  "public, max-age=86400, s-maxage=600, stale-while-revalidate=604800";
 
 /** The picture at this address, or null when the address isn't one. */
 export async function picture(
