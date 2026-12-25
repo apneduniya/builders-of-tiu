@@ -10,6 +10,17 @@ export const idle = (timeout = 2000) =>
 
 const INPUT = ["pointerdown", "pointermove", "keydown", "wheel", "scroll"];
 
+/** Someone touched, scrolled, typed or moved the mouse. */
+export const touched = () =>
+  new Promise<void>((done) => {
+    const o = { capture: true, passive: true } as const;
+    const once = () => {
+      for (const e of INPUT) window.removeEventListener(e, once, o);
+      done();
+    };
+    for (const e of INPUT) window.addEventListener(e, once, o);
+  });
+
 /** Nobody has touched, scrolled or typed for `still` ms; after `most` ms it stops waiting for that. */
 export function untouched(still: number, most: number): Promise<void> {
   return new Promise((done) => {

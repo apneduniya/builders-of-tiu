@@ -10,8 +10,8 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-bricolage);
+  --font-mono: var(--px-mono);
+  --font-heading: var(--px-display);
   --color-surface-2: var(--surface-2);
   --color-faint: var(--faint);
   --color-hairline: var(--hairline-color);

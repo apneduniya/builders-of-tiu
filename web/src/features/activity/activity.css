@@ -442,12 +442,15 @@
 .px-ev-h {
   margin: 28px 0 0;
   color: var(--px-ink-2);
-  font: 500 clamp(30px, 4.4vw, 48px) / 1.1 var(--px-display);
+  font:
+    500 clamp(30px, 4.4vw, 48px) / 1.1 var(--font-event),
+    var(--px-display);
   letter-spacing: -0.03em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .px-ev-h .px-fd-obj {
+  font-family: var(--px-display);
   font-weight: 600;
 }
 /* in the heading the emblem stands on the baseline with the words, at a size that fits them */

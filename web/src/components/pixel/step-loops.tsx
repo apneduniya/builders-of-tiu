@@ -4,16 +4,27 @@
 // pictures, not of the screen's refresh. They are CSS animations of `visibility` in steps, which a browser can only run
 // by working out styles on every refresh, for every icon, even far below the fold: more work than the hero's river.
 //
-// This takes each one over: paused, then moved along only when its next picture is due, and only while on screen. The
-// CSS stays the one source of what loops and when, so new loops need nothing here, and without this script they simply
-// run as CSS.
+// So an icon is only its first picture until it comes on screen (.px-loop in pixel.css). Then its CSS animations begin, and
+// this takes each one over: paused, then moved along only when its next picture is due, and only while on screen. The CSS
+// stays the one source of what loops and when, so new loops need nothing here, and without this script they simply run as
+// CSS.
 import { useEffect } from "react";
+import { InlineScript } from "@/components/site/inline-script";
 import { due, type Steps } from "./step-clock";
+
+// Before the first picture is drawn, while the server's HTML is read. If the script below never starts, all of them loop
+// as plain CSS after a while.
+const HOLD = `(function(h){h.setAttribute("data-loops","held");window.__loops=setTimeout(function(){h.removeAttribute("data-loops")},8000)})(document.documentElement)`;
+declare global {
+  interface Window {
+    __loops?: number;
+  }
+}
 
 type Loop = Steps & { animation: Animation; shown: string | null };
 
 /** an endless animation that only ever jumps between pictures, or null for any other kind */
-function stepped(animation: Animation): Loop | null {
+function stepped(animation: Animation, now: number): Loop | null {
   const effect = animation.effect;
   if (!(effect instanceof KeyframeEffect)) return null;
   const { iterations, duration, delay = 0 } = effect.getTiming();
@@ -29,10 +40,8 @@ function stepped(animation: Animation): Loop | null {
       steps.push({ at: Math.round(computedOffset * duration), look: seen });
   }
   if (steps[0]?.at !== 0) return null;
-  // the parts of a drawing start on the same frame; the timeline's clock keeps them on one zero to the last digit
-  const zero =
-    animation.startTime ??
-    Number(document.timeline.currentTime) - Number(animation.currentTime ?? 0);
+  // the parts of a drawing start on the same frame, and one clock reading for all keeps them on one zero to the last digit
+  const zero = animation.startTime ?? now - Number(animation.currentTime ?? 0);
   return {
     animation,
     zero: Math.round(Number(zero)),
@@ -45,9 +54,12 @@ function stepped(animation: Animation): Loop | null {
 
 export function StepLoops() {
   useEffect(() => {
-    if (!document.getAnimations || typeof KeyframeEffect === "undefined")
+    window.clearTimeout(window.__loops);
+    if (!document.getAnimations || typeof KeyframeEffect === "undefined") {
+      document.documentElement.removeAttribute("data-loops");
       return;
-    const homes = new Map<Element, Set<Loop>>();
+    }
+    const homes = new WeakMap<Element, Set<Loop>>();
     const taken = new WeakSet<Animation>();
     const onScreen = new Set<Element>();
     let timer = 0;
@@ -79,49 +91,91 @@ export function StepLoops() {
       timer = window.setTimeout(tick, 0);
     };
 
+    const take = (animations: Animation[]) => {
+      const now = Number(document.timeline.currentTime);
+      for (const animation of animations) {
+        if (taken.has(animation)) continue;
+        const loop = stepped(animation, now);
+        const target = (animation.effect as KeyframeEffect | null)?.target;
+        const home = target?.closest("svg") ?? target;
+        if (!loop || !home) continue;
+        taken.add(animation);
+        animation.pause();
+        const loops = homes.get(home);
+        if (loops) loops.add(loop);
+        else {
+          homes.set(home, new Set([loop]));
+          sight.observe(home);
+        }
+      }
+      wake();
+    };
+
+    // icons whose loops begin now: all of them first, then their animations, so the browser works out the styles once
+    const begun = new Set<Element>();
+    let beginning = 0;
+    const begin = (icon: Element) => {
+      begun.add(icon);
+      beginning ||= window.setTimeout(() => {
+        beginning = 0;
+        for (const icon of begun) icon.setAttribute("data-on", "");
+        take([...begun].flatMap((i) => i.getAnimations({ subtree: true })));
+        begun.clear();
+      });
+    };
     const sight = new IntersectionObserver(
       (entries) => {
         for (const e of entries)
-          if (e.isIntersecting) onScreen.add(e.target);
-          else onScreen.delete(e.target);
+          if (e.isIntersecting) {
+            onScreen.add(e.target);
+            if (e.target.matches(".px-loop")) begin(e.target);
+          } else onScreen.delete(e.target);
         wake();
       },
       { rootMargin: "80px" },
     );
-    const take = (animation: Animation) => {
-      if (taken.has(animation)) return;
-      const loop = stepped(animation);
-      const target = (animation.effect as KeyframeEffect | null)?.target;
-      const home = target?.closest("svg") ?? target;
-      if (!loop || !home) return;
-      taken.add(animation);
-      animation.pause();
-      const loops = homes.get(home);
-      if (loops) loops.add(loop);
-      else {
-        homes.set(home, new Set([loop]));
-        sight.observe(home);
-      }
-      if (onScreen.has(home)) wake();
+    const find = (within: ParentNode) => {
+      for (const icon of within.querySelectorAll(".px-loop"))
+        sight.observe(icon);
     };
+    find(document);
+    take(document.getAnimations());
 
-    // rows that arrive later (more students, a filter) announce their loops as they start
+    // icons that arrive later (more students, a filter, another page), and one whose level changes under us
+    const arrivals = new MutationObserver((records) => {
+      for (const { type, target, addedNodes } of records)
+        if (type === "attributes") {
+          if (onScreen.has(target as Element)) begin(target as Element);
+          else find(target.parentNode ?? document);
+        } else
+          for (const n of addedNodes)
+            if (n instanceof Element) {
+              if (n.matches(".px-loop")) sight.observe(n);
+              else find(n);
+            }
+    });
+    arrivals.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ["data-anim"],
+    });
+    // and any other endless drawing, like the sleeping cat, as it starts
     const onStart = (e: AnimationEvent) => {
-      if (e.target instanceof Element)
-        for (const a of e.target.getAnimations()) take(a);
+      if (e.target instanceof Element && !e.target.closest(".px-loop"))
+        take(e.target.getAnimations());
     };
-    for (const a of document.getAnimations()) take(a);
     document.addEventListener("animationstart", onStart);
     document.addEventListener("visibilitychange", wake);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(beginning);
       sight.disconnect();
+      arrivals.disconnect();
       document.removeEventListener("animationstart", onStart);
       document.removeEventListener("visibilitychange", wake);
-      for (const loops of homes.values())
-        for (const { animation } of loops)
-          if (animation.playState === "paused") animation.play();
+      for (const a of document.getAnimations())
+        if (taken.has(a) && a.playState === "paused") a.play();
     };
   }, []);
-  return null;
+  return <InlineScript code={HOLD} />;
 }

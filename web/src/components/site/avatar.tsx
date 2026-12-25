@@ -8,6 +8,12 @@ function hash(id: string) {
   return h;
 }
 
+/** The small file is sharp to 48px on a 2x screen; above that each screen takes the smallest that is sharp on it. */
+const files = (id: string, size: number) =>
+  size > 48
+    ? [160, 256].map((w) => `${asset(`/avatars/${id}-${w}.webp`)} ${w}w`).join()
+    : `${asset(`/avatars/${id}-96.webp`)} 2x`;
+
 export function Avatar({
   id,
   has,
@@ -35,11 +41,8 @@ export function Avatar({
       // biome-ignore lint/performance/noImgElement: static export, images are pre-sized WebP
       <img
         src={src ?? asset(`/avatars/${id}-${size > 48 ? 256 : 96}.webp`)}
-        srcSet={
-          size <= 48 && !src
-            ? `${asset(`/avatars/${id}-96.webp`)} 2x`
-            : undefined
-        }
+        srcSet={src ? undefined : files(id, size)}
+        sizes={size > 48 && !src ? `${size}px` : undefined}
         alt=""
         width={size}
         height={size}

@@ -18,7 +18,13 @@ export async function picture(
   const cache = caches.default;
   const hit = await cache.match(req.url);
   if (hit) return hit;
-  const o = await env.DATA.get(pathname.slice(1));
+  const file = pathname.slice(1);
+  const o =
+    (await env.DATA.get(file)) ??
+    // the podium's size is made with the next release after someone's photo; until then the one it was made from
+    (file.endsWith("-160.webp")
+      ? await env.DATA.get(file.replace("-160.", "-256."))
+      : null);
   if (!o) return new Response("not found", { status: 404 });
   const h = new Headers({
     "Cache-Control": KEEP,

@@ -188,7 +188,7 @@ if (import.meta.main) {
   const face = snapshot.people.find((p) => p.avatar)!.id;
   mkdirSync(avatars, { recursive: true });
   const art = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#7cc4e8"/><circle cx="256" cy="210" r="96" fill="#f3c9a5"/><rect x="96" y="330" width="320" height="182" rx="90" fill="#2f5bea"/></svg>');
-  for (const size of [96, 256, 512]) await sharp(art).resize(size).webp().toFile(join(avatars, `${face}-${size}.webp`));
+  for (const size of [96, 160, 256, 512]) await sharp(art).resize(size).webp().toFile(join(avatars, `${face}-${size}.webp`));
   const levels = snapshot.people.reduce<Record<string, number>>((m, p) => ((m[p.gh?.level ?? "–"] = (m[p.gh?.level ?? "–"] ?? 0) + 1), m), {});
   console.log(`fixture: ${snapshot.people.length} people, ${feed.events.length} feed events, GitHub levels ${JSON.stringify(levels)} → ${out}`);
 }

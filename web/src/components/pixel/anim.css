@@ -9,11 +9,16 @@
 .px-anim .px-ff {
   visibility: hidden;
 }
+/* not even laid out until they play: a page of icons has a thousand of them */
+.px-anim:not(.px-loop) .px-ff {
+  display: none;
+}
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   :is(a, button, label, .px-anim-host):hover .px-anim:not(.px-loop) .px-fb {
     animation: px-off calc(var(--ms) * var(--n)) step-end;
   }
   :is(a, button, label, .px-anim-host):hover .px-anim:not(.px-loop) .px-ff {
+    display: inline;
     animation: px-on var(--ms) calc(var(--ms) * var(--i)) step-end;
   }
   /* one cell up, two, one, down: --c is one cell in px */

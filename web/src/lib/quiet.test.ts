@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { untouched } from "./quiet";
+import { touched, untouched } from "./quiet";
 
 const real = globalThis.window;
 afterEach(() => {
@@ -11,6 +11,18 @@ const page = () => {
   return w;
 };
 
+test("knows the first touch", async () => {
+  const w = page();
+  let yes = false;
+  const first = touched().then(() => {
+    yes = true;
+  });
+  await Bun.sleep(5);
+  expect(yes).toBe(false);
+  w.dispatchEvent(new Event("scroll"));
+  await first;
+  expect(yes).toBe(true);
+});
 test("waits until nobody has touched the page for a while", async () => {
   const w = page();
   const t0 = performance.now();

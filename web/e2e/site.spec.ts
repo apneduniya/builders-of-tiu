@@ -457,6 +457,139 @@ test("a profile opens simple, and 'All stats' adds the rest, sticks and can be l
   await expect(page.locator(".px-more button").first()).toBeVisible();
 });
 
+test("pages look the same with the CSS they carry as with the full stylesheets @phone", async ({
+  browser,
+  baseURL,
+  viewport,
+}) => {
+  // scripts/sheets.ts drops the rules it thinks nothing uses: a wrong guess would show here
+  const context = await browser.newContext({
+    baseURL,
+    viewport,
+    javaScriptEnabled: false,
+    reducedMotion: "reduce", // two looks at a moving drawing never match
+  });
+  const page = await context.newPage();
+  const look = async (path: string, full: boolean) => {
+    await page.route("**/*", async (route) => {
+      if (route.request().resourceType() !== "document")
+        return route.continue();
+      const response = await route.fetch();
+      const html = await response.text();
+      await route.fulfill({
+        response,
+        // the full stylesheets are still named in the page, switched off
+        body: full
+          ? html
+              .replace(
+                /<style>[\s\S]*?<\/style>(?=<link rel="stylesheet")/g,
+                "",
+              )
+              .replaceAll(' disabled=""/>', "/>")
+          : html,
+      });
+    });
+    await page.goto(path);
+    const files = await page.evaluate(
+      () => [...document.styleSheets].filter((s) => s.href).length,
+    );
+    const all = await page.evaluate(() =>
+      [...document.body.querySelectorAll("*")].map((e) => {
+        const b = e.getBoundingClientRect();
+        const s = getComputedStyle(e);
+        return `${e.tagName}.${e.getAttribute("class")} ${[b.x, b.y, b.width, b.height].map(Math.round)} ${s.font} ${s.color} ${s.backgroundColor} ${s.display} ${s.visibility}`;
+      }),
+    );
+    await page.unrouteAll();
+    return { files, all };
+  };
+  await page.goto("./");
+  const profile = await page
+    .locator("#board-list a[href*='/u/']")
+    .first()
+    .getAttribute("href");
+  for (const path of ["./", "./leetcode/", "./activity/", profile!]) {
+    const own = await look(path, false);
+    const full = await look(path, true);
+    expect([own.files, full.files > 0]).toEqual([0, true]);
+    expect(own.all.filter((x, i) => x !== full.all[i])).toEqual([]);
+  }
+  await context.close();
+});
+
+test("looping icons play on screen, one whole picture at a time, and stand still elsewhere", async ({
+  page,
+}) => {
+  await page.goto("./activity/");
+  const icons = page.locator("main .px-loop[data-anim='top']");
+  const playing = page.locator("main .px-loop[data-on]");
+  await expect(playing.first()).toBeAttached();
+  // far down the page nothing has begun, and only the first picture is there
+  const last = icons.last();
+  await expect(last).not.toHaveAttribute("data-on");
+  await expect(last.locator(".px-ff").first()).toHaveCSS("display", "none");
+  await expect(last.locator(".px-fb")).toHaveCSS("visibility", "visible");
+
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toHaveAttribute("data-on");
+  const seen = await last.evaluate(
+    (icon) =>
+      new Promise<number[][]>((done) => {
+        const parts = [...icon.querySelectorAll(".px-fb, .px-ff")];
+        const seen: number[][] = [];
+        const until = performance.now() + 3500; // a little over one round
+        const look = () => {
+          const now = parts.flatMap((p, i) =>
+            getComputedStyle(p).visibility === "visible" ? [i] : [],
+          );
+          if (`${now}` !== `${seen.at(-1)}`) seen.push(now);
+          if (performance.now() < until) requestAnimationFrame(look);
+          else done(seen);
+        };
+        look();
+      }),
+  );
+  expect(seen.length).toBeGreaterThan(4);
+  expect(seen.filter((now) => now.length !== 1)).toEqual([]);
+});
+
+test("a press before the page's scripts have started still counts @phone", async ({
+  page,
+}) => {
+  // every script waits until the press has happened
+  let start = () => {};
+  const hold = async () => {
+    const pressed = new Promise<void>((r) => {
+      start = r;
+    });
+    await page.unrouteAll();
+    await page.route("**/_next/static/chunks/*.js", (route) =>
+      pressed.then(() => route.continue()),
+    );
+  };
+  await hold();
+  await page.goto("./", { waitUntil: "commit" });
+  const href = await page
+    .locator("#board-list a[href*='/u/']")
+    .first()
+    .getAttribute("href");
+  await page.getByRole("button", { name: "Find a student" }).first().click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  start();
+  await expect(page.getByRole("dialog")).toBeVisible();
+
+  await hold();
+  await page.goto(href!, { waitUntil: "commit" });
+  const points = page.getByRole("heading", { name: "Where the points come" });
+  await page
+    .getByRole("group", { name: "how much to show" })
+    .getByText("All stats")
+    .click();
+  await expect(points).toBeHidden();
+  start();
+  await expect(points).toBeVisible();
+});
+
 test("methodology renders the published scoring rules", async ({ page }) => {
   await page.goto("method/");
   await expect(
