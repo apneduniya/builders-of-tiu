@@ -927,6 +927,14 @@ test("RSS lists the feed, and each item opens the event's own page", async ({
   page,
   request,
 }) => {
+  await page.goto("activity/");
+  const rss = page.getByRole("link", { name: "RSS", exact: true });
+  await expect(rss).toBeVisible();
+  await expect(rss).toHaveAttribute(
+    "href",
+    `${process.env.BASE_PATH ?? ""}/activity.xml`,
+  );
+
   const res = await request.get("activity.xml");
   expect(res.ok()).toBe(true);
   const xml = await res.text();
