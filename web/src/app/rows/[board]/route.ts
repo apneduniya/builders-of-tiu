@@ -1,4 +1,5 @@
 import { everyone } from "@/lib/data";
+import { drawnFrom, LISTS } from "@/lib/release";
 import type { BoardId } from "@/lib/types";
 
 // /data/<board>.json-style static files: the full row list, resting people last, fetched only when

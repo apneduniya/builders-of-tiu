@@ -1,48 +1,53 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { startTransition, useEffect, useRef } from "react";
+import { useLive } from "@/hooks/use-live";
 import {
   claimIndexQuery,
+  feedKeysQuery,
   meQuery,
+  newQuery,
+  rowsQuery,
   searchQuery,
   versionQuery,
 } from "@/lib/query";
 import { syncSession, usePage } from "@/lib/store";
 
-const RELOADED = "standings:reloaded";
-const JUST_BACK = 10_000;
-
-/** Would a reload take something away: a form, an open dialog, a run, typing, or rows the first load doesn't draw? */
+/** Would new numbers get in the way: a form, an open dialog, a run, typing? */
 const busy = (path: string) =>
   /^\/(me|claim)(\/|$)/.test(path) ||
   !!document.querySelector(
     '[role="dialog"], [popover]:popover-open, [data-state="play"], [data-state="pause"]',
   ) ||
-  document.querySelectorAll("[data-board-list]").length > 1 ||
   !!document.activeElement?.matches(
-    "input, textarea, select, [contenteditable]",
+    "input:not([type=radio], [type=checkbox]), textarea, select, [contenteditable]",
   );
 
+/** The first ask is spread out, so a full house of tabs doesn't ask in the same instant. The rest are for a page that was
+ *  still being drawn: until it is ready the site hands out the one before. */
+const FIRST = 1_500;
+const AGAIN = [2_000, 4_000, 8_000];
+const LATER = 5_000;
+
 /**
- * Keeps an open tab in step with the site. The site is published again four times a day, and within the hour of someone
- * claiming their profile, so a tab left open (or a page brought back with Back) could show yesterday's home page beside
- * today's activity. On return to a tab with a newer build live, the page reloads if that costs the visitor nothing;
- * otherwise the next link they follow is a full load. It never reloads under someone who is reading.
+ * Keeps an open tab in step with the site (ADR 0015). When a newer release is live, the page asks for itself again and the
+ * new numbers take their places: no reload, no scroll, and never in the middle of something. The lists the browser fetched
+ * on its own are fetched again with it, so they never disagree with the page. If the page can't catch up, the next link is
+ * a full load.
  */
 export function Freshness({ version }: { version: string }) {
   const path = usePathname();
+  const router = useRouter();
   const client = useQueryClient();
   const { data: live } = useQuery(versionQuery(version));
   const outdated = live !== version;
-  const back = useRef(Number.NEGATIVE_INFINITY);
+  useLive(version);
 
   useEffect(() => {
     const returned = () => {
-      if (document.hidden) return;
-      back.current = performance.now();
-      syncSession();
+      if (!document.hidden) syncSession();
     };
     // Back can bring a whole page back from memory, settings included, without loading anything
     const shown = (e: PageTransitionEvent) => {
@@ -51,40 +56,47 @@ export function Freshness({ version }: { version: string }) {
       for (const q of [versionQuery(version), meQuery, claimIndexQuery])
         void client.invalidateQueries({ queryKey: q.queryKey });
     };
-    // they have started doing something, so leave the page alone
-    const acted = () => {
-      back.current = Number.NEGATIVE_INFINITY;
-    };
     document.addEventListener("visibilitychange", returned);
     window.addEventListener("focus", syncSession);
     window.addEventListener("pageshow", shown);
-    const acts = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
-    for (const a of acts) window.addEventListener(a, acted, { passive: true });
     return () => {
       document.removeEventListener("visibilitychange", returned);
       window.removeEventListener("focus", syncSession);
       window.removeEventListener("pageshow", shown);
-      for (const a of acts) window.removeEventListener(a, acted);
     };
+  }, [client, version]);
+
+  // the page has caught up: what the browser fetched for the old one goes with it
+  const drawn = useRef(version);
+  useEffect(() => {
+    if (drawn.current === version) return;
+    drawn.current = version;
+    for (const q of [
+      rowsQuery("github"),
+      rowsQuery("leetcode"),
+      searchQuery,
+      feedKeysQuery,
+      claimIndexQuery,
+      newQuery,
+    ])
+      void client.invalidateQueries({ queryKey: q.queryKey });
   }, [client, version]);
 
   useEffect(() => {
     usePage.setState({ outdated });
     if (!outdated) return;
-    // search leads to other pages, which will come from the new build, so its list should too
-    void client.invalidateQueries({ queryKey: searchQuery.queryKey });
-    if (performance.now() - back.current < JUST_BACK && !busy(path)) {
-      try {
-        // once per page and build: if the network still hands out the old page, don't go round in circles
-        const mark = `${path} ${live}`;
-        if (sessionStorage.getItem(RELOADED) !== mark) {
-          sessionStorage.setItem(RELOADED, mark);
-          window.location.reload();
-          return;
-        }
-      } catch {}
-    }
-    // Before React's router sees the click, so the browser follows the link itself and loads the new build.
+    let asked = 0;
+    const ask = () => {
+      if (document.hidden || busy(path)) {
+        timer = setTimeout(ask, LATER);
+        return;
+      }
+      startTransition(() => router.refresh());
+      const wait = AGAIN[asked++];
+      if (wait) timer = setTimeout(ask, wait);
+    };
+    let timer = setTimeout(ask, Math.random() * FIRST);
+    // Before React's router sees the click, so the browser follows the link itself and loads the new release.
     const follow = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.("a[href]");
       if (!(a instanceof HTMLAnchorElement) || a.origin !== location.origin)
@@ -93,8 +105,11 @@ export function Freshness({ version }: { version: string }) {
       e.stopImmediatePropagation();
     };
     window.addEventListener("click", follow, true);
-    return () => window.removeEventListener("click", follow, true);
-  }, [outdated, live, path, client]);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("click", follow, true);
+    };
+  }, [outdated, path, router]);
 
   return null;
 }

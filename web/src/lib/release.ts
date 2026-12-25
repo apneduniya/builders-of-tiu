@@ -38,6 +38,11 @@ export const drawnFrom = (tag: string) =>
 
 /** Every page: a new release is live. */
 export const RELEASE = "release";
+/**
+ * The lists a tab fetches on its own (rows, search, the feed's keys). They are kept by the tab and join a page that is already
+ * new, so unlike pages they are never handed out while out of date.
+ */
+export const LISTS = "lists";
 /** One person's page: they changed something about themselves. */
 export const ownerTag = (id: string) => `owner:${id}`;
 

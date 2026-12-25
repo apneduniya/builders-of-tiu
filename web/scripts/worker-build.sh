@@ -3,4 +3,4 @@
 # code with pipeline/; OPEN_NEXT_ROOT tells the adapter so (patches/@opennextjs%2Faws*).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OPEN_NEXT_ROOT="$(cd .. && pwd -P)" exec bash scripts/heavy.sh node node_modules/@opennextjs/cloudflare/dist/cli/index.js build -c wrangler.live.jsonc "$@"
+NEXT_PUBLIC_LIVE=1 OPEN_NEXT_ROOT="$(cd .. && pwd -P)" exec bash scripts/heavy.sh node node_modules/@opennextjs/cloudflare/dist/cli/index.js build -c wrangler.live.jsonc "$@"

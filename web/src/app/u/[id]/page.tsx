@@ -36,8 +36,8 @@ import { displayName, nf, siteLabel } from "@/lib/format";
 import { inSearch } from "@/lib/in-search";
 import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
 import { bqGain, payoff } from "@/lib/payoff";
-import { SITE } from "@/lib/site";
 import { release } from "@/lib/release";
+import { SITE } from "@/lib/site";
 import { profileLd } from "@/lib/structured-data";
 import type { BoardId, Part, Person } from "@/lib/types";
 

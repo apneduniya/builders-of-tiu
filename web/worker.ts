@@ -16,11 +16,13 @@ import * as fresh from "./functions/api/new";
 import * as posthog from "./functions/api/p/[[path]]";
 import * as visit from "./functions/api/visit";
 import { type Ctx, type Env, error } from "./server/core";
+import { listen, tell } from "./server/live";
 import { isInternal, type Next, redraw, sameKey } from "./server/pages";
 import { picture } from "./server/pictures";
 
 // @ts-expect-error made by `opennextjs-cloudflare build`
 export { DOQueueHandler, DOShardedTagCache } from "./.open-next/worker.js";
+export { LiveBoard } from "./server/live";
 
 const pages = next as Next;
 
@@ -73,8 +75,17 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
   }
   // for five minutes a page may be shown as it was while the new one is drawn; nobody waits, and nobody sees older
   const grace = version === undefined ? 0 : 300;
-  await redraw(pages, env, ctx, new URL(req.url).origin, ["release"], grace);
-  return Response.json({ live: version ?? "again" });
+  const { origin } = new URL(req.url);
+  await redraw(pages, env, ctx, origin, ["release"], grace);
+  await redraw(pages, env, ctx, origin, ["lists"]);
+  // the tabs ask for their page again, and until it is redrawn they get the old one and try once more (freshness.tsx)
+  const tabs = version
+    ? await tell(env, version as string).catch((e) => {
+        console.error("tabs not told", e);
+        return 0;
+      })
+    : 0;
+  return Response.json({ live: version ?? "again", tabs });
 }
 
 /**
@@ -90,6 +101,7 @@ function forNext(req: Request): Request {
 
 async function answer(req: Request, env: Env, ctx: ExecutionContext) {
   const { pathname: path } = new URL(req.url);
+  if (path === "/api/live") return listen(req, env);
   if (path.startsWith("/api/")) {
     const handler =
       apiFor(path)?.[
@@ -118,7 +130,7 @@ async function answer(req: Request, env: Env, ctx: ExecutionContext) {
 export default {
   async fetch(req, env, ctx) {
     const res = await answer(req, env, ctx);
-    if (!env.PREVIEW) return res;
+    if (!env.PREVIEW || res.webSocket) return res;
     const hidden = new Response(res.body, res);
     hidden.headers.set("X-Robots-Tag", "noindex");
     return hidden;

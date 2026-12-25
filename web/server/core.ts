@@ -6,6 +6,8 @@ export interface Env {
   ASSETS: Fetcher;
   /** releases and pictures (ADR 0015) */
   DATA: R2Bucket;
+  /** the tabs that are open (server/live.ts) */
+  LIVE: DurableObjectNamespace;
   /** what the pipeline signs a release with */
   RELEASE_KEY?: string;
   /** set on the preview, which search engines must leave alone */
