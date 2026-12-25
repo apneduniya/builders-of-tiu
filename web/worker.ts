@@ -1,0 +1,119 @@
+// The site's Worker (ADR 0015): the claim API, the pipeline's pictures, and Next for every page.
+// @ts-expect-error made by `opennextjs-cloudflare build`
+import next from "./.open-next/worker.js";
+import * as setup from "./functions/api/app/setup";
+import * as callback from "./functions/api/auth/callback";
+import * as signout from "./functions/api/auth/signout";
+import * as start from "./functions/api/auth/start";
+import * as join from "./functions/api/join";
+import * as me from "./functions/api/me";
+import * as app from "./functions/api/me/app";
+import * as challenge from "./functions/api/me/leetcode/challenge";
+import * as verify from "./functions/api/me/leetcode/verify";
+import * as repos from "./functions/api/me/repos";
+import * as unclaim from "./functions/api/me/unclaim";
+import * as fresh from "./functions/api/new";
+import * as posthog from "./functions/api/p/[[path]]";
+import * as visit from "./functions/api/visit";
+import { type Ctx, type Env, error } from "./server/core";
+import { isInternal, type Next, redraw, sameKey } from "./server/pages";
+import { picture } from "./server/pictures";
+
+// @ts-expect-error made by `opennextjs-cloudflare build`
+export { DOQueueHandler, DOShardedTagCache } from "./.open-next/worker.js";
+
+const pages = next as Next;
+
+type Handler = (ctx: Ctx) => Response | Promise<Response>;
+type Module = {
+  onRequestGet?: Handler;
+  onRequestPost?: Handler;
+  onRequestPatch?: Handler;
+  onRequestDelete?: Handler;
+};
+const API: Record<string, Module> = {
+  "/api/app/setup": setup,
+  "/api/auth/callback": callback,
+  "/api/auth/signout": signout,
+  "/api/auth/start": start,
+  "/api/join": join,
+  "/api/me": me,
+  "/api/me/app": app,
+  "/api/me/leetcode/challenge": challenge,
+  "/api/me/leetcode/verify": verify,
+  "/api/me/repos": repos,
+  "/api/me/unclaim": unclaim,
+  "/api/new": fresh,
+  "/api/visit": visit,
+};
+const apiFor = (path: string): Module | undefined =>
+  path.startsWith("/api/p/") ? posthog : API[path.replace(/\/$/, "")];
+
+/**
+ * POST /internal/release { version }: the pipeline has uploaded a release; make it the live one. Without a version, the
+ * live one is drawn again: what a deploy brings was drawn while it was built.
+ */
+async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
+  const key = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? null;
+  if (!(await sameKey(key, env.RELEASE_KEY)))
+    return error("not-found", 404, "Nothing here.");
+  const { version } = (await req.json()) as { version?: unknown };
+  if (version !== undefined) {
+    if (typeof version !== "string" || !/^[\w.-]{1,80}$/.test(version))
+      return error("invalid", 400, "Send the release's version.");
+    if (!(await env.DATA.head(`releases/${version}.json`)))
+      return error("missing", 409, "Upload the release first.");
+    await env.DATA.put("current.json", JSON.stringify({ version }));
+  }
+  // for five minutes a page may be shown as it was while the new one is drawn; nobody waits, and nobody sees older
+  const grace = version === undefined ? 0 : 300;
+  await redraw(pages, env, ctx, new URL(req.url).origin, ["release"], grace);
+  return Response.json({ live: version ?? "again" });
+}
+
+/** Pages end in a slash, as they always have; files, share images and rows don't, and must answer without a detour. */
+function withSlash(req: Request): Response | null {
+  const url = new URL(req.url);
+  if (/\/$|\.[a-z\d]+$|\/opengraph-image$|^\/rows\//.test(url.pathname))
+    return null;
+  url.pathname += "/";
+  return Response.redirect(url.toString(), 308);
+}
+
+async function answer(req: Request, env: Env, ctx: ExecutionContext) {
+  const { pathname: path } = new URL(req.url);
+  if (path.startsWith("/api/")) {
+    const handler =
+      apiFor(path)?.[
+        `onRequest${req.method[0]}${req.method.slice(1).toLowerCase()}` as keyof Module
+      ];
+    if (!handler) return error("not-found", 404, "Nothing here.");
+    return handler({
+      request: req,
+      env,
+      params: {},
+      data: {},
+      waitUntil: ctx.waitUntil.bind(ctx),
+      // what they changed is saved by now, so a page that couldn't be redrawn is ours to hear about, not theirs
+      redraw: (tags: string[]) =>
+        redraw(pages, env, ctx, new URL(req.url).origin, tags).catch((e) =>
+          console.error("not redrawn", tags, e),
+        ),
+    } as unknown as Ctx);
+  }
+  if (path === "/internal/release" && req.method === "POST")
+    return goLive(req, env, ctx);
+  if (isInternal(path)) return error("not-found", 404, "Nothing here.");
+  const moved = withSlash(req);
+  return moved ?? (await picture(req, env, ctx)) ?? pages.fetch(req, env, ctx);
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const res = await answer(req, env, ctx);
+    if (!env.PREVIEW) return res;
+    const hidden = new Response(res.body, res);
+    hidden.headers.set("X-Robots-Tag", "noindex");
+    return hidden;
+  },
+} satisfies ExportedHandler<Env>;

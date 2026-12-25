@@ -1,0 +1,42 @@
+// The site as a Worker (ADR 0015). This is the preview: its own database and bucket, nothing shared with buildersof.tech.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "builders-of-tiu-preview",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-30",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "builders-of-tiu-preview" }
+  ],
+  "r2_buckets": [
+    { "binding": "DATA", "bucket_name": "builders-of-tiu-preview-data" },
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "builders-of-tiu-preview-cache"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "builders-of-tiu-preview",
+      "database_id": "d8e2467a-7b8e-446d-86b5-fb9fde7d2469",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
+      { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"]
+    }
+  ],
+  // kept out of search: only buildersof.tech should be found
+  "vars": { "PREVIEW": "1" },
+  "observability": { "enabled": true }
+}

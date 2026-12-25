@@ -26,3 +26,8 @@ design/MOODBOARD.html
 web/src/app/fonts/
 web/src/features/og/fonts/
 __pycache__/
+
+# made by web/scripts/generate.mjs
+web/src/generated/
+web/.open-next/
+web/.wrangler/

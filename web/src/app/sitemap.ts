@@ -6,8 +6,8 @@ import { SITE } from "@/lib/site";
 export const dynamic = "force-static";
 
 /** The boards, the feed, the names, the rules and every profile search should list (lib/in-search.ts). */
-export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = snapshot().generatedAt;
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const lastModified = (await snapshot()).generatedAt;
   return [
     ...[
       "/",
@@ -21,7 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
     })),
     { url: `${SITE}/method/` },
-    ...people()
+    ...(await people())
       .filter(inSearch)
       .map((p) => ({ url: `${SITE}/u/${p.id}/`, lastModified })),
   ];

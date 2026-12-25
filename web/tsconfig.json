@@ -31,5 +31,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "functions", "server", "test/worker"]
+  "exclude": ["node_modules", "functions", "server", "test/worker", "worker.ts", ".open-next"]
 }

@@ -9,7 +9,12 @@ import {
   signOutCookies,
 } from "../../../server/core";
 
-export const onRequestPost = async ({ request, env, waitUntil }: Ctx) => {
+export const onRequestPost = async ({
+  request,
+  env,
+  waitUntil,
+  redraw,
+}: Ctx) => {
   if (!sameOrigin(request))
     return error("origin", 403, "Use the button on the site.");
   const c = await currentClaim(env, request);
@@ -28,5 +33,6 @@ export const onRequestPost = async ({ request, env, waitUntil }: Ctx) => {
       c.github_id,
     ),
   ]);
+  await redraw([`owner:${c.person_id}`, "release"]);
   return json({ ok: true }, 200, signOutCookies(request));
 };

@@ -33,7 +33,7 @@ const expired = () => error("expired", 401, "Connect GitHub again to go on.");
 export const onRequestGet = async (ctx: Ctx) => {
   const pass = await passOf(ctx);
   if (!pass) return expired();
-  const own = (await claimIndex(ctx.env, ctx.request)).byNode[pass.g] ?? null;
+  const own = (await claimIndex(ctx.env)).byNode[pass.g] ?? null;
   return json({ login: pass.login, personId: own });
 };
 
@@ -45,7 +45,7 @@ export const onRequestPost = async (ctx: Ctx) => {
   if (!pass) return expired();
   if (await limited(env, request, "join", 20, pass.g))
     return error("busy", 429, "Too many tries. Try again in an hour.");
-  const profile = profileFor(await claimIndex(env, request), pass);
+  const profile = profileFor(await claimIndex(env), pass);
   if (!profile)
     return error(
       "taken",
@@ -67,6 +67,8 @@ export const onRequestPost = async (ctx: Ctx) => {
   );
   if (!row)
     return error("taken", 409, "Someone has already claimed this profile.");
+  // the blue tick is on the boards too
+  await ctx.redraw([`owner:${row.person_id}`, "release"]);
   return json({ ok: true, personId: row.person_id }, 200, [
     clearCookie(request, COOKIE.join),
     ...(await sessionCookies(env, request, row)),

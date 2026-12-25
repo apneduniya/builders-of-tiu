@@ -4,8 +4,8 @@ import { feedHighlights } from "@/lib/feed";
 import { FeedRow } from "./feed-row";
 
 /** "Lately at TIU": the board's side card. The newest events, one row per person; the rest is on /activity. */
-export function FeedCard() {
-  const items = feedHighlights(6);
+export async function FeedCard() {
+  const items = await feedHighlights(6);
   if (!items.length) return null;
   return (
     <section className="px-rcard has-cat" aria-labelledby="feed-title">

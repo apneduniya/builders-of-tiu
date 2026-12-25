@@ -10,6 +10,6 @@
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": ["functions/**/*.ts", "server/**/*.ts"],
+  "include": ["functions/**/*.ts", "server/**/*.ts", "worker.ts"],
   "exclude": ["server/**/*.test.ts"]
 }

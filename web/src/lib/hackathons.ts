@@ -1,24 +1,19 @@
 import "server-only";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import type { Hackathon, Hackathons } from "@pipeline/hackathons";
-import { snapshot } from "./data";
+import type { Hackathon } from "@pipeline/hackathons";
+import { release } from "./release";
 
 export type { Hackathon };
 
-/** Hackathons that aren't over on the day this was built. The file sits beside the snapshot; without it, none. */
-export function hackathons(): {
+/** Hackathons that weren't over when the release was made. */
+export async function hackathons(): Promise<{
   events: Hackathon[];
   checkedAt: string | null;
-} {
-  const dir = process.env.SNAPSHOT_PATH
-    ? dirname(process.env.SNAPSHOT_PATH)
-    : join(process.cwd(), "..", "data", "public");
-  const file = join(dir, "hackathons.json");
-  if (!existsSync(file)) return { events: [], checkedAt: null };
-  const { events, checkedAt } = JSON.parse(
-    readFileSync(file, "utf8"),
-  ) as Hackathons;
-  const now = Date.parse(snapshot().generatedAt);
-  return { events: events.filter((e) => Date.parse(e.ends) > now), checkedAt };
+}> {
+  const { hackathons: h, snapshot } = await release();
+  if (!h) return { events: [], checkedAt: null };
+  const now = Date.parse(snapshot.generatedAt);
+  return {
+    events: h.events.filter((e) => Date.parse(e.ends) > now),
+    checkedAt: h.checkedAt,
+  };
 }

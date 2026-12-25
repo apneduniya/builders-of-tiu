@@ -18,7 +18,7 @@ export default async function Image() {
       <Words
         title="TIU students, A to Z"
         lines={[
-          `${people().length} students and the work`,
+          `${(await people()).length} students and the work`,
           "they have made public.",
         ]}
       />

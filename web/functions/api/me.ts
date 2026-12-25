@@ -10,7 +10,14 @@ import {
   sameOrigin,
   signOutCookies,
 } from "../../server/core";
-import { type Patch, validatePatch, view } from "../../server/me";
+import {
+  type Patch,
+  pagesFor,
+  pinCards,
+  validatePatch,
+  view,
+} from "../../server/me";
+import { publicRepos } from "../../server/upstream";
 
 async function load(ctx: Ctx, c: ClaimRow) {
   const ch = await ctx.env.DB.prepare(
@@ -73,6 +80,16 @@ export const onRequestPatch = async (ctx: Ctx) => {
     sets.push(`${col[k as keyof Patch]} = ?${vals.length + 1}`);
     vals.push(typeof v === "boolean" ? (v ? 1 : 0) : v);
   }
+  if (p.pins !== undefined) {
+    // a GitHub that doesn't answer costs the new cards, not the choice: the next release fills them in
+    const cards = p.pins
+      ? await publicRepos(env, c.login)
+          .then((repos) => pinCards(JSON.parse(p.pins!), repos))
+          .catch(() => null)
+      : null;
+    sets.push(`pin_cards = ?${vals.length + 1}`);
+    vals.push(cards && JSON.stringify(cards));
+  }
   if (sets.length) {
     vals.push(new Date().toISOString(), c.github_id);
     await env.DB.prepare(
@@ -80,6 +97,7 @@ export const onRequestPatch = async (ctx: Ctx) => {
     )
       .bind(...vals)
       .run();
+    await ctx.redraw(pagesFor(p, c.person_id));
   }
   const fresh = await env.DB.prepare(
     "SELECT * FROM claims WHERE github_id = ?1",

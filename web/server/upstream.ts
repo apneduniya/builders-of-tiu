@@ -120,12 +120,14 @@ export type OwnRepo = {
   description: string | null;
   stars: number;
   lang: string | null;
+  homepage: string | null;
 };
 type GitHubRepo = {
   name: string;
   description: string | null;
   stargazers_count: number;
   language: string | null;
+  homepage: string | null;
   fork: boolean;
   private: boolean;
 };
@@ -140,7 +142,12 @@ export async function publicRepos(env: Env, login: string): Promise<OwnRepo[]> {
     );
     const res = await fetch(u, {
       headers: {
-        Authorization: `Basic ${btoa(`${env.GITHUB_CLIENT_ID}:${env.GITHUB_CLIENT_SECRET}`)}`,
+        // the preview has no GitHub app of its own, and this is public data
+        ...(env.PREVIEW
+          ? {}
+          : {
+              Authorization: `Basic ${btoa(`${env.GITHUB_CLIENT_ID}:${env.GITHUB_CLIENT_SECRET}`)}`,
+            }),
         Accept: "application/vnd.github+json",
         "User-Agent": UA,
       },
@@ -155,6 +162,7 @@ export async function publicRepos(env: Env, login: string): Promise<OwnRepo[]> {
           description: r.description,
           stars: r.stargazers_count,
           lang: r.language,
+          homepage: r.homepage || null,
         });
     if (list.length < 100) break;
   }

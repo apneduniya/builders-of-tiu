@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { PartIcon } from "@/components/pixel/part-icon";
 import { SceneCard } from "@/components/pixel/scene-card";
@@ -31,6 +31,7 @@ type OnChange = (patch: Partial<Me>) => void;
 
 export function Settings() {
   const client = useQueryClient();
+  const router = useRouter();
   const { data: me, isPending, isFetching, refetch } = useQuery(meQuery);
   // only the name, photo and counts: settings still open when this file can't load
   const index = useQuery(claimIndexQuery);
@@ -42,6 +43,8 @@ export function Settings() {
   const onChange = async (patch: Partial<Me>) => {
     await client.cancelQueries({ queryKey: meQuery.queryKey });
     client.setQueryData(meQuery.queryKey, (old) => old && { ...old, ...patch });
+    // pages this tab has already loaded say what they said before
+    router.refresh();
   };
 
   if (isPending || (me && index.isPending))
@@ -343,7 +346,7 @@ function usePick({
             : kept
               ? `${name} saved`
               : `${name} cleared`,
-          text: "Board updates within the hour.",
+          text: "It shows on the site now.",
           action: undoing
             ? undefined
             : { label: "Undo", run: () => again.current(before, true) },
@@ -551,7 +554,7 @@ function LinksSection({
                 id: "linkedin",
                 tone: "ok",
                 title: now.linkedin ? "LinkedIn saved" : "LinkedIn removed",
-                text: "Profile updates within the hour.",
+                text: "Your profile shows it now.",
               });
             });
           }}

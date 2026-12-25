@@ -1,10 +1,37 @@
 import { join } from "node:path";
 import type { NextConfig } from "next";
 
-// Static export (ADR 0001/0003): the whole site is files built from data/public/snapshot.json.
+// Pages are drawn on Cloudflare when their data changes and kept until it changes again (ADR 0015).
 // Served at the domain root for now. Set BASE_PATH (e.g. "/tiu") to serve it under a path later,
 // when other colleges join on buildersof.tech; raw URLs go through lib/base.ts so they follow along.
 const basePath = process.env.BASE_PATH ?? "";
+
+// THREAT-MODEL.md 3b. The site loads nothing from other origins.
+const dev = process.env.NODE_ENV === "development";
+const SECURITY = [
+  {
+    key: "Content-Security-Policy",
+    value: [
+      "default-src 'self'",
+      `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data:",
+      "font-src 'self'",
+      "connect-src 'self'",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self' https://github.com",
+      "object-src 'none'",
+    ].join("; "),
+  },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+  },
+  { key: "X-Frame-Options", value: "DENY" },
+];
 
 const nextConfig: NextConfig = {
   basePath,
@@ -19,15 +46,21 @@ const nextConfig: NextConfig = {
     // the GitHub App for verified private work (ADR 0008); empty hides that option
     NEXT_PUBLIC_GITHUB_APP_SLUG: process.env.NEXT_PUBLIC_GITHUB_APP_SLUG ?? "",
   },
-  output: "export",
   trailingSlash: true,
-  images: { unoptimized: true }, // avatars are already resized WebP from the pipeline
+  // worker.ts does it, so share images and rows keep the addresses they have always had
+  skipTrailingSlashRedirect: true,
+  images: { unoptimized: true }, // the pipeline's pictures are already the right size
   typedRoutes: true,
   reactStrictMode: true,
   poweredByHeader: false,
-  // runs at build time to make the hero scene's own scripts (components/pixel/river-bundle.ts); a native binary, so
-  // it is required, never bundled
-  serverExternalPackages: ["esbuild"],
+  // for what the Worker draws; files it doesn't draw get theirs from public/_headers
+  headers: async () => [
+    { source: "/:path*", headers: SECURITY },
+    ...["/me/:path*", "/claim/:path*", "/welcome/:path*"].map((source) => ({
+      source,
+      headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+    })),
+  ],
   // dev only: lets the dev server be opened over Tailscale (hot reload is blocked for other hosts)
   allowedDevOrigins: ["100.95.71.119", "vmi3697750.tail1b069d.ts.net"],
   // Tailwind v4 through its Turbopack loader (node_modules/next/dist/docs/app/getting-started/css.md)

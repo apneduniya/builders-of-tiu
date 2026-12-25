@@ -62,7 +62,7 @@ export const viewport: Viewport = {
   themeColor: [{ color: "#ffffff" }],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en-IN"
@@ -88,7 +88,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteFooter />
           <HoverPrefetch />
           <AwayTitle />
-          <Freshness version={version()} />
+          <Freshness version={await version()} />
           <Analytics />
         </Providers>
       </body>

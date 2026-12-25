@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Builds the site as a Cloudflare Worker into .open-next/. The project's root is the repo, not web/, because the site shares
+# code with pipeline/; OPEN_NEXT_ROOT tells the adapter so (patches/@opennextjs%2Faws*).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+OPEN_NEXT_ROOT="$(cd .. && pwd)" exec bash scripts/heavy.sh node node_modules/@opennextjs/cloudflare/dist/cli/index.js build -c wrangler.live.jsonc "$@"

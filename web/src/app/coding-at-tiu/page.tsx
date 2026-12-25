@@ -19,9 +19,9 @@ export const metadata: Metadata = {
     "An answer from public GitHub and LeetCode data: how many Techno India University (TIU) students in Kolkata are building, what they ship, and what the numbers can’t tell you.",
 };
 
-export default function CodingAtTiu() {
-  const { generatedAt } = snapshot();
-  const n = codingNumbers(people());
+export default async function CodingAtTiu() {
+  const { generatedAt } = await snapshot();
+  const n = codingNumbers(await people());
   const asOf = new Date(generatedAt).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",

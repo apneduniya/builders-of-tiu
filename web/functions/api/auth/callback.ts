@@ -31,7 +31,12 @@ type OAuthState = {
   adult: boolean;
 };
 
-export const onRequestGet = async ({ request, env, waitUntil }: Ctx) => {
+export const onRequestGet = async ({
+  request,
+  env,
+  waitUntil,
+  redraw,
+}: Ctx) => {
   if (!configured(env)) return redirect(request, "/claim/result/?r=closed");
   const q = new URL(request.url).searchParams;
   const clearOa = clearCookie(request, COOKIE.oauth, { path: "/api/auth" });
@@ -89,7 +94,7 @@ export const onRequestGet = async ({ request, env, waitUntil }: Ctx) => {
     ]);
   }
 
-  const index = await claimIndex(env, request);
+  const index = await claimIndex(env);
   const own = index.byNode[who.node_id] ?? null;
   const pass = { g: who.node_id, login: who.login, email: who.email };
 
@@ -102,6 +107,7 @@ export const onRequestGet = async ({ request, env, waitUntil }: Ctx) => {
       { classOf: null, dept: null },
     );
     if (!row) return redirect(request, "/claim/result/?r=error", [clearOa]);
+    await redraw([`owner:${row.person_id}`, "release"]);
     return redirect(request, "/welcome/", [
       clearOa,
       ...(await sessionCookies(env, request, row)),

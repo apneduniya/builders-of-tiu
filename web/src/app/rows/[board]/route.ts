@@ -13,5 +13,5 @@ export async function GET(
   _req: Request,
   { params }: { params: Promise<{ board: string }> },
 ) {
-  return Response.json(everyone((await params).board as BoardId));
+  return Response.json(await everyone((await params).board as BoardId));
 }
