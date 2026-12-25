@@ -77,8 +77,13 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
   const grace = version === undefined ? 0 : 300;
   const { origin } = new URL(req.url);
   await redraw(pages, env, ctx, origin, ["release"], grace);
-  await redraw(pages, env, ctx, origin, ["lists"]);
-  // the tabs ask for their page again, and until it is redrawn they get the old one and try once more (freshness.tsx)
+  await redraw(pages, env, ctx, origin, ["lists", "boards"]);
+  await Promise.all(
+    ["/", "/leetcode/"].map(async (p) =>
+      (await pages.fetch(new Request(origin + p), env, ctx)).text(),
+    ),
+  );
+  // the tabs ask for their page again; one that isn't redrawn yet comes as it was, and is asked for once more (freshness.tsx)
   const tabs = version
     ? await tell(env, version as string).catch((e) => {
         console.error("tabs not told", e);

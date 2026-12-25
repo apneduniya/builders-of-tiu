@@ -7,6 +7,7 @@ import { RunBand } from "@/features/run/run-band";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
 import { dataAt, everyone, snapshot, thisWeek } from "@/lib/data";
+import { BOARDS, drawnFrom } from "@/lib/release";
 import { repoStars } from "@/lib/repo";
 import type { BoardId, Level, Row } from "@/lib/types";
 import {
@@ -85,6 +86,7 @@ export async function BoardPage({
   /** Replaces the default hero (used by the hero prototypes at /proto/hero). */
   hero?: ReactNode;
 }) {
+  await drawnFrom(BOARDS);
   const s = await snapshot();
   const lists = {
     github: await everyone("github"),

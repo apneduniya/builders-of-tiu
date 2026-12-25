@@ -655,7 +655,14 @@ test("a tab catches up with a new release without a reload, and gives up politel
   await leaveMark(page);
   let asked = 0;
   page.on("request", (r) => {
-    if (r.headers().rsc && new URL(r.url()).pathname === "/method/") asked++;
+    const h = r.headers();
+    // the page asking for itself, not a link to it being made ready
+    if (
+      h.rsc &&
+      !h["next-router-prefetch"] &&
+      new URL(r.url()).pathname === "/method/"
+    )
+      asked++;
   });
   await away(page, 120_000); // nothing new: left alone
   await page.waitForTimeout(500);

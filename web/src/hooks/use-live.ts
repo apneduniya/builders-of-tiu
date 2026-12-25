@@ -16,6 +16,9 @@ const PING = 50_000;
  */
 export function useLive(own: string) {
   const client = useQueryClient();
+  // the page's own release changes as it catches up; the line stays open
+  const { queryKey } = versionQuery(own);
+  const key = queryKey[0];
   useEffect(() => {
     if (!ON) return;
     let ws: WebSocket | null = null;
@@ -38,8 +41,7 @@ export function useLive(own: string) {
         if (e.data === "pong") return;
         try {
           const { version } = JSON.parse(e.data) as { version?: unknown };
-          if (typeof version === "string")
-            client.setQueryData(versionQuery(own).queryKey, version);
+          if (typeof version === "string") client.setQueryData([key], version);
         } catch {}
       };
       line.onclose = () => {
@@ -73,5 +75,5 @@ export function useLive(own: string) {
       clearTimeout(leaving);
       close();
     };
-  }, [client, own]);
+  }, [client, key]);
 }

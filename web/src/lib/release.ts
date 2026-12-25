@@ -43,6 +43,8 @@ export const RELEASE = "release";
  * new, so unlike pages they are never handed out while out of date.
  */
 export const LISTS = "lists";
+/** The two boards, where most open tabs are: redrawn before the tabs are told, so the first ask is answered with the new one. */
+export const BOARDS = "boards";
 /** One person's page: they changed something about themselves. */
 export const ownerTag = (id: string) => `owner:${id}`;
 
