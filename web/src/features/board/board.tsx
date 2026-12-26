@@ -14,6 +14,7 @@ import { PixelSprite } from "@/components/pixel/sprite";
 import { AnchorPopover } from "@/components/site/anchor-popover";
 import { Avatar } from "@/components/site/avatar";
 import { CountTo } from "@/components/site/count-to";
+import { InPlace } from "@/components/site/in-place";
 import { SlideThumb } from "@/components/site/slide-thumb";
 import { useMe } from "@/hooks/use-me";
 import { useNewPeople, useRows } from "@/hooks/use-people";
@@ -456,7 +457,9 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
     return (
       <>
         {start === 0 && <style>{"#board-list{display:none}"}</style>}
+        <InPlace of={all} where="#board-more" />
         <ol
+          id="board-more"
           data-board-list
           aria-label={
             everyone

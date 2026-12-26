@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { count } from "@/lib/figure";
 
 const MS = 380;
 
@@ -21,13 +22,7 @@ export function CountTo({ value, from }: { value: number; from?: number }) {
     };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches)
       return set(value);
-    const t0 = performance.now();
-    let id = requestAnimationFrame(function tick(t) {
-      const p = Math.min(1, Math.max(0, (t - t0) / MS));
-      set(Math.round(start + (value - start) * (1 - (1 - p) ** 4)));
-      if (p < 1) id = requestAnimationFrame(tick);
-    });
-    return () => cancelAnimationFrame(id);
+    return count(start, value, MS, (n) => set(Math.round(n)));
   }, [value]);
   return (
     <>

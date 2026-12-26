@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef } from "react";
+import { InPlace } from "@/components/site/in-place";
 import { useLive } from "@/hooks/use-live";
 import {
   claimIndexQuery,
@@ -111,5 +112,6 @@ export function Freshness({ version }: { version: string }) {
     };
   }, [outdated, path, router]);
 
-  return null;
+  // the rows past the first 50 come on their own and look after themselves (features/board/board.tsx)
+  return <InPlace of={version} where="#board-list, .px-figs, .px-glance" />;
 }
