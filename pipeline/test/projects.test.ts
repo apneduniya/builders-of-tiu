@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { verdict } from "../src/projects";
+import { dueNow, verdict } from "../src/projects";
 import { demoVideo, readmeImages, readmeLive } from "../src/readme-media";
 import { stackOf } from "../src/stack";
 
@@ -36,4 +36,17 @@ test("a live link: gone, paused or behind a login is closed; a timeout or bot ch
   expect(verdict(404, "https://x.vercel.app/", "")).toBe("closed");
   expect(verdict(200, "https://x.w3spaces.com/", "Notice: This Page Isn't Public Yet")).toBe("closed");
   expect(verdict(403, "https://x.vercel.app/", "We're verifying your browser")).toBe("unknown");
+});
+
+test("projects are looked at once a week: never seen first, then longest ago, a few at a time", () => {
+  const DAY = 86_400_000;
+  const now = 100 * DAY;
+  const ago = (days: number) => ({ checkedAt: now - days * DAY });
+  const old = { "a/fresh": ago(1), "a/week": ago(8), "a/month": ago(30) };
+  const all = ["a/fresh", "a/week", "a/new", "a/month"].map((key) => ({ key }));
+  expect(dueNow(all, old, now).map((x) => x.key)).toEqual(["a/new", "a/month", "a/week"]);
+  expect(dueNow(all, old, now, 2).map((x) => x.key)).toEqual(["a/new", "a/month"]);
+  // one that couldn't be read is due again a day later, behind those waiting longer
+  expect(dueNow(all, { ...old, "a/new": ago(6), "a/month": ago(6) }, now).map((x) => x.key)).toEqual(["a/week"]);
+  expect(dueNow(all, { ...old, "a/new": ago(6), "a/month": ago(6) }, now + 1.5 * DAY).map((x) => x.key)).toEqual(["a/week", "a/new", "a/month"]);
 });
