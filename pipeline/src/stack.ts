@@ -32,7 +32,7 @@ const PY: [string, string[]][] = [
   ["opencv", ["opencv-python", "opencv-python-headless"]],
   ["scikitlearn", ["scikit-learn", "sklearn"]],
 ];
-const ORDER = ["nextjs", "expo", "nuxtjs", "astro", "angular", "svelte", "vuejs", "flutter", "electron", "react", "streamlit", "fastapi", "django", "flask", "nestjs", "express", "spring", "laravel", "pytorch", "tensorflow", "opencv", "scikitlearn", "threejs", "supabase", "firebase", "mongodb", "redis", "postgresql"];
+const ORDER = ["nextjs", "expo", "nuxtjs", "astro", "angular", "svelte", "vuejs", "flutter", "electron", "react", "streamlit", "fastapi", "django", "flask", "nestjs", "express", "spring", "laravel", "pytorch", "tensorflow", "opencv", "scikitlearn", "threejs", "supabase", "firebase", "mongodb", "postgresql", "redis"];
 const LANG: Record<string, string> = {
   Astro: "astro", C: "c", "C#": "csharp", "C++": "cplusplus", CSS: "css3", Dart: "dart", EJS: "nodejs", Go: "go", HTML: "html5", Java: "java",
   JavaScript: "javascript", "Jupyter Notebook": "jupyter", Kotlin: "kotlin", Lua: "lua", PHP: "php", Python: "python", R: "r", Ruby: "ruby",
