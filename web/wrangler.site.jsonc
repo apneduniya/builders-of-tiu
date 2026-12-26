@@ -1,0 +1,50 @@
+// buildersof.tech as a Worker (ADR 0015), with the live database and data. The preview is wrangler.live.jsonc.
+// The site itself comes in through a route on buildersof.tech/*, which runs in front of the old Pages project: without the
+// route, Pages answers again.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "builders-of-tiu-site",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-30",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "builders-of-tiu-site" }
+  ],
+  "r2_buckets": [
+    { "binding": "DATA", "bucket_name": "builders-of-tiu-data" },
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "builders-of-tiu-cache"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "builders-of-tiu",
+      "database_id": "2df9536a-d837-4447-b959-6b1a0e245cfe",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
+      {
+        "name": "NEXT_TAG_CACHE_DO_SHARDED",
+        "class_name": "DOShardedTagCache"
+      },
+      { "name": "LIVE", "class_name": "LiveBoard" }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"]
+    },
+    { "tag": "v2", "new_sqlite_classes": ["LiveBoard"] }
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "next.buildersof.tech", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

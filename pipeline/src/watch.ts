@@ -8,7 +8,7 @@
 //
 // And it works through whoever changed, a few at a time, the people who are waiting for it first: fetch.ts asks about them
 // again, build.ts ranks everyone, and web/scripts/release.ts puts the result live. Nothing is released when nothing on the
-// site would change.
+// site would change. SIGUSR1 asks for a round now: someone was taken off by hand (docs/OPERATIONS.md).
 import { createHash } from "node:crypto";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
@@ -163,6 +163,10 @@ async function main() {
   let looking = false;
   let picturing: Promise<unknown> | null = null;
   let failing = 0;
+  let poked = false;
+  process.on("SIGUSR1", () => {
+    poked = true;
+  });
   log("watching");
   for (;;) {
     try {
@@ -186,6 +190,11 @@ async function main() {
       const claims = await claimsMark();
       // the queue is otherwise empty, so this is the time for whoever was asked about longest ago
       if (!queue.size && claims === s.claims && due("oldest")) for (const k of longestAgo(await roster(), OLDEST, RECENT)) add(k, { why: "longest ago" });
+      // one that comes during a round gets a round of its own: this one may have read the lists already
+      if (poked) {
+        poked = false;
+        s.owed = true;
+      }
       if (claims !== s.claims || queue.size || s.owed || !s.live) {
         const asked = await work(s, claims);
         // pictures of projects someone just picked: slow, so they follow on their own, with the next release
