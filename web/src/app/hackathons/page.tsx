@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
 import { WinsList } from "@/features/guides/wins-list";
+import { asset } from "@/lib/base";
 import { snapshot } from "@/lib/data";
 import { type Hackathon, hackathons } from "@/lib/hackathons";
 import "@/features/guides/guides.css";
@@ -126,6 +127,14 @@ function Event({ e, now }: { e: Hackathon; now: number }) {
             : `${month(e.starts) === month(e.ends) ? day(e.starts) : dayMonth(e.starts)} to ${dayMonth(e.ends)}`}
           , {place}
         </p>
+        <a
+          className="text-sm underline underline-offset-4"
+          href={asset(`/hackathons/${e.slug}/event.ics`)}
+          download={`${e.slug}.ics`}
+          aria-label={`Add to calendar: ${e.name}`}
+        >
+          Add to calendar
+        </a>
         {(e.applyBy || e.team || e.nearby) && (
           <ul className="px-hk-tags" aria-label="Details">
             {e.applyBy && (
