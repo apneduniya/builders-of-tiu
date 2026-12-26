@@ -26,7 +26,7 @@ const busy = (path: string) =>
   );
 
 /** The first ask is spread out, so a full house of tabs doesn't ask in the same instant. The rest are for a page that was
- *  still being drawn: until it is ready the site hands out the one before. */
+ *  being drawn just as the release came in. */
 const FIRST = 1_500;
 const AGAIN = [2_000, 4_000, 8_000];
 const LATER = 5_000;

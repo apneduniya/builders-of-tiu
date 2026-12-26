@@ -1,5 +1,4 @@
 import { everyone } from "@/lib/data";
-import { drawnFrom, LISTS } from "@/lib/release";
 import type { BoardId } from "@/lib/types";
 
 // The full row list, resting people last, fetched only when someone filters or asks for every row.
@@ -13,6 +12,5 @@ export async function GET(
   _req: Request,
   { params }: { params: Promise<{ board: string }> },
 ) {
-  await drawnFrom(LISTS);
   return Response.json(await everyone((await params).board as BoardId));
 }

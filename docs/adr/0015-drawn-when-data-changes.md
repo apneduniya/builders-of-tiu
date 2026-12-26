@@ -9,7 +9,7 @@ The site was files (`output: "export"`). Any change, even one student ticking on
 - **Next draws pages on a Cloudflare Worker** (OpenNext adapter) when someone first asks for one, and keeps it until what it shows changes (ISR). 36 pages are drawn at build time instead of 3,112.
 - **A release is one immutable file.** The pipeline uploads `releases/<version>.json` to R2 and asks the site to switch (`/internal/release`, signed). Ranks only make sense together, so a page never mixes two releases.
 - **What owners change about themselves is read from D1** when a page is drawn (`web/src/lib/edits.ts`), and saving redraws the pages that show it.
-- **Two tags:** `release` (every page) and `owner:<id>` (one person's page and share images). A release may be shown up to five minutes late while the new page is drawn; an owner's edit never is.
+- **Two tags:** `release` (every page) and `owner:<id>` (one person's page and share images). Both take effect at once: whoever asks next waits a second or so for the new page. (Until 27 Dec 2026 a release let the old page be shown for five minutes more. A tag has one expiry time, so each release put it off again, and pages hours old were handed out.)
 - **Pictures** come from R2 through the Worker, so a new photo needs no deploy.
 - **A deploy is for code only**, and ends by redrawing everything from live data.
 
