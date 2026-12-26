@@ -709,6 +709,81 @@ test("a new publish never reloads under someone reading; their next link loads f
   await expect.poll(() => kept(page).catch(() => true)).toBe(false);
 });
 
+// components/site/in-place.tsx. The release that arrives is this one with first and second place swapped.
+for (const motion of ["no-preference", "reduce"] as const)
+  test(`a new release arrives in sight: rows slide and figures count, or not at all (${motion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.addInitScript(() => {
+      const w = window as unknown as { slid: string[] };
+      w.slid = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (frames, opts) {
+        if (typeof opts === "object" && opts?.id === "in-place")
+          w.slid.push((this as HTMLElement).dataset.id ?? "");
+        return animate.call(this, frames, opts);
+      };
+    });
+    const slid = () =>
+      page.evaluate(() => (window as unknown as { slid: string[] }).slid);
+    await page.clock.install();
+    await page.goto("./?show=everyone");
+    const rows = page.locator("#board-more > li[data-id]");
+    const ids = () =>
+      rows.evaluateAll((r) =>
+        r.slice(0, 2).map((e) => (e as HTMLElement).dataset.id),
+      );
+    await expect(rows.first()).toBeVisible();
+    await rows.first().scrollIntoViewIfNeeded();
+    const [one, two] = await ids();
+    expect(await slid()).toEqual([]); // drawing the list isn't news
+    await leaveMark(page);
+
+    const { version } = (await (
+      await page.request.get("version.json")
+    ).json()) as { version: string };
+    const next = `${version.slice(0, -1)}Y`;
+    await page.route("**/version.json", (r) =>
+      r.fulfill({ json: { version: next } }),
+    );
+    await page.route(
+      (u) => u.pathname === "/",
+      async (r) => {
+        if (!r.request().headers().rsc) return r.continue();
+        const res = await r.fetch();
+        const body = (await res.text()).replaceAll(version, next);
+        await r.fulfill({ response: res, body });
+      },
+    );
+    await page.route("**/rows/github", async (r) => {
+      const res = await r.fetch();
+      const all = (await res.json()) as {
+        id: string;
+        score: number;
+        bq: number;
+      }[];
+      const up = all.find((p) => p.id === two)!;
+      up.score = 100;
+      up.bq = 10;
+      await r.fulfill({ response: res, json: all });
+    });
+    await away(page, 120_000);
+    await expect
+      .poll(async () => {
+        await page.clock.runFor(500);
+        return ids();
+      })
+      .toEqual([two, one]);
+    await page.clock.runFor(1_000);
+    expect(await kept(page)).toBe(true);
+    await expect(rows.first().locator(".px-bqv")).toHaveText("BQ 10.0");
+    await expect(page.locator("[data-moving]")).toHaveCount(0);
+    expect((await slid()).sort()).toEqual(
+      motion === "reduce" ? [] : [one, two].sort(),
+    );
+  });
+
 test("when the rest of the board can't load it says so, and Try again works", async ({
   page,
 }) => {

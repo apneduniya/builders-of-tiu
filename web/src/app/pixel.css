@@ -1053,6 +1053,14 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-lb > li {
   position: relative;
 }
+/* sliding to a new place (components/site/in-place.tsx): rows pass each other, so they aren't see-through, and the
+   one going up is in front */
+.px-lb > li[data-moving] {
+  background: #fff;
+}
+.px-lb > li[data-moving="up"] {
+  z-index: 1;
+}
 .px-row,
 .px-head {
   display: grid;
@@ -4724,6 +4732,10 @@ html[data-view="all"] .px-full {
 /* the whole figure is the link: the plinth too, not only the photo and plate */
 .px-figs li {
   position: relative;
+}
+/* when a release swaps places (components/site/in-place.tsx), whoever crosses the middle goes behind first place */
+.px-figs li[data-place="1"] {
+  z-index: 1;
 }
 .px-figs a::after {
   content: "";
