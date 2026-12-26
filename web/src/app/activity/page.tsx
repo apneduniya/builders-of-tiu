@@ -64,6 +64,11 @@ export default async function Activity() {
             milestones from {people} {people === 1 ? "student" : "students"} in
             the last {n} days.
           </p>
+          <p className="mt-3 text-sm text-(--px-ink-3)">
+            <a href="/activity.xml" className="underline underline-offset-4">
+              Follow via RSS
+            </a>
+          </p>
         </div>
       </section>
       <section className="px-wrap" aria-labelledby="feed-h">
