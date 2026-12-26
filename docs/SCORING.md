@@ -78,7 +78,7 @@ Excluded commits are shown on the person's profile as a plain count ("14 small o
 Newcomer: below BQ 4 · Getting started: BQ 4–6 · Builder: BQ 6–8 · Strong: BQ 8–9 · Top: BQ 9 and above
 
 ## Changelog
-- v0.5.2 (27 Dec 2026): all of a person's public repos count. Before, only the 100 most recently pushed ones were read, forks included, so people with more lost projects, stars and forks. The rules and weights are unchanged.
+- v0.5.2 (27 Dec 2026): all of a person's public repos count. Before, only the 100 most recently pushed ones were read, forks included, so people with more lost projects, stars and forks. Private repos and PRs are never read for these parts, whoever they belong to. The rules and weights are unchanged.
 - v0.5.1 (23 Dec 2026): a GitHub rank needs contributions in 3 different weeks of the last 12, not just one. Movement compares both days among the same people. Scores are unchanged.
 - v0.5 (23 Dec 2026): only people active in the last 12 weeks (90 days on LeetCode) hold a rank; everyone else is resting. Scores are unchanged.
 - v0.4.1 (22 Dec 2026): graduates are ranked like everyone else; the Graduates tab is gone.

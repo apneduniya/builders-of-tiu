@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { fetchActivity, fetchUser, openUser } from "../src/sources/github";
+import { fetchActivity, fetchMergedOutsidePRs, fetchUser, openUser } from "../src/sources/github";
 
 process.env.GITHUB_TOKEN ??= "test";
 const realFetch = globalThis.fetch;
@@ -66,6 +66,17 @@ test("repos past the first 100 count too", async () => {
   const u = await fetchUser("heavy");
   expect(new Set(u.repositories.nodes.map((r) => r.name)).size).toBe(230);
   expect(commits(u)).toEqual(Array.from({ length: 230 }, (_, i) => i + 1));
+});
+
+test("merged PRs are asked for in public repos only", async () => {
+  const asked: string[] = [];
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    asked.push(JSON.parse(String(init.body)).variables.q);
+    return Response.json({ data: { search: { issueCount: 0, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } } });
+  }) as unknown as typeof fetch;
+  await fetchMergedOutsidePRs("heavy");
+  expect(asked).toHaveLength(1);
+  expect(asked[0]!.split(" ")).toContain("is:public");
 });
 
 test("its repos are there before its commits are counted", async () => {

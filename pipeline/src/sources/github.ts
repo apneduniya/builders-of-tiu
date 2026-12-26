@@ -238,7 +238,7 @@ export async function fetchRepos(login: string, id: string, names: string[]): Pr
 }
 
 export async function fetchMergedOutsidePRs(login: string): Promise<{ total: number; prs: PullRequest[] }> {
-  // up to 300 most recent, so a run of self-merged team PRs doesn't hide older PRs that others accepted
+  // public only, like the repos (OWN); up to 300 most recent, so a run of self-merged team PRs doesn't hide older PRs that others accepted
   const q = `query($q:String!,$after:String){ search(query:$q, type:ISSUE, first:50, after:$after){ issueCount pageInfo{hasNextPage endCursor} nodes{ ... on PullRequest{
     additions deletions title createdAt mergedAt url mergedBy{login}
     repository{ nameWithOwner stargazerCount isPrivate owner{ login ... on User{createdAt} ... on Organization{createdAt} } } } } } }`;
@@ -247,7 +247,7 @@ export async function fetchMergedOutsidePRs(login: string): Promise<{ total: num
   let after: string | null = null;
   for (let page = 0; page < 6; page++) {
     const d: { search: { issueCount: number; pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: unknown[] } } = await gql(q, {
-      q: `author:${login} is:pr is:merged -user:${login}`,
+      q: `author:${login} is:pr is:merged is:public -user:${login}`,
       after,
     });
     total = d.search.issueCount;
