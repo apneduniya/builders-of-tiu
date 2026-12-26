@@ -74,12 +74,6 @@ export function markRows(fresh: string[]) {
   }
 }
 
-/** Every event on the page, in order. */
-export const keysOnPage = () =>
-  [...document.querySelectorAll("#feed-list [data-key]")].map(
-    (li) => li.getAttribute("data-key") ?? "",
-  );
-
 /**
  * The marks before first paint, so nothing appears a moment later and moves the list. Two steps, because a browser may
  * paint the choices while the list is still arriving: `choices` goes right after them, `rows` after the list.

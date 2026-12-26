@@ -229,7 +229,16 @@ export function Action({ e }: { e: FeedItem }) {
  * One event: photo beside the name (with the date on the same line in the side card) and what they did, then on
  * /activity the project description, then the links to the work.
  */
-export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
+export function FeedRow({
+  e,
+  date = true,
+  fresh,
+}: {
+  e: FeedItem;
+  date?: boolean;
+  /** new to this browser; rows in the page's HTML are marked by lib/seen.ts */
+  fresh?: boolean;
+}) {
   // a PR's title is its link label, so it isn't repeated as a description
   const text = e.kind === "pr" ? null : e.text;
   return (
@@ -237,11 +246,13 @@ export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
       className="px-fd-row"
       data-kind={e.kind}
       data-key={date ? undefined : feedKey(e)}
+      data-new={fresh ? "" : undefined}
       title={date ? sentence(e) : undefined}
       // /activity marks new rows (data-new) before hydration
       suppressHydrationWarning
     >
       <Link
+        prefetch={false}
         href={`/u/${e.person}`}
         className="px-fd-av"
         tabIndex={-1}
@@ -259,7 +270,7 @@ export function FeedRow({ e, date = true }: { e: FeedItem; date?: boolean }) {
         {/* divs, not p: the site underlines links in paragraphs (prose); these rows style their own links */}
         <div className="px-fd-top">
           {/* the claimed tick and the level's emblem ride after the name; the emblem plays on hover of the name */}
-          <Link href={`/u/${e.person}`} className="px-fd-who">
+          <Link prefetch={false} href={`/u/${e.person}`} className="px-fd-who">
             <span className="px-fd-nm">{e.name}</span>
             <NameMarks claimed={e.claimed} level={e.personLevel} />
           </Link>

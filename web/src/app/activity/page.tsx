@@ -3,12 +3,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { InlineScript } from "@/components/site/inline-script";
 import { Updated } from "@/components/site/updated";
+import { FeedDay } from "@/features/activity/feed-day";
 import { FeedChips, FeedFilter } from "@/features/activity/feed-filter";
-import { FeedRow } from "@/features/activity/feed-row";
+import { FeedMore, FeedMoreStatic } from "@/features/activity/feed-more";
 import { FEED_KINDS, zeroCounts } from "@/features/activity/kinds";
 import { asset } from "@/lib/base";
 import { updatedAt } from "@/lib/data";
-import { type FeedItem, feedDays, feedItems } from "@/lib/feed";
+import { feedDays, feedItems } from "@/lib/feed";
+import { byDay, upTo } from "@/lib/feed-pages";
 import { feedKey, openEarly } from "@/lib/seen";
 
 export const metadata: Metadata = {
@@ -23,22 +25,14 @@ export const metadata: Metadata = {
 };
 
 /** Applies ?kind= to the list before React loads, so a shared filtered link never shows every row first. */
-const FILTER_EARLY = `(function(){var k=new URLSearchParams(location.search).get("kind");if(${JSON.stringify(FEED_KINDS)}.indexOf(k)<0&&!(k==="new"&&document.querySelector("#feed-list [data-new]")))return;document.getElementById("feed-list").dataset.filter=k;document.querySelectorAll(".px-fd-chips [data-k]").forEach(function(b){var on=b.getAttribute("data-k")===k;b.classList.toggle("on",on);b.tagName==="BUTTON"?b.setAttribute("aria-pressed",String(on)):on?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current")})})()`;
-
-/** "Mon 21 Dec" */
-function dayLabel(date: string) {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
-}
+const FILTER_EARLY = `(function(){var k=new URLSearchParams(location.search).get("kind");if(${JSON.stringify(FEED_KINDS)}.indexOf(k)<0&&!(k==="new"&&!document.querySelector(".px-fd-chips [data-fresh]").hidden))return;document.getElementById("feed-list").dataset.filter=k;document.querySelectorAll(".px-fd-chips [data-k]").forEach(function(b){var on=b.getAttribute("data-k")===k;b.classList.toggle("on",on);b.tagName==="BUTTON"?b.setAttribute("aria-pressed",String(on)):on?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current")})})()`;
 
 export default async function Activity() {
   const items = await feedItems();
-  const days = new Map<string, FeedItem[]>();
-  for (const e of items) days.set(e.date, [...(days.get(e.date) ?? []), e]);
+  const keys = items.map(feedKey);
+  // the first step is HTML; the rest comes when someone asks for it (feed-more.tsx)
+  const first = items.slice(0, upTo(items.length, 1));
+  const last = first.at(-1);
   const zero = zeroCounts;
   const counts = zero(); // PRs counted one by one, so the chip agrees with "got 3 PRs merged"
   const rows = zero();
@@ -78,9 +72,9 @@ export default async function Activity() {
           <div className="min-w-0">
             {/* the fallback is the same chips, so a shared ?kind= link has them from the first paint */}
             <Suspense fallback={<FeedChips counts={counts} pick={null} />}>
-              <FeedFilter counts={counts} rows={rows} />
+              <FeedFilter counts={counts} rows={rows} keys={keys} />
             </Suspense>
-            <InlineScript code={openEarly.choices(items.map(feedKey))} />
+            <InlineScript code={openEarly.choices(keys)} />
             {items.length ? (
               <div
                 id="feed-list"
@@ -88,19 +82,18 @@ export default async function Activity() {
                 // set before hydration by the script below, from ?kind=
                 suppressHydrationWarning
               >
-                {[...days].map(([date, list]) => (
-                  // a div, not a section: thirty date landmarks would bury the page's real ones
-                  <div key={date} className="px-fd-day">
-                    <h3>
-                      <time dateTime={date}>{dayLabel(date)}</time>
-                    </h3>
-                    <ul className="px-fd">
-                      {list.map((e) => (
-                        <FeedRow key={e.id} e={e} date={false} />
-                      ))}
-                    </ul>
-                  </div>
+                {byDay(first).map((d) => (
+                  <FeedDay key={d.date} {...d} data-first />
                 ))}
+                {last && first.length < items.length && (
+                  <Suspense fallback={<FeedMoreStatic total={items.length} />}>
+                    <FeedMore
+                      last={{ key: feedKey(last), date: last.date }}
+                      total={items.length}
+                      rows={rows}
+                    />
+                  </Suspense>
+                )}
               </div>
             ) : null}
             {items.length ? (
@@ -145,8 +138,8 @@ export default async function Activity() {
             <section className="px-rcard">
               <h2>Not showing up?</h2>
               <p>
-                The feed reads the same public data as the board, four times a
-                day, so new work usually appears the same day.
+                The feed reads the same public data as the board, so new work
+                usually shows up in a few minutes.
               </p>
             </section>
           </aside>

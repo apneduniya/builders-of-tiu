@@ -245,6 +245,21 @@
   font: 500 13px / 1.45 var(--px-sans);
   font-variant-numeric: tabular-nums;
 }
+/* a day that began above "Show more" goes on: no date again, and the hairline there is between any two rows */
+.px-fd-day[data-rest] {
+  margin-top: 0;
+  border-top: 0;
+}
+.px-fd-day[data-rest] .px-fd-row:first-child {
+  border-top: 1px solid var(--px-line);
+}
+.px-fd-day[data-rest] h3 {
+  visibility: hidden;
+}
+/* the reader stays at the row they had reached, not at the button, which moves down */
+#feed-list > .px-more {
+  overflow-anchor: none;
+}
 .px-fd-empty {
   margin: 0;
   padding: 14px 0;
@@ -357,6 +372,9 @@
   }
   .px-fd-day h3 {
     padding: 11px 0 2px;
+  }
+  .px-fd-day[data-rest] h3 {
+    position: absolute;
   }
 }
 

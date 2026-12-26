@@ -4,7 +4,12 @@ import { expect, type Page, test } from "@playwright/test";
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  // with its address: "failed to load a resource" alone doesn't say which
+  page.on(
+    "console",
+    (m) =>
+      m.type() === "error" && errors.push(`${m.text()} ${m.location().url}`),
+  );
   return errors;
 };
 
@@ -600,6 +605,32 @@ test("methodology renders the published scoring rules", async ({ page }) => {
   ).toHaveCount(1);
 });
 
+test("a press while the page's scripts are starting counts once @phone", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the menu is on phones");
+  // the moment React takes the page over, before it has reached the button
+  await page.addInitScript(() => {
+    const wait = setInterval(() => {
+      const menu = document.querySelector<HTMLElement>(".px-mm-btn");
+      const taken = Object.keys(document).some((k) =>
+        k.startsWith("__reactContainer$"),
+      );
+      if (!menu || !taken) return;
+      clearInterval(wait);
+      menu.click();
+      document.documentElement.dataset.pressed = "";
+    }, 1);
+  });
+  await page.goto("./");
+  await expect(page.locator("html[data-pressed]")).toBeAttached();
+  const menu = page.locator(".px-mm-btn");
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.waitForTimeout(500); // a second press would have come by now
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+});
+
 test("the method's contents jump to each section and mark the one being read @phone", async ({
   page,
   isMobile,
@@ -641,7 +672,7 @@ test("activity feed: grouped by day, the side card links to it, chips filter by 
     "href",
     /\/u\//,
   );
-  // pick the first kind chip: only that kind stays visible, and the URL says so
+  // pick the first kind chip: only that kind stays visible, all of it, and the URL says so
   const chip = page
     .locator(
       ".px-fd-chips button[data-k=pr], .px-fd-chips button[data-k=shipped]",
@@ -651,7 +682,11 @@ test("activity feed: grouped by day, the side card links to it, chips filter by 
   await expect(page).toHaveURL(/kind=/);
   const kind = new URL(page.url()).searchParams.get("kind")!;
   const visible = page.locator("#feed-list .px-fd-row:visible");
-  expect(await visible.count()).toBeGreaterThan(0);
+  const feed: { kind: string }[] = await (
+    await page.request.get("feed.json")
+  ).json();
+  const ofKind = feed.filter((e) => e.kind === kind).length;
+  await expect(visible).toHaveCount(ofKind > 50 ? 40 : ofKind);
   for (const k of await visible.evaluateAll((els) =>
     els.map((e) => e.getAttribute("data-kind")),
   ))
@@ -667,24 +702,24 @@ test("new since your last visit: counted in the header, marked on the feed, once
   const count = page.locator('header a.l[href$="/activity/"] .px-news');
   // a first visit has nothing new, anywhere
   await page.goto("activity/");
-  const rows = page.locator("#feed-list .px-fd-row");
+  const rows = page.locator("#feed-list .px-fd-row:visible");
   const total = await rows.count();
   test.skip(total < 3, "a snapshot without a feed");
+  const keys: string[] = await (
+    await page.request.get("feed-keys.json")
+  ).json();
   const chip = page.locator(".px-fd-chips button[data-fresh]");
   await expect(page.locator(".px-fd-chips button").first()).toBeVisible();
   await expect(chip).toBeHidden();
   await expect(page.locator("#feed-list [data-new]")).toHaveCount(0);
   // last here yesterday, before the first and third events
-  await page.evaluate(() => {
-    const keys = [...document.querySelectorAll("#feed-list [data-key]")].map(
-      (e) => e.getAttribute("data-key"),
-    );
+  await page.evaluate((keys) => {
     const seen = keys.filter((_, i) => i !== 0 && i !== 2);
     localStorage.setItem(
       "standings:feed",
       JSON.stringify({ seen, fresh: [], at: Date.now() - 86_400_000 }),
     );
-  });
+  }, keys);
   await page.goto("./");
   if (isMobile) {
     await page.getByRole("button", { name: "Menu, 2 new in Activity" }).click();
@@ -704,7 +739,7 @@ test("new since your last visit: counted in the header, marked on the feed, once
   await chip.click();
   await expect(page.locator("#feed-list .px-fd-row:visible")).toHaveCount(2);
   // opening one and coming back keeps the choice
-  await rows.nth(2).locator("a.px-fd-who").click();
+  await rows.nth(1).locator("a.px-fd-who").click();
   await expect(page).toHaveURL(/\/u\//);
   await page.goBack();
   await expect(chip).toHaveAttribute("aria-pressed", "true");
@@ -729,6 +764,81 @@ test("new since your last visit: counted in the header, marked on the feed, once
     total,
   );
   expect(errors).toEqual([]);
+});
+
+test("the feed comes in steps: nothing twice, and Back returns to the same row @phone", async ({
+  page,
+}) => {
+  const errors = errorsOf(page);
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/feed.json")) asked.push(r.url());
+  });
+  await page.goto("activity/");
+  const all: { id: string; date: string }[] = await (
+    await page.request.get("feed.json")
+  ).json();
+  test.skip(all.length < 91, "a short feed");
+  const rows = page.locator("#feed-list .px-fd-row:visible");
+  await expect(rows).toHaveCount(40);
+  const more = page.getByRole("button", { name: "Show 40 more" });
+  await expect(more).toBeAttached();
+  expect(asked).toEqual([]); // nobody has come near the end yet
+  await more.scrollIntoViewIfNeeded();
+  await expect.poll(() => asked.length).toBe(1);
+  await more.click();
+  await expect(rows).toHaveCount(80);
+  await expect(page).toHaveURL(/steps=2/);
+  await expect(
+    page.getByText(`Showing 80 of ${all.length} updates`),
+  ).toBeVisible();
+  // the reader goes on from the first new row, and it is where the button was
+  await expect(rows.nth(40).locator("a.px-fd-who")).toBeFocused();
+  await expect(rows.nth(40)).toBeInViewport();
+  const keys = await rows.evaluateAll((els) =>
+    els.map((e) => e.getAttribute("data-key")),
+  );
+  expect(new Set(keys).size).toBe(80);
+  // a day cut in two by the button says its date once
+  const dates = await page
+    .locator("#feed-list .px-fd-day:not([data-rest]) time")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("datetime")));
+  expect(dates).toEqual([...new Set(all.slice(0, 80).map((e) => e.date))]);
+
+  const row = rows.nth(66);
+  await row.scrollIntoViewIfNeeded();
+  const at = () =>
+    row.evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  const was = await at();
+  await row.locator("a.px-fd-who").click();
+  await expect(page).toHaveURL(/\/u\//);
+  await page.goBack();
+  await expect(rows).toHaveCount(80);
+  await expect.poll(async () => Math.abs((await at()) - was)).toBeLessThan(3);
+  await page.reload();
+  await expect(rows).toHaveCount(80);
+  // a filter goes over the whole list, and starts at its beginning
+  await page.locator(".px-fd-chips button[data-k=pr]").click();
+  await expect(page).not.toHaveURL(/steps/);
+  await expect(rows).toHaveCount(40);
+  expect(errors).toEqual([]);
+});
+
+test("when the rest of the feed can't load it says so, and Try again works", async ({
+  page,
+}) => {
+  let down = true;
+  await page.route("**/feed.json", (r) => (down ? r.abort() : r.continue()));
+  await page.goto("activity/?steps=2");
+  const rows = page.locator("#feed-list .px-fd-row:visible");
+  test.skip((await rows.count()) < 40, "a short feed");
+  await expect(
+    page.getByText("Couldn't load the rest of the feed."),
+  ).toBeVisible();
+  await expect(rows).toHaveCount(40); // what came with the page stays
+  down = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(rows).toHaveCount(80);
 });
 
 test("the home card is the top of the activity page, claims included", async ({
