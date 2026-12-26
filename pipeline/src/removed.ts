@@ -1,6 +1,5 @@
-// Pages that must stop opening. Cloudflare Pages keeps a deleted file for up to a week in every city that served it, and
-// clearing the cache doesn't touch that copy, so someone taken off the board would keep a working profile link. Redirects
-// are matched before stored files: web/scripts/package.mjs sends each of these paths to the board.
+// Pages that must stop opening: whoever is taken off the board leaves a link behind, in a browser or a README. Each of these
+// addresses leads to the board (web/src/lib/release.ts, `removed`).
 import type { Manual } from "./manual";
 
 /** A login or `lc:username` from the private lists, as the id its page had (build.ts). */

@@ -71,7 +71,7 @@ type Raw = { p: PersonRaw; row: Person; ghRaw: ReturnType<typeof githubScore> | 
 
 /**
  * How old the data is: the time by which nearly everyone listed had been fetched since. A republish of new code keeps
- * the old time, a few people refreshed on their own (the hourly claims job) don't move it, and the few GitHub didn't
+ * the old time, a few people refreshed on their own don't move it, and the few GitHub didn't
  * answer for don't hold it back.
  */
 export function dataTime(fetched: (string | undefined)[], now: number): string {

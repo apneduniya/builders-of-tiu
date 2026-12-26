@@ -55,12 +55,6 @@ async function step(cmd: string[], env: Record<string, string> = {}, cwd = PIPEL
   return out;
 }
 
-/** Another publish of the same data is running (the old scheduled sync, while both exist): GitHub's allowance is shared. */
-async function busy(): Promise<boolean> {
-  const lock = process.env.WATCH_YIELD_LOCK;
-  return !!lock && (await Bun.spawn(["flock", "-n", lock, "true"], { stdout: "ignore", stderr: "ignore" }).exited) !== 0;
-}
-
 /** Everything the site shows, without the times it was made. */
 async function contents(): Promise<string> {
   const files = await Promise.all([paths.snapshot, paths.activity, paths.projects, paths.hackathons, paths.repo, paths.removed].map((f) => readJson<Record<string, unknown> | null>(f, null)));
@@ -210,10 +204,6 @@ async function main() {
   log("watching");
   for (;;) {
     try {
-      if (await busy()) {
-        await Bun.sleep(EVERY.look);
-        continue;
-      }
       if (!looking && due("look")) {
         looking = true;
         void look(s)

@@ -1,4 +1,4 @@
-// Hourly (scripts/claims.sh): read the site's claim database, finish LeetCode checks the site couldn't
+// The watcher runs it when someone claims, joins or changes a setting: read the site's claim database, finish LeetCode checks the site couldn't
 // reach LeetCode for, and write data/private/claims.json for the build. Prints "changed", "retry" or "same".
 // Needs CLOUDFLARE_API_TOKEN (~/.secrets/agent.env); nothing here is public.
 import { createHash } from "node:crypto";
@@ -75,7 +75,7 @@ async function main() {
   await chmod(paths.claims, 0o600);
   console.log(`claims: ${file.claims.length}, join requests: ${file.joins.filter((j) => j.status === "pending").length} pending`);
   console.log(`only=${only.join(",")}`);
-  // nobody checks joiners first (ADR 0012), so Adarsh hears about every claim; the hourly and the daily job both come through here
+  // nobody checks joiners first (ADR 0012), so Adarsh hears about every claim
   const text = claimMessage(prev, file, (login) => existsSync(joinedFile(login)));
   if (text && !process.env.QUIET) {
     try {
