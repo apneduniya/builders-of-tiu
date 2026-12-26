@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PixelSprite } from "@/components/pixel/sprite";
@@ -8,6 +9,15 @@ import { Action, Links, sentence, what } from "@/features/activity/feed-row";
 import { ShareEvent } from "@/features/activity/share-event";
 import { feedEvent } from "@/lib/feed";
 import "@/features/activity/activity.css";
+
+// this heading alone is set in 500; its key words keep the site's 600 (activity.css)
+const eventHeading = localFont({
+  variable: "--font-event",
+  src: "../../../../../fonts/BricolageGrotesque-500.woff2",
+  weight: "500",
+  adjustFontFallback: false,
+  preload: false, // Next would load it on every page, not just this one
+});
 
 // One feed event's own page: where a shared link lands (spec: docs/specs/recent-activity.md, phase 3). Built for
 // the 30-day feed plus the year-long archive behind it, so a link shared today still works next month.
@@ -46,7 +56,7 @@ export default async function EventPage({ params }: Params) {
   if (!e) notFound();
   const text = e.kind === "pr" ? null : e.text;
   return (
-    <section className="px-wrap">
+    <section className={`px-wrap ${eventHeading.variable}`}>
       <div className="px-ev">
         <Link href={`/u/${e.person}`} className="px-ev-who">
           <Avatar

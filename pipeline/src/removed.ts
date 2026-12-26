@@ -11,5 +11,5 @@ export function removedPaths(manual: Manual, suppress: string[], listed: Set<str
   return [...ids]
     .filter((id) => id && !listed.has(id))
     .sort()
-    .flatMap((id) => [`/u/${id}`, `/u/${id}/`, `/avatars/${id}-96.webp`, `/avatars/${id}-256.webp`]);
+    .flatMap((id) => [`/u/${id}`, `/u/${id}/`, `/avatars/${id}-96.webp`, `/avatars/${id}-160.webp`, `/avatars/${id}-256.webp`]);
 }

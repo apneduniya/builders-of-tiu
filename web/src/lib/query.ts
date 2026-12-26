@@ -1,12 +1,13 @@
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { api, call, type Me } from "@/features/claim/client";
 import { asset } from "./base";
+import type { FeedItem } from "./feed";
 import type { NewPerson } from "./new-people";
 import type { BoardId, Row, SearchEntry } from "./types";
 
 // Every request the browser makes goes through here. Two kinds of data, two rules:
 //
-// 1. The release's lists (board rows, the search list). The page's HTML comes from the same release, so they
+// 1. The release's lists (board rows, the feed, the search list). The page's HTML comes from the same release, so they
 //    must agree with it, not merely be new: they never go stale by themselves. When a newer release is live,
 //    components/site/freshness.tsx replaces the page and these together.
 // 2. The owner's own data (/api/me). Shown from memory, then checked again on return to the tab.
@@ -48,6 +49,12 @@ export const searchQuery = queryOptions({
 export const feedKeysQuery = queryOptions({
   queryKey: ["feed-keys"],
   queryFn: () => file<string[]>("/feed-keys.json"),
+});
+
+/** Every update on /activity, for what comes after the first ones (features/activity/feed-more.tsx). */
+export const feedQuery = queryOptions({
+  queryKey: ["feed"],
+  queryFn: () => file<FeedItem[]>("/feed.json"),
 });
 
 /** People who joined since the published site was built (functions/api/new.ts). Not knowing is the same as nobody. */

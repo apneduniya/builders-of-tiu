@@ -8,6 +8,7 @@ import { useLive } from "@/hooks/use-live";
 import {
   claimIndexQuery,
   feedKeysQuery,
+  feedQuery,
   meQuery,
   newQuery,
   rowsQuery,
@@ -77,6 +78,7 @@ export function Freshness({ version }: { version: string }) {
       rowsQuery("leetcode"),
       searchQuery,
       feedKeysQuery,
+      feedQuery,
       claimIndexQuery,
       newQuery,
     ])

@@ -76,7 +76,7 @@ export const Person = z.object({
   leetcode: z.string().nullable(),
   linkedin: z.string().nullable(),
   website: z.string().url().nullable(),
-  avatar: z.boolean(), // true when /avatars/<id>-96.webp and -256.webp exist
+  avatar: z.boolean(), // true when /avatars/<id>-96, -160, -256 and -512.webp exist
   year: z.string().nullable(),
   dept: z.string().nullable(),
   classOf: z.number().nullable(),

@@ -1,4 +1,6 @@
 // The site's Worker (ADR 0015): the claim API, the pipeline's pictures, and Next for every page.
+// @ts-expect-error made by scripts/sheets.ts, at the end of `next build`
+import sheets from "./.next/sheets.mjs";
 // @ts-expect-error made by `opennextjs-cloudflare build`
 import next from "./.open-next/worker.js";
 import * as setup from "./functions/api/app/setup";
@@ -19,6 +21,7 @@ import { type Ctx, type Env, error } from "./server/core";
 import { listen, tell } from "./server/live";
 import { isInternal, type Next, redraw, sameKey } from "./server/pages";
 import { picture } from "./server/pictures";
+import { painted } from "./src/lib/first-paint";
 
 // @ts-expect-error made by `opennextjs-cloudflare build`
 export { DOQueueHandler, DOShardedTagCache } from "./.open-next/worker.js";
@@ -127,7 +130,10 @@ async function answer(req: Request, env: Env, ctx: ExecutionContext) {
   if (path === "/internal/release" && req.method === "POST")
     return goLive(req, env, ctx);
   if (isInternal(path)) return error("not-found", 404, "Nothing here.");
-  return (await picture(req, env, ctx)) ?? pages.fetch(forNext(req), env, ctx);
+  return (
+    (await picture(req, env, ctx)) ??
+    painted(await pages.fetch(forNext(req), env, ctx), sheets)
+  );
 }
 
 export default {

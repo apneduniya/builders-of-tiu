@@ -9,6 +9,7 @@ import { EmblemFrameSprite } from "@/components/pixel/emblem-sprite";
 import { StepLoops } from "@/components/pixel/step-loops";
 import { Analytics } from "@/components/site/analytics";
 import { AwayTitle } from "@/components/site/away-title";
+import { EarlyClicks } from "@/components/site/early-clicks";
 import { SiteFooter } from "@/components/site/footer";
 import { Freshness } from "@/components/site/freshness";
 import { Grab } from "@/components/site/grab";
@@ -20,28 +21,50 @@ import { ORIGIN } from "@/lib/site";
 import { version } from "@/lib/version";
 import "./globals.css";
 
+// One file holds every weight, half the size of three. Each weight is still named on its own, so 550 keeps falling on 600.
 const general = localFont({
   variable: "--font-general",
   src: [
-    { path: "./fonts/GeneralSans-400.woff2", weight: "400" },
-    { path: "./fonts/GeneralSans-500.woff2", weight: "500" },
-    { path: "./fonts/GeneralSans-600.woff2", weight: "600" },
+    { path: "./fonts/GeneralSans-Variable.woff2", weight: "400" },
+    { path: "./fonts/GeneralSans-Variable.woff2", weight: "500" },
+    { path: "./fonts/GeneralSans-Variable.woff2", weight: "600" },
   ],
+  // Next would size its stand-in by the file's boldest weight; ours (pixel.css) goes by the regular one
+  adjustFontFallback: false,
+  fallback: ["General Sans Fallback"],
 });
-// headings and the wordmark (--px-display); everything else is General Sans
+// Headings and the wordmark (--px-display), then numbers (--px-mono); everything else is General Sans. Each comes twice:
+// first the letters nearly every page needs (scripts/small-fonts.py), then the whole font, fetched only for a letter the
+// first lacks.
+const heading = localFont({
+  variable: "--font-heading-first",
+  src: "../fonts/BricolageGrotesque-600.woff2",
+  weight: "600",
+  adjustFontFallback: false, // the next in line is the whole font
+});
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
   subsets: ["latin"],
   axes: ["opsz"],
+  preload: false,
 });
-const pixelify = Pixelify_Sans({
-  variable: "--font-pixelify",
-  subsets: ["latin"],
-  weight: ["500", "600"],
+const numbers = localFont({
+  variable: "--font-numbers-first",
+  src: "../fonts/GeistMono.woff2",
+  weight: "400 700",
+  adjustFontFallback: false,
 });
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
+});
+// a few tiny tags
+const pixelify = Pixelify_Sans({
+  variable: "--font-pixelify",
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -67,9 +90,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en-IN"
       suppressHydrationWarning
-      className={`${general.variable} ${geistMono.variable} ${bricolage.variable} ${pixelify.variable} antialiased`}
+      className={`${general.variable} ${heading.variable} ${bricolage.variable} ${numbers.variable} ${geistMono.variable} ${pixelify.variable} antialiased`}
     >
       <body className="px-page flex min-h-dvh flex-col">
+        <EarlyClicks />
         <IconSprite />
         <EmblemFrameSprite />
         <StepLoops />

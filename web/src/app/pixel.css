@@ -2,6 +2,16 @@
    lives in the icons (components/pixel/icons-data.ts) and one drawn scene behind the home podium. White page,
    cool hairlines, grey only for hover and inputs, one blue for "you" and the active state. Bricolage Grotesque
    for headings, General Sans for UI, Geist Mono for numbers, Pixelify Sans only for tiny tags. */
+/* what General Sans's text is set in until the font is in, and what draws the few signs it lacks (▲): Arial at the same
+   size, so nothing moves */
+@font-face {
+  font-family: "General Sans Fallback";
+  src: local("Arial");
+  ascent-override: 99.89%;
+  descent-override: 23.74%;
+  line-gap-override: 9.89%;
+  size-adjust: 101.11%;
+}
 :root {
   --px-ink: #111114;
   --px-ink-2: #45464d;
@@ -30,8 +40,10 @@
   --px-lift:
     0 1px 2px rgba(17, 17, 20, 0.04), 0 8px 24px -12px rgba(17, 17, 20, 0.12);
   --px-sans: var(--font-general), ui-sans-serif, system-ui, sans-serif;
-  --px-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --px-display: var(--font-bricolage), var(--px-sans);
+  --px-mono:
+    var(--font-numbers-first), var(--font-geist-mono), ui-monospace, monospace;
+  --px-display:
+    var(--font-heading-first), var(--font-bricolage), var(--px-sans);
   --px-pixel: var(--font-pixelify), ui-monospace, monospace;
   /* motion: one set for the whole site. Out for things that arrive, spring for things that slide to a new place
      (a slight overshoot, no script). Colour changes take --px-t, presses --px-t-press. */
@@ -4894,4 +4906,12 @@ html[data-view="all"] .px-full {
 .px-cal-total b {
   color: var(--px-ink);
   font-weight: 600;
+}
+
+/* the small endless loops are only their first picture until step-loops.tsx finds them on screen */
+html[data-loops="held"] .px-loop:not([data-on]) .px-fb {
+  animation: none;
+}
+html[data-loops="held"] .px-loop:not([data-on]) .px-ff {
+  display: none;
 }

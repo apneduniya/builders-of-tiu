@@ -1,46 +1,41 @@
 "use client";
 
-import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { useEffect, useLayoutEffect, useState } from "react";
-import { keysOnPage, markRows, openFeed, SEEN, VISIT_MS } from "@/lib/seen";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useLayoutEffect } from "react";
+import { feedQuery } from "@/lib/query";
+import { markRows, openFeed, SEEN, VISIT_MS } from "@/lib/seen";
 import { usePage } from "@/lib/store";
 import { FEED_KINDS, KIND_EMPTY, KIND_LABEL, type Kind } from "./kinds";
+import { type Pick, useFeedView } from "./use-feed-view";
 
 const KINDS = FEED_KINDS;
 const LABEL = KIND_LABEL;
 const EMPTY = KIND_EMPTY;
 
-/** A kind, or "new": what this browser hasn't been shown yet (lib/seen.ts). */
-type Pick = Kind | "new";
-const PICKS = [...KINDS, "new"] as const satisfies readonly Pick[];
-
 /**
- * Kind chips for /activity. The rows are all in the HTML; the chosen kind goes on the list as data-filter and
- * CSS hides the rest (activity.css), so filtering costs no re-render and the URL (?kind=pr) can be shared.
+ * Kind chips for /activity. The chosen kind goes on the list as data-filter, and CSS hides the other rows of the HTML in
+ * the same frame (activity.css); feed-more.tsx adds the ones further down the list. The URL (?kind=pr) can be shared.
  */
 export function FeedFilter({
   counts,
   rows,
+  keys,
 }: {
   counts: Record<Kind, number>;
   rows: Record<Kind, number>;
+  /** every update in the feed, on the page or not (lib/seen.ts) */
+  keys: string[];
 }) {
-  const [asked, setPick] = useQueryState(
-    "kind",
-    parseAsStringLiteral(PICKS).withOptions({ history: "replace" }),
-  );
+  const { pick, fresh, setPick } = useFeedView();
+  const client = useQueryClient();
   // what is new to this browser; null until the list has been read. The early scripts (page.tsx) have marked it already
   // on a full load; opening the feed twice in one visit gives the same answer, so arriving by a link and hydrating need
   // no separate path. A layout effect: these chips replace the static ones, and "New to you" must not blink in between.
-  const [fresh, setFresh] = useState<number | null>(null);
   useLayoutEffect(() => {
-    const marks = openFeed(keysOnPage(), SEEN, VISIT_MS, Date.now());
+    const marks = openFeed(keys, SEEN, VISIT_MS, Date.now());
     markRows(marks);
-    setFresh(marks.length);
-    usePage.setState({ feedNews: 0 });
-  }, []);
-  // an old or shared ?kind=new, with nothing new here, is the whole list
-  const pick = asked === "new" && fresh === 0 ? null : asked;
+    usePage.setState({ feedNews: 0, feedFresh: marks });
+  }, [keys]);
   useEffect(() => {
     const list = document.getElementById("feed-list");
     if (!list) return;
@@ -52,8 +47,10 @@ export function FeedFilter({
       <FeedChips
         counts={counts}
         pick={pick}
-        fresh={fresh ?? 0}
+        fresh={fresh?.length ?? 0}
         onSelect={setPick}
+        // a filter needs the whole list, so it is asked for as a finger or a pointer arrives
+        onNear={() => void client.prefetchQuery(feedQuery)}
       />
       {pick && pick !== "new" && rows[pick] === 0 && (
         <p className="px-fd-empty">{EMPTY[pick]}</p>
@@ -68,12 +65,14 @@ export function FeedChips({
   pick,
   fresh = 0,
   onSelect,
+  onNear,
 }: {
   counts: Record<Kind, number>;
   pick: Pick | null;
   /** events new to this browser; the choice shows only when there are some */
   fresh?: number;
   onSelect?: (k: Pick | null) => void;
+  onNear?: () => void;
 }) {
   // Before the page's script loads (the static fallback), chips are plain links to ?kind=, so a tap still filters:
   // the page reloads filtered (the early script in page.tsx). After it loads, buttons filter in place.
@@ -118,7 +117,7 @@ export function FeedChips({
     );
   };
   return (
-    <fieldset className="px-fd-chips">
+    <fieldset className="px-fd-chips" onPointerEnter={onNear}>
       <legend className="px-sr">Show</legend>
       {chip(null, "All")}
       {chip(

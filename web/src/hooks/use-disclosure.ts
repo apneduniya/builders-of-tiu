@@ -14,8 +14,13 @@ export function useDisclosure<P extends HTMLElement>() {
   const panel = useRef<P>(null);
   const path = usePathname();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the path changes
-  useEffect(() => setOpen(false), [path]);
+  // only when the path changes: closing as the page starts would undo a press from the moment before
+  const at = useRef(path);
+  useEffect(() => {
+    if (at.current === path) return;
+    at.current = path;
+    setOpen(false);
+  }, [path]);
 
   useEffect(() => {
     if (!open) return;

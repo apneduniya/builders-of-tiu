@@ -81,6 +81,8 @@ type Page = {
   outdated: boolean;
   /** events on /activity this browser hasn't been shown (lib/seen.ts) */
   feedNews: number;
+  /** the ones that were new when it was opened, by key; null before that */
+  feedFresh: string[] | null;
 };
 
 export const usePage = create<Page>()(() => ({
@@ -89,6 +91,7 @@ export const usePage = create<Page>()(() => ({
   goal: null,
   outdated: false,
   feedNews: 0,
+  feedFresh: null,
 }));
 
 // The claim API sets a readable `bt_in` cookie with the owner's profile id (a public id, never a secret). The real
