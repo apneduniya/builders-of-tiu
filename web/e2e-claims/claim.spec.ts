@@ -888,13 +888,13 @@ test.describe("what only the pipeline may do", () => {
     request,
   }) => {
     const paths = [`u/${otherId}/`, "activity/", "version.json"];
-    const html = async (path: string) => (await request.get(path)).text();
+    const isNew = async (path: string) =>
+      (await (await request.get(path)).text()).includes("fixture-2");
     // each names the release it was drawn from; opened twice, so they are kept
-    for (const p of [...paths, ...paths])
-      expect(await html(p)).not.toContain("fixture-2");
+    for (const p of [...paths, ...paths]) expect(await isNew(p), p).toBe(false);
     expect((await release(request, KEY, "fixture-2")).status()).toBe(200);
     // `soft`: says which of them were old, not only the first
-    for (const p of paths) expect.soft(await html(p), p).toContain("fixture-2");
+    for (const p of paths) expect.soft(await isNew(p), p).toBe(true);
     expect((await release(request, KEY, "fixture")).status()).toBe(200);
   });
 
