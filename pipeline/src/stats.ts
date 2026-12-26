@@ -67,8 +67,8 @@ export function githubStats(u: GitHubUser, prs: PullRequest[], now: number) {
 
 /**
  * The repos worth showing on a profile: the ones the owner picked, in their order, else counted projects first, by stars
- * then recent work. Picks only choose what is shown, never what counts. `extra` holds picked repos that are not among
- * the 100 we fetch for everyone. A pick that is gone, private or a fork is left out.
+ * then recent work. Picks only choose what is shown, never what counts. `extra` holds picked repos that are not in
+ * the list we fetched. A pick that is gone, private or a fork is left out.
  */
 export function topRepos(u: GitHubUser, n = 3, now = Date.now(), pins: string[] = [], extra: Repo[] = []): { repos: ShownRepo[]; pinned: boolean } {
   const shown = (r: Repo): ShownRepo => {

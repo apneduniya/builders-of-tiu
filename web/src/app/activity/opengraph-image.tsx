@@ -9,7 +9,7 @@ export const dynamic = "force-static";
 
 // The feed as a picture: the last three people in it, side by side on the ghat, because it is not a ranking.
 export default async function Image() {
-  const items = feedItems();
+  const items = await feedItems();
   // the last three people to do something, newest first
   const who = [
     ...new Map(items.toReversed().map((e) => [e.person, e] as const)).values(),
@@ -21,7 +21,7 @@ export default async function Image() {
         titleSize={96}
         lines={[
           "Merged PRs, new projects and launches",
-          `from ${who.length} ${who.length === 1 ? "student" : "students"} in the last ${feedDays()} days.`,
+          `from ${who.length} ${who.length === 1 ? "student" : "students"} in the last ${await feedDays()} days.`,
         ]}
       />
       {

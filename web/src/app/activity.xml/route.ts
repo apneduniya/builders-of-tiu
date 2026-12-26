@@ -14,8 +14,8 @@ const esc = (s: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-export function GET() {
-  const items = feedItems()
+export async function GET() {
+  const items = (await feedItems())
     .map((e) => {
       const link = `${SITE}/u/${e.person}/e/${e.id}/`;
       const body = e.kind === "pr" ? null : e.text;
@@ -35,7 +35,7 @@ export function GET() {
     <atom:link href="${SITE}/activity.xml" rel="self" type="application/rss+xml" />
     <description>Merged pull requests, new projects, live launches, level ups and milestones from Techno India University students, updated through the day.</description>
     <language>en-in</language>
-    <lastBuildDate>${new Date(snapshot().generatedAt).toUTCString()}</lastBuildDate>
+    <lastBuildDate>${new Date((await snapshot()).generatedAt).toUTCString()}</lastBuildDate>
 ${items}
   </channel>
 </rss>

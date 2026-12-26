@@ -15,15 +15,16 @@ export const metadata: Metadata = {
 
 /** Everyone by name: the one page that links to every profile, for people browsing and for search engines. Names only:
  *  ranks and scores stay on the boards, so nobody is shown at the bottom of a list. */
-export default function Students() {
-  const groups = aToZ(people());
+export default async function Students() {
+  const everyone = await people();
+  const groups = aToZ(everyone);
   return (
     <>
       <section className="px-wrap px-hero solo">
         <div className="px-intro">
           <h1>TIU students, A to Z</h1>
           <p className="px-lede">
-            {people().length} Techno India University students with public work
+            {everyone.length} Techno India University students with public work
             on GitHub or LeetCode. Pick a name to see what they have built.
           </p>
         </div>

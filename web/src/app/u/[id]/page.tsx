@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { LevelPill } from "@/components/pixel/level";
 import { PixelMark } from "@/components/pixel/mark";
 import { PartIcon } from "@/components/pixel/part-icon";
@@ -29,26 +29,25 @@ import { ViewSwitch } from "@/features/profile/view-switch";
 import { fastestWayUp } from "@/lib/advice";
 import { badgeLine, badgeSnippet } from "@/lib/badge";
 import { CLAIMS } from "@/lib/claims";
-import { people, person, rows, snapshot } from "@/lib/data";
+import { person, rows, snapshot } from "@/lib/data";
 import { facts } from "@/lib/facts";
 import { personFeed } from "@/lib/feed";
 import { displayName, nf, siteLabel } from "@/lib/format";
 import { inSearch } from "@/lib/in-search";
 import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
 import { bqGain, payoff } from "@/lib/payoff";
+import { release } from "@/lib/release";
 import { SITE } from "@/lib/site";
 import { profileLd } from "@/lib/structured-data";
 import type { BoardId, Part, Person } from "@/lib/types";
 
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return people().map((p) => ({ id: p.id }));
-}
+// drawn when someone first asks for it, then kept until its data changes (ADR 0015)
+export const generateStaticParams = () => [];
 
 export async function generateMetadata({
   params,
 }: PageProps<"/u/[id]">): Promise<Metadata> {
-  const p = person((await params).id);
+  const p = await person((await params).id);
   if (!p) return {};
   const ranks = [
     p.gh &&
@@ -74,9 +73,7 @@ function BadgeSection({ p }: { p: Person }) {
       <h2 id="badge-title">
         {p.claimed ? "Your GitHub badge" : "Is this you? Show it on GitHub"}
       </h2>
-      <p>
-        Paste this into your GitHub profile README. It updates itself every day.
-      </p>
+      <p>Paste this into your GitHub profile README. It updates itself.</p>
       <ReadmeBadge
         id={p.id}
         line={line}
@@ -93,11 +90,13 @@ const plain = (s: string) =>
     .replace("passes the project filter", "counts as a project");
 
 /** How far the next person is: "0.1 BQ behind" the one a place up or, at #1, "0.1 BQ ahead of" the runner-up. */
-function gapLine(p: Person, board: BoardId) {
+async function gapLine(p: Person, board: BoardId) {
   const b = p[board === "github" ? "gh" : "lc"];
   if (!b?.rank) return null;
   const first = b.rank === 1;
-  const who = rows(board).find((r) => r.rank === (first ? 2 : b.rank! - 1));
+  const who = (await rows(board)).find(
+    (r) => r.rank === (first ? 2 : b.rank! - 1),
+  );
   if (!who) return null;
   const pts = Math.round(Math.abs(who.score - b.score) * 10) / 10;
   const bq = Math.round(Math.abs(who.bq - b.bq) * 10) / 10;
@@ -212,9 +211,14 @@ function Calendar({ start, days }: { start: string; days: number[] }) {
 }
 
 export default async function Profile({ params }: PageProps<"/u/[id]">) {
-  const p = person((await params).id);
-  if (!p) notFound();
-  const s = snapshot();
+  const { id } = await params;
+  const p = await person(id);
+  if (!p) {
+    // someone who was taken off: their old links lead to the board (pipeline/src/removed.ts)
+    if ((await release()).removed.includes(`/u/${id}/`)) redirect("/");
+    notFound();
+  }
+  const s = await snapshot();
   const meta = [
     p.year ? `${p.year} year` : null,
     p.dept,
@@ -223,7 +227,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
     .filter(Boolean)
     .join(" · ");
   const g = p.gh;
-  const recent = personFeed(p.id, 3);
+  const recent = await personFeed(p.id, 3);
   const did = facts(p);
   const joined =
     p.gh?.parts
@@ -235,9 +239,9 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
   const main = g ?? l;
   const mainBoard: BoardId = g ? "github" : "leetcode";
   const mainN = g ? N : NL;
-  const gap = main ? gapLine(p, mainBoard) : null;
+  const gap = main ? await gapLine(p, mainBoard) : null;
   const tip = main ? fastestWayUp(main.parts) : null;
-  const field = main ? rows(mainBoard).filter((r) => r.rank) : [];
+  const field = main ? await rows(mainBoard) : [];
   const pay =
     main?.rank && tip
       ? payoff(
@@ -261,10 +265,10 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
         note: "builder quotient",
       };
   const next = main ? nextLevel(main.bq) : null;
-  const lcGap = l && g ? gapLine(p, "leetcode") : null;
+  const lcGap = l && g ? await gapLine(p, "leetcode") : null;
   const lcTip = l && g ? fastestWayUp(l.parts) : null;
   const around = main?.rank
-    ? rows(mainBoard).filter(
+    ? field.filter(
         (r) => r.rank! >= main.rank! - 3 && r.rank! <= main.rank! + 3,
       )
     : [];
@@ -420,9 +424,11 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             </div>
             <ul className="px-projs">
               {/* the owner's own order stands */}
-              {(g.pinned ? g.repos : byPicture(p.github!, g.repos)).map((r) => (
-                <ProjectCard key={r.name} owner={p.github!} repo={r} />
-              ))}
+              {(g.pinned ? g.repos : await byPicture(p.github!, g.repos)).map(
+                (r) => (
+                  <ProjectCard key={r.name} owner={p.github!} repo={r} />
+                ),
+              )}
             </ul>
           </section>
         )}
@@ -654,7 +660,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     </h2>
                     <p>
                       {CLAIMS
-                        ? "Link LeetCode from your settings. It shows up here within a day."
+                        ? "Link LeetCode from your settings. It shows up here in a minute or two."
                         : "Add your LeetCode profile link to your GitHub profile README. It shows up after the next update."}
                     </p>
                   </section>

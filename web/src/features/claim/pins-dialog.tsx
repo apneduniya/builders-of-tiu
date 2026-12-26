@@ -62,7 +62,7 @@ function Picker({
         id: "pins",
         tone: "ok",
         title: pins.length ? "Projects saved" : "Back to automatic",
-        text: "Profile updates within the hour.",
+        text: "Your profile shows them now.",
       });
     },
     onError: (e) => {

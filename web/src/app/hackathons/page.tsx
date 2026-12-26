@@ -19,8 +19,8 @@ const years = (events: Hackathon[]) =>
     " and ",
   );
 
-export function generateMetadata(): Metadata {
-  const { events } = hackathons();
+export async function generateMetadata(): Promise<Metadata> {
+  const { events } = await hackathons();
   return {
     title: `Upcoming hackathons in Kolkata${events.length ? `, ${years(events)}` : ""}`,
     description:
@@ -28,9 +28,9 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export default function HackathonsPage() {
-  const { events, checkedAt } = hackathons();
-  const now = Date.parse(snapshot().generatedAt);
+export default async function HackathonsPage() {
+  const { events, checkedAt } = await hackathons();
+  const now = Date.parse((await snapshot()).generatedAt);
   const months = new Map<string, Hackathon[]>();
   for (const e of events)
     months.set(month(e.starts), [...(months.get(month(e.starts)) ?? []), e]);

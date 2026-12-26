@@ -4,6 +4,14 @@
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  /** releases and pictures (ADR 0015) */
+  DATA: R2Bucket;
+  /** the tabs that are open (server/live.ts) */
+  LIVE: DurableObjectNamespace;
+  /** what the pipeline signs a release with */
+  RELEASE_KEY?: string;
+  /** set on the preview, which search engines must leave alone */
+  PREVIEW?: string;
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
   SESSION_KEY?: string;
@@ -18,7 +26,10 @@ export interface Env {
   LEETCODE_API?: string;
 }
 
-export type Ctx = EventContext<Env, string, Record<string, unknown>>;
+export type Ctx = EventContext<Env, string, Record<string, unknown>> & {
+  /** redraws the pages that show this (src/lib/release.ts names the tags) */
+  redraw: (tags: string[]) => Promise<void>;
+};
 
 export const COOKIE = {
   session: "s",
@@ -235,7 +246,7 @@ export async function limited(
   return (row?.count ?? 0) > max;
 }
 
-// ---------- the people the site lists (built into the static site) ----------
+// ---------- the people the site lists (written with every release) ----------
 export type IndexPerson = {
   name: string;
   github: string | null;
@@ -250,10 +261,10 @@ export type ClaimIndex = {
   people: Record<string, IndexPerson>;
 };
 
-export async function claimIndex(env: Env, req: Request): Promise<ClaimIndex> {
-  const res = await env.ASSETS.fetch(new URL("/claim-index.json", req.url));
-  if (!res.ok) throw new Error(`claim index: ${res.status}`);
-  return (await res.json()) as ClaimIndex;
+export async function claimIndex(env: Env): Promise<ClaimIndex> {
+  const o = await env.DATA.get("claim-index.json");
+  if (!o) throw new Error("claim index: no release has been published");
+  return o.json<ClaimIndex>();
 }
 
 // ---------- session ----------
@@ -279,6 +290,8 @@ export type ClaimRow = {
   number: number | null;
   /** JSON list of repo names (migrations/0008) */
   pins: string | null;
+  /** what those repos' cards say (migrations/0009) */
+  pin_cards: string | null;
   /** for Adarsh only: never returned by the API (migrations/0005) */
   email: string | null;
 };

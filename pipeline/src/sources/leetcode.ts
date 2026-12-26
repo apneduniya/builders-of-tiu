@@ -2,7 +2,7 @@
 // throttled to one request every 2 s and cached by the caller. If it starts failing, the board runs GitHub-only.
 import { z } from "zod";
 
-const UA = "Mozilla/5.0 (compatible; tiu-leaderboard; +https://boogles.dev)";
+export const UA = "Mozilla/5.0 (compatible; tiu-leaderboard; +https://boogles.dev)";
 let next = 0;
 
 /** Waits for this caller's turn. The turn is taken before waiting, so callers side by side still go 2 s apart. */

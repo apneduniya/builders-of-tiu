@@ -1,0 +1,14 @@
+diff --git a/dist/build/helper.js b/dist/build/helper.js
+index 7b2fed6ac7db85e6092370a66674eb701507cbf5..737c8a703c9895bd209fdc5e51c46a73ccfc5998 100644
+--- a/dist/build/helper.js
++++ b/dist/build/helper.js
+@@ -49,6 +49,9 @@ export function normalizeOptions(config, distDir, tempBuildDir) {
+  * @returns An object containing the root of the project's repo/monorepo as well as the package manager that it uses.
+  */
+ export function findPackagerAndRoot(appPath) {
++    // the site has its own lock file but shares code with a folder beside it, so the root has to be said
++    if (process.env.OPEN_NEXT_ROOT)
++        return { root: process.env.OPEN_NEXT_ROOT, packager: "bun" };
+     let currentPath = appPath;
+     while (currentPath !== "/") {
+         const found = [

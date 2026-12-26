@@ -13,6 +13,7 @@ import {
   fetchMergedOutsidePRs,
   fetchProfileReadme,
   fetchUser,
+  openUser,
   NotFound,
   type GitHubUser,
   type PullRequest,
@@ -25,30 +26,37 @@ export type LcEntry = { username: string; foundIn: "readme" | "bio" | "website" 
 export type PersonRaw = {
   key: string;
   sources: string[];
-  github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; activity?: Activity; /** picked repos beyond the 100 in `user` */ pinned?: Repo[]; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string };
+  github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; activity?: Activity; /** picked repos not in `user` */ pinned?: Repo[]; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string };
   githubMissing?: string;
   leetcode: LcEntry[];
 };
 
-/** A scheduled sync (scripts/daily.sh full) sets FETCH_ALL and asks about everyone, whenever they were last fetched.
+/** FETCH_ALL asks about everyone, whenever they were last fetched: the watcher sets it for the few it knows have changed.
  *  Without it, a fetch run by hand skips whoever was fetched in the last 4 hours. */
 const ALL = process.env.FETCH_ALL === "1";
 const FRESH_MS = 4 * 3_600_000;
-/** People fetched at once. GitHub locks us out for 5 minutes when we ask for too much in one minute: 8 did, 4 did not (22 Dec 2026). */
-const AT_ONCE = 4;
+/** People fetched at once, about three questions each. GitHub locks us out for 5 minutes when we ask for too much in one minute: a
+ *  few who changed go 4 at a time, everyone at once by hand is better with AT_ONCE=2. */
+const AT_ONCE = Number(process.env.AT_ONCE) || 4;
 const fresh = (iso?: string) => !ALL && !!iso && Date.now() - Date.parse(iso) < FRESH_MS;
 
 const keyOf = (c: Candidate) => (c.github ? c.github.toLowerCase() : `lc:${c.leetcode![0]!.toLowerCase()}`);
 
 /** Everything we ask GitHub about one person. Throws when GitHub doesn't answer, NotFound when the account is gone. */
 export async function fetchGitHub(login: string): Promise<NonNullable<PersonRaw["github"]>> {
-  const user = await fetchUser(login);
-  const { prs, total } = await fetchMergedOutsidePRs(user.login);
-  const readme = await fetchProfileReadme(user.login);
-  const activity = await fetchActivity(user).catch((e) => {
-    console.error(`activity ${user.login}: ${(e as Error).message}`);
-    return undefined;
-  });
+  // nothing here waits for what it doesn't need: a big account takes GitHub a while in every one of these
+  const merged = fetchMergedOutsidePRs(login);
+  merged.catch(() => {}); // thrown below, unless the account is gone: then that is what went wrong
+  const { user: listed, counted } = await openUser(login);
+  const [user, { prs, total }, readme, activity] = await Promise.all([
+    counted,
+    merged,
+    fetchProfileReadme(listed.login),
+    fetchActivity(listed).catch((e) => {
+      console.error(`activity ${listed.login}: ${(e as Error).message}`);
+      return undefined;
+    }),
+  ]);
   const text = [user.bio, user.websiteUrl, readme, ...user.socialAccounts.nodes.map((s) => s.url)].join("\n");
   return {
     user,
@@ -78,10 +86,10 @@ async function main() {
     const key = [...prev.values()].find((p) => p.github?.user.id === c.github_id)?.key ?? c.login.toLowerCase();
     verifiedLc.set(key, c.leetcode.toLowerCase());
   }
-  // joined on the site since the last discover: the hourly job fetches them before the daily one lists them as candidates
+  // joined on the site since the last discover: the watcher fetches them before the daily search lists them as candidates
   const known = new Set(all.map(keyOf));
   for (const j of joinedRows(claimsFile)) if (!known.has(j.login.toLowerCase())) all.push({ github: j.login, sources: ["joined"] });
-  // ONLY=key1,key2 refreshes just those people (the hourly claims job); everyone else is carried over as cached
+  // ONLY=key1,key2 refreshes just those people; everyone else is carried over as cached
   const only = process.env.ONLY ? new Set(process.env.ONLY.split(",").map((k) => k.trim().toLowerCase()).filter(Boolean)) : null;
   const cands = only ? all.filter((c) => only.has(keyOf(c))) : all;
   const done = new Map<string, PersonRaw>();
@@ -163,7 +171,7 @@ async function main() {
   if (only) {
     await writeJson(paths.people, [...prev.values()].map((p) => done.get(p.key) ?? p).concat(out.filter((o) => !prev.has(o.key))));
     console.log(`refreshed ${out.length} of ${all.length} people (ONLY)`);
-    console.log(`got=${out.filter((p) => p.github).length}`); // claims.sh: is there anything new to publish?
+    console.log(`got=${out.filter((p) => p.github).length}`);
     return;
   }
   await writeJson(paths.people, out);

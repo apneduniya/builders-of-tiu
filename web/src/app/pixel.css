@@ -625,9 +625,6 @@ body:has(.px-run, [data-ledge]) .px-wall > .px-wall-mist {
   .px-kick .px-nw {
     display: block;
   }
-  .px-kick-dot {
-    display: none;
-  }
 }
 .px-kick i {
   width: 8px;

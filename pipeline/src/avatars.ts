@@ -1,6 +1,6 @@
 // Mirror profile photos into the site's public folder (ADR 0005): GitHub avatar, else LeetCode avatar.
 // Three sizes as WebP: rows, the profile, and the profile photo opened large. Refreshed weekly; people no longer listed are removed.
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 
@@ -50,7 +50,11 @@ export async function syncAvatars(dir: string, sources: AvatarSource[], now = Da
     const none = join(markers, `${id}.none`); // remembers "no usable photo" for a week, so default avatars aren't refetched daily
     keep.add(`${id}-96.webp`).add(`${id}-256.webp`).add(`${id}-512.webp`);
     if (fresh(none)) continue;
-    const good = fresh(lg) && !(await isIdenticon(lg));
+    // telling a photo from a default picture takes longer than everything else here, so each file is looked at once
+    const photo = join(markers, `${id}.photo`);
+    const looked = existsSync(photo) && existsSync(lg) && statSync(photo).mtimeMs >= statSync(lg).mtimeMs;
+    const good = fresh(lg) && (looked || !(await isIdenticon(lg)));
+    if (good && !looked) writeFileSync(photo, "");
     if (good && existsSync(xl)) {
       have.add(id);
       continue;

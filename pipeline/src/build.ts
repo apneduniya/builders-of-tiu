@@ -6,6 +6,7 @@ import { type PrivateWork, privateWorkPath } from "./private-work";
 import type { PersonRaw } from "./fetch";
 import { atLeast, best, linkedInUrl, linkGitHubLeetCode, portfolioUrl, classFromText, tiuFromOrgs, tiuFromText, type Claim } from "./link";
 import { paths, readJson, writeJson } from "./lib/paths";
+import { piiIn } from "./pii";
 import { type AvatarSource, syncAvatars } from "./avatars";
 import { amongRanked, type DayRanks, type History, historyDir, movement, rankSeries, readHistory, scrub, writeDay } from "./history";
 import { LEVELS, type Level, type Person, Snapshot as SnapshotSchema, type Snapshot } from "./schema";
@@ -70,7 +71,7 @@ type Raw = { p: PersonRaw; row: Person; ghRaw: ReturnType<typeof githubScore> | 
 
 /**
  * How old the data is: the time by which nearly everyone listed had been fetched since. A republish of new code keeps
- * the old time, a few people refreshed on their own (the hourly claims job) don't move it, and the few GitHub didn't
+ * the old time, a few people refreshed on their own don't move it, and the few GitHub didn't
  * answer for don't hold it back.
  */
 export function dataTime(fetched: (string | undefined)[], now: number): string {
@@ -223,20 +224,6 @@ export function buildSnapshot(
   SnapshotSchema.parse(snapshot);
   assertNoPII(snapshot);
   return { snapshot, ranks, avatarSources };
-}
-
-const PII: [string, RegExp][] = [
-  ["email address", /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/],
-  ["phone number", /(?:\+91[\s-]?)?\b[6-9]\d{9}\b/],
-  ["date of birth field", /date_of_birth|"dob"/i],
-  ["X/Instagram link", /(?:twitter\.com|x\.com|instagram\.com)\//i],
-];
-
-/** What private-looking data a public value contains, if any. */
-export function piiIn(value: unknown): string | null {
-  const s = JSON.stringify(value);
-  for (const [what, re] of PII) if (re.test(s)) return `${what}: ${s.match(re)![0]}`;
-  return null;
 }
 
 // Fails the build if anything that looks like private data made it into a public file.

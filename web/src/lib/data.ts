@@ -1,32 +1,32 @@
 import "server-only";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { cache } from "react";
 import { type Week, weekOf } from "@/features/board/week";
+import { claimIndexOf } from "./claim-index";
+import { bindings } from "./cloudflare";
+import { type Edit, withEdits } from "./edits";
+import { drawnFrom, ownerTag, release } from "./release";
 import type { BoardId, Person, Row, SearchEntry, Snapshot } from "./types";
 
-// Read once per build. The pipeline validated this file against the shared zod schema before writing it.
-let cached: Snapshot | null = null;
-export function snapshot(): Snapshot {
-  if (!cached) {
-    const file =
-      process.env.SNAPSHOT_PATH ??
-      join(process.cwd(), "..", "data", "public", "snapshot.json");
-    const s = JSON.parse(readFileSync(file, "utf8")) as Snapshot;
-    if (s.schema !== 2)
-      throw new Error(
-        `snapshot schema ${String(s.schema)} is not supported; rerun the pipeline`,
-      );
-    cached = s;
-  }
-  return cached;
+/** The scores this page is drawn from (release.ts), with what owners have changed about themselves since (edits.ts). */
+export const snapshot = cache(async (): Promise<Snapshot> => {
+  const { snapshot: s } = await release();
+  const env = bindings();
+  if (!env) return s;
+  const { results } = await env.DB.prepare(
+    "SELECT person_id, class_of, dept, linkedin, pins, pin_cards FROM claims",
+  ).all<Edit>();
+  return { ...s, people: withEdits(s.people, results) };
+});
+
+/** When the board last changed: the time of its release. New code doesn't make it newer. */
+export const updatedAt = async () => Date.parse((await snapshot()).generatedAt);
+
+export const people = async () => (await snapshot()).people;
+/** One person, for pages about them: redrawn on its own when they change something. */
+export async function person(id: string) {
+  await drawnFrom(ownerTag(id));
+  return (await people()).find((p) => p.id === id) ?? null;
 }
-
-/** When the data on the page was fetched. A republish of new code doesn't make it newer. */
-export const dataAt = () =>
-  Date.parse(snapshot().dataAt ?? snapshot().generatedAt);
-
-export const people = () => snapshot().people;
-export const person = (id: string) => people().find((p) => p.id === id) ?? null;
 
 function toRow(p: Person, board: "gh" | "lc"): Row | null {
   const b = p[board];
@@ -71,13 +71,13 @@ function toRow(p: Person, board: "gh" | "lc"): Row | null {
 }
 
 /** The board: everyone who holds a rank, in order. */
-export const rows = (board: BoardId): Row[] =>
-  everyone(board).filter((r) => r.rank != null);
+export const rows = async (board: BoardId): Promise<Row[]> =>
+  (await everyone(board)).filter((r) => r.rank != null);
 
 /** The board, then everyone resting (no rank), best score first. */
-export function everyone(board: BoardId): Row[] {
+export async function everyone(board: BoardId): Promise<Row[]> {
   const key = board === "github" ? "gh" : "lc";
-  return people()
+  return (await people())
     .flatMap((p) => toRow(p, key) ?? [])
     .sort(
       (a, b) =>
@@ -87,20 +87,21 @@ export function everyone(board: BoardId): Row[] {
 }
 
 /** The snapshot's last 7 days across everyone on GitHub, and how many were active the week before. */
-export function thisWeek(): Week {
-  const stats = people().flatMap((p) => (p.gh ? [p.gh.stats] : []));
+export async function thisWeek(): Promise<Week> {
+  const s = await snapshot();
+  const stats = s.people.flatMap((p) => (p.gh ? [p.gh.stats] : []));
   const first = stats[0];
   const end = first
     ? Date.parse(first.calendarStart) + (first.calendar.length - 1) * 864e5
-    : Date.parse(snapshot().generatedAt);
+    : Date.parse(s.generatedAt);
   return weekOf(
     stats.map((s) => s.daily),
     new Date(end).toISOString().slice(0, 10),
   );
 }
 
-export function searchIndex(): SearchEntry[] {
-  return people().map((p) => ({
+export async function searchIndex(): Promise<SearchEntry[]> {
+  return (await people()).map((p) => ({
     id: p.id,
     name: p.name,
     github: p.github,
@@ -115,42 +116,5 @@ export function searchIndex(): SearchEntry[] {
   }));
 }
 
-/** What the claim API needs to match a GitHub sign-in to a profile (public data only). */
-export function claimIndex() {
-  const byNode: Record<string, string> = {};
-  const list: Record<
-    string,
-    {
-      name: string;
-      github: string | null;
-      leetcode: string | null;
-      website: string | null;
-      avatar: boolean;
-      rank: number | null;
-      claimed: boolean;
-      privateWeeks: number;
-      verifiedWeeks: number;
-    }
-  > = {};
-  for (const p of people()) {
-    if (p.ghId) byNode[p.ghId] = p.id;
-    const detail =
-      p.gh?.parts.find((x) => x.key === "consistency")?.detail ?? "";
-    list[p.id] = {
-      name: p.name,
-      github: p.github,
-      leetcode: p.leetcode,
-      website: p.website,
-      avatar: p.avatar,
-      rank: p.gh?.rank ?? null,
-      claimed: p.claimed,
-      privateWeeks: Number(
-        detail.match(/(\d+) more weeks? with only private/)?.[1] ?? 0,
-      ),
-      verifiedWeeks: Number(
-        detail.match(/(\d+) verified private weeks?/)?.[1] ?? 0,
-      ),
-    };
-  }
-  return { byNode, people: list };
-}
+/** What the claim API and the settings page need (claim-index.ts). */
+export const claimIndex = async () => claimIndexOf(await people());

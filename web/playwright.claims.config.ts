@@ -1,8 +1,8 @@
 import { execSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
 
-// Claim flow against the real Pages Functions (wrangler pages dev), a fresh local D1 and a mock GitHub/LeetCode.
-// Build first with NEXT_PUBLIC_CLAIMS=1. Run: bunx playwright test -c playwright.claims.config.ts
+// Claim flow against the real Worker (wrangler dev), a fresh local database and bucket, and a mock GitHub/LeetCode.
+// Build first with `bun run worker:fixture`. Run: bun run e2e:claims
 const chrome =
   process.env.CHROME ||
   (process.env.CI

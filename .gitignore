@@ -8,6 +8,7 @@ web/public/avatars/
 web/public/favicons/
 web/public/projects/
 data/history/
+data/pictures/
 .impeccable/review/
 .impeccable/mocks/
 web/out/
@@ -26,3 +27,12 @@ design/MOODBOARD.html
 web/src/app/fonts/
 web/src/features/og/fonts/
 __pycache__/
+
+# made by web/scripts/generate.mjs
+web/src/generated/
+web/.open-next/
+web/.wrangler/
+
+# scripts/switch.sh: one copy of the data for the Worker and the old jobs, and the preview's beside it
+/data
+/data-preview/

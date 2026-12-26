@@ -1,9 +1,8 @@
 import "server-only";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Feed, FeedEvent, FeedKind } from "@pipeline/feed";
 import { zeroCounts } from "@/features/activity/kinds";
 import { people } from "./data";
+import { release } from "./release";
 import type { Level } from "./types";
 
 export type { FeedKind };
@@ -19,29 +18,10 @@ export type FeedItem = FeedEvent & {
   rank: number | null;
 };
 
-// The pipeline writes data/public/activity.json next to the snapshot (pipeline/src/feed.ts). Older data has no feed.
-let cached: Feed | null = null;
-function feed(): Feed {
-  if (!cached) {
-    const file =
-      process.env.ACTIVITY_PATH ??
-      join(process.cwd(), "..", "data", "public", "activity.json");
-    cached = existsSync(file)
-      ? (JSON.parse(readFileSync(file, "utf8")) as Feed)
-      : {
-          schema: 1,
-          generatedAt: new Date(0).toISOString(),
-          days: 30,
-          events: [],
-        };
-  }
-  return cached;
-}
+const feed = async (): Promise<Feed> => (await release()).feed;
 
-export const feedGeneratedAt = () => feed().generatedAt;
-
-function withPeople(events: FeedEvent[]): FeedItem[] {
-  const byId = new Map(people().map((p) => [p.id, p]));
+async function withPeople(events: FeedEvent[]): Promise<FeedItem[]> {
+  const byId = new Map((await people()).map((p) => [p.id, p]));
   return events.flatMap((e) => {
     const p = byId.get(e.person);
     return p
@@ -60,20 +40,23 @@ function withPeople(events: FeedEvent[]): FeedItem[] {
 }
 
 /** The last 30 days: the feed, the side card, the profile strip. */
-export const feedItems = (): FeedItem[] => withPeople(feed().events);
+export const feedItems = async () => withPeople((await feed()).events);
 
 /** Every event that has a share page: the last 30 days plus the year-long archive behind them. */
-export const shareableItems = (): FeedItem[] =>
-  withPeople([...feed().events, ...(feed().archive ?? [])]);
+export const shareableItems = async () => {
+  const f = await feed();
+  return withPeople([...f.events, ...(f.archive ?? [])]);
+};
 
-export const feedEvent = (person: string, id: string) =>
-  shareableItems().find((e) => e.person === person && e.id === id) ?? null;
+export const feedEvent = async (person: string, id: string) =>
+  (await shareableItems()).find((e) => e.person === person && e.id === id) ??
+  null;
 
 /** Events for the side card: the top of /activity, claims included, at most one per person. */
-export function feedHighlights(n: number): FeedItem[] {
+export async function feedHighlights(n: number): Promise<FeedItem[]> {
   const seen = new Set<string>();
   const out: FeedItem[] = [];
-  for (const e of feedItems()) {
+  for (const e of await feedItems()) {
     if (seen.has(e.person)) continue;
     seen.add(e.person);
     out.push(e);
@@ -82,16 +65,14 @@ export function feedHighlights(n: number): FeedItem[] {
   return out;
 }
 
-export function feedCounts() {
+export async function feedCounts() {
   const c = zeroCounts();
-  for (const e of feedItems()) c[e.kind] += e.count;
+  for (const e of await feedItems()) c[e.kind] += e.count;
   return c;
 }
 
-export const feedDays = () => feed().days;
+export const feedDays = async () => (await feed()).days;
 
 /** One person's events, newest first: the "Recently" strip on their profile. */
-export const personFeed = (id: string, n: number) =>
-  feedItems()
-    .filter((e) => e.person === id)
-    .slice(0, n);
+export const personFeed = async (id: string, n: number) =>
+  (await feedItems()).filter((e) => e.person === id).slice(0, n);

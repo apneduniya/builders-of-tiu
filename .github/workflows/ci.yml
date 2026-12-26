@@ -48,7 +48,7 @@ jobs:
           site=$(echo "$files" | grep -E '^(web/|pipeline/src/|\.github/workflows/)' \
             | grep -vE '\.test\.ts$|^web/(functions|server|migrations|e2e-claims|test/worker)/' | head -1)
           echo "site=$([ -n "$site" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "claims=$(has '^web/(functions|server|migrations|e2e-claims|test/worker)/|^web/src/(features/claim|lib/claims)|^pipeline/src/claims|^web/wrangler\.toml|^web/playwright\.claims|^\.github/workflows/')" >> "$GITHUB_OUTPUT"
+          echo "claims=$(has '^web/(functions|server|migrations|e2e-claims|test/worker)/|^web/src/(features/claim|lib/claims)|^pipeline/src/claims|^web/(worker|open-next\.config)\.ts|^web/wrangler\.|^web/scripts/worker-build|^web/src/(lib/(release|edits|claim-index|cloudflare)|app/internal)|^web/playwright\.claims|^\.github/workflows/')" >> "$GITHUB_OUTPUT"
 
   fast:
     needs: changes
@@ -152,10 +152,10 @@ jobs:
         working-directory: web
         run: bunx playwright install-deps chromium
         if: steps.pw.outputs.cache-hit == 'true'
-      - name: Build the site with claims switched on
+      - name: Build the Worker from synthetic data, with claims switched on
         working-directory: web
-        run: NEXT_PUBLIC_CLAIMS=1 NEXT_PUBLIC_GITHUB_APP_SLUG=builders-of-tiu-test bun run dist:fixture
-      - name: Claim flow against local Pages Functions, D1 and a mock GitHub
+        run: bun run worker:fixture
+      - name: Claim flow against the Worker, a local database and bucket, and a mock GitHub
         working-directory: web
         run: bun run e2e:claims
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

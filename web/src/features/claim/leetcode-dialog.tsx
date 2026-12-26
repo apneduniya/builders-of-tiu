@@ -71,7 +71,7 @@ export function LeetCodeDialog({
       onChange({ challenge: ch ? { ...ch, queued: true } : null });
       setMsg({
         tone: "info",
-        text: r.data.message ?? "We'll check within the hour.",
+        text: r.data.message ?? "We'll check again in a few minutes.",
       });
     } else {
       if (r?.status === 410) onChange({ challenge: null });

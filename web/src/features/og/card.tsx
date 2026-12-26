@@ -1,24 +1,18 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { ReactElement, ReactNode } from "react";
-import sharp from "sharp";
 import { BRAND as MARKS } from "@/components/pixel/brand-data";
 import { ASLEEP } from "@/components/pixel/cat-asleep";
 import { EMBLEMS } from "@/components/pixel/emblems-data";
 import { bq1, displayName } from "@/lib/format";
 import { LEVEL_ORDER } from "@/lib/levels";
 import type { Level } from "@/lib/types";
+import { ogFile, ogPhoto } from "./files";
 
-// Share images (next/og, built once at export time). Satori reads TTF/OTF only, and PNG/JPEG only.
-// General Sans OTF is downloaded at build time (scripts/fonts.mjs); the licence doesn't allow committing it.
-const font = (file: string) =>
-  readFile(join(process.cwd(), "src/features/og/fonts", file));
-
-// Bricolage Grotesque (SIL OFL, licence beside it) may be committed: static cuts at the display optical size.
-const asset = (file: string) =>
-  readFile(join(process.cwd(), "src/features/og/assets", file));
+// Share images (next/og), drawn when a link is first shared and kept until the data changes. Satori reads TTF/OTF only, and
+// PNG/JPEG only. The fonts and scenes are in files.ts: General Sans's licence allows serving it, not handing it out.
+const font = (file: string) => ogFile(`fonts/${file}`);
+const asset = (file: string) => ogFile(`assets/${file}`);
 
 async function loadFonts() {
   const [regular, medium, semibold, display, displayBold] = await Promise.all([
@@ -62,7 +56,7 @@ async function loadFonts() {
   ];
 }
 
-// read once per build worker: there are hundreds of these images
+// read once and kept: every image needs them
 let fonts: ReturnType<typeof loadFonts> | undefined;
 export const size = { width: 1200, height: 630 };
 export async function image(
@@ -92,7 +86,7 @@ export function riverPng(scene: Backdrop) {
   let url = rivers.get(scene);
   if (!url) {
     url = asset(`river-${scene}.png`).then(
-      (png) => `data:image/png;base64,${png.toString("base64")}`,
+      (png) => `data:image/png;base64,${Buffer.from(png).toString("base64")}`,
     );
     rivers.set(scene, url);
   }
@@ -133,36 +127,51 @@ function identicon(id: string) {
   for (let r = 0; r < 5; r++)
     for (let c = 0; c < 5; c++)
       if (bits[r * 3 + (c < 3 ? c : 4 - c)]) d += `M${c + 1} ${r + 1}h1v1h-1z`;
-  return Buffer.from(
+  return svgUrl(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7" width="448" height="448" shape-rendering="crispEdges"><path fill="#f0f0f3" d="M0 0h7v7h-7z"/><path fill="hsl(${hash(id) % 360}, 48%, 52%)" d="${d}"/></svg>`,
   );
 }
 
-/** A photo in the podium's ink frame with cut corners, one scene cell thick. */
-export async function framedPhoto(id: string, has: boolean, size: number) {
-  const inner = size - 2 * CELL;
-  const photo = has
-    ? await readFile(
-        join(process.cwd(), "public/avatars", `${id}-256.webp`),
-      ).catch(() => identicon(id))
+/** A photo ready for `Framed`: theirs, or the identicon. */
+export async function photoUrl(id: string, has: boolean) {
+  const jpeg = has ? await ogPhoto(id) : null;
+  return jpeg
+    ? `data:image/jpeg;base64,${Buffer.from(jpeg).toString("base64")}`
     : identicon(id);
-  const frame = Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" shape-rendering="crispEdges"><path fill="${INK}" d="M${CELL} 0H${size - CELL}V${CELL}H${size}V${size - CELL}H${size - CELL}V${size}H${CELL}V${size - CELL}H0V${CELL}H${CELL}z"/></svg>`,
+}
+
+const frame = (size: number) =>
+  svgUrl(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><path fill="${INK}" d="M${CELL} 0H${size - CELL}V${CELL}H${size}V${size - CELL}H${size - CELL}V${size}H${CELL}V${size - CELL}H0V${CELL}H${CELL}z"/></svg>`,
   );
-  const png = await sharp(frame)
-    .composite([
-      {
-        input: await sharp(photo)
-          .resize(inner, inner, { fit: "cover" })
-          .png()
-          .toBuffer(),
-        left: CELL,
-        top: CELL,
-      },
-    ])
-    .png()
-    .toBuffer();
-  return `data:image/png;base64,${png.toString("base64")}`;
+
+/** A photo in the podium's ink frame with cut corners, one scene cell thick. */
+export function Framed({
+  photo,
+  size,
+  left,
+  top,
+}: {
+  photo: string;
+  size: number;
+  left?: number;
+  top?: number;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        width: size,
+        height: size,
+        ...(left === undefined
+          ? { position: "relative" }
+          : { position: "absolute", left, top }),
+      }}
+    >
+      <Img src={frame(size)} w={size} left={0} top={0} />
+      <Img src={photo} w={size - 2 * CELL} left={CELL} top={CELL} />
+    </div>
+  );
 }
 
 /** The site's logo and name. */
@@ -327,7 +336,7 @@ const STAND = FOOT - 112;
 export function OnPlinth({ photo, level }: { photo: string; level?: Level }) {
   return (
     <div style={{ display: "flex", position: "absolute", left: 0, top: 0 }}>
-      <Img src={photo} w={184} left={944} top={STAND - 184} />
+      <Framed photo={photo} size={184} left={944} top={STAND - 184} />
       <Tablet left={996} top={STAND + 12} level={level} />
     </div>
   );
@@ -412,9 +421,7 @@ export async function People({
 }) {
   const at = on === "podium" ? PODIUM : GHAT;
   const three = who.slice(0, 3);
-  const photos = await Promise.all(
-    three.map((p, i) => framedPhoto(p.id, p.avatar, at[i].photo)),
-  );
+  const photos = await Promise.all(three.map((p) => photoUrl(p.id, p.avatar)));
   return (
     <div style={{ display: "flex", position: "absolute", left: 0, top: 0 }}>
       {three.map((p, i) => (
@@ -432,7 +439,7 @@ export async function People({
             height: 200,
           }}
         >
-          <Img src={photos[i]} w={at[i].photo} />
+          <Framed photo={photos[i]} size={at[i].photo} />
           <div
             style={{
               display: "flex",

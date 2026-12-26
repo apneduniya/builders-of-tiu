@@ -1,6 +1,5 @@
 import "server-only";
-import { snapshot } from "./data";
-import { feedGeneratedAt } from "./feed";
+import { release } from "./release";
 
-/** Names the data a build was made from: every page of one build carries the same value, and a new publish a new one. */
-export const version = () => `${snapshot().generatedAt}|${feedGeneratedAt()}`;
+/** Names the release a page was drawn from: every page of one release carries the same value. */
+export const version = async () => (await release()).version;

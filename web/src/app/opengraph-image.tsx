@@ -9,7 +9,7 @@ export const dynamic = "force-static";
 
 // The board's own opening as a picture: the hero's title on the river, today's top three on their plinths.
 export default async function Image() {
-  const n = snapshot().board.counts.rankedGithub;
+  const n = (await snapshot()).board.counts.rankedGithub;
   return shareImage(
     <Scene bg={await riverPng("podium")}>
       <Words
@@ -20,7 +20,7 @@ export default async function Image() {
           "students, ranked on real work.",
         ]}
       />
-      {await People({ who: rows("github"), on: "podium" })}
+      {await People({ who: await rows("github"), on: "podium" })}
     </Scene>,
   );
 }

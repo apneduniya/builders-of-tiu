@@ -176,7 +176,7 @@ function Honour({
               ) : waiting ? (
                 "Working out your score and rank…"
               ) : (
-                "Your page goes live within the hour."
+                "Your page goes live in a few minutes."
               )}
             </output>
           )}

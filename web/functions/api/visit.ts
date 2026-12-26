@@ -31,7 +31,7 @@ async function count(ctx: Ctx, path: string) {
   if (
     id &&
     cookies(request)[COOKIE.hint] !== id &&
-    Object.hasOwn((await claimIndex(env, request)).people, id)
+    Object.hasOwn((await claimIndex(env)).people, id)
   )
     await countVisit(env.DB, day, `u/${id}`, who);
   if (Math.random() < 0.02)
