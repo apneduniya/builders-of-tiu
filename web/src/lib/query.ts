@@ -6,8 +6,8 @@ import type { BoardId, Row, SearchEntry } from "./types";
 
 // Every request the browser makes goes through here. Two kinds of data, two rules:
 //
-// 1. Files made by the daily build (board rows, the search list). The page's HTML comes from the same build, so they
-//    must agree with it, not merely be new: they never go stale by themselves. When a newer build is live,
+// 1. The release's lists (board rows, the search list). The page's HTML comes from the same release, so they
+//    must agree with it, not merely be new: they never go stale by themselves. When a newer release is live,
 //    components/site/freshness.tsx replaces the page and these together.
 // 2. The owner's own data (/api/me). Shown from memory, then checked again on return to the tab.
 //
@@ -86,7 +86,7 @@ export type IndexPerson = {
   verifiedWeeks: number;
 };
 
-/** The public half of the settings page. It changes with the hourly publish, which settings tells people to wait for. */
+/** The public half of the settings page. It changes with a release, which settings tells people to wait for. */
 export const claimIndexQuery = queryOptions({
   queryKey: ["claim-index"],
   queryFn: () =>

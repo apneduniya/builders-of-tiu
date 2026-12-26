@@ -6,7 +6,7 @@ import { Updated } from "@/components/site/updated";
 import { FeedChips, FeedFilter } from "@/features/activity/feed-filter";
 import { FeedRow } from "@/features/activity/feed-row";
 import { FEED_KINDS, zeroCounts } from "@/features/activity/kinds";
-import { dataAt } from "@/lib/data";
+import { updatedAt } from "@/lib/data";
 import { type FeedItem, feedDays, feedItems } from "@/lib/feed";
 import { feedKey, openEarly } from "@/lib/seen";
 
@@ -55,7 +55,7 @@ export default async function Activity() {
           <p className="px-kick">
             <i aria-hidden />
             <span>
-              <Updated at={await dataAt()} />
+              <Updated at={await updatedAt()} />
             </span>
           </p>
           <h1>What TIU is building</h1>
@@ -131,7 +131,7 @@ export default async function Activity() {
                 </li>
                 <li>
                   Claimed profiles: the owner signed in with GitHub; shown
-                  within the hour
+                  within minutes
                 </li>
               </ul>
               <p className="px-more-l">

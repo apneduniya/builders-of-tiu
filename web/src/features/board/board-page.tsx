@@ -6,7 +6,7 @@ import { CONNECT } from "@/features/claim/connect";
 import { RunBand } from "@/features/run/run-band";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
-import { dataAt, everyone, snapshot, thisWeek } from "@/lib/data";
+import { everyone, snapshot, thisWeek, updatedAt } from "@/lib/data";
 import { BOARDS, drawnFrom } from "@/lib/release";
 import { repoStars } from "@/lib/repo";
 import type { BoardId, Level, Row } from "@/lib/types";
@@ -117,7 +117,7 @@ export async function BoardPage({
               {/* one span after the square, so the flex gap sits only between square and text and the dot keeps
                   its spaces */}
               <span>
-                <Updated at={await dataAt()} />
+                <Updated at={await updatedAt()} />
                 {board === "github" && (
                   <span className="long">
                     {" · "}

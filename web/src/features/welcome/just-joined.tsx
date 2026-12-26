@@ -124,7 +124,7 @@ export function JustJoined() {
           ))}
         </ul>
         <p className="px-meta">
-          Just joined. Projects and activity join this page within the hour.
+          Just joined. Projects and activity join this page in a minute or two.
         </p>
       </section>
     </section>

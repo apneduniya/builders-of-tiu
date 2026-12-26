@@ -73,9 +73,7 @@ function BadgeSection({ p }: { p: Person }) {
       <h2 id="badge-title">
         {p.claimed ? "Your GitHub badge" : "Is this you? Show it on GitHub"}
       </h2>
-      <p>
-        Paste this into your GitHub profile README. It updates itself every day.
-      </p>
+      <p>Paste this into your GitHub profile README. It updates itself.</p>
       <ReadmeBadge
         id={p.id}
         line={line}
@@ -662,7 +660,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     </h2>
                     <p>
                       {CLAIMS
-                        ? "Link LeetCode from your settings. It shows up here within a day."
+                        ? "Link LeetCode from your settings. It shows up here in a minute or two."
                         : "Add your LeetCode profile link to your GitHub profile README. It shows up after the next update."}
                     </p>
                   </section>

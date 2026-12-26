@@ -482,7 +482,7 @@ test.describe
       await dialog.getByRole("button", { name: "Get code" }).click();
       await dialog.getByRole("button", { name: "Check my summary" }).click();
       await expect(
-        dialog.getByText("we'll check it within the hour"),
+        dialog.getByText("we'll check it again in a few minutes"),
       ).toBeVisible();
     });
 
@@ -512,7 +512,7 @@ test.describe
       await expect(page.getByText("Private work verified")).toBeVisible();
       await expect(
         page.getByText(
-          "Connected. Your verified weeks show up within the hour.",
+          "Connected. Your verified weeks show up in a few minutes.",
         ),
       ).toBeVisible();
       await expect(
@@ -768,7 +768,7 @@ test.describe
       await nextSignIn(request, { node_id: `U_${login}`, login });
       await page.goto("api/auth/start?mode=signin");
       await expect(
-        page.getByText("join your page within the hour"),
+        page.getByText("join your page in a minute or two"),
       ).toBeVisible();
       await expect(page.locator("#about").getByLabel("Department")).toHaveValue(
         "IT",

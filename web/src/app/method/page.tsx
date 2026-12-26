@@ -224,8 +224,8 @@ export default async function Method() {
               person links them from their own profile.
             </li>
             <li>
-              Updated four times a day. Photos are copied from GitHub or
-              LeetCode, and checked again every week.
+              Updated within minutes of new work on GitHub or LeetCode. Photos
+              are copied from there, and checked again every week.
             </li>
           </ul>
           <h2 id="questions">Common questions</h2>

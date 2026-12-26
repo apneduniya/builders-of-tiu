@@ -18,11 +18,8 @@ export const snapshot = cache(async (): Promise<Snapshot> => {
   return { ...s, people: withEdits(s.people, results) };
 });
 
-/** When the data on the page was fetched. A republish of new code doesn't make it newer. */
-export const dataAt = async () => {
-  const s = await snapshot();
-  return Date.parse(s.dataAt ?? s.generatedAt);
-};
+/** When the board last changed: the time of its release. New code doesn't make it newer. */
+export const updatedAt = async () => Date.parse((await snapshot()).generatedAt);
 
 export const people = async () => (await snapshot()).people;
 /** One person, for pages about them: redrawn on its own when they change something. */

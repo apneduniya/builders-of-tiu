@@ -159,7 +159,7 @@ function Ready({
         {!person && (
           <output className="note">
             You&apos;re on the board. Your projects, and what you set here, join
-            your page within the hour.
+            your page in a minute or two.
           </output>
         )}
         <AboutSection me={me} onChange={onChange} />
@@ -524,15 +524,15 @@ function LinksSection({
               leetcode.com/u/
               <wbr />
               {me.leetcode}
-              {/* the page is published hourly: until it has this account, it shows the old one or none */}
+              {/* the score changes with it, so it comes with the next release: until then the page has the old one or none */}
               {person &&
                 person.leetcode?.toLowerCase() !==
                   me.leetcode.toLowerCase() && (
-                  <p>Your profile shows it within the hour.</p>
+                  <p>Your profile shows it in a minute or two.</p>
                 )}
             </>
           ) : me.challenge?.queued ? (
-            `We'll check ${me.challenge.handle} within the hour.`
+            `We'll check ${me.challenge.handle} again in a few minutes.`
           ) : (
             "A one-time code proves it's yours."
           )}
@@ -699,7 +699,7 @@ function PrivateSection({
 const APP_NOTICE: Record<string, { tone: "ok" | "error"; text: string }> = {
   ok: {
     tone: "ok",
-    text: "Connected. Your verified weeks show up within the hour.",
+    text: "Connected. Your verified weeks show up in a few minutes.",
   },
   mismatch: {
     tone: "error",
@@ -767,7 +767,7 @@ function VerifyPrivate({
         {me.privateVerifiedAt
           ? verified > 0
             ? `${verified} private ${verified === 1 ? "week" : "weeks"} verified, counted at 75%.`
-            : "Your verified weeks show up within the hour."
+            : "Your verified weeks show up in a few minutes."
           : "Install the Builders of TIU app on the private repos you choose. Weeks it can confirm count at 75% instead of 25%."}
       </p>
       <p>
