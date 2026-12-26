@@ -10,7 +10,7 @@ const HINT: Record<string, { ease: number; step: string; text: string }> = {
   projects: {
     ease: 0.9,
     step: "Build a project that counts",
-    text: "That means 5+ commits of your own, across more than one day. Each adds 4 points while you keep committing to it; after a year without your commits it counts half.",
+    text: "That means 5+ commits of your own, the last one pushed at least 24 hours after you created the repo. Each adds 4 points while you keep committing to it; after a year without your commits it counts half.",
   },
   shipping: {
     ease: 0.9,

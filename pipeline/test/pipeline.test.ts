@@ -54,6 +54,15 @@ describe("project filter", () => {
   test("drops tiny commit counts", () => expect(isProject(repo({ commits: 3 })).ok).toBe(false));
   test("drops one-day dumps", () =>
     expect(isProject(repo({ createdAt: "2026-02-01T10:00:00Z", pushedAt: "2026-02-01T12:00:00Z" })).ok).toBe(false));
+  test("24 hours decide, not the calendar day", () => {
+    // 22:23 to 01:55 in India: two dates, one sitting
+    expect(isProject(repo({ createdAt: "2026-12-26T16:53:20Z", pushedAt: "2026-12-26T20:25:59Z" })).ok).toBe(false);
+    expect(isProject(repo({ createdAt: "2026-12-26T16:53:20Z", pushedAt: "2026-12-27T16:53:20Z" })).ok).toBe(true);
+  });
+  test("tells the owner what is missing", () => {
+    expect(isProject(repo({ commits: 3 })).why).toBe("3 of 5 commits from your GitHub account");
+    expect(isProject(repo({ name: "netflix-clone", commits: 12 })).why).toBe("named like a tutorial, so 12 of 20 commits");
+  });
   test("tutorial clones need 20+ commits", () => {
     expect(isProject(repo({ name: "netflix-clone", commits: 12 })).ok).toBe(false);
     expect(isProject(repo({ name: "netflix-clone", commits: 25 })).ok).toBe(true);

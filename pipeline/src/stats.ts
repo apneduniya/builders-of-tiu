@@ -76,7 +76,7 @@ export function topRepos(u: GitHubUser, n = 3, now = Date.now(), pins: string[] 
     return {
       name: r.name,
       counts,
-      note: !counts ? `Not counted: ${why}` : recency(r, now) === 1 ? "Counts toward the score" : recency(r, now) === 0.5 ? "Counts half: last own commit over a year ago" : "Counts a quarter: last own commit over two years ago",
+      note: !counts ? `Doesn't count yet: ${why}` : recency(r, now) === 1 ? "Counts toward the score" : recency(r, now) === 0.5 ? "Counts half: last own commit over a year ago" : "Counts a quarter: last own commit over two years ago",
       description: r.description,
       stars: r.stargazerCount,
       lang: r.primaryLanguage?.name ?? null,
