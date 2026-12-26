@@ -126,7 +126,7 @@ export default async function Activity() {
                 </li>
                 <li>Shipped: a new project with a live link</li>
                 <li>
-                  New projects: 5+ commits over more than one day, not a
+                  New projects: 5+ commits over at least 24 hours, not a
                   tutorial clone
                 </li>
                 <li>

@@ -3133,6 +3133,14 @@ html[data-view="all"] .px-full {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
+/* why it doesn't count yet, for its owner alone: the "you" line a size down, never cut short */
+.px-proj .about .px-mine {
+  display: block;
+  margin-top: 12px;
+  padding: 8px 10px;
+  color: var(--px-ink);
+  font-size: 13px;
+}
 .px-proj .stack {
   display: flex;
   flex-wrap: wrap;

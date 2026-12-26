@@ -44,15 +44,16 @@ export type Score = { total: number; parts: Part[]; flags: string[] };
 const TEMPLATE_RE =
   /^(todo|to-do|portfolio|my-portfolio|calculator|weather-app|tic-?tac-?toe|apna-?college|namaste-?react|hello-?world|test|demo|practice|first|learning|landing-page|netflix-clone|amazon-clone|spotify-clone|youtube-clone)(?:[-_].*)?$/i;
 
+/** `why` is read by the repo's owner on their own profile, after "Doesn't count yet:" (stats.ts). */
 export function isProject(r: Repo): { ok: boolean; why: string } {
   const commits = r.defaultBranchRef?.target?.history?.totalCount ?? 0;
   if (r.isFork) return commits >= 10 ? { ok: true, why: "fork with 10+ own commits" } : { ok: false, why: "fork" };
-  if (commits < 5) return { ok: false, why: "fewer than 5 commits by the owner" };
-  if ((r.diskUsage ?? 0) < 30) return { ok: false, why: "under 30 KB" };
-  // "spread over at least 2 days": first push vs last push on the same day means a one-sitting dump
+  if (commits < 5) return { ok: false, why: `${commits} of 5 commits from your GitHub account` };
+  if ((r.diskUsage ?? 0) < 30) return { ok: false, why: "less than 30 KB of files" };
+  // 24 hours from creating the repo to the last push, so no time zone matters; less means a one-sitting dump
   if (r.pushedAt && Math.abs(Date.parse(r.pushedAt) - Date.parse(r.createdAt)) < DAY)
-    return { ok: false, why: "all work landed on one day" };
-  if (TEMPLATE_RE.test(r.name) && commits < 20) return { ok: false, why: "tutorial/template repo under 20 commits" };
+    return { ok: false, why: "last push less than 24 hours after you created it" };
+  if (TEMPLATE_RE.test(r.name) && commits < 20) return { ok: false, why: `named like a tutorial, so ${commits} of 20 commits` };
   return { ok: true, why: "counts" };
 }
 

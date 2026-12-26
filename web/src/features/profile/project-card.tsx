@@ -5,6 +5,7 @@ import { asset } from "@/lib/base";
 import { nf } from "@/lib/format";
 import { projectsOf } from "@/lib/projects";
 import type { Repo } from "@/lib/types";
+import { OwnerOnly } from "./owner-only";
 import { ProjectCover } from "./project-cover";
 
 /** The logos in public/stack, with the names people know them by. */
@@ -79,9 +80,12 @@ export async function byPicture(owner: string, repos: Repo[]) {
 
 /** One project in the gallery: what it looks like, what it is, and where to open it. Only the buttons (and a video's picture) are links. */
 export async function ProjectCard({
+  id,
   owner,
   repo: r,
 }: {
+  /** whose profile this is on */
+  id: string;
   owner: string;
   repo: Repo;
 }) {
@@ -151,6 +155,11 @@ export async function ProjectCard({
               ))
             : r.lang && <li>{r.lang}</li>}
         </ul>
+        {!r.counts && (
+          <OwnerOnly id={id}>
+            <p className="px-mine">{r.note}</p>
+          </OwnerOnly>
+        )}
       </div>
       <div className="open">
         {p?.live && (

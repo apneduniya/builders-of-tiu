@@ -427,7 +427,12 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
               {/* the owner's own order stands */}
               {(g.pinned ? g.repos : await byPicture(p.github!, g.repos)).map(
                 (r) => (
-                  <ProjectCard key={r.name} owner={p.github!} repo={r} />
+                  <ProjectCard
+                    key={r.name}
+                    id={p.id}
+                    owner={p.github!}
+                    repo={r}
+                  />
                 ),
               )}
             </ul>

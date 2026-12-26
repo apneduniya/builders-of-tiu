@@ -34,8 +34,8 @@ Computed from the person's public GitHub. Each part is capped, so one strong sig
 
 ### Filters (what doesn't count)
 1. **Forks** count only if the person added 10+ commits of their own.
-2. **Project filter:** a repo counts only if it has ≥ 5 commits by the owner, its first and last push are on different days, and it holds ≥ 30 KB.
-3. **Commit dumps:** a repo whose whole history landed on one day doesn't count as a project (covered by filter 2).
+2. **Project filter:** a repo counts only if it has ≥ 5 commits by the owner, its last push came at least 24 hours after it was created on GitHub, and it holds ≥ 30 KB.
+3. **Commit dumps:** a repo whose whole history landed within 24 hours doesn't count as a project (covered by filter 2).
 4. **Template and tutorial clones:** repos named after common course templates (e.g. "todo-app", "portfolio", "apna-college", "namaste-react") need 20+ commits to count as a project.
 5. **Accepted by someone else:** an outside PR counts fully only if someone other than the author merged it, into a repo whose owner account was at least 90 days old when the PR was opened. A PR the author merged themselves into a team or org repo they don't own (with an owner account at least 90 days old) counts at 25%, and all such PRs together add at most 8 of the 24 points: it is real work, but nobody else reviewed it, and anyone can create an org.
 6. **Trivial outside PRs** (typo-only, README-only, or "add my name" repos such as is-a-dev/register or first-contributions) don't count.
@@ -78,6 +78,7 @@ Excluded commits are shown on the person's profile as a plain count ("14 small o
 Newcomer: below BQ 4 · Getting started: BQ 4–6 · Builder: BQ 6–8 · Strong: BQ 8–9 · Top: BQ 9 and above
 
 ## Changelog
+- v0.5.3 (27 Dec 2026): the project filter's wording now matches how it has always worked: 24 hours from creating the repo to the last push, not two calendar days. Scores are unchanged. Signed-in owners see why a project on their profile doesn't count yet.
 - v0.5.2 (27 Dec 2026): all of a person's public repos count. Before, only the 100 most recently pushed ones were read, forks included, so people with more lost projects, stars and forks. Private repos and PRs are never read for these parts, whoever they belong to. The rules and weights are unchanged.
 - v0.5.1 (23 Dec 2026): a GitHub rank needs contributions in 3 different weeks of the last 12, not just one. Movement compares both days among the same people. Scores are unchanged.
 - v0.5 (23 Dec 2026): only people active in the last 12 weeks (90 days on LeetCode) hold a rank; everyone else is resting. Scores are unchanged.
