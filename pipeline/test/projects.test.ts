@@ -12,6 +12,15 @@ test("stack: framework first, what it is built on left out, language last, three
   expect(stackOf({}, [], null)).toEqual([]);
 });
 
+test("stack: recognises Redis and PostgreSQL from their client packages", () => {
+  const pkg = (d: string[]) => JSON.stringify({ dependencies: Object.fromEntries(d.map((x) => [x, "1"])) });
+  expect(stackOf({ package: [pkg(["ioredis"])] }, [], "TypeScript")).toEqual(["redis", "typescript"]);
+  expect(stackOf({ package: [pkg(["pg", "redis"])] }, [], "JavaScript")).toEqual(["postgresql", "redis", "javascript"]);
+  // two tools fit before the language: the database, not its cache
+  expect(stackOf({ package: [pkg(["express", "ioredis", "pg"])] }, [], "TypeScript")).toEqual(["express", "postgresql", "typescript"]);
+  expect(stackOf({ package: [pkg(["postgres"])] }, [], "TypeScript")).toEqual(["postgresql", "typescript"]);
+});
+
 test("demo video: only a picture that links to a video counts", () => {
   expect(demoVideo("[![Demo](https://img.youtube.com/vi/OL2nFczDWso/0.jpg)](https://youtu.be/OL2nFczDWso)")?.url).toBe("https://www.youtube.com/watch?v=OL2nFczDWso");
   expect(demoVideo('<a href="https://www.youtube.com/watch?v=OL2nFczDWso"><img src="x.png"></a>')?.url).toContain("OL2nFczDWso");
