@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { LevelPill } from "@/components/pixel/level";
+import { LinkArrow } from "@/components/pixel/link-arrow";
 import { PixelMark } from "@/components/pixel/mark";
 import { PartIcon } from "@/components/pixel/part-icon";
 import { PixelSprite } from "@/components/pixel/sprite";
@@ -420,6 +421,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                   target="_blank"
                 >
                   All repositories on GitHub
+                  <LinkArrow out />
                 </a>
               </span>
             </div>
@@ -457,7 +459,10 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             <div className="px-sechead">
               <h2 id="recent-title">Recently</h2>
               <span className="px-meta">
-                <Link href="/activity">All activity</Link>
+                <Link href="/activity">
+                  All activity
+                  <LinkArrow />
+                </Link>
               </span>
             </div>
             <PersonTimeline events={recent} joined={joined} />
@@ -596,7 +601,10 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     <PixelSprite name="leetcode" size={24} /> LeetCode
                     {l.rank ? ` · #${l.rank} of ${NL}` : " · resting"}
                   </h2>
-                  <Link href="/leetcode">LeetCode board</Link>
+                  <Link href="/leetcode">
+                    LeetCode board
+                    <LinkArrow />
+                  </Link>
                 </div>
                 <p className="px-lvline">
                   <LevelPill level={l.level} />

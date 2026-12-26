@@ -1,4 +1,5 @@
 import { ICONS } from "@/components/pixel/icons-data";
+import { LinkArrow } from "@/components/pixel/link-arrow";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { FIRST_ISSUES, REPO, starCount } from "@/lib/stars";
 import "./star-link.css";
@@ -77,6 +78,7 @@ export function OpenSourceCard({ stars }: { stars: number | null }) {
       <p className="px-more-l">
         <a href={FIRST_ISSUES} target="_blank" rel="noopener">
           Pick a first issue
+          <LinkArrow out />
         </a>
       </p>
     </section>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkArrow } from "@/components/pixel/link-arrow";
 import { SleepingCat } from "@/components/pixel/sleeping-cat";
 import { feedHighlights } from "@/lib/feed";
 import { FeedRow } from "./feed-row";
@@ -18,7 +19,10 @@ export async function FeedCard() {
         ))}
       </ul>
       <p className="px-more-l">
-        <Link href="/activity">All activity</Link>
+        <Link href="/activity">
+          All activity
+          <LinkArrow />
+        </Link>
       </p>
     </section>
   );
