@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { BASE } from "@/lib/base";
+import { sharedLink } from "@/lib/shared-link";
 
 export function ShareButton({
   title,
@@ -20,9 +21,11 @@ export function ShareButton({
       type="button"
       className="px-btn share"
       onClick={async () => {
-        const url = path
-          ? `${window.location.origin}${BASE}${path}`
-          : window.location.href;
+        const url = sharedLink(
+          path
+            ? `${window.location.origin}${BASE}${path}`
+            : window.location.href,
+        );
         if (navigator.share) {
           try {
             await navigator.share({ title, text, url });

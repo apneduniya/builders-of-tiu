@@ -54,7 +54,7 @@ Working name. The final name is an open decision (see the end).
 - Codeforces and CodeChef.
 
 ## Success metric
-- 150+ verified TIU profiles at launch. Within a month, 30%+ of profiles visited from shared links (tracked through referrers, no personal tracking).
+- 150+ verified TIU profiles at launch. Within a month, 30%+ of profiles visited from shared links (counted by the tag on links from the Share buttons, because WhatsApp doesn't say it sent someone).
 - No rank challenged that the published method can't explain.
 
 ## Risks and riskiest assumption

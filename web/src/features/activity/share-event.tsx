@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { BASE } from "@/lib/base";
+import { sharedLink } from "@/lib/shared-link";
 
 /**
  * Share one feed event: its own page (/u/<person>/e/<id>/), whose preview card says what they did. The phone share
@@ -28,7 +29,9 @@ export function ShareEvent({
       data-state={state ?? undefined}
       aria-label={labelled ? undefined : `Share: ${text}`}
       onClick={async () => {
-        const url = `${window.location.origin}${BASE}/u/${person}/e/${id}/`;
+        const url = sharedLink(
+          `${window.location.origin}${BASE}/u/${person}/e/${id}/`,
+        );
         if (navigator.share) {
           try {
             await navigator.share({ title: text, text, url });
