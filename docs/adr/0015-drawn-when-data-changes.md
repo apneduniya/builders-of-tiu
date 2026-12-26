@@ -1,6 +1,6 @@
 # 0015. Pages are drawn when their data changes
 
-Date: 25 Dec 2026. Status: accepted for a preview (Adarsh, 25 Dec 2026); buildersof.tech moves after he has checked it. Replaces 0001, and the "static export" part of 0003.
+Date: 25 Dec 2026. Status: accepted; buildersof.tech moved on 26 Dec 2026. Replaces 0001, and the "static export" part of 0003.
 
 ## Context
 The site was files (`output: "export"`). Any change, even one student ticking one project, waited for the hourly job and then 3,112 pages (7 min), the browser tests (6 min) and an upload (2 min). Every feature that shouldn't wait grew its own way round it: `/api/new`, the instant-join service, the reload logic.
