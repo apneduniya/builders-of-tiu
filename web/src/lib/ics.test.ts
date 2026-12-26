@@ -39,3 +39,13 @@ test("hackathon calendar invite escapes backslashes and newlines and folds long 
     `\r\nSUMMARY:${"x".repeat(67)}\r\n ${"x".repeat(13)}\r\n`,
   );
 });
+
+test("hackathon calendar invite folds by bytes, never inside a letter, and a name can't add lines of its own", () => {
+  const name = "কলকাতা".repeat(10);
+  const ics = icsFor({ ...hack, name: `${name}\nBEGIN:VALARM`, venue: null });
+  for (const line of ics.split("\r\n"))
+    expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+  expect(ics.replace(/\r\n /g, "")).toContain(
+    `\r\nSUMMARY:${name}\\nBEGIN:VALARM\r\nLOCATION:Salt Lake\r\n`,
+  );
+});

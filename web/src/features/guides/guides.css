@@ -42,8 +42,10 @@
 }
 .px-hk {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: 16px;
+  grid-template:
+    "day what cal" auto
+    "day tags tags" 1fr / 56px minmax(0, 1fr) auto;
+  column-gap: 16px;
   padding: 20px 0;
 }
 .px-hk + .px-hk {
@@ -51,6 +53,7 @@
 }
 /* a tear-off calendar page in the site's cut-corner frame */
 .px-hk-day {
+  grid-area: day;
   display: grid;
   grid-template-rows: 20px 1fr;
   width: 56px;
@@ -83,6 +86,9 @@
   font: 600 24px / 1 var(--px-display);
   letter-spacing: -0.02em;
 }
+.px-hk-what {
+  grid-area: what;
+}
 .px-hk h3 {
   margin: 0;
   font: 600 19px / 26px var(--px-display);
@@ -109,18 +115,12 @@
   font-size: 15px;
   line-height: 22px;
 }
-.px-hk-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-top: 10px;
-}
 .px-hk-month .px-hk-tags {
+  grid-area: tags;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 0;
+  margin-top: 10px;
 }
 .px-hk-tags li {
   display: inline-flex;
@@ -133,25 +133,13 @@
   color: var(--px-ink);
   font-size: 13px;
 }
-.px-hk-cal {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--px-line);
-  border-radius: 8px;
-  color: var(--px-ink-2);
-  font-size: 13px;
-  text-decoration: none;
-}
-.px-hk-cal:hover {
-  border-color: var(--px-ink-2);
-  color: var(--px-ink);
-}
-.px-hk-cal:focus-visible {
-  outline: 2px solid var(--px-ink);
-  outline-offset: 2px;
+/* the card's one action: the header's ink plate on the column's right edge, level with the date in every card however long
+   its text is, or under the facts on a phone */
+.px-hk .px-hk-cal {
+  grid-area: cal;
+  align-self: start;
+  margin-top: 8px;
+  padding: 0 18px 0 14px;
 }
 @media (max-width: 640px) {
   .px-hk-month {
@@ -161,7 +149,15 @@
     padding-top: 12px;
   }
   .px-hk {
+    grid-template:
+      "day what" auto
+      "day tags" auto
+      "day cal" 1fr / 56px minmax(0, 1fr);
     padding: 14px 0 18px;
+  }
+  .px-hk .px-hk-cal {
+    justify-self: start;
+    margin-top: 14px;
   }
 }
 

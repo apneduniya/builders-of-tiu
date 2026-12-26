@@ -907,10 +907,23 @@ test("hackathons say when, where and how to apply, and leave out what the organi
   await expect(rows.nth(0)).toContainText("Sample Building, Salt Lake");
   await expect(rows.nth(0)).toContainText("Apply by");
   await expect(rows.nth(0)).toContainText("near campus");
-  await expect(rows.nth(0).getByRole("link")).toHaveAttribute(
+  await expect(rows.nth(0).locator("h3").getByRole("link")).toHaveAttribute(
     "href",
     "https://sample-hack.devfolio.co/",
   );
+  // each button names its hackathon, and its file is a calendar event under the hackathon's name
+  const add = page.getByRole("link", {
+    name: "Add to calendar: Sample Hack 1.0",
+    exact: true,
+  });
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    add.click(),
+  ]);
+  expect(file.suggestedFilename()).toBe("sample-hack.ics");
+  const ics = await page.request.get((await add.getAttribute("href")) ?? "");
+  expect(ics.headers()["content-type"]).toContain("text/calendar");
+  expect(await ics.text()).toContain("SUMMARY:Sample Hack 1.0\r\n");
   await expect(rows.nth(1)).toContainText("Applications closed");
   await expect(rows.nth(2).locator(".px-hk-tags li")).toHaveCount(0);
 });

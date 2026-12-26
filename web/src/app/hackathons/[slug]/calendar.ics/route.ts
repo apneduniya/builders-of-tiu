@@ -8,7 +8,10 @@ export async function generateStaticParams() {
   return events.map((event) => ({ slug: event.slug }));
 }
 
-/** A calendar invite for one hackathon, written at build time like the activity RSS feed. */
+/**
+ * One hackathon as a calendar file, drawn again with each release like the activity RSS feed. "inline", because an iPhone
+ * only saves an attachment, and offers to add the event otherwise. Computers still save it, under this name.
+ */
 export async function GET(
   _: Request,
   { params }: { params: Promise<{ slug: string }> },
@@ -20,7 +23,7 @@ export async function GET(
   return new Response(icsFor(event, checkedAt), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${event.slug}.ics"`,
+      "Content-Disposition": `inline; filename="${event.slug}.ics"`,
     },
   });
 }

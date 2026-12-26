@@ -48,7 +48,6 @@ export function icsFor(event: Hackathon, checkedAt?: string | null): string {
       "VERSION:2.0",
       "PRODID:-//Builders of TIU//Hackathons//EN",
       "CALSCALE:GREGORIAN",
-      "METHOD:PUBLISH",
       "BEGIN:VEVENT",
       `UID:${event.slug}@buildersof.tech`,
       `DTSTAMP:${stamp(checkedAt ?? event.starts)}`,

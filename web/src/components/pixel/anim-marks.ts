@@ -524,4 +524,59 @@ export const MARK_ANIM = {
       ],
     ],
   },
+  event: {
+    ms: 60,
+    frames: [
+      [
+        0,
+        -4,
+        [
+          [
+            "currentColor",
+            "M6 0h3v1h-3zM6 1h3v1h-3zM6 2h3v1h-3zM2 4h2v1h-2zM8 4h2v1h-2zM1 5h10v1h-10zM0 6h12v1h-12zM0 7h12v1h-12zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM0 10h1v1h-1zM11 10h1v1h-1zM0 11h1v1h-1zM11 11h1v1h-1zM0 12h1v1h-1zM11 12h1v1h-1zM0 13h1v1h-1zM11 13h1v1h-1zM0 14h1v1h-1zM11 14h1v1h-1zM1 15h10v1h-10z",
+          ],
+        ],
+      ],
+      [
+        0,
+        -4,
+        [
+          [
+            "currentColor",
+            "M6 2h3v1h-3zM6 3h3v1h-3zM2 4h2v1h-2zM6 4h4v1h-4zM1 5h10v1h-10zM0 6h12v1h-12zM0 7h12v1h-12zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM0 10h1v1h-1zM11 10h1v1h-1zM0 11h1v1h-1zM11 11h1v1h-1zM0 12h1v1h-1zM11 12h1v1h-1zM0 13h1v1h-1zM11 13h1v1h-1zM0 14h1v1h-1zM11 14h1v1h-1zM1 15h10v1h-10z",
+          ],
+        ],
+      ],
+      [
+        0,
+        -4,
+        [
+          [
+            "currentColor",
+            "M2 4h2v1h-2zM8 4h2v1h-2zM1 5h10v1h-10zM0 6h12v1h-12zM0 7h12v1h-12zM0 8h1v1h-1zM6 8h3v1h-3zM11 8h1v1h-1zM0 9h1v1h-1zM6 9h3v1h-3zM11 9h1v1h-1zM0 10h1v1h-1zM6 10h3v1h-3zM11 10h1v1h-1zM0 11h1v1h-1zM11 11h1v1h-1zM0 12h1v1h-1zM11 12h1v1h-1zM0 13h1v1h-1zM11 13h1v1h-1zM0 14h1v1h-1zM11 14h1v1h-1zM1 15h10v1h-10z",
+          ],
+        ],
+      ],
+      [
+        0,
+        -3,
+        [
+          [
+            "currentColor",
+            "M2 4h2v1h-2zM8 4h2v1h-2zM1 5h10v1h-10zM0 6h12v1h-12zM0 7h12v1h-12zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM0 10h1v1h-1zM11 10h1v1h-1zM0 11h1v1h-1zM6 11h3v1h-3zM11 11h1v1h-1zM0 12h1v1h-1zM6 12h3v1h-3zM11 12h1v1h-1zM0 13h1v1h-1zM6 13h3v1h-3zM11 13h1v1h-1zM0 14h1v1h-1zM11 14h1v1h-1zM1 15h10v1h-10z",
+          ],
+        ],
+      ],
+      [
+        0,
+        -4,
+        [
+          [
+            "currentColor",
+            "M2 4h2v1h-2zM8 4h2v1h-2zM1 5h10v1h-10zM0 6h12v1h-12zM0 7h12v1h-12zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM6 9h3v1h-3zM11 9h1v1h-1zM0 10h1v1h-1zM6 10h3v1h-3zM11 10h1v1h-1zM0 11h1v1h-1zM6 11h3v1h-3zM11 11h1v1h-1zM0 12h1v1h-1zM11 12h1v1h-1zM0 13h1v1h-1zM11 13h1v1h-1zM0 14h1v1h-1zM11 14h1v1h-1zM1 15h10v1h-10z",
+          ],
+        ],
+      ],
+    ],
+  },
 } as const satisfies Record<string, Anim>;

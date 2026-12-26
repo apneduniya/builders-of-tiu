@@ -119,6 +119,21 @@ def globe():
     return pal, rows, frames, 50, 12
 
 
+def event():
+    pal, rows = brand.MARKS["event"]
+    # the event drops in from above and lands on its day: the calendar gives a cell under it, the event bounces one, and
+    # both are back in place. The maps are four rows taller, for the fall.
+    blank = recolour(rows, lambda x, y, c: 6 <= x <= 8 and 6 <= y <= 8, ".")
+
+    def day(top, dip=0):
+        g = grid(["." * 12] * 4 + blank)
+        for y in range(top, top + 3):
+            g[y + 4][6:9] = "###"
+        return rows_of(g), 0, dip - 4
+
+    return pal, rows, [day(-4), day(-2), day(4), day(7, 1), day(5)], 60, 12
+
+
 def crown(sm=True):
     pal, rows = emit_ts.SM["top"] if sm else (gen.EMBLEMS["top"]["pal"], gen.EMBLEMS["top"]["map"])
     # a glint sweeps across the gold, top left to bottom right: a white diagonal with a pale gold
@@ -168,6 +183,7 @@ def claimed():
 
 ANIMS = {
     "logo": logo, "github": github, "leetcode": leetcode, "linkedin": linkedin, "globe": globe,
+    "event": event,
     # level emblems: the 16px drawing (sm), as used in the level filter
     "top": crown, "strong": flame, "builder": bricks, "starting": sprout, "newcomer": egg,
     # the claimed tick, after a name (its frames are written by tick.py)
@@ -176,9 +192,9 @@ ANIMS = {
 
 
 def paths(pal, rows):
-    n = len(rows)
     by = {}
     for y, row in enumerate(rows):
+        n = len(row)
         x = 0
         while x < n:
             ch = row[x]
@@ -250,7 +266,7 @@ svg{display:block;flex:none}
 
 
 PIXEL = os.path.join(HERE, "../../web/src/components/pixel")
-MARK_KEYS = ("logo", "github", "leetcode", "linkedin", "globe")
+MARK_KEYS = ("logo", "github", "leetcode", "linkedin", "globe", "event")
 EMBLEM_KEYS = ("top", "strong", "builder", "starting", "newcomer")
 
 
