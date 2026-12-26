@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { fetchActivity, fetchUser, openUser } from "../src/sources/github";
+import { fetchActivity, fetchMergedOutsidePRs, fetchUser, openUser } from "../src/sources/github";
 
 process.env.GITHUB_TOKEN ??= "test";
 const realFetch = globalThis.fetch;
@@ -16,7 +16,7 @@ const repo = (i: number) => ({
 const history = (n: number) => ({ target: { history: { totalCount: n, nodes: [{ committedDate: "2026-12-01T00:00:00Z" }] } } });
 const user = (nodes: unknown[]) => ({
   id: "U1", login: "heavy", name: null, bio: null, company: null, location: null, websiteUrl: null, createdAt: "2020-01-01T00:00:00Z",
-  followers: { totalCount: 0 }, socialAccounts: { nodes: [] }, repositories: { totalCount: nodes.length, nodes },
+  followers: { totalCount: 0 }, socialAccounts: { nodes: [] }, repositories: { totalCount: nodes.length, pageInfo: { hasNextPage: false, endCursor: null }, nodes },
   contributionsCollection: { restrictedContributionsCount: 0, contributionCalendar: { totalContributions: 0, weeks: [] } }, organizations: { nodes: [] },
 });
 
@@ -25,15 +25,20 @@ function github(total: number, most: number, huge?: string) {
   const sizes: number[] = [];
   globalThis.setTimeout = ((f: () => void) => realTimeout(f, 0)) as typeof setTimeout; // no real waiting between tries
   globalThis.fetch = (async (_url: string, init: RequestInit) => {
-    const { query, variables } = JSON.parse(String(init.body)) as { query: string; variables: { ids?: string[] } };
+    const { query, variables } = JSON.parse(String(init.body)) as { query: string; variables: { ids?: string[]; after?: string } };
     const counts = query.includes("history(");
-    const ids = variables.ids ?? Array.from({ length: total }, (_, i) => `R${i}`);
+    // like GitHub, never more than 100 repos in one list
+    const from = Number(variables.after ?? 0);
+    const ids = variables.ids ?? Array.from({ length: Math.min(100, total - from) }, (_, i) => `R${from + i}`);
     if (counts) sizes.push(ids.length);
     if (counts && (ids.length > most || (huge && ids.includes(huge)))) return new Response("<html>502</html>", { status: 502 });
     const n = (id: string) => Number(id.slice(1));
     if (variables.ids) return Response.json({ data: { nodes: ids.map((id) => ({ id, defaultBranchRef: history(n(id) + 1) })) } });
     if (!query.includes("nodes{")) return Response.json({ data: { user: { id: "U1", repositories: { totalCount: total } } } });
-    return Response.json({ data: { user: user(ids.map((id) => ({ ...repo(n(id)), ...(counts ? { defaultBranchRef: history(n(id) + 1) } : {}) }))) } });
+    if (query.includes("repositories(") && !query.includes("privacy:PUBLIC")) throw new Error("asked for private repos too");
+    const u = user(ids.map((id) => ({ ...repo(n(id)), ...(counts ? { defaultBranchRef: history(n(id) + 1) } : {}) })));
+    const end = from + ids.length;
+    return Response.json({ data: { user: { ...u, repositories: { ...u.repositories, totalCount: total, pageInfo: { hasNextPage: end < total, endCursor: String(end) } } } } });
   }) as unknown as typeof fetch;
   return sizes;
 }
@@ -54,6 +59,24 @@ test("an account with many repos is never asked about in one go", async () => {
   const sizes = github(97, 10);
   expect(commits(await fetchUser("heavy"))).toEqual(Array.from({ length: 97 }, (_, i) => i + 1));
   expect(sizes).toEqual([...Array(12).fill(8), 1]);
+});
+
+test("repos past the first 100 count too", async () => {
+  github(230, 10);
+  const u = await fetchUser("heavy");
+  expect(new Set(u.repositories.nodes.map((r) => r.name)).size).toBe(230);
+  expect(commits(u)).toEqual(Array.from({ length: 230 }, (_, i) => i + 1));
+});
+
+test("merged PRs are asked for in public repos only", async () => {
+  const asked: string[] = [];
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    asked.push(JSON.parse(String(init.body)).variables.q);
+    return Response.json({ data: { search: { issueCount: 0, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } } });
+  }) as unknown as typeof fetch;
+  await fetchMergedOutsidePRs("heavy");
+  expect(asked).toHaveLength(1);
+  expect(asked[0]!.split(" ")).toContain("is:public");
 });
 
 test("its repos are there before its commits are counted", async () => {
