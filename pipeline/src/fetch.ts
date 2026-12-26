@@ -26,7 +26,7 @@ export type LcEntry = { username: string; foundIn: "readme" | "bio" | "website" 
 export type PersonRaw = {
   key: string;
   sources: string[];
-  github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; activity?: Activity; /** picked repos beyond the 100 in `user` */ pinned?: Repo[]; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string };
+  github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; activity?: Activity; /** picked repos not in `user` */ pinned?: Repo[]; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string };
   githubMissing?: string;
   leetcode: LcEntry[];
 };

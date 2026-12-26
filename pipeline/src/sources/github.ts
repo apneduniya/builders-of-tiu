@@ -139,14 +139,17 @@ export const GitHubUser = z.object({
 export type GitHubUser = z.infer<typeof GitHubUser>;
 
 const HISTORY = "defaultBranchRef{target{... on Commit{history(author:{id:$id}, first:1){totalCount nodes{committedDate}}}}}";
+const REPO = `name isFork isPrivate isArchived isTemplate stargazerCount forkCount createdAt pushedAt homepageUrl diskUsage description
+    primaryLanguage{name} languages(first:6){edges{size node{name}}}`;
+/** Public only: the fetch token can also see its owner's private repos, and nobody else's, so they must not score. */
+const OWN = "ownerAffiliations:OWNER, privacy:PUBLIC";
+const repoPage = (perRepo: string, after = "") =>
+  `repositories(${OWN}, first:100, orderBy:{field:PUSHED_AT,direction:DESC}${after}){ totalCount pageInfo{hasNextPage endCursor} nodes{ ${REPO} ${perRepo} } }`;
 const userQuery = (perRepo: string) => `query($l:String!,$id:ID!){ user(login:$l){
   id login name bio company location websiteUrl createdAt
   followers{totalCount}
   socialAccounts(first:10){nodes{provider url}}
-  repositories(ownerAffiliations:OWNER, first:100, orderBy:{field:PUSHED_AT,direction:DESC}){ totalCount nodes{
-    name isFork isPrivate isArchived isTemplate stargazerCount forkCount createdAt pushedAt homepageUrl diskUsage description
-    primaryLanguage{name} languages(first:6){edges{size node{name}}}
-    ${perRepo} } }
+  ${repoPage(perRepo)}
   contributionsCollection{ restrictedContributionsCount contributionCalendar{ totalContributions weeks{contributionDays{contributionCount date}} } }
   organizations(first:20){nodes{login}}
 }}`;
@@ -164,7 +167,7 @@ const counting = gate(4);
 export async function openUser(login: string): Promise<{ user: GitHubUser; counted: Promise<GitHubUser> }> {
   // history(author:{id}) needs the node id, so resolve it first (cheap).
   const idq = await gql<{ user: { id: string; repositories: { totalCount: number } } | null }>(
-    `query($l:String!){user(login:$l){id repositories(ownerAffiliations:OWNER){totalCount}}}`,
+    `query($l:String!){user(login:$l){id repositories(${OWN}){totalCount}}}`,
     { l: login },
   );
   if (!idq.user) throw new NotFound(login);
@@ -179,11 +182,24 @@ export async function openUser(login: string): Promise<{ user: GitHubUser; count
     }
   // Counting someone's commits in every repo can take longer than GitHub allows (a fork of Linux alone does).
   // So: the repos first, then the commit counts a few repos at a time.
-  const { user } = await gql<{ user: { repositories: { nodes: { id: string; defaultBranchRef: unknown }[] } } }>(
+  type Page = { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: { id: string; defaultBranchRef: unknown }[] };
+  const { user } = await gql<{ user: { repositories: Page } }>(
     userQuery("id").replace("$id:ID!", "").replace("$l:String!,", "$l:String!"),
     { l: login },
   );
-  const repos = user.repositories.nodes;
+  // GitHub lists 100 at a time. By id, because a push while we read moves a repo from one page to another.
+  const byId = new Map(user.repositories.nodes.map((r) => [r.id, r]));
+  for (let page = user.repositories.pageInfo; page.hasNextPage; ) {
+    const next = await gql<{ user: { repositories: Page } | null }>(`query($l:String!,$after:String!){ user(login:$l){ ${repoPage("id", ", after:$after")} } }`, {
+      l: login,
+      after: page.endCursor,
+    });
+    if (!next.user) throw new NotFound(login);
+    for (const r of next.user.repositories.nodes) byId.set(r.id, r);
+    page = next.user.repositories.pageInfo;
+  }
+  const repos = [...byId.values()];
+  user.repositories.nodes = repos;
   const count = async (some: typeof repos): Promise<void> => {
     try {
       const q = `query($ids:[ID!]!,$id:ID!){ nodes(ids:$ids){ ... on Repository{ id ${HISTORY} } } }`;
@@ -204,11 +220,10 @@ export async function openUser(login: string): Promise<{ user: GitHubUser; count
 
 export const fetchUser = async (login: string): Promise<GitHubUser> => (await openUser(login)).counted;
 
-/** Someone's own repos by name, for picks that are not among the 100 above. One that is gone is left out. */
+/** Someone's own repos by name, for picks that are not in the list above (made since it was read). One that is gone is left out. */
 export async function fetchRepos(login: string, id: string, names: string[]): Promise<Repo[]> {
   const q = `query($l:String!,$n:String!,$id:ID!){ user(login:$l){ repository(name:$n){
-    name isFork isPrivate isArchived isTemplate stargazerCount forkCount createdAt pushedAt homepageUrl diskUsage description
-    primaryLanguage{name} languages(first:6){edges{size node{name}}} ${HISTORY} } } }`;
+    ${REPO} ${HISTORY} } } }`;
   const got = await Promise.all(
     names.map((n) =>
       gql<{ user: { repository: unknown } | null }>(q, { l: login, n, id }, 2)
