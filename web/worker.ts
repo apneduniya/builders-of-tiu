@@ -73,17 +73,15 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
       JSON.stringify({ version, people: Number(people) || undefined }),
     );
   }
-  // for five minutes a page may be shown as it was while the new one is drawn; nobody waits, and nobody sees older
-  const grace = version === undefined ? 0 : 300;
   const { origin } = new URL(req.url);
-  await redraw(pages, env, ctx, origin, ["release"], grace);
-  await redraw(pages, env, ctx, origin, ["lists", "boards"]);
+  await redraw(pages, env, ctx, origin, ["release"]);
+  // the boards, where most open tabs are, before the tabs are told; any other page is drawn when it is next asked for
   await Promise.all(
     ["/", "/leetcode/"].map(async (p) =>
       (await pages.fetch(new Request(origin + p), env, ctx)).text(),
     ),
   );
-  // the tabs ask for their page again; one that isn't redrawn yet comes as it was, and is asked for once more (freshness.tsx)
+  // the tabs ask for their page again (freshness.tsx)
   const tabs = version
     ? await tell(env, version as string).catch((e) => {
         console.error("tabs not told", e);

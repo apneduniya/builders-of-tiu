@@ -36,15 +36,8 @@ export const NO_FEED: Feed = {
 export const drawnFrom = (tag: string) =>
   unstable_cache(async () => tag, ["drawn-from", tag], { tags: [tag] })();
 
-/** Every page: a new release is live. */
+/** Every page and list: a new release is live, and none is handed out as it was. */
 export const RELEASE = "release";
-/**
- * The lists a tab fetches on its own (rows, search, the feed's keys). They are kept by the tab and join a page that is already
- * new, so unlike pages they are never handed out while out of date.
- */
-export const LISTS = "lists";
-/** The two boards, where most open tabs are: redrawn before the tabs are told, so the first ask is answered with the new one. */
-export const BOARDS = "boards";
 /** One person's page: they changed something about themselves. */
 export const ownerTag = (id: string) => `owner:${id}`;
 

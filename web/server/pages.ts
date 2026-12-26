@@ -8,20 +8,19 @@ export type Next = {
 const INTERNAL = "/internal/";
 export const isInternal = (path: string) => path.startsWith(INTERNAL);
 
-/** Marks every page drawn from these tags as out of date (src/app/internal/revalidate). */
+/** Marks every page drawn from these tags as out of date: whoever asks next gets a new one (src/app/internal/revalidate). */
 export async function redraw(
   next: Next,
   env: Env,
   ctx: ExecutionContext,
   origin: string,
   tags: string[],
-  grace = 0,
 ) {
   const res = await next.fetch(
     new Request(new URL(`${INTERNAL}revalidate/`, origin), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tags, grace }),
+      body: JSON.stringify({ tags }),
     }),
     env,
     ctx,

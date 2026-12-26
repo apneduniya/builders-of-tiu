@@ -10,7 +10,7 @@ wrangler() { node node_modules/wrangler/bin/wrangler.js "$@"; }
 here=(-c wrangler.live.jsonc --local --persist-to "$STATE")
 wrangler d1 migrations apply DB "${here[@]}" >/dev/null
 bun test/worker/seed.ts "$STATE/seed"
-for f in releases/fixture.json claim-index.json current.json; do
+for f in releases/fixture.json releases/fixture-2.json claim-index.json current.json; do
   wrangler r2 object put "builders-of-tiu-preview-data/$f" --file "$STATE/seed/$f" "${here[@]}" >/dev/null
 done
 # test-only secrets; the app key is a throwaway made for this run

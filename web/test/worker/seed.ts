@@ -21,6 +21,7 @@ mkdirSync(join(out, "releases"), { recursive: true });
 const write = (f: string, data: unknown) =>
   writeFileSync(join(out, f), JSON.stringify(data));
 write("releases/fixture.json", release);
+write("releases/fixture-2.json", { ...release, version: "fixture-2" });
 write("claim-index.json", claimIndexOf(snapshot.people));
 write("current.json", {
   version: release.version,
