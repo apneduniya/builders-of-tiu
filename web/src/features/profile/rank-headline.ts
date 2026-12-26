@@ -1,28 +1,11 @@
-import type { Reading } from "@/components/detent/components/baseline/BaselineChart";
+export type Reading = { label: string; rank: number };
 
-/**
- * The sentence over the rank chart: the rank first, then how far it moved, in places. `to` is the day being read
- * (today unless someone points at another) and `from` the day it is compared with. Ranks come in negated.
- */
-export function rankHeadline(
-  from: Reading,
-  to: Reading,
-  { back, now }: { back: boolean; now: boolean },
-) {
-  const gain = to.value - from.value;
+/** The drawing in a sentence, for those who can't see it: the rank on a day, then how far it is from the first one. */
+export function rankHeadline(first: Reading, on: Reading, now: boolean) {
+  const gain = first.rank - on.rank;
   const n = Math.abs(gain);
-  const places = `${n} ${n === 1 ? "place" : "places"}`;
-  const lead = `#${-to.value} ${now ? "now" : `on ${to.label}`}, `;
-  if (!gain) return { lead, word: "", rest: `the same as on ${from.label}.` };
-  if (back)
-    return {
-      lead,
-      word: `${places} ${gain > 0 ? "higher" : "lower"}`,
-      rest: ` than on ${from.label}.`,
-    };
-  return {
-    lead,
-    word: `${gain > 0 ? "up" : "down"} ${places}`,
-    rest: ` since ${from.label}.`,
-  };
+  const lead = `#${on.rank} ${now ? "now" : `on ${on.label}`}`;
+  if (first === on) return `${lead}.`;
+  if (!gain) return `${lead}, the same as on ${first.label}.`;
+  return `${lead}, ${gain > 0 ? "up" : "down"} ${n} ${n === 1 ? "place" : "places"} since ${first.label}.`;
 }
