@@ -126,27 +126,37 @@ function Event({ e, now }: { e: Hackathon; now: number }) {
             : `${month(e.starts) === month(e.ends) ? day(e.starts) : dayMonth(e.starts)} to ${dayMonth(e.ends)}`}
           , {place}
         </p>
-        {(e.applyBy || e.team || e.nearby) && (
-          <ul className="px-hk-tags" aria-label="Details">
-            {e.applyBy && (
-              <Tag icon="clock">
-                {closed
-                  ? "Applications closed"
-                  : `Apply by ${dayMonth(e.applyBy)}`}
-              </Tag>
-            )}
-            {e.team && (
-              <Tag icon="users">
-                {min === max
-                  ? `Teams of ${max}`
-                  : min === 1
-                    ? `Solo or up to ${max}`
-                    : `Teams of ${min} to ${max}`}
-              </Tag>
-            )}
-            {e.nearby && <Tag icon="home">Sector V, near campus</Tag>}
-          </ul>
-        )}
+        <div className="px-hk-foot">
+          {(e.applyBy || e.team || e.nearby) && (
+            <ul className="px-hk-tags" aria-label="Details">
+              {e.applyBy && (
+                <Tag icon="clock">
+                  {closed
+                    ? "Applications closed"
+                    : `Apply by ${dayMonth(e.applyBy)}`}
+                </Tag>
+              )}
+              {e.team && (
+                <Tag icon="users">
+                  {min === max
+                    ? `Teams of ${max}`
+                    : min === 1
+                      ? `Solo or up to ${max}`
+                      : `Teams of ${min} to ${max}`}
+                </Tag>
+              )}
+              {e.nearby && <Tag icon="home">Sector V, near campus</Tag>}
+            </ul>
+          )}
+          <a
+            className="px-hk-cal"
+            href={`/hackathons/${e.slug}/calendar.ics`}
+            download={`${e.slug}.ics`}
+          >
+            <PixelSprite name="calendar" size={12} />
+            Add to calendar
+          </a>
+        </div>
       </div>
     </li>
   );

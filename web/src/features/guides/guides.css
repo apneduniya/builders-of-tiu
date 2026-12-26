@@ -109,11 +109,18 @@
   font-size: 15px;
   line-height: 22px;
 }
+.px-hk-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
 .px-hk-month .px-hk-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: 0;
 }
 .px-hk-tags li {
   display: inline-flex;
@@ -125,6 +132,26 @@
   background: var(--px-wash);
   color: var(--px-ink);
   font-size: 13px;
+}
+.px-hk-cal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--px-line);
+  border-radius: 8px;
+  color: var(--px-ink-2);
+  font-size: 13px;
+  text-decoration: none;
+}
+.px-hk-cal:hover {
+  border-color: var(--px-ink-2);
+  color: var(--px-ink);
+}
+.px-hk-cal:focus-visible {
+  outline: 2px solid var(--px-ink);
+  outline-offset: 2px;
 }
 @media (max-width: 640px) {
   .px-hk-month {
