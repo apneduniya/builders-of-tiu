@@ -13,3 +13,20 @@ export async function pool<T>(items: Iterable<T>, n: number, f: (item: T, i: num
     }),
   );
 }
+
+/** Lets `n` run at a time, whoever asks; the rest wait their turn. */
+export function gate(n: number) {
+  let free = n;
+  const queue: (() => void)[] = [];
+  return async <T>(f: () => Promise<T>): Promise<T> => {
+    if (free > 0) free--;
+    else await new Promise<void>((go) => queue.push(go));
+    try {
+      return await f();
+    } finally {
+      const next = queue.shift();
+      if (next) next(); // takes this place
+      else free++;
+    }
+  };
+}

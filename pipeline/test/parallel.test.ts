@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeJson } from "../src/lib/paths";
-import { pool } from "../src/lib/pool";
+import { gate, pool } from "../src/lib/pool";
 import { limitWait } from "../src/sources/github";
 import { turn } from "../src/sources/leetcode";
 
@@ -29,6 +29,25 @@ test("pool stops and reports the first error", async () => {
     if (x === 3) throw new Error("no");
   })).rejects.toThrow("no");
   expect(ran).toBeLessThan(10);
+});
+
+test("a gate lets n through at a time, and a failure gives its place back", async () => {
+  const through = gate(4);
+  let now = 0;
+  let most = 0;
+  const all = await Promise.allSettled(
+    Array.from({ length: 30 }, (_, i) =>
+      through(async () => {
+        most = Math.max(most, ++now);
+        await Bun.sleep(i % 3);
+        now--;
+        if (i % 5 === 0) throw new Error("no");
+        return i;
+      }),
+    ),
+  );
+  expect(most).toBe(4);
+  expect(all.filter((r) => r.status === "fulfilled")).toHaveLength(24);
 });
 
 test("LeetCode calls made side by side still go one gap apart", async () => {

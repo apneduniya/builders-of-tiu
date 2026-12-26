@@ -13,6 +13,7 @@ import {
   fetchMergedOutsidePRs,
   fetchProfileReadme,
   fetchUser,
+  openUser,
   NotFound,
   type GitHubUser,
   type PullRequest,
@@ -25,7 +26,7 @@ export type LcEntry = { username: string; foundIn: "readme" | "bio" | "website" 
 export type PersonRaw = {
   key: string;
   sources: string[];
-  github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; activity?: Activity; /** picked repos beyond the 100 in `user` */ pinned?: Repo[]; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string };
+  github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; activity?: Activity; /** picked repos not in `user` */ pinned?: Repo[]; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string };
   githubMissing?: string;
   leetcode: LcEntry[];
 };
@@ -43,12 +44,16 @@ const keyOf = (c: Candidate) => (c.github ? c.github.toLowerCase() : `lc:${c.lee
 
 /** Everything we ask GitHub about one person. Throws when GitHub doesn't answer, NotFound when the account is gone. */
 export async function fetchGitHub(login: string): Promise<NonNullable<PersonRaw["github"]>> {
-  const user = await fetchUser(login);
-  const [{ prs, total }, readme, activity] = await Promise.all([
-    fetchMergedOutsidePRs(user.login),
-    fetchProfileReadme(user.login),
-    fetchActivity(user).catch((e) => {
-      console.error(`activity ${user.login}: ${(e as Error).message}`);
+  // nothing here waits for what it doesn't need: a big account takes GitHub a while in every one of these
+  const merged = fetchMergedOutsidePRs(login);
+  merged.catch(() => {}); // thrown below, unless the account is gone: then that is what went wrong
+  const { user: listed, counted } = await openUser(login);
+  const [user, { prs, total }, readme, activity] = await Promise.all([
+    counted,
+    merged,
+    fetchProfileReadme(listed.login),
+    fetchActivity(listed).catch((e) => {
+      console.error(`activity ${listed.login}: ${(e as Error).message}`);
       return undefined;
     }),
   ]);

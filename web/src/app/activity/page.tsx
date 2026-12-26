@@ -6,6 +6,7 @@ import { Updated } from "@/components/site/updated";
 import { FeedChips, FeedFilter } from "@/features/activity/feed-filter";
 import { FeedRow } from "@/features/activity/feed-row";
 import { FEED_KINDS, zeroCounts } from "@/features/activity/kinds";
+import { asset } from "@/lib/base";
 import { updatedAt } from "@/lib/data";
 import { type FeedItem, feedDays, feedItems } from "@/lib/feed";
 import { feedKey, openEarly } from "@/lib/seen";
@@ -57,6 +58,9 @@ export default async function Activity() {
             <span>
               <Updated at={await updatedAt()} />
             </span>
+            <a href={asset("/activity.xml")} type="application/rss+xml">
+              RSS
+            </a>
           </p>
           <h1>What TIU is building</h1>
           <p className="px-lede">

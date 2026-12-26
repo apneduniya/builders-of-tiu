@@ -68,14 +68,19 @@ export function movement(history: History, today: string, id: string, board: 0 |
   return { d7: at(7), d30: at(30), d365: at(365), isNew: hadEarlierDay && !seenBefore && now != null };
 }
 
-/** Weekly points for the rank chart, last 52 weeks, plus today. */
+/** Points for the rank chart: every day of the last 30, one a week before that (52 weeks), plus today. */
 export function rankSeries(history: History, today: string, id: string, board: 0 | 1, now: number | null): [string, number][] {
   const pts: [string, number][] = [];
   let lastWeek = -1;
   for (const d of history) {
-    if (d.date >= today || Date.parse(today) - Date.parse(d.date) > 365 * DAY) continue;
+    const age = Date.parse(today) - Date.parse(d.date);
+    if (d.date >= today || age > 365 * DAY) continue;
     const r = d.ranks[id]?.[board];
     if (r == null) continue;
+    if (age <= 30 * DAY) {
+      pts.push([d.date, r]);
+      continue;
+    }
     const wk = Math.floor(Date.parse(d.date) / (7 * DAY)); // keep the last point of each week
     if (wk === lastWeek) pts[pts.length - 1] = [d.date, r];
     else pts.push([d.date, r]);

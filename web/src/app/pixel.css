@@ -2738,6 +2738,179 @@ html[data-view="all"] .px-full {
 .px-prt a {
   color: inherit;
 }
+/* rank over time (rank-chart.tsx): a row per place, a line per person, this person's in ink and ending at their photo */
+.px-race-now {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.px-race-now b {
+  font: 600 13px var(--px-mono);
+  color: var(--px-ink);
+}
+.px-race-now :is(.text-up, .text-down) {
+  font-size: 13px;
+  font-weight: 600;
+}
+.px-race {
+  position: relative;
+  display: grid;
+  /* the places, the days, whoever stands there now */
+  --who: 212px;
+  grid-template-columns: 34px minmax(0, 1fr) var(--who);
+  grid-template-rows: auto 26px;
+}
+.px-race .rows {
+  grid-area: 1 / 1 / 2 / -1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.px-race .rows li {
+  position: absolute;
+  right: var(--who); /* to the photos: past the names it would be dashes */
+  left: 0;
+  height: 1px;
+  background: var(--px-line);
+}
+.px-race .rows span {
+  position: absolute;
+  top: -8px;
+  left: 0;
+  padding-right: 8px;
+  background: #fff;
+  font: 500 12px / 16px var(--px-mono);
+  color: var(--px-ink-3);
+}
+.px-race .rows [data-on] span {
+  font-weight: 600;
+  color: var(--px-ink);
+}
+.px-race .days {
+  position: relative;
+  grid-area: 1 / 2 / 3 / 3;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.px-race .days:focus-visible {
+  outline: 2px solid var(--px-blue);
+  outline-offset: 2px;
+}
+.px-race svg.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.px-race .lines path {
+  fill: none;
+  stroke: #cfd0d7; /* darker than the rows' hairlines, or the two read as one */
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+/* white round the ink, so it passes over the others */
+.px-race .lines .cut {
+  stroke: #fff;
+  stroke-width: 7px;
+}
+.px-race .lines .me {
+  stroke: var(--px-ink);
+  stroke-width: 3px;
+}
+.px-race .at {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  background: var(--px-line-2);
+  pointer-events: none;
+}
+/* a day that was read, a small box; the line in between is only the way there */
+.px-race .dot {
+  position: absolute;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  margin: -5px;
+  border: 2px solid var(--px-ink);
+  background: #fff;
+  pointer-events: none;
+}
+.px-race .dot[data-on] {
+  background: var(--px-ink);
+}
+.px-race .d {
+  position: absolute;
+  bottom: 0;
+  font: 500 12px / 16px var(--px-sans);
+  color: var(--px-ink-3);
+  white-space: nowrap;
+  translate: -50%;
+  pointer-events: none;
+}
+.px-race .d[data-on] {
+  color: var(--px-ink);
+}
+.px-race .who {
+  position: relative;
+  grid-area: 1 / 3 / 2 / 4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.px-race .who li {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 32px;
+  margin-top: -16px;
+}
+.px-race .who :is(a, li > span) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  height: 100%;
+  padding-right: 8px;
+  background: #fff;
+  color: var(--px-ink-2);
+  font: 500 14px var(--px-sans);
+  text-decoration: none;
+}
+.px-race .who .face {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.px-race .who b {
+  overflow: hidden;
+  font-weight: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.px-race .who [data-me] {
+  color: var(--px-ink);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .px-race .who a:hover {
+    color: var(--px-ink);
+  }
+}
+@media (max-width: 640px) {
+  .px-race {
+    --who: 28px;
+    grid-template-columns: 30px minmax(0, 1fr) var(--who);
+  }
+  .px-race .who b {
+    display: none;
+  }
+  .px-race .who :is(a, li > span) {
+    padding-right: 0;
+  }
+}
 .px-tip {
   display: flex;
   align-items: flex-start;
