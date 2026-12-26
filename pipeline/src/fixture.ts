@@ -151,7 +151,8 @@ export function fixture(count = 120, now = Date.now()) {
   // a month of history with neighbours swapped, so movement and "Climbers" have something to show
   const { ranks, snapshot: first } = buildSnapshot(people, manual, [], now);
   const shuffled = (by: number) => Object.fromEntries(Object.entries(ranks).map(([id, [g, l]]) => [id, [g && g + ((g * 7) % by), l && l + ((l * 5) % by)] as [number | null, number | null]]));
-  const history: History = [31, 8].map((d) => ({ date: iso(d * DAY).slice(0, 10), ranks: shuffled(d) }));
+  // the days since then are quieter, as they are on the real board: people trade places with those beside them
+  const history: History = [31, 8, 6, 5, 4, 3, 2, 1].map((d) => ({ date: iso(d * DAY).slice(0, 10), ranks: shuffled(d > 7 ? d : 1 + (d % 3)) }));
   // one person has a photo (drawn below), everyone else the identicon
   const photo = first.people[0]!.id;
   const { snapshot } = buildSnapshot(people, manual, [], now, history, new Set([photo]), claimed);

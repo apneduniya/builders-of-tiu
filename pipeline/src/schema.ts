@@ -21,7 +21,7 @@ const Board = z.object({
   parts: z.array(Part),
   flags: z.array(z.string()),
   move: Move,
-  history: z.array(z.tuple([z.string(), z.number()])), // [YYYY-MM-DD, rank], at most one point a week
+  history: z.array(z.tuple([z.string(), z.number()])), // [YYYY-MM-DD, rank], every day of the last 30, one a week before
   why: z.string(), // one line: the part that carries this score, in plain words
   whyRow: z.string(), // the same, skipping parts the board row already shows as columns
 });

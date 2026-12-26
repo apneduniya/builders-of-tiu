@@ -20,6 +20,7 @@ import { NextStep } from "@/features/profile/next-step";
 import { OwnerOnly } from "@/features/profile/owner-only";
 import { ProfilePhoto } from "@/features/profile/profile-photo";
 import { byPicture, ProjectCard } from "@/features/profile/project-card";
+import { raceOf } from "@/features/profile/race";
 import { RankChart } from "@/features/profile/rank-chart";
 import { ReadmeBadge } from "@/features/profile/readme-badge";
 import { ShareButton } from "@/features/profile/share-button";
@@ -278,7 +279,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
     main?.rank && sameYear.length >= 5
       ? sameYear.findIndex((r) => r.id === p.id) + 1
       : null;
-  const showHistory = (g?.history.length ?? 0) >= 3;
+  const race = raceOf(p, s.people, N);
   const links: [string, string, React.ReactNode, string][] = [
     ...(p.github
       ? [
@@ -667,12 +668,9 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                 </OwnerOnly>
               )
             )}
-            {showHistory && (
+            {race && (
               <section className="px-sec" aria-labelledby="history-title">
-                <h2 id="history-title">Rank over time</h2>
-                <div className="px-fig">
-                  <RankChart points={g!.history} />
-                </div>
+                <RankChart race={race} />
               </section>
             )}
           </div>
