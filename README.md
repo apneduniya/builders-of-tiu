@@ -6,7 +6,7 @@
 
 [![Live at buildersof.tech](https://img.shields.io/badge/Live-buildersof.tech-2F5BEA?style=for-the-badge)](https://buildersof.tech)
 [![Pull requests welcome](https://img.shields.io/badge/PRs-welcome-1a7f37?style=for-the-badge&logo=github&logoColor=white)](CONTRIBUTING.md)
-[![Next.js](https://img.shields.io/badge/Next.js-static-111114?style=for-the-badge&logo=nextdotjs&logoColor=white)](web)
+[![Next.js](https://img.shields.io/badge/Next.js-ISR-111114?style=for-the-badge&logo=nextdotjs&logoColor=white)](web)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](pipeline)
 [![MIT licence](https://img.shields.io/badge/Licence-MIT-E8590C?style=for-the-badge)](LICENSE)
 
@@ -60,7 +60,7 @@ flowchart TB
     B[LeetCode] --> C
     C --> D[Filter out bots, clones and dumps]
     D --> E[Score every part, each with a cap]
-    E --> F[buildersof.tech, 4 times a day]
+    E --> F[buildersof.tech, within minutes]
 ```
 
 | What counts on GitHub | Points |
@@ -85,7 +85,7 @@ On 24 December 2026:
 | Building right now | **170** |
 | Pull requests merged into other people's projects | **552** |
 | Projects that passed the filters | **1,833** |
-| Fresh data | **4 times a day** |
+| New work shows up | **within minutes** |
 
 ## 🚀 Quick Start
 
@@ -115,8 +115,8 @@ bun run dev:sample
 | Path | What's inside |
 |---|---|
 | [`pipeline`](pipeline) | Finds students, reads their public work, filters and scores it (TypeScript on Bun) |
-| [`web`](web) | The site: Next.js static export, React, Tailwind |
-| [`web/functions`](web/functions) | The small API for claiming a profile (Cloudflare Pages and D1) |
+| [`web`](web) | The site: Next.js on a Cloudflare Worker, drawn when its data changes, React, Tailwind |
+| [`web/functions`](web/functions) | The small API for claiming a profile (same Worker, with D1) |
 | [`design`](design) | Scripts that draw the pixel emblems, icons and their animations |
 | [`docs`](docs) | [Scoring](docs/SCORING.md), [decisions and why](docs/adr), [threat model](docs/THREAT-MODEL.md), [running the live site](docs/OPERATIONS.md) |
 

@@ -57,6 +57,26 @@ export function readPins(s: string | null | undefined): string[] {
   }
 }
 
+/** What a picked project's card says, kept beside the pick (web/migrations/0009). */
+export type PinCard = { name: string; description: string | null; stars: number; lang: string | null; homepage: string | null };
+
+const text = (v: unknown) => (typeof v === "string" && v ? v.slice(0, 400) : null);
+
+/** The cards from the database; whatever doesn't look like one is left out. */
+export function readCards(s: string | null | undefined): PinCard[] {
+  try {
+    const v: unknown = s ? JSON.parse(s) : null;
+    if (!Array.isArray(v)) return [];
+    return v.slice(0, MAX_PINS).flatMap((c: Record<string, unknown> | null) =>
+      c && typeof c.name === "string" && REPO_NAME.test(c.name)
+        ? [{ name: c.name, description: text(c.description), stars: Number(c.stars) || 0, lang: text(c.lang), homepage: typeof c.homepage === "string" && /^https?:\/\//.test(c.homepage) ? c.homepage : null }]
+        : [],
+    );
+  } catch {
+    return [];
+  }
+}
+
 /** LinkedIn profile URLs only, normalised; anything else is dropped. */
 export function cleanLinkedIn(v: string | null): string | null {
   if (!v) return null;

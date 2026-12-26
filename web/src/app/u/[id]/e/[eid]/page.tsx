@@ -6,25 +6,19 @@ import { Avatar } from "@/components/site/avatar";
 import { NameMarks } from "@/components/site/name-marks";
 import { Action, Links, sentence, what } from "@/features/activity/feed-row";
 import { ShareEvent } from "@/features/activity/share-event";
-import { feedEvent, shareableItems } from "@/lib/feed";
+import { feedEvent } from "@/lib/feed";
 import "@/features/activity/activity.css";
 
 // One feed event's own page: where a shared link lands (spec: docs/specs/recent-activity.md, phase 3). Built for
 // the 30-day feed plus the year-long archive behind it, so a link shared today still works next month.
-export const dynamicParams = false;
-export function generateStaticParams() {
-  const items = shareableItems();
-  // static export needs at least one path; a placeholder 404s like any unknown event
-  return items.length
-    ? items.map((e) => ({ id: e.person, eid: e.id }))
-    : [{ id: "_", eid: "_" }];
-}
+// drawn when someone first asks for it, then kept until its data changes (ADR 0015)
+export const generateStaticParams = () => [];
 
 type Params = { params: Promise<{ id: string; eid: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id, eid } = await params;
-  const e = feedEvent(id, eid);
+  const e = await feedEvent(id, eid);
   if (!e) return {};
   return {
     title: sentence(e, false),
@@ -48,7 +42,7 @@ const longDay = (date: string) =>
 
 export default async function EventPage({ params }: Params) {
   const { id, eid } = await params;
-  const e = feedEvent(id, eid);
+  const e = await feedEvent(id, eid);
   if (!e) notFound();
   const text = e.kind === "pr" ? null : e.text;
   return (

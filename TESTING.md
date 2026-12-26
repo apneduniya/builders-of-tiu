@@ -13,7 +13,7 @@ The development VPS has 4 cores and 8 GB shared with T3 and the model proxy. **C
 | Site logic, components, types | `cd web && bun run check:fast` (typecheck, lint, unit tests) | ~1 min |
 | Styling or layout | `check:fast`, then look at the page: a screenshot from `bun run dev`, or `next dev` with the browser preview | ~1 min |
 | Interactions, routing, URL state, headers, packaging | `bun run dist:fixture && bun run e2e:smoke`, plus the spec you touched with `bunx playwright test -g "<title>" --project=desktop` | ~5 min |
-| Claim API (`functions/`, `server/`, `migrations/`) | `bun test server`; the full claim flow is CI's job | seconds |
+| Claim API or the Worker (`functions/`, `server/`, `migrations/`, `worker.ts`) | `bun test server`; the full claim flow is CI's job (`bun run worker:fixture && bun run e2e:claims` runs it here) | seconds |
 
 - `dist` and `e2e*` go through `scripts/heavy.sh`: one heavy job at a time across every worktree on the machine, at low priority. A second agent waits its turn instead of piling on.
 - Locally Playwright uses one worker and the light headless shell. `E2E_WORKERS=2` if the machine is idle.
@@ -25,7 +25,7 @@ The development VPS has 4 cores and 8 GB shared with T3 and the model proxy. **C
 1. **changes**: works out which jobs the diff needs.
 2. **fast**: pipeline typecheck and tests, site typecheck, lint and unit tests. Runs for any code change.
 3. **e2e**: builds from the synthetic snapshot, then every browser test on desktop and the `@phone` tests on a phone, with axe. Skipped when only unit tests or the claim API changed.
-4. **claims**: builds with claims on and runs the whole claim flow against local Pages Functions, D1 and a mock GitHub. Only when claim code changes.
+4. **claims**: builds the Worker and runs the whole claim flow against it (`wrangler dev`, with a local database, a local bucket and a mock GitHub), including that a saved change is on the public pages at once. Only when claim or Worker code changes.
 
 The public repo gets free runners. A newer push cancels the older run. A failed browser job uploads the Playwright report.
 

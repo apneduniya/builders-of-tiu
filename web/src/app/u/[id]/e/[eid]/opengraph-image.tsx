@@ -1,13 +1,13 @@
 import {
-  framedPhoto,
   OnPlinth,
   PAD,
+  photoUrl,
   riverPng,
   Scene,
   shareImage,
   Wordmark,
 } from "@/features/og/card";
-import { type FeedItem, feedEvent, shareableItems } from "@/lib/feed";
+import { type FeedItem, feedEvent } from "@/lib/feed";
 import { displayName } from "@/lib/format";
 import { LEVEL_NAME } from "@/lib/levels";
 import type { Level } from "@/lib/types";
@@ -16,13 +16,8 @@ export const alt = "What someone built, on Builders of TIU";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const dynamic = "force-static";
-export const dynamicParams = false;
-export function generateStaticParams() {
-  const items = shareableItems();
-  return items.length
-    ? items.map((e) => ({ id: e.person, eid: e.id }))
-    : [{ id: "_", eid: "_" }];
-}
+// drawn when someone first asks for it, then kept until its data changes (ADR 0015)
+export const generateStaticParams = () => [];
 
 /** The sentence in three pieces, so the subject can be set heavier: ["Shipped", "snip", ""]. */
 function parts(e: FeedItem): [string, string, string] {
@@ -75,9 +70,9 @@ export default async function Image({
   params: Promise<{ id: string; eid: string }>;
 }) {
   const { id, eid } = await params;
-  const e = feedEvent(id, eid);
+  const e = await feedEvent(id, eid);
   const [photo, bg] = await Promise.all([
-    framedPhoto(e?.person ?? "tiu", e?.avatar ?? false, 184),
+    photoUrl(e?.person ?? "tiu", e?.avatar ?? false),
     riverPng("stand"),
   ]);
   const said = (e ? parts(e) : ["Builds in public", "", ""]).filter(Boolean);

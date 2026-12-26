@@ -1,0 +1,44 @@
+import "server-only";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { NO_FEED, type Release } from "./release";
+import type { Snapshot } from "./types";
+
+// Off Cloudflare, a release is read straight from the pipeline's files. turbopackIgnore: they are data, not part of the
+// server's code, and tracing them would pack every student's photo into the Worker.
+const dir = () =>
+  process.env.SNAPSHOT_PATH
+    ? dirname(process.env.SNAPSHOT_PATH)
+    : join(/* turbopackIgnore: true */ process.cwd(), "..", "data", "public");
+
+function read<T>(file: string): T | null {
+  return existsSync(/* turbopackIgnore: true */ file)
+    ? (JSON.parse(readFileSync(/* turbopackIgnore: true */ file, "utf8")) as T)
+    : null;
+}
+
+let kept: Release | null = null;
+let keptAt = 0;
+
+export async function fromFiles(): Promise<Release> {
+  const main = process.env.SNAPSHOT_PATH ?? join(dir(), "snapshot.json");
+  // the file changes under a running dev server
+  const at = statSync(/* turbopackIgnore: true */ main).mtimeMs;
+  if (kept && keptAt === at) return kept;
+  const snapshot = read<Snapshot>(main)!;
+  const feed =
+    read<Release["feed"]>(
+      process.env.ACTIVITY_PATH ?? join(dir(), "activity.json"),
+    ) ?? NO_FEED;
+  keptAt = at;
+  kept = {
+    version: `${snapshot.generatedAt}|${feed.generatedAt}`,
+    snapshot,
+    feed,
+    projects: read(join(dir(), "projects.json")) ?? {},
+    hackathons: read(join(dir(), "hackathons.json")),
+    repo: read(join(dir(), "repo.json")),
+    removed: [],
+  };
+  return kept;
+}

@@ -4,7 +4,7 @@
 //   1. sees that they joined within seconds (it asks the site's database every 5 s)
 //   2. asks GitHub about that one person and ranks them with the same code as the board (build.ts)
 //   3. writes the result to the database, where the site picks it up (/api/me for them, /api/new for everyone), and tells Adarsh
-//   4. starts a publish, which gives them their full page, and starts it again until they are really there
+// Their full page, with projects and activity, comes from the watcher a minute or two later (watch.ts).
 //
 // It never takes the publish lock and never writes a file a sync writes. The user systemd service tiu-leaderboard-instant.
 import { mkdirSync } from "node:fs";
@@ -14,17 +14,15 @@ import { type AvatarSource, isIdenticon } from "./avatars";
 import { buildSnapshot, readClaims } from "./build";
 import { applyClaims, type ClaimRow, type ClaimsFile, type JoinRow } from "./claims";
 import { fetchGitHub, joinedFile, type PersonRaw } from "./fetch";
+import { sql } from "./lib/d1";
 import { paths, readJson, writeJson } from "./lib/paths";
 import type { Manual } from "./manual";
 import type { Person, Snapshot } from "./schema";
 import { NotFound } from "./sources/github";
 
-const DB = "2df9536a-d837-4447-b959-6b1a0e245cfe"; // web/wrangler.toml
 const SITE = "https://buildersof.tech";
 const LOOK_MS = 5_000;
-const PUBLISH_MS = 30_000;
-/** A publish that didn't bring them is started again, but not more often than this. */
-const AGAIN_MS = 10 * 60_000;
+const TIDY_MS = 30_000;
 const log = (s: string) => console.log(`${new Date().toISOString()} ${s}`);
 
 /** What the site shows of someone until it is published with them in it. Public facts only, the same as the board's. */
@@ -58,8 +56,8 @@ export function instantOf(p: Person, of: number, photo: string | null): Instant 
   };
 }
 
-/** People to bring to the site, by GitHub id: when their publish was last started. */
-const unpublished = new Map<string, number>();
+/** People the site's own release doesn't have yet, by GitHub id. */
+const unpublished = new Set<string>();
 
 /** Ranks one new person among everyone, exactly as the next publish will. Null when they may not be listed. */
 export function place(raw: PersonRaw, claim: ClaimRow, join: JoinRow, now: { people: PersonRaw[]; claims: ClaimsFile | null; manual: Manual; suppress: string[] }) {
@@ -97,22 +95,6 @@ async function photoOf(source: AvatarSource | undefined): Promise<string | null>
   }
 }
 
-let account: string | null = null;
-async function cf<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
-    ...init,
-    headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(15_000),
-  });
-  const body = (await res.json().catch(() => null)) as { success: boolean; result: T; errors?: { message: string }[] } | null;
-  if (!body?.success) throw new Error(`cloudflare ${res.status}: ${body?.errors?.map((e) => e.message).join("; ") ?? "no answer"}`);
-  return body.result;
-}
-async function sql<T>(query: string, ...params: (string | null)[]): Promise<T[]> {
-  account ??= process.env.CLOUDFLARE_ACCOUNT_ID ?? (await cf<{ id: string }[]>("/accounts"))[0]!.id;
-  const [r] = await cf<{ results: T[] }[]>(`/accounts/${account}/d1/database/${DB}/query`, { method: "POST", body: JSON.stringify({ sql: query, params }) });
-  return r?.results ?? [];
-}
 const run = (...cmd: string[]) => Bun.spawn(cmd, { stdout: "ignore", stderr: "ignore" }).exited.catch(() => 1);
 const save = (id: string, data: Instant | null) =>
   // only while the claim stands: someone who unclaimed meanwhile leaves nothing behind
@@ -146,8 +128,8 @@ async function welcome(w: Waiting) {
   await save(w.github_id, data);
   log(`${w.login}: ${data ? `#${data.rank ?? "-"} of ${data.of}, BQ ${data.bq}` : "not listed"} after ${Math.round((Date.now() - t) / 1000)} s`);
   if (!data) return;
-  unpublished.set(w.github_id, 0);
-  await run("notify", `Builders of TIU: github.com/${w.login} just joined: ${data.rank ? `#${data.rank} of ${data.of} on GitHub` : "resting, no rank yet"}, BQ ${data.bq}. They're on the board already; their full page follows within the hour. Not at TIU? Tell me and I'll take them off.`);
+  unpublished.add(w.github_id);
+  await run("notify", `Builders of TIU: github.com/${w.login} just joined: ${data.rank ? `#${data.rank} of ${data.of} on GitHub` : "resting, no rank yet"}, BQ ${data.bq}. They're on the board already; their full page follows in a few minutes. Not at TIU? Tell me and I'll take them off.`);
 }
 
 /** Adarsh said no (manual.yaml `reject_tiu`, or suppress.yaml): off the board now, not with the next publish. */
@@ -166,27 +148,21 @@ async function takeOff() {
     }
 }
 
-/** Starts the job that publishes claims (scripts/claims.sh) until the live site has everyone who joined. */
-async function publish() {
+/** Forgets who is on the site by now. Their full page isn't ours to bring: the watcher sees them join too (watch.ts). */
+async function published() {
   if (!unpublished.size) return;
   const live = (await (await fetch(`${SITE}/claim-index.json`, { signal: AbortSignal.timeout(20_000) })).json()) as { byNode: Record<string, string> };
-  for (const id of unpublished.keys()) if (live.byNode[id]) unpublished.delete(id);
-  const due = [...unpublished].filter(([, at]) => Date.now() - at > AGAIN_MS).map(([id]) => id);
-  if (!due.length) return;
-  // does nothing while that job is already running, so it is tried again in 10 minutes
-  await run("systemctl", "--user", "start", "--no-block", "tiu-leaderboard-claims.service");
-  for (const id of due) unpublished.set(id, Date.now());
-  log(`started a publish for ${due.length}`);
+  for (const id of unpublished) if (live.byNode[id]) unpublished.delete(id);
 }
 
 async function main() {
   mkdirSync(paths.joined, { recursive: true });
   // after a restart: whoever was worked out but isn't on the site yet
-  for (const r of await sql<{ github_id: string }>("SELECT github_id FROM instant WHERE data IS NOT NULL").catch(() => [])) unpublished.set(r.github_id, 0);
+  for (const r of await sql<{ github_id: string }>("SELECT github_id FROM instant WHERE data IS NOT NULL").catch(() => [])) unpublished.add(r.github_id);
   const busy = new Set<string>();
   const next = new Map<string, number>(); // don't ask a GitHub that isn't answering again at once
   let failing = 0;
-  let lastPublish = 0;
+  let tidied = 0;
   log("watching for people who join");
   for (;;) {
     try {
@@ -201,10 +177,10 @@ async function main() {
           })
           .finally(() => busy.delete(w.github_id));
       }
-      if (Date.now() - lastPublish > PUBLISH_MS) {
-        lastPublish = Date.now();
+      if (Date.now() - tidied > TIDY_MS) {
+        tidied = Date.now();
         await takeOff();
-        await publish();
+        await published();
       }
       failing = 0;
     } catch (e) {

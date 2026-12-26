@@ -1,7 +1,7 @@
 import { execSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
 
-// Tests run against the packaged site in dist/ (served as it will be deployed). See TESTING.md for when to run what.
+// Tests run against the built site on Next's own server, drawn from the synthetic release in .fixture/. See TESTING.md for when to run what.
 // Locally: one worker and the light headless shell already on this machine, so a run never starves the VPS.
 // CI: Playwright's own browser and the runner's cores.
 const CI = !!process.env.CI;
@@ -49,8 +49,14 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] }, grep: /@phone/ },
   ],
   webServer: {
-    command: `python3 -m http.server ${PORT} --bind 127.0.0.1 --directory dist`,
+    command: `node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port ${PORT}`,
     port: PORT,
+    env: {
+      SNAPSHOT_PATH:
+        process.env.SNAPSHOT_PATH ?? `${__dirname}/.fixture/snapshot.json`,
+      ACTIVITY_PATH:
+        process.env.ACTIVITY_PATH ?? `${__dirname}/.fixture/activity.json`,
+    },
     reuseExistingServer: !CI,
   },
 });

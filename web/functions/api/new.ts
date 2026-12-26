@@ -3,7 +3,7 @@
 // most of the time: the next publish has them, and then they are left out here.
 import { type Ctx, claimIndex, json } from "../../server/core";
 
-export const onRequestGet = async ({ request, env }: Ctx) => {
+export const onRequestGet = async ({ env }: Ctx) => {
   const { results } = await env.DB.prepare(
     `SELECT i.github_id, i.data, c.person_id, c.login, c.number FROM instant i JOIN claims c ON c.github_id = i.github_id
      WHERE i.data IS NOT NULL AND c.hidden = 0 ORDER BY c.claimed_at LIMIT 200`,
@@ -15,7 +15,7 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
     number: number | null;
   }>();
   const listed = results.length
-    ? (await claimIndex(env, request)).byNode
+    ? (await claimIndex(env)).byNode
     : ({} as Record<string, string>);
   const people = results
     .filter((r) => !listed[r.github_id])

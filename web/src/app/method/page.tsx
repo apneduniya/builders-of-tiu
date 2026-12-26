@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Metadata } from "next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -7,6 +5,7 @@ import { LevelEmblem } from "@/components/pixel/emblem";
 import { PartIcon } from "@/components/pixel/part-icon";
 import type { PartKey } from "@/components/pixel/parts-data";
 import { Contents } from "@/components/site/contents";
+import SCORING from "@/generated/scoring";
 import { snapshot } from "@/lib/data";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import { REPO } from "@/lib/stars";
@@ -50,13 +49,10 @@ function Md({ children }: { children: string }) {
 
 /** SCORING.md split so the changelog renders last, as the intro promises. */
 function scoring() {
-  const md = readFileSync(
-    join(process.cwd(), "..", "docs", "SCORING.md"),
-    "utf8",
+  const text = SCORING.replace(/^# .*\n+/, "").replace(
+    /^This page is published on the site\.\n+/m,
+    "",
   );
-  const text = md
-    .replace(/^# .*\n+/, "")
-    .replace(/^This page is published on the site\.\n+/m, "");
   const at = text.indexOf("## Changelog");
   return at < 0
     ? { body: text, changelog: "" }
@@ -148,8 +144,8 @@ const TOC = [
   ["credits", "Credits"],
 ] as const;
 
-export default function Method() {
-  const s = snapshot();
+export default async function Method() {
+  const s = await snapshot();
   const { body, changelog } = scoring();
   return (
     <div className="px-wrap">
@@ -228,8 +224,8 @@ export default function Method() {
               person links them from their own profile.
             </li>
             <li>
-              Updated four times a day. Photos are copied from GitHub or
-              LeetCode, and checked again every week.
+              Updated within minutes of new work on GitHub or LeetCode. Photos
+              are copied from there, and checked again every week.
             </li>
           </ul>
           <h2 id="questions">Common questions</h2>

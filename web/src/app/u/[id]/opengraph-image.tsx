@@ -1,13 +1,13 @@
 import {
-  framedPhoto,
   OnPlinth,
   PAD,
+  photoUrl,
   riverPng,
   Scene,
   shareImage,
   Wordmark,
 } from "@/features/og/card";
-import { everyone, people, person, snapshot } from "@/lib/data";
+import { everyone, person, snapshot } from "@/lib/data";
 import { bq1, displayName } from "@/lib/format";
 import { LEVEL_NAME } from "@/lib/levels";
 
@@ -15,10 +15,8 @@ export const alt = "Level, score and rank on Builders of TIU";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const dynamic = "force-static";
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return people().map((p) => ({ id: p.id }));
-}
+// drawn when someone first asks for it, then kept until its data changes (ADR 0015)
+export const generateStaticParams = () => [];
 
 // The WhatsApp preview for /u/<id>, on the board's river: the name, BQ and rank on the sky, and the person on a plinth
 // of their own with their level's emblem in the brick, so it's worth sharing at every level, not only the top.
@@ -27,19 +25,19 @@ export default async function Image({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const p = person((await params).id);
-  const s = snapshot();
+  const p = await person((await params).id);
+  const s = await snapshot();
   if (!p) return new Response("not found", { status: 404 });
   const b = p.gh ?? p.lc;
   const of = p.gh ? s.board.counts.rankedGithub : s.board.counts.rankedLeetcode;
   const [photo, bg] = await Promise.all([
-    framedPhoto(p.id, p.avatar, 184),
+    photoUrl(p.id, p.avatar),
     riverPng("stand"),
   ]);
   // the board's own line on what they stand out for
   const why =
-    everyone(p.gh ? "github" : "leetcode").find((r) => r.id === p.id)?.why ??
-    "Just getting started";
+    (await everyone(p.gh ? "github" : "leetcode")).find((r) => r.id === p.id)
+      ?.why ?? "Just getting started";
   // people send this to friends, so it only says what they'd be glad to: a newcomer's has no score, rank or week count
   const fresh = !b || b.level === "newcomer";
   const line =

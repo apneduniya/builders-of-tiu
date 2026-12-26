@@ -15,8 +15,8 @@ import { StarLink } from "./star-link";
 const SIGNED_IN =
   'if(/(^|; *)bt_in=[^;]/.test(document.cookie))document.documentElement.setAttribute("data-in","")';
 
-export function SiteHeader() {
-  const stars = repoStars();
+export async function SiteHeader() {
+  const stars = await repoStars();
   return (
     <header className="px-header relative z-40 bg-white">
       {CLAIMS && <InlineScript code={SIGNED_IN} />}

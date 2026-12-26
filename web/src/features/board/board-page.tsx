@@ -6,7 +6,8 @@ import { CONNECT } from "@/features/claim/connect";
 import { RunBand } from "@/features/run/run-band";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
-import { dataAt, everyone, rows, snapshot, thisWeek } from "@/lib/data";
+import { everyone, snapshot, thisWeek, updatedAt } from "@/lib/data";
+import { BOARDS, drawnFrom } from "@/lib/release";
 import { repoStars } from "@/lib/repo";
 import type { BoardId, Level, Row } from "@/lib/types";
 import {
@@ -77,7 +78,7 @@ const solvedOf = (list: Row[]) => {
   return solved;
 };
 
-export function BoardPage({
+export async function BoardPage({
   board,
   hero,
 }: {
@@ -85,9 +86,14 @@ export function BoardPage({
   /** Replaces the default hero (used by the hero prototypes at /proto/hero). */
   hero?: ReactNode;
 }) {
-  const s = snapshot();
-  const data = rows(board);
-  const all = everyone(board);
+  await drawnFrom(BOARDS);
+  const s = await snapshot();
+  const lists = {
+    github: await everyone("github"),
+    leetcode: await everyone("leetcode"),
+  };
+  const all = lists[board];
+  const data = all.filter((r) => r.rank != null);
   const yearOptions = [
     ...new Set(data.map((r) => r.year).filter((y): y is string => !!y)),
   ].sort();
@@ -95,8 +101,8 @@ export function BoardPage({
     ...new Set(data.map((r) => r.dept).filter((d): d is string => !!d)),
   ].sort();
   const totals = (b: BoardId) => ({
-    active: rows(b).length,
-    everyone: everyone(b).length,
+    active: lists[b].filter((r) => r.rank != null).length,
+    everyone: lists[b].length,
   });
   const counts = { github: totals("github"), leetcode: totals("leetcode") };
   const c = COPY[board];
@@ -111,7 +117,7 @@ export function BoardPage({
               {/* one span after the square, so the flex gap sits only between square and text and the dot keeps
                   its spaces */}
               <span>
-                <Updated at={dataAt()} />
+                <Updated at={await updatedAt()} />
                 {board === "github" && (
                   <span className="long">
                     {" · "}
@@ -214,7 +220,7 @@ export function BoardPage({
             {board === "github" && <FeedCard />}
             {/* the cat sleeps on each board's first side card: the feed on GitHub, this one or the next on LeetCode */}
             <ClimbersCard rows={data} cat={board === "leetcode"} />
-            {board === "github" && <WeekCard week={thisWeek()} />}
+            {board === "github" && <WeekCard week={await thisWeek()} />}
             {board === "leetcode" && (
               <ByShow
                 active={
@@ -251,7 +257,7 @@ export function BoardPage({
                   </p>
                 </section>
               )}
-              <OpenSourceCard stars={repoStars()} />
+              <OpenSourceCard stars={await repoStars()} />
             </div>
           </aside>
         </div>

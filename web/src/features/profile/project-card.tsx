@@ -3,7 +3,7 @@ import { PixelMark } from "@/components/pixel/mark";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { asset } from "@/lib/base";
 import { nf } from "@/lib/format";
-import { project } from "@/lib/projects";
+import { projectsOf } from "@/lib/projects";
 import type { Repo } from "@/lib/types";
 import { ProjectCover } from "./project-cover";
 
@@ -71,14 +71,21 @@ const liveLabel = (url: string) =>
     : "Live site";
 
 /** Projects with a picture first: they say the most. Otherwise the order they came in. */
-export function byPicture(owner: string, repos: Repo[]) {
-  const has = (r: Repo) => Number(Boolean(project(owner, r.name)?.shot));
+export async function byPicture(owner: string, repos: Repo[]) {
+  const project = await projectsOf(owner);
+  const has = (r: Repo) => Number(Boolean(project(r.name)?.shot));
   return [...repos].sort((a, b) => has(b) - has(a));
 }
 
 /** One project in the gallery: what it looks like, what it is, and where to open it. Only the buttons (and a video's picture) are links. */
-export function ProjectCard({ owner, repo: r }: { owner: string; repo: Repo }) {
-  const p = project(owner, r.name);
+export async function ProjectCard({
+  owner,
+  repo: r,
+}: {
+  owner: string;
+  repo: Repo;
+}) {
+  const p = (await projectsOf(owner))(r.name);
   const stack = p?.stack.length ? p.stack : stackOf({}, [], r.lang);
   const picture = p?.shot && (
     // biome-ignore lint/performance/noImgElement: static export, images are pre-sized WebP

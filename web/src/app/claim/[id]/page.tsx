@@ -6,17 +6,15 @@ import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { ConsentNotice } from "@/features/claim/consent-notice";
 import { primaryButton } from "@/features/claim/parts";
-import { people, person } from "@/lib/data";
+import { person } from "@/lib/data";
 
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return people().map((p) => ({ id: p.id }));
-}
+// drawn when someone first asks for it, then kept until its data changes (ADR 0015)
+export const generateStaticParams = () => [];
 
 export async function generateMetadata({
   params,
 }: PageProps<"/claim/[id]">): Promise<Metadata> {
-  const p = person((await params).id);
+  const p = await person((await params).id);
   return {
     title: p ? `Claim ${p.name}'s profile` : "Claim your profile",
     robots: { index: false },
@@ -25,7 +23,7 @@ export async function generateMetadata({
 
 // Spec screen 2: what claiming does and exactly what GitHub shares, then one button.
 export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
-  const p = person((await params).id);
+  const p = await person((await params).id);
   if (!p) notFound();
   const handle = p.github ?? p.id;
   return (

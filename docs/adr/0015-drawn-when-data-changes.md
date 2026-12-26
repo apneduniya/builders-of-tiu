@@ -1,0 +1,50 @@
+# 0015. Pages are drawn when their data changes
+
+Date: 25 Dec 2026. Status: accepted; buildersof.tech moved on 26 Dec 2026. Replaces 0001, and the "static export" part of 0003.
+
+## Context
+The site was files (`output: "export"`). Any change, even one student ticking one project, waited for the hourly job and then 3,112 pages (7 min), the browser tests (6 min) and an upload (2 min). Every feature that shouldn't wait grew its own way round it: `/api/new`, the instant-join service, the reload logic.
+
+## Decision
+- **Next draws pages on a Cloudflare Worker** (OpenNext adapter) when someone first asks for one, and keeps it until what it shows changes (ISR). 36 pages are drawn at build time instead of 3,112.
+- **A release is one immutable file.** The pipeline uploads `releases/<version>.json` to R2 and asks the site to switch (`/internal/release`, signed). Ranks only make sense together, so a page never mixes two releases.
+- **What owners change about themselves is read from D1** when a page is drawn (`web/src/lib/edits.ts`), and saving redraws the pages that show it.
+- **Two tags:** `release` (every page) and `owner:<id>` (one person's page and share images). A release may be shown up to five minutes late while the new page is drawn; an owner's edit never is.
+- **Pictures** come from R2 through the Worker, so a new photo needs no deploy.
+- **A deploy is for code only**, and ends by redrawing everything from live data.
+
+## How fresh each thing has to be
+| What | Needs | How |
+|---|---|---|
+| Picked projects, year, department, LinkedIn, blue tick, unclaiming | At once, for everyone | Read from D1, page redrawn on save |
+| Joining the board | Seconds | Instant-join service, then a release |
+| Linking or removing LeetCode, verified private work | Seconds to a minute: the score changes | The watcher sees the row change, scores that person, releases |
+| Taking someone off | Seconds | A release |
+| Score, rank, level, podium, "around you", the field drawing | Minutes, and an open tab should move | The watcher, then a live push |
+| Activity feed, "Lately at TIU", "Recently", the new-events count | Minutes, and an open tab should move | The same |
+| Calendar, streaks, this week | Minutes | Comes with the person's refetch |
+| Stars on the Star button | Minutes | The watcher |
+| Share images, README badge | When their numbers change | Same tags; GitHub keeps its own copy of a badge for up to an hour |
+| Search, A to Z, sitemap | With each release | Same release |
+| Pictures of picked projects | Minutes | Taken in the background; the card shows a drawn cover until then |
+| Name, photo, bio, links found on GitHub | Hours | Rolling refresh |
+| Climbers, "moved up", history | Daily: they compare days | Daily |
+| Points that fade with age | Daily | Everyone is scored again, nothing is fetched |
+| New students, hackathons | Daily | Their own small jobs |
+| How scoring works | When it changes | A deploy |
+
+## Next: no more big sync
+One bulk query asks GitHub about all 832 accounts (latest push, merged PRs, repos, top stars) for 17 of 5,000 hourly points, in about 26 s. LeetCode answers for 50 people per request. So a watcher asks every two minutes and refetches only who changed. What it can't see (names, bios, new links) comes from a rolling refresh of a few people a minute, oldest first, instead of everyone at once four times a day.
+
+## Considered
+- **Partial prerendering (Cache Components):** suits pages that differ per visitor. Ours are the same for everyone, and "you" is added in the browser. On Cloudflare it still returns incomplete pages and 500s (opennextjs-cloudflare #1318, #1450, #1558). Revisit when #1318 lands.
+- **Vercel:** the best support for all of this, but the free team was paused in November for its CPU use, and D1 and sign-in would have to move.
+- **`next start` on the VPS:** simplest, but one shared machine in France, far from Kolkata.
+- **Scores as rows in D1:** ranks change together, so readers could see half an update.
+- **vinext:** Cloudflare prefers it for new apps; its own README advises caution in production.
+
+## Consequences
+- Good: an edit reaches everyone on the next page load; publishing data takes seconds; the 20,000-file limit of Pages no longer matters.
+- Bad: a Worker now runs for every page, so there is a server to watch, and costs grow with visits (Workers Paid, already on the account).
+- Data no longer passes the browser tests on its way out, so the pipeline's own checks (schema, private data, a sane number of people) are what stops a bad release.
+- One small patch to `@opennextjs/aws` (`web/patches`): it takes the lock file's folder for the project's root, and ours is one up.

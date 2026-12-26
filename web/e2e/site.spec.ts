@@ -647,23 +647,40 @@ const leaveMark = (page: Page) =>
 const kept = (page: Page) =>
   page.evaluate(() => (window as unknown as { kept?: boolean }).kept === true);
 
-test("coming back to a tab after a new publish reloads it, once", async ({
+test("a tab catches up with a new release without a reload, and gives up politely", async ({
   page,
 }) => {
   await page.clock.install();
   await page.goto("method/");
   await leaveMark(page);
+  let asked = 0;
+  page.on("request", (r) => {
+    const h = r.headers();
+    // the page asking for itself, not a link to it being made ready
+    if (
+      h.rsc &&
+      !h["next-router-prefetch"] &&
+      new URL(r.url()).pathname === "/method/"
+    )
+      asked++;
+  });
   await away(page, 120_000); // nothing new: left alone
   await page.waitForTimeout(500);
-  expect(await kept(page)).toBe(true);
+  expect(asked).toBe(0);
   await publish(page);
   await away(page, 120_000);
-  await expect.poll(() => kept(page).catch(() => true)).toBe(false);
-  // the test's site never really changes, so this page is still "old": it must not go round in circles
-  await page.waitForLoadState("load");
-  await leaveMark(page);
-  await away(page, 120_000);
-  await page.waitForTimeout(500);
+  await expect
+    .poll(async () => {
+      await page.clock.fastForward(2_000);
+      return asked;
+    })
+    .toBeGreaterThan(0);
+  // the test's site never really changes, so this page stays "old": it asks a few times, not for ever
+  for (let i = 0; i < 12; i++) {
+    await page.clock.fastForward(10_000);
+    await page.waitForTimeout(50);
+  }
+  expect(asked).toBeLessThanOrEqual(4);
   expect(await kept(page)).toBe(true);
 });
 

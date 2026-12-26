@@ -33,7 +33,7 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
   try {
     summary = await leetcodeSummary(env, ch.handle);
   } catch (e) {
-    // LeetCode blocks or times out sometimes: the server job checks queued codes within the hour
+    // LeetCode blocks or times out sometimes: the watcher checks queued codes every few minutes
     console.error("leetcode", (e as Error).message);
     await env.DB.prepare(
       "UPDATE lc_challenges SET queued = 1, expires_at = MAX(expires_at, ?2) WHERE github_id = ?1",
@@ -44,7 +44,7 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
       {
         status: "queued",
         message:
-          "We couldn't reach LeetCode just now. Leave the code in your summary and we'll check it within the hour.",
+          "We couldn't reach LeetCode just now. Leave the code in your summary and we'll check it again in a few minutes.",
       },
       202,
     );

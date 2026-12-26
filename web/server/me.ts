@@ -4,9 +4,12 @@ import {
   cleanPins,
   DEPARTMENTS,
   MAX_PINS,
+  type PinCard,
   readPins,
 } from "../../pipeline/src/claims-shared";
+import { piiIn } from "../../pipeline/src/pii";
 import type { ClaimRow } from "./core";
+import type { OwnRepo } from "./upstream";
 
 const parsed = (s: string | null): unknown => {
   try {
@@ -124,3 +127,29 @@ export function validatePatch(
   }
   return { ok: true, value: out };
 }
+
+/** The picked repos' cards. An email address or a phone number in someone's own words is left out, as in a release. */
+export function pinCards(pins: string[], repos: OwnRepo[]): PinCard[] {
+  const by = new Map(repos.map((r) => [r.name.toLowerCase(), r]));
+  const safe = (s: string | null) => (s && !piiIn(s) ? s : null);
+  return pins.flatMap((n) => {
+    const r = by.get(n.toLowerCase());
+    return r
+      ? [
+          {
+            name: r.name,
+            description: safe(r.description),
+            stars: r.stars,
+            lang: r.lang,
+            homepage: safe(r.homepage),
+          },
+        ]
+      : [];
+  });
+}
+
+/** Which pages show what changed: projects are only on their own page, the rest is on the boards and lists too. */
+export const pagesFor = (p: Patch, id: string) =>
+  Object.keys(p).some((k) => k !== "pins")
+    ? [`owner:${id}`, "release"]
+    : [`owner:${id}`];

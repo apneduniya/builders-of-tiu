@@ -2,18 +2,19 @@ import Link from "next/link";
 import { Heart } from "@/components/pixel/heart";
 import { PixelMark } from "@/components/pixel/mark";
 import { CLAIMS } from "@/lib/claims";
-import { people, person } from "@/lib/data";
+import { people } from "@/lib/data";
 import { REPO } from "@/lib/stars";
 import { Avatar } from "./avatar";
 import { WallView } from "./wall-view";
 
 const MAKER = "apneduniya";
 
-export function SiteFooter() {
-  const maker = person(MAKER);
+export async function SiteFooter() {
+  const all = await people();
+  const maker = all.find((p) => p.id === MAKER);
   return (
     <footer className="px-foot">
-      <WallView n={people().length}>
+      <WallView n={all.length}>
         <nav aria-label="Footer" className="px-foot-in">
           <div>
             <Link href="/" className="px-brand">
