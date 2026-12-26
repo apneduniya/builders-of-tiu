@@ -42,8 +42,10 @@
 }
 .px-hk {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: 16px;
+  grid-template:
+    "day what cal" auto
+    "day tags tags" 1fr / 56px minmax(0, 1fr) auto;
+  column-gap: 16px;
   padding: 20px 0;
 }
 .px-hk + .px-hk {
@@ -51,6 +53,7 @@
 }
 /* a tear-off calendar page in the site's cut-corner frame */
 .px-hk-day {
+  grid-area: day;
   display: grid;
   grid-template-rows: 20px 1fr;
   width: 56px;
@@ -83,6 +86,9 @@
   font: 600 24px / 1 var(--px-display);
   letter-spacing: -0.02em;
 }
+.px-hk-what {
+  grid-area: what;
+}
 .px-hk h3 {
   margin: 0;
   font: 600 19px / 26px var(--px-display);
@@ -110,6 +116,7 @@
   line-height: 22px;
 }
 .px-hk-month .px-hk-tags {
+  grid-area: tags;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -126,6 +133,14 @@
   color: var(--px-ink);
   font-size: 13px;
 }
+/* the card's one action: the header's ink plate on the column's right edge, level with the date in every card however long
+   its text is, or under the facts on a phone */
+.px-hk .px-hk-cal {
+  grid-area: cal;
+  align-self: start;
+  margin-top: 8px;
+  padding: 0 18px 0 14px;
+}
 @media (max-width: 640px) {
   .px-hk-month {
     grid-template-columns: minmax(0, 1fr);
@@ -134,7 +149,15 @@
     padding-top: 12px;
   }
   .px-hk {
+    grid-template:
+      "day what" auto
+      "day tags" auto
+      "day cal" 1fr / 56px minmax(0, 1fr);
     padding: 14px 0 18px;
+  }
+  .px-hk .px-hk-cal {
+    justify-self: start;
+    margin-top: 14px;
   }
 }
 

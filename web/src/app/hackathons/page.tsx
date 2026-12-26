@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PixelMark } from "@/components/pixel/mark";
 import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
 import { WinsList } from "@/features/guides/wins-list";
+import { asset } from "@/lib/base";
 import { snapshot } from "@/lib/data";
 import { type Hackathon, hackathons } from "@/lib/hackathons";
 import "@/features/guides/guides.css";
@@ -109,7 +111,7 @@ function Event({ e, now }: { e: Hackathon; now: number }) {
         <small>{date(e.starts, { month: "short" })}</small>
         <b>{day(e.starts)}</b>
       </time>
-      <div className="min-w-0">
+      <div className="px-hk-what">
         <h3>
           <a
             href={`https://${e.slug}.devfolio.co/`}
@@ -126,28 +128,37 @@ function Event({ e, now }: { e: Hackathon; now: number }) {
             : `${month(e.starts) === month(e.ends) ? day(e.starts) : dayMonth(e.starts)} to ${dayMonth(e.ends)}`}
           , {place}
         </p>
-        {(e.applyBy || e.team || e.nearby) && (
-          <ul className="px-hk-tags" aria-label="Details">
-            {e.applyBy && (
-              <Tag icon="clock">
-                {closed
-                  ? "Applications closed"
-                  : `Apply by ${dayMonth(e.applyBy)}`}
-              </Tag>
-            )}
-            {e.team && (
-              <Tag icon="users">
-                {min === max
-                  ? `Teams of ${max}`
-                  : min === 1
-                    ? `Solo or up to ${max}`
-                    : `Teams of ${min} to ${max}`}
-              </Tag>
-            )}
-            {e.nearby && <Tag icon="home">Sector V, near campus</Tag>}
-          </ul>
-        )}
       </div>
+      {(e.applyBy || e.team || e.nearby) && (
+        <ul className="px-hk-tags" aria-label="Details">
+          {e.applyBy && (
+            <Tag icon="clock">
+              {closed
+                ? "Applications closed"
+                : `Apply by ${dayMonth(e.applyBy)}`}
+            </Tag>
+          )}
+          {e.team && (
+            <Tag icon="users">
+              {min === max
+                ? `Teams of ${max}`
+                : min === 1
+                  ? `Solo or up to ${max}`
+                  : `Teams of ${min} to ${max}`}
+            </Tag>
+          )}
+          {e.nearby && <Tag icon="home">Sector V, near campus</Tag>}
+        </ul>
+      )}
+      {/* no `download`: a phone that can add an event offers to, instead of only saving the file */}
+      <a
+        className="px-btn dark px-hk-cal"
+        href={asset(`/hackathons/${e.slug}/calendar.ics`)}
+        aria-label={`Add to calendar: ${e.name}`}
+      >
+        <PixelMark name="event" size={18} />
+        Add to calendar
+      </a>
     </li>
   );
 }
