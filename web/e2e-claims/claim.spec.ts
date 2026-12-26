@@ -461,7 +461,7 @@ test.describe
       ).toBeVisible();
       // the published page still has the account from before, or none: say when that changes
       await expect(
-        page.locator("#links").getByText("Your profile shows it within"),
+        page.locator("#links").getByText("Your profile shows it in a minute"),
       ).toBeVisible();
     });
 

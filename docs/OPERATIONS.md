@@ -1,6 +1,6 @@
 # Running the live site
 
-> Since 26 Dec 2026 buildersof.tech is a Cloudflare Worker (ADR 0015): config `web/wrangler.site.jsonc`, kept fresh by the watcher below. The Pages project and its scheduled publishes are switched off but still there. `scripts/switch.sh status` says which one answers, `scripts/switch.sh pages` goes back, `scripts/switch.sh worker` returns. New code goes live with `CONFIG=wrangler.site.jsonc scripts/worker-build.sh`, then `worker-deploy.sh` (both in `web/`); merging to `main` publishes nothing by itself. What *Deploy* and *Real data* say below is about Pages.
+> Since 26 Dec 2026 buildersof.tech is a Cloudflare Worker (ADR 0015): config `web/wrangler.site.jsonc`, kept fresh by the watcher below. The Pages project and its scheduled publishes are switched off but still there. `scripts/switch.sh status` says which one answers, `scripts/switch.sh pages` goes back, `scripts/switch.sh worker` returns (so does deploying the Worker: it brings its route). New code goes live with `CONFIG=wrangler.site.jsonc scripts/worker-build.sh`, then `worker-deploy.sh` (both in `web/`); merging to `main` publishes nothing by itself. What *Deploy* and *Real data* say below is about Pages.
 
 For whoever runs buildersof.tech. To work on the code you need none of this: see [CONTRIBUTING.md](../CONTRIBUTING.md).
 

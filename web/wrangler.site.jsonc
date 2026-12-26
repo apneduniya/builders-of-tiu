@@ -1,6 +1,6 @@
 // buildersof.tech as a Worker (ADR 0015), with the live database and data. The preview is wrangler.live.jsonc.
-// The site itself comes in through a route on buildersof.tech/*, which runs in front of the old Pages project: without the
-// route, Pages answers again.
+// The route on buildersof.tech/* runs in front of the old Pages project: without it, Pages answers again. scripts/switch.sh
+// adds and removes it, and a deploy puts it back.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "builders-of-tiu-site",
@@ -45,6 +45,8 @@
   ],
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "next.buildersof.tech", "custom_domain": true }],
+  "routes": [
+    { "pattern": "buildersof.tech/*", "zone_name": "buildersof.tech" }
+  ],
   "observability": { "enabled": true }
 }
