@@ -4,6 +4,7 @@
 // The picture is, in order: the live site's first screen, the README's demo video, the README's first picture.
 // usage: bun src/projects.ts [owner/repo …]   (named repos only: refreshes those and leaves the rest)
 //        bun src/projects.ts --new             (only the ones never looked at, such as a repo someone just picked)
+//        bun src/projects.ts --most 20         (the 20 looked at longest ago, of those that are due)
 import { mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser } from "playwright-core";
@@ -26,7 +27,8 @@ export type Project = {
   demo: string | null;
   checkedAt: number;
 };
-const WEEK = 7 * 86_400_000;
+const DAY = 86_400_000;
+const WEEK = 7 * DAY;
 const DIR = paths.projectShots;
 const W = 800;
 const H = 500;
@@ -99,9 +101,21 @@ async function shoot(browser: Browser, url: string, file: string): Promise<{ sta
   }
 }
 
+/** Each project is looked at once a week, the ones never looked at first. */
+export const dueNow = <T extends { key: string }>(all: T[], old: Record<string, Pick<Project, "checkedAt">>, now: number, most = Infinity): T[] =>
+  all
+    .map((x) => ({ x, at: old[x.key]?.checkedAt ?? 0 }))
+    .filter(({ at }) => now - at > WEEK)
+    .sort((a, b) => a.at - b.at)
+    .slice(0, most)
+    .map(({ x }) => x);
+
 if (import.meta.main) {
-  const onlyNew = process.argv.includes("--new");
-  const only = new Set(process.argv.slice(2).filter((a) => a !== "--new").map((a) => a.toLowerCase()));
+  const args = process.argv.slice(2);
+  const onlyNew = args.includes("--new");
+  const most = args[0] === "--most" ? Number(args[1]) : undefined;
+  if (most !== undefined && !(most > 0)) throw new Error("--most needs a number");
+  const only = new Set(most || onlyNew ? [] : args.map((a) => a.toLowerCase()));
   const snapshot = (await Bun.file(paths.snapshot).json()) as Snapshot;
   const old = await readJson<Record<string, Project>>(paths.projects, {});
   const now = Date.now();
@@ -109,10 +123,9 @@ if (import.meta.main) {
   const all = snapshot.people.flatMap((p) => (p.github && p.gh ? p.gh.repos.map((r) => ({ key: `${p.github}/${r.name}`, owner: p.github!, r })) : []));
   const out: Record<string, Project> = {};
   for (const { key } of all) if (old[key]) out[key] = old[key];
-  // each project is looked at once a week, spread over the days by age
-  const due = all.filter(({ key }) => (onlyNew ? !old[key] : only.size ? only.has(key.toLowerCase()) : now - (old[key]?.checkedAt ?? 0) > WEEK));
-  if (onlyNew && !due.length) {
-    console.log("projects: nothing new");
+  const due = onlyNew ? all.filter(({ key }) => !old[key]) : only.size ? all.filter(({ key }) => only.has(key.toLowerCase())) : dueNow(all, old, now, most);
+  if (!due.length) {
+    console.log("projects: nothing to look at");
     process.exit(0);
   }
   const read = new Map<string, RepoFiles | null>();
@@ -129,7 +142,11 @@ if (import.meta.main) {
   const { browser, close } = await safeBrowser();
   await pool(due, 4, async ({ key, r }) => {
     const f = read.get(key);
-    if (!f || f.isPrivate) return; // unreadable today: keep what we had; private: never shown
+    if (!f || f.isPrivate) {
+      // unreadable today: keep what we had and look again tomorrow, so it isn't first in line until then; private: never shown
+      if (old[key]) out[key] = { ...old[key], checkedAt: now - WEEK + DAY };
+      return;
+    }
     const md = f.readme?.text ?? f.readme2?.text ?? f.readme3?.text ?? "";
     const name = `${key.toLowerCase().replace("/", "--").replace(/[^a-z0-9_-]+/g, "-")}.webp`;
     const file = join(DIR, name);

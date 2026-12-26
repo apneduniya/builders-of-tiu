@@ -4,6 +4,7 @@
 //   every 5 s      has anyone claimed, joined, linked LeetCode or changed their settings?
 //   every 2 min    has anyone pushed, merged, starred up or solved something? (changes.ts asks about everyone at once)
 //   all the time   whoever we asked about longest ago, for what a push doesn't show: name, photo, bio, links
+//   every 30 min   the projects looked at longest ago, each once a week: their picture, live link and tools (projects.ts)
 //   once a day     new students and hackathons
 //
 // And it works through whoever changed, a few at a time, the people who are waiting for it first: fetch.ts asks about them
@@ -21,7 +22,7 @@ import { paths, readJson, writeJson } from "./lib/paths";
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
-const EVERY = { claims: 5 * SECOND, look: 2 * MINUTE, codes: 5 * MINUTE, stars: 10 * MINUTE, oldest: 3 * MINUTE, day: 24 * HOUR };
+const EVERY = { claims: 5 * SECOND, look: 2 * MINUTE, codes: 5 * MINUTE, stars: 10 * MINUTE, oldest: 3 * MINUTE, projects: 30 * MINUTE, day: 24 * HOUR };
 /** People fetched in one go: few, so someone who has just joined never waits behind many. */
 const BATCH = 6;
 /** A few usually take under a minute: after this they go one by one (line.ts). One huge account alone may take longer,
@@ -31,6 +32,8 @@ const ALONE = 8 * MINUTE;
 /** Asked about longest ago, each time there is nothing better to do: everyone within about 7 hours. */
 const OLDEST = 6;
 const RECENT = 5 * HOUR;
+/** Projects looked at in one go: up to 960 a day, so a thousand that are due together take a day and never one long run. */
+const PROJECTS = 20;
 const STATE = join(paths.cache, "watch.json");
 const PIPELINE = join(import.meta.dir, "..");
 const WEB = join(PIPELINE, "..", "web");
@@ -195,6 +198,14 @@ async function main() {
   const due = (k: keyof typeof EVERY) => Date.now() - (last[k] ?? 0) >= EVERY[k] && !!(last[k] = Date.now());
   let looking = false;
   let picturing: Promise<unknown> | null = null;
+  /** Looks at projects beside the work, since pages of other sites can be slow. One run at a time: each writes the whole list. */
+  const picture = (...which: string[]) => {
+    picturing ??= step(["timeout", "300", "bash", "../web/scripts/heavy.sh", "bun", "src/projects.ts", ...which])
+      .then(() => (poked = true), (e) => log((e as Error).message))
+      .finally(() => {
+        picturing = null;
+      });
+  };
   let failing = 0;
   /** something changed that the next round should show */
   let poked = false;
@@ -218,6 +229,7 @@ async function main() {
         s.at.day = Date.now();
         void newDay().then(() => (poked = true), (e) => log((e as Error).message));
       }
+      if (!picturing && due("projects")) picture("--most", String(PROJECTS));
       const claims = await claimsMark();
       // the queue is otherwise empty, so this is the time for whoever was asked about longest ago
       if (!line.size && claims === s.claims && due("oldest"))
@@ -229,13 +241,8 @@ async function main() {
       }
       if (claims !== s.claims || line.size || s.owed || !s.live) {
         const asked = await work(s, claims);
-        // pictures of projects someone just picked: slow, so they follow on their own, with the next release
-        if (asked && !picturing)
-          picturing = step(["timeout", "300", "bash", "../web/scripts/heavy.sh", "bun", "src/projects.ts", "--new"])
-            .then(() => (poked = true), (e) => log((e as Error).message))
-            .finally(() => {
-              picturing = null;
-            });
+        // pictures of projects someone just picked follow with the next release
+        if (asked) picture("--new");
       }
       failing = 0;
     } catch (e) {

@@ -27,6 +27,7 @@ The site was files (`output: "export"`). Any change, even one student ticking on
 | Share images, README badge | When their numbers change | Same tags; GitHub keeps its own copy of a badge for up to an hour |
 | Search, A to Z, sitemap | With each release | Same release |
 | Pictures of picked projects | Minutes | Taken in the background; the card shows a drawn cover until then |
+| Every project's picture, live link and tools | Once a week each | The 20 looked at longest ago, every half hour, so many that are due together never make one long run |
 | Name, photo, bio, links found on GitHub | Hours | Rolling refresh |
 | Climbers, "moved up", history | Daily: they compare days | Daily |
 | Points that fade with age | Daily | Everyone is scored again, nothing is fetched |
