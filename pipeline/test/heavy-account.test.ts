@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { fetchActivity, fetchUser } from "../src/sources/github";
+import { fetchActivity, fetchUser, openUser } from "../src/sources/github";
 
 process.env.GITHUB_TOKEN ??= "test";
 const realFetch = globalThis.fetch;
@@ -32,7 +32,7 @@ function github(total: number, most: number, huge?: string) {
     if (counts && (ids.length > most || (huge && ids.includes(huge)))) return new Response("<html>502</html>", { status: 502 });
     const n = (id: string) => Number(id.slice(1));
     if (variables.ids) return Response.json({ data: { nodes: ids.map((id) => ({ id, defaultBranchRef: history(n(id) + 1) })) } });
-    if (!query.includes("repositories(")) return Response.json({ data: { user: { id: "U1" } } });
+    if (!query.includes("nodes{")) return Response.json({ data: { user: { id: "U1", repositories: { totalCount: total } } } });
     return Response.json({ data: { user: user(ids.map((id) => ({ ...repo(n(id)), ...(counts ? { defaultBranchRef: history(n(id) + 1) } : {}) }))) } });
   }) as unknown as typeof fetch;
   return sizes;
@@ -48,6 +48,20 @@ test("an ordinary account takes one request for everything", async () => {
 test("an account too heavy for one request keeps every repo and every commit count", async () => {
   github(29, 10);
   expect(commits(await fetchUser("heavy"))).toEqual(Array.from({ length: 29 }, (_, i) => i + 1));
+});
+
+test("an account with many repos is never asked about in one go", async () => {
+  const sizes = github(97, 10);
+  expect(commits(await fetchUser("heavy"))).toEqual(Array.from({ length: 97 }, (_, i) => i + 1));
+  expect(sizes).toEqual([...Array(12).fill(8), 1]);
+});
+
+test("its repos are there before its commits are counted", async () => {
+  github(97, 10);
+  const { user: listed, counted } = await openUser("heavy");
+  expect(listed.repositories.nodes).toHaveLength(97);
+  expect(commits(listed).every((n) => n === null)).toBe(true);
+  expect(commits(await counted)).toEqual(Array.from({ length: 97 }, (_, i) => i + 1));
 });
 
 test("one repo GitHub can't count loses only its own number", async () => {

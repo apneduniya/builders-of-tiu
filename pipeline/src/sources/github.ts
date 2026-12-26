@@ -1,6 +1,7 @@
 // GitHub API client: GraphQL with retries; token from `gh auth token` so no secret lives in the repo.
 import { z } from "zod";
 import { type CommitMeta, classifyRepo, extraDays, type RepoActivity, type Stargazer, validStarRate } from "../activity";
+import { gate } from "../lib/pool";
 
 const UA = "tiu-leaderboard (https://boogles.dev)";
 let token: string | null = null;
@@ -11,6 +12,7 @@ async function getToken() {
   return token;
 }
 
+const chunks = <T>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** How long GitHub asks us to wait: `retry-after` for bursts, else until the hourly allowance resets. */
@@ -149,17 +151,33 @@ const userQuery = (perRepo: string) => `query($l:String!,$id:ID!){ user(login:$l
   organizations(first:20){nodes{login}}
 }}`;
 
-export async function fetchUser(login: string): Promise<GitHubUser> {
+/** From this many repos on, one question for everything is too slow: GitHub gives up after 10 s. On 27 Dec 2026 it did for
+ *  accounts with 71 and 97 repos and for every one with more than 100; with 60 or fewer it took 6 to 9 s. */
+const MANY_REPOS = 60;
+/** Commit counts asked for at once, by everyone being fetched together: GitHub locks us out when we ask for too much. */
+const counting = gate(4);
+
+/**
+ * Someone's profile and repos. `counted` is the same person once their commits in every repo are counted, which can take much
+ * longer on a big account: what doesn't need the counts can start before that.
+ */
+export async function openUser(login: string): Promise<{ user: GitHubUser; counted: Promise<GitHubUser> }> {
   // history(author:{id}) needs the node id, so resolve it first (cheap).
-  const idq = await gql<{ user: { id: string } | null }>(`query($l:String!){user(login:$l){id}}`, { l: login });
+  const idq = await gql<{ user: { id: string; repositories: { totalCount: number } } | null }>(
+    `query($l:String!){user(login:$l){id repositories(ownerAffiliations:OWNER){totalCount}}}`,
+    { l: login },
+  );
   if (!idq.user) throw new NotFound(login);
   const vars = { l: login, id: idq.user.id };
-  try {
-    return GitHubUser.parse((await gql<{ user: unknown }>(userQuery(HISTORY), vars, 2)).user);
-  } catch (e) {
-    if (e instanceof NotFound) throw e;
-  }
-  // GitHub gives up after 10 s, and counting someone's commits in every repo can take longer (a fork of Linux alone does).
+  if (idq.user.repositories.totalCount < MANY_REPOS)
+    try {
+      // once: what was too slow is too slow again, and the way below has the same answers
+      const user = GitHubUser.parse((await gql<{ user: unknown }>(userQuery(HISTORY), vars, 1)).user);
+      return { user, counted: Promise.resolve(user) };
+    } catch (e) {
+      if (e instanceof NotFound) throw e;
+    }
+  // Counting someone's commits in every repo can take longer than GitHub allows (a fork of Linux alone does).
   // So: the repos first, then the commit counts a few repos at a time.
   const { user } = await gql<{ user: { repositories: { nodes: { id: string; defaultBranchRef: unknown }[] } } }>(
     userQuery("id").replace("$id:ID!", "").replace("$l:String!,", "$l:String!"),
@@ -169,7 +187,7 @@ export async function fetchUser(login: string): Promise<GitHubUser> {
   const count = async (some: typeof repos): Promise<void> => {
     try {
       const q = `query($ids:[ID!]!,$id:ID!){ nodes(ids:$ids){ ... on Repository{ id ${HISTORY} } } }`;
-      const d = await gql<{ nodes: ({ id: string; defaultBranchRef: unknown } | null)[] }>(q, { ids: some.map((r) => r.id), id: vars.id }, 2);
+      const d = await counting(() => gql<{ nodes: ({ id: string; defaultBranchRef: unknown } | null)[] }>(q, { ids: some.map((r) => r.id), id: vars.id }, 2));
       for (const r of some) r.defaultBranchRef = d.nodes.find((n) => n?.id === r.id)?.defaultBranchRef ?? null;
     } catch (e) {
       if (some.length > 1) for (const r of some) await count([r]);
@@ -179,9 +197,12 @@ export async function fetchUser(login: string): Promise<GitHubUser> {
       }
     }
   };
-  for (let i = 0; i < repos.length; i += 8) await count(repos.slice(i, i + 8));
-  return GitHubUser.parse(user);
+  for (const r of repos) r.defaultBranchRef = null;
+  const listed = GitHubUser.parse(user);
+  return { user: listed, counted: Promise.all(chunks(repos, 8).map(count)).then(() => GitHubUser.parse(user)) };
 }
+
+export const fetchUser = async (login: string): Promise<GitHubUser> => (await openUser(login)).counted;
 
 /** Someone's own repos by name, for picks that are not among the 100 above. One that is gone is left out. */
 export async function fetchRepos(login: string, id: string, names: string[]): Promise<Repo[]> {
@@ -265,8 +286,6 @@ const ACTIVITY_Q = `query($l:String!){ user(login:$l){ contributionsCollection{
   issueContributions(first:100){ nodes{ occurredAt r:issue{ repository{isPrivate owner{login}} } } }
   pullRequestReviewContributions(first:100){ nodes{ occurredAt r:pullRequestReview{ repository{isPrivate owner{login}} } } }
 } } }`;
-
-const chunks = <T>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 
 export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise<Activity> {
   const login = user.login.toLowerCase();
