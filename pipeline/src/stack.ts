@@ -19,6 +19,8 @@ const NPM: [string, string[], string[]?][] = [
   ["supabase", ["@supabase/supabase-js"]],
   ["firebase", ["firebase", "firebase-admin"]],
   ["mongodb", ["mongodb", "mongoose"]],
+  ["redis", ["redis", "ioredis"]],
+  ["postgresql", ["pg", "postgres"]],
 ];
 const PY: [string, string[]][] = [
   ["fastapi", ["fastapi"]],
@@ -30,7 +32,7 @@ const PY: [string, string[]][] = [
   ["opencv", ["opencv-python", "opencv-python-headless"]],
   ["scikitlearn", ["scikit-learn", "sklearn"]],
 ];
-const ORDER = ["nextjs", "expo", "nuxtjs", "astro", "angular", "svelte", "vuejs", "flutter", "electron", "react", "streamlit", "fastapi", "django", "flask", "nestjs", "express", "spring", "laravel", "pytorch", "tensorflow", "opencv", "scikitlearn", "threejs", "supabase", "firebase", "mongodb"];
+const ORDER = ["nextjs", "expo", "nuxtjs", "astro", "angular", "svelte", "vuejs", "flutter", "electron", "react", "streamlit", "fastapi", "django", "flask", "nestjs", "express", "spring", "laravel", "pytorch", "tensorflow", "opencv", "scikitlearn", "threejs", "supabase", "firebase", "mongodb", "redis", "postgresql"];
 const LANG: Record<string, string> = {
   Astro: "astro", C: "c", "C#": "csharp", "C++": "cplusplus", CSS: "css3", Dart: "dart", EJS: "nodejs", Go: "go", HTML: "html5", Java: "java",
   JavaScript: "javascript", "Jupyter Notebook": "jupyter", Kotlin: "kotlin", Lua: "lua", PHP: "php", Python: "python", R: "r", Ruby: "ruby",
