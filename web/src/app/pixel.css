@@ -1535,6 +1535,20 @@ body:has(.px-sky[data-dark]) .px-header {
   margin-top: 12px;
   font-size: 14px;
 }
+/* the arrow after a text link (link-arrow.tsx): the link's own colour, clear of its underline */
+.px-la {
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: -4px;
+}
+.px-la.out {
+  margin-left: 6px;
+  vertical-align: -1px;
+}
+/* at a section's right edge the arrow's tip meets the rule above: its drawing has 3px of air there */
+.px-sechead .px-la:not(.out) {
+  margin-right: -3px;
+}
 .px-fig {
   margin: 14px 0 0;
   font-size: 14.5px;
