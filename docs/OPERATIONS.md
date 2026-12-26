@@ -30,6 +30,14 @@ bun run e2e:claims      # after `NEXT_PUBLIC_CLAIMS=1 bun run dist`: the whole f
 ```
 `scripts/claims.sh` (hourly) exports the claims to `data/private/claims.json`, finishes LeetCode checks the site couldn't reach LeetCode for, and republishes only when something changed. It waits for a publish that is already running, and an update that fails is tried again the next hour (`data/private/claims-pending.json` stays until a deploy). The build treats claims like hand overrides, so they never change a score.
 
+## The watcher (ADR 0015)
+Keeps the Worker version of the site minutes behind GitHub and LeetCode (`pipeline/src/watch.ts`). It is the user service `tiu-leaderboard-watch`: it starts with the server and starts again if it stops. Until the switch it feeds only the preview.
+```sh
+systemctl --user status tiu-leaderboard-watch
+journalctl --user -u tiu-leaderboard-watch -f      # each line: who changed, whether it went live, how long it took
+```
+Which site it feeds is in the file its `EnvironmentFile` names: `RELEASE_SITE`, `RELEASE_BUCKET`, `SITE_DB_ID`, `RELEASE_KEY` (the Worker's secret of the same name) and `PICTURES_DIR`. `WATCH_YIELD_LOCK` makes it wait while the old scheduled sync runs, because both use the same GitHub allowance. `QUIET=1` stops its WhatsApp messages: right for the preview, to be left out for the live site.
+
 ## Visits, PostHog and search
 - **Visit counts** (whole site and each profile) are kept in D1 (`web/functions/api/visit.ts`). See them with `scripts/visits.sh`. Only the published `SITE_URL` counts, never dev, previews or tests.
 - **PostHog** is off until `NEXT_PUBLIC_POSTHOG_KEY=phc_...` is in `data/private/site.env`. It records every visit: pages, clicks, scroll depth, heatmaps and a replay (ADR 0013). In the PostHog project, turn on *Session replay* (nothing is recorded without it) and *Discard client IP data*. For an EU project, set `POSTHOG_HOST=https://eu.i.posthog.com` as a Pages variable.

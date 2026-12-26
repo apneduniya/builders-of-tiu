@@ -3,30 +3,31 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import {
   type APIRequestContext,
+  type Browser,
   expect,
   type Page,
   test,
 } from "@playwright/test";
+import { claimIndexOf } from "../src/lib/claim-index";
+import type { Release } from "../src/lib/release";
 
-// The whole claim flow (docs/specs/claim-profile.md) against the real Pages Functions, a fresh local D1
-// and a mock GitHub/LeetCode (test/worker). Tests run in order and share the database.
+// The whole claim flow (docs/specs/claim-profile.md) against the real Worker, a fresh local database and bucket, and a mock
+// GitHub/LeetCode (test/worker). Tests run in order and share the database.
 const MOCK = "http://127.0.0.1:4411";
-const index = JSON.parse(readFileSync("dist/claim-index.json", "utf8")) as {
-  byNode: Record<string, string>;
-  people: Record<string, { name: string; github: string }>;
-};
+const { people } = JSON.parse(
+  readFileSync(".fixture/snapshot.json", "utf8"),
+) as Release["snapshot"];
+const index = claimIndexOf(people);
 // some of the made-up people are built as already claimed, and who comes first changes with the date
 const [[ownerNode, ownerId], [otherNode, otherId]] = Object.entries(
   index.byNode,
-).filter(([, id]) =>
-  readFileSync(`dist/u/${id}/index.html`, "utf8").includes("Claim profile"),
-) as [string, string][];
+).filter(([, id]) => !index.people[id]!.claimed) as [string, string][];
 const owner = {
   node_id: ownerNode,
-  login: index.people[ownerId]!.github,
+  login: index.people[ownerId]!.github!,
   email: "owner@example.com",
 };
-const other = { node_id: otherNode, login: index.people[otherId]!.github };
+const other = { node_id: otherNode, login: index.people[otherId]!.github! };
 
 /** What the instant-join service writes for someone who just joined. */
 function placed(node: string, at: { rank: number; bq: number }) {
@@ -47,11 +48,13 @@ function placed(node: string, at: { rank: number; bq: number }) {
     parts: [{ key: "projects", label: "Projects", points: 28, max: 28 }],
     ...at,
   });
-  execFileSync("bunx", [
-    "wrangler",
+  execFileSync("node", [
+    "node_modules/wrangler/bin/wrangler.js",
     "d1",
     "execute",
-    "builders-of-tiu",
+    "DB",
+    "-c",
+    "wrangler.live.jsonc",
     "--local",
     "--persist-to",
     ".wrangler/e2e-claims",
@@ -59,6 +62,24 @@ function placed(node: string, at: { rank: number; bq: number }) {
     `INSERT INTO instant VALUES ('${node}', '2026-12-24', '${data}')`,
   ]);
 }
+
+/** Someone who isn't signed in opens this person's page: what everyone sees. */
+async function asVisitor<T>(
+  browser: Browser,
+  id: string,
+  look: (page: Page) => Promise<T>,
+): Promise<T> {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto(`u/${id}/`);
+    return await look(page);
+  } finally {
+    await context.close();
+  }
+}
+const tick = (page: Page) =>
+  page.locator("h1").getByRole("img", { name: /^Claimed/ });
 
 async function nextSignIn(
   request: APIRequestContext,
@@ -172,7 +193,10 @@ test.describe
     test("the owner claims: settings open, the grant is deleted, and only the email address is asked for", async ({
       page,
       request,
+      browser,
     }) => {
+      // drawn and kept without the tick, so the next test would catch the old page
+      await asVisitor(browser, ownerId, (p) => expect(tick(p)).toHaveCount(0));
       await nextSignIn(request, owner);
       const before = (await (await request.get(`${MOCK}/__stats`)).json()) as {
         revoked: number;
@@ -219,6 +243,13 @@ test.describe
       expect(await serious(page)).toEqual([]);
     });
 
+    test("everyone sees the blue tick at once, and only on the claimed page", async ({
+      browser,
+    }) => {
+      await asVisitor(browser, ownerId, (p) => expect(tick(p)).toBeVisible());
+      await asVisitor(browser, otherId, (p) => expect(tick(p)).toHaveCount(0));
+    });
+
     test("the profile shows Edit profile to its owner, and the header shows their avatar", async ({
       page,
       request,
@@ -259,6 +290,28 @@ test.describe
       await page.reload();
       await expect(about.getByLabel("Graduating in")).toHaveValue("2028");
       await expect(about.getByLabel("Department")).toHaveValue("CSE");
+    });
+
+    test("everyone sees a saved change on the next load, with no publish in between", async ({
+      page,
+      browser,
+    }) => {
+      const about = page.locator("#about");
+      // each is drawn and kept before the next change, so an old page would be caught
+      for (const dept of ["ECE", "CSE"]) {
+        await about.getByLabel("Department").selectOption(dept);
+        await expect(page.getByText("Department saved").first()).toBeVisible();
+        await expect
+          .poll(() =>
+            page.evaluate(() =>
+              fetch("/api/me").then(async (r) => (await r.json()).dept),
+            ),
+          )
+          .toBe(dept);
+        await asVisitor(browser, ownerId, (p) =>
+          expect(p.locator("main").getByText(dept).first()).toBeVisible(),
+        );
+      }
     });
 
     test("Undo puts the last pick back, on the server too", async ({
@@ -489,6 +542,7 @@ test.describe
 
     test("projects are picked like GitHub pins: up to six, in the order ticked", async ({
       page,
+      browser,
     }) => {
       const tile = page.locator("#projects");
       await expect(tile.getByText("Automatic")).toBeVisible();
@@ -516,6 +570,14 @@ test.describe
       await expect(
         tile.getByText("the-oldest, repo-3, repo-1, repo-4, repo-5"),
       ).toBeVisible();
+      // and on the profile, for everyone, in that order
+      const picked = ["the-oldest", "repo-3", "repo-1", "repo-4", "repo-5"];
+      await asVisitor(browser, ownerId, async (p) => {
+        const cards = p.locator("li.px-proj");
+        await expect(cards).toHaveCount(picked.length);
+        for (const [i, name] of picked.entries())
+          await expect(cards.nth(i)).toContainText(name);
+      });
       // none ticked hands the choice back to the site; what is pinned is at the top of the list
       await tile.getByRole("button", { name: "Choose projects" }).click();
       await expect(dialog.getByRole("checkbox").first()).toHaveAccessibleName(
@@ -606,6 +668,7 @@ test.describe
 
     test("unclaim needs a hold, then deletes and signs out", async ({
       page,
+      browser,
     }) => {
       await page.getByRole("button", { name: "Unclaim profile" }).click();
       const hold = page.getByRole("button", { name: "Hold to unclaim" });
@@ -623,6 +686,7 @@ test.describe
       await expect(
         page.getByRole("heading", { name: "Manage your profile" }),
       ).toBeVisible();
+      await asVisitor(browser, ownerId, (p) => expect(tick(p)).toHaveCount(0));
     });
   });
 
@@ -802,3 +866,30 @@ test.describe
       ).toBeVisible();
     });
   });
+
+test.describe("what only the pipeline may do", () => {
+  const KEY = "e2e-release-key-that-is-long-enough-000000"; // test/worker/serve.sh
+  const release = (request: APIRequestContext, key: string, version: string) =>
+    request.post("internal/release", {
+      headers: { Authorization: `Bearer ${key}` },
+      data: { version },
+    });
+
+  test("a release needs the key, and has to be uploaded first", async ({
+    request,
+  }) => {
+    expect((await release(request, "wrong", "fixture")).status()).toBe(404);
+    expect((await release(request, KEY, "never-uploaded")).status()).toBe(409);
+    expect((await release(request, KEY, "../current")).status()).toBe(400);
+    expect((await release(request, KEY, "fixture")).status()).toBe(200);
+  });
+
+  test("nobody outside can have pages drawn again", async ({ request }) => {
+    for (const path of ["internal/revalidate", "internal/revalidate/"]) {
+      const r = await request.post(path, {
+        data: { tags: ["release"], grace: 0 },
+      });
+      expect(r.status()).toBe(404);
+    }
+  });
+});
