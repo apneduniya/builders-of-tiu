@@ -12,17 +12,22 @@
 import { createHash } from "node:crypto";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { type Known, known, longestAgo, lookAtGitHub, lookAtLeetCode, movedOnGitHub, movedOnLeetCode } from "./changes";
+import { known, longestAgo, lookAtGitHub, lookAtLeetCode, movedOnGitHub, movedOnLeetCode } from "./changes";
 import type { PersonRaw } from "./fetch";
 import { sql } from "./lib/d1";
+import { FIRST, Line } from "./line";
 import { paths, readJson, writeJson } from "./lib/paths";
 
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
-const EVERY = { claims: 5 * SECOND, look: 2 * MINUTE, stars: 10 * MINUTE, oldest: 3 * MINUTE, day: 24 * HOUR };
+const EVERY = { claims: 5 * SECOND, look: 2 * MINUTE, codes: 5 * MINUTE, stars: 10 * MINUTE, oldest: 3 * MINUTE, day: 24 * HOUR };
 /** People fetched in one go: few, so someone who has just joined never waits behind many. */
 const BATCH = 6;
+/** A few usually take under a minute: after this they go one by one (line.ts). One huge account alone may take longer,
+ *  every few hours, and is dropped as soon as someone joins. */
+const TOGETHER = 2 * MINUTE;
+const ALONE = 8 * MINUTE;
 /** Asked about longest ago, each time there is nothing better to do: everyone within about 7 hours. */
 const OLDEST = 6;
 const RECENT = 5 * HOUR;
@@ -43,8 +48,8 @@ type State = {
 const log = (s: string) => console.log(`${new Date().toISOString()} ${s}`);
 
 /** Runs a step and returns what it printed. It throws on failure, with the last lines. */
-async function step(cmd: string[], env: Record<string, string> = {}, cwd = PIPELINE, limit = 10 * MINUTE): Promise<string> {
-  const p = Bun.spawn(cmd, { cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe", timeout: limit });
+async function step(cmd: string[], env: Record<string, string> = {}, cwd = PIPELINE, limit = 10 * MINUTE, signal?: AbortSignal): Promise<string> {
+  const p = Bun.spawn(cmd, { cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe", timeout: limit, signal });
   const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
   if (code !== 0) throw new Error(`${cmd.slice(1).join(" ")}: ${(err.trim() || out.trim()).split("\n").slice(-4).join(" | ").slice(0, 400)}`);
   return out;
@@ -72,22 +77,15 @@ async function release(s: State): Promise<boolean> {
   return true;
 }
 
-const claimsMark = async () =>
-  JSON.stringify(
-    await sql(
-      "SELECT (SELECT COUNT(*) || ' ' || COALESCE(MAX(updated_at), '') FROM claims) AS claims, (SELECT COUNT(*) || ' ' || COALESCE(MAX(created_at), '') || ' ' || COALESCE(SUM(status = 'joined'), 0) FROM join_requests) AS joins, (SELECT COUNT(*) FROM lc_challenges WHERE queued = 1) AS queued",
-    ),
+async function claimsMark(): Promise<string> {
+  const [m] = await sql<{ claims: string; joins: string; queued: number }>(
+    "SELECT (SELECT COUNT(*) || ' ' || COALESCE(MAX(updated_at), '') FROM claims) AS claims, (SELECT COUNT(*) || ' ' || COALESCE(MAX(created_at), '') || ' ' || COALESCE(SUM(status = 'joined'), 0) FROM join_requests) AS joins, (SELECT COUNT(*) FROM lc_challenges WHERE queued = 1 AND expires_at > unixepoch()) AS queued",
   );
+  // a LeetCode code we couldn't check is tried again every few minutes, until it runs out
+  return JSON.stringify([m, m?.queued ? Math.floor(Date.now() / EVERY.codes) : 0]);
+}
 
-/** Who is to be fetched, and why. `mark` is what the look saw, remembered once they have been fetched. */
-type Task = { why: "claims" | "GitHub" | "LeetCode" | "a new student" | "longest ago"; mark?: { id: string; mark: string } };
-const queue = new Map<string, Task>();
-const FIRST: Task["why"][] = ["claims", "GitHub", "LeetCode", "a new student", "longest ago"];
-const add = (key: string, t: Task) => {
-  const has = queue.get(key);
-  if (!has || FIRST.indexOf(t.why) <= FIRST.indexOf(has.why)) queue.set(key, { ...has, ...t });
-};
-const next = (n: number) => [...queue].sort((a, b) => FIRST.indexOf(a[1].why) - FIRST.indexOf(b[1].why)).slice(0, n);
+const line = new Line();
 
 const roster = async () => known(await readJson<PersonRaw[]>(paths.people, []));
 
@@ -106,10 +104,10 @@ async function look(s: State) {
   for (const p of people) {
     const m = p.id && github.get(p.id);
     if (!m) continue;
-    if (moved.has(p.key)) add(p.key, { why: "GitHub", mark: { id: p.id!, mark: m.mark } });
+    if (moved.has(p.key)) line.add(p.key, { why: "GitHub", mark: { id: p.id!, mark: m.mark } });
     else s.marks[p.id!] ??= m.mark;
   }
-  for (const k of movedOnLeetCode(people, solved)) add(k, { why: "LeetCode" });
+  for (const k of movedOnLeetCode(people, solved)) line.add(k, { why: "LeetCode" });
 }
 
 /** New students and hackathons. */
@@ -117,31 +115,72 @@ async function newDay() {
   await step(["bun", "src/discover.ts"], {}, PIPELINE, 30 * MINUTE).catch((e) => log((e as Error).message));
   await step(["bun", "src/hackathons.ts"]).catch((e) => log((e as Error).message));
   const have = new Set((await roster()).map((p) => p.key));
-  for (const c of await readJson<{ github?: string }[]>(paths.candidates, [])) if (c.github && !have.has(c.github.toLowerCase())) add(c.github.toLowerCase(), { why: "a new student" });
+  for (const c of await readJson<{ github?: string }[]>(paths.candidates, [])) if (c.github && !have.has(c.github.toLowerCase())) line.add(c.github.toLowerCase(), { why: "a new student" });
+}
+
+/**
+ * Fetches these people. It stops when it takes too long, and when someone claims, joins or changes a setting meanwhile: they
+ * are waiting for it, these aren't. fetch.ts writes its result in one go at the end, so stopping it loses nothing else.
+ */
+async function ask(keys: string[], waiting: boolean, claims: string, limit: number): Promise<"done" | "too slow" | "put off"> {
+  const stop = new AbortController();
+  const t = Date.now();
+  let better = false;
+  const look = setInterval(async () => {
+    if (waiting || (await claimsMark().catch(() => claims)) === claims) return;
+    better = true;
+    stop.abort();
+  }, EVERY.claims);
+  try {
+    await step(["bun", "src/fetch.ts"], { FETCH_ALL: waiting ? "" : "1", ONLY: keys.join(",") }, PIPELINE, limit, stop.signal);
+    return "done";
+  } catch (e) {
+    if (better) return "put off";
+    if (Date.now() - t >= limit) return "too slow";
+    throw e;
+  } finally {
+    clearInterval(look);
+  }
 }
 
 /** One round of work: whoever is first in line, then a release. */
 async function work(s: State, claims: string) {
   const t = Date.now();
   const asked = claims !== s.claims;
+  const owed = s.owed;
   if (asked) {
     const out = await step(["bun", "src/claims-sync.ts"]);
-    for (const k of out.match(/^only=(.*)$/m)?.[1]?.split(",") ?? []) if (k) add(k, { why: "claims" });
+    for (const k of out.match(/^only=(.*)$/m)?.[1]?.split(",") ?? []) if (k) line.add(k, { why: "claims" });
     await step(["bun", "src/private-work.ts"]).catch((e) => log((e as Error).message));
   }
-  // Someone who changed a setting is waiting for it, so they go on their own, and GitHub isn't asked again about people it was
-  // asked about within hours (fetch.ts): linking LeetCode takes seconds, asking about 158 repos half a minute.
-  const waiting = next(BATCH).filter(([, x]) => x.why === "claims");
-  const batch = waiting.length ? waiting : next(BATCH);
+  // Someone who changed a setting is waiting for it, so they go on their own (line.ts), and GitHub isn't asked again about
+  // people it was asked about within hours (fetch.ts): linking LeetCode takes seconds, asking about 158 repos half a minute.
+  // A change nobody has to be fetched for (a department, an unclaim) goes out without the others.
+  const first = line.next(BATCH);
+  const waiting = first.some(([, x]) => x.why === "claims");
+  const batch = asked && !waiting ? [] : first;
   s.owed = true;
   if (batch.length) {
     const before = new Map((await roster()).map((p) => [p.key, p.fetchedAt]));
-    await step(["bun", "src/fetch.ts"], { FETCH_ALL: waiting.length ? "" : "1", ONLY: batch.map(([k]) => k).join(",") });
+    const limit = waiting || batch.length > 1 ? TOGETHER : ALONE;
+    const asking = Date.now();
+    const got = await ask(batch.map(([k]) => k), waiting, claims, limit);
+    const slow = Date.now() - asking > TOGETHER;
+    if (got !== "done") {
+      s.owed = owed || asked;
+      if (asked) s.claims = claims; // read, and kept in claims-pending.json until it is live
+      if (got === "too slow") line.tooSlow(batch.map(([k]) => k));
+      log(`${batch.map(([k]) => k).join(", ")}: ${got} after ${Math.round((Date.now() - t) / 1000)} s`);
+      return asked;
+    }
     const after = new Map((await roster()).map((p) => [p.key, p.fetchedAt]));
     for (const [k, task] of batch) {
-      queue.delete(k);
-      // whoever GitHub didn't answer for keeps their old mark, so the next look finds them again
-      if (task.mark && after.get(k) !== before.get(k)) s.marks[task.mark.id] = task.mark.mark;
+      // whoever GitHub didn't answer for keeps their old mark and is asked about again later
+      if (waiting ? !after.get(k) : after.get(k) === before.get(k)) line.noAnswer(k);
+      else {
+        line.done(k, slow);
+        if (task.mark) s.marks[task.mark.id] = task.mark.mark;
+      }
     }
   }
   await step(["bun", "src/build.ts"]);
@@ -151,7 +190,7 @@ async function work(s: State, claims: string) {
   s.claims = claims;
   await writeJson(STATE, s);
   const whys = FIRST.map((w) => [batch.filter(([, x]) => x.why === w).length, w] as const).flatMap(([n, w]) => (n ? `${n} ${w}` : []));
-  log(`${[...(asked ? ["settings"] : []), ...whys].join(", ") || "again"}: ${went ? "live" : "nothing to show"} after ${Math.round((Date.now() - t) / 1000)} s${queue.size ? `, ${queue.size} waiting` : ""}`);
+  log(`${[...(asked ? ["settings"] : []), ...whys].join(", ") || "again"}: ${went ? "live" : "nothing to show"} after ${Math.round((Date.now() - t) / 1000)} s${line.size ? `, ${line.size} waiting` : ""}`);
   return asked;
 }
 
@@ -163,6 +202,7 @@ async function main() {
   let looking = false;
   let picturing: Promise<unknown> | null = null;
   let failing = 0;
+  /** something changed that the next round should show */
   let poked = false;
   process.on("SIGUSR1", () => {
     poked = true;
@@ -182,25 +222,27 @@ async function main() {
             looking = false;
           });
       }
-      if (due("stars")) await step(["bun", "src/repo.ts"]).then(() => (s.owed = true), (e) => log((e as Error).message));
+      // both beside the work: they can take minutes, and someone may join meanwhile
+      if (due("stars")) void step(["bun", "src/repo.ts"]).then(() => (poked = true), (e) => log((e as Error).message));
       if (due("day")) {
         s.at.day = Date.now();
-        await newDay();
+        void newDay().then(() => (poked = true), (e) => log((e as Error).message));
       }
       const claims = await claimsMark();
       // the queue is otherwise empty, so this is the time for whoever was asked about longest ago
-      if (!queue.size && claims === s.claims && due("oldest")) for (const k of longestAgo(await roster(), OLDEST, RECENT)) add(k, { why: "longest ago" });
+      if (!line.size && claims === s.claims && due("oldest"))
+        for (const k of longestAgo((await roster()).filter((p) => !line.resting(p.key)), OLDEST, RECENT)) line.add(k, { why: "longest ago" });
       // one that comes during a round gets a round of its own: this one may have read the lists already
       if (poked) {
         poked = false;
         s.owed = true;
       }
-      if (claims !== s.claims || queue.size || s.owed || !s.live) {
+      if (claims !== s.claims || line.size || s.owed || !s.live) {
         const asked = await work(s, claims);
         // pictures of projects someone just picked: slow, so they follow on their own, with the next release
         if (asked && !picturing)
           picturing = step(["timeout", "300", "bash", "../web/scripts/heavy.sh", "bun", "src/projects.ts", "--new"])
-            .then(() => (s.owed = true), (e) => log((e as Error).message))
+            .then(() => (poked = true), (e) => log((e as Error).message))
             .finally(() => {
               picturing = null;
             });
