@@ -1,6 +1,6 @@
 # Testing: what to run, when
 
-Builders of TIU is a static site rebuilt four times a day, plus a small claim API. What can go wrong: a broken build or stylesheet, a privacy leak (a request to another site, private data in the snapshot), an accessibility regression, a scoring bug, or a hole in the claim flow. Every check below guards one of those, and each runs where it costs least.
+Builders of TIU is a site drawn from the latest release of its data, plus a small claim API. What can go wrong: a broken build or stylesheet, a privacy leak (a request to another site, private data in the snapshot), an accessibility regression, a scoring bug, or a hole in the claim flow. Every check below guards one of those, and each runs where it costs least.
 
 The development VPS has 4 cores and 8 GB shared with T3 and the model proxy. **CI owns the full suite. Locally, run the smallest check that proves your change.**
 
@@ -29,11 +29,11 @@ The development VPS has 4 cores and 8 GB shared with T3 and the model proxy. **C
 
 The public repo gets free runners. A newer push cancels the older run. A failed browser job uploads the Playwright report.
 
-## In production (`scripts/daily.sh`)
+## In production (`scripts/deploy.sh`)
 
-The scheduled sync (`daily.sh full`, four times a day) fetches everyone again; after a merge, `daily.sh` publishes the new code with the data already there. Both work the same way from here. The script first pulls `main` (if it can't, it says so on WhatsApp and uses the code already there). It builds from the real data and runs the desktop browser tests before it deploys, then checks that the live site serves the new build and its stylesheet, asking for up to two minutes while the deploy spreads. That covers what synthetic data can't: real names, real sizes, real edge cases.
+A merge to `main` goes live by itself once its checks have passed. The script builds from the real data, deploys, and asks the live site for its new build, its styles, its boards, a profile and its API, for up to a minute while the deploy spreads. If that fails, the version before it comes back. How it works, and how to go back by hand: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
-People who join don't wait for any of this: `pipeline/src/instant.ts` (the user service `tiu-leaderboard-instant`, always on) works out their score within seconds and starts a publish. Its log: `journalctl --user -u tiu-leaderboard-instant`.
+Data doesn't go through a deploy. The watcher (`pipeline/src/watch.ts`) releases it, and what stops a bad release is the pipeline's own checks: the schema, private data, and a sane number of people. People who join see their score within seconds (`pipeline/src/instant.ts`) and their full page a minute or so later.
 
 ## Writing tests
 

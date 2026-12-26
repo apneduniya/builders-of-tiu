@@ -1,5 +1,5 @@
 // Claimed profiles (docs/specs/claim-profile.md). The site's D1 database is exported to
-// data/private/claims.json by scripts/claims.sh; this file turns it into the same overrides
+// data/private/claims.json by claims-sync.ts; this file turns it into the same overrides
 // Adarsh writes by hand in manual.yaml, so a claim can never change how anyone is scored.
 import { z } from "zod";
 import { cleanLinkedIn, DEPARTMENTS, isTiu, readPins, yearFromClass } from "./claims-shared";
