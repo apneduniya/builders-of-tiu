@@ -4003,6 +4003,23 @@ html[data-view="all"] .px-full {
 .px-find .px-spr {
   color: #111114;
 }
+/* pressed before the palette's code arrived (a slow phone): the button answers at once, inked, until the palette opens */
+.px-find[aria-busy="true"] {
+  background: #111114;
+}
+.px-find[aria-busy="true"] .px-spr {
+  color: #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .px-find[aria-busy="true"] .px-spr {
+    animation: px-find-wait 0.8s steps(1, end) infinite;
+  }
+}
+@keyframes px-find-wait {
+  50% {
+    opacity: 0.35;
+  }
+}
 /* over 960px the account control takes the rest of the rail, signed in or out, so nothing moves when you connect */
 @media (min-width: 961px) {
   .px-nav .px-hrail > :is(.px-connect, .px-me) {

@@ -218,6 +218,30 @@ test("find yourself: search opens with / and goes to a profile @phone", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 });
 
+test("on a phone, search's code is already there when you tap @phone", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    !isMobile,
+    "with a mouse it comes when the pointer reaches the button",
+  );
+  const scripts: string[] = [];
+  page.on("request", (r) => {
+    if (r.resourceType() === "script") scripts.push(r.url());
+  });
+  await page.goto("./");
+  await page.waitForLoadState("networkidle");
+  // fetched once the page is idle, at the latest 4 s after it loaded
+  await page.waitForTimeout(4_500);
+  await page.waitForLoadState("networkidle");
+  const before = scripts.length;
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: /Find a student/ }).click();
+  await expect(dialog).toBeVisible();
+  expect(scripts.slice(before)).toEqual([]);
+});
+
 test("'This is me' (or the signed-in owner) pins the person on the board", async ({
   page,
   request,
