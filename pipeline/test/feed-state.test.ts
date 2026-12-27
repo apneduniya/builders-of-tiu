@@ -84,3 +84,18 @@ test("buildFeed turns changes into events for listed people, with links", () => 
   // at most two per person per day: the stars event is third, so it is left out
   expect(f.events.every((e) => e.person === "a" && e.date === "2026-12-21")).toBe(true);
 });
+
+test("a first keeps the time it was first seen, however often today is looked at again", () => {
+  const snap = { people: [{ id: "a", ghId: "U_a", leetcode: "alice", gh: { rank: 1 } }] } as unknown as Snapshot;
+  const look = (time: string, last: ReturnType<typeof buildFeed> | null) => {
+    const days = [day("2026-12-20", { a: { gl: "starting", solved: 95 } }), day("2026-12-21", { a: { gl: "builder", solved: 101 } })];
+    days[1]!.state.at = `2026-12-21T${time}Z`; // today's state is written again on every look
+    return buildFeed([], snap, null, Date.parse(`2026-12-21T${time}Z`), days, last);
+  };
+  const one = look("09:00:00.000", null);
+  const two = look("09:01:00.000", one);
+  const three = look("20:30:00.000", two); // past midnight in India: still an event of the day it was seen
+  expect(one.events).toHaveLength(2);
+  expect(two.events).toEqual(one.events);
+  expect(three.events).toEqual(one.events);
+});

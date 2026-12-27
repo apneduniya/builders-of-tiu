@@ -19,7 +19,13 @@ import * as posthog from "./functions/api/p/[[path]]";
 import * as visit from "./functions/api/visit";
 import { type Ctx, type Env, error } from "./server/core";
 import { listen, tell } from "./server/live";
-import { isInternal, type Next, redraw, sameKey } from "./server/pages";
+import {
+  isInternal,
+  type Next,
+  outOfDate,
+  redraw,
+  sameKey,
+} from "./server/pages";
 import { picture } from "./server/pictures";
 import { askFirst } from "./src/lib/browser-copy";
 import { painted } from "./src/lib/first-paint";
@@ -56,16 +62,21 @@ const apiFor = (path: string): Module | undefined =>
   path.startsWith("/api/p/") ? posthog : API[path.replace(/\/$/, "")];
 
 /**
- * POST /internal/release { version }: the pipeline has uploaded a release; make it the live one. Without a version, the
- * live one is drawn again: what a deploy brings was drawn while it was built.
+ * POST /internal/release { version, profiles, frame }: the pipeline has uploaded a release; make it the live one. `profiles`
+ * are the people whose own page it changes, and `frame` says whether the star count or the footer did (outOfDate). Without
+ * a version, the live one is drawn again: what a deploy brings was drawn while it was built. { again } is for a few people's
+ * own pages and nothing else (scripts/ready.ts).
  */
 async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
   const key = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? null;
   if (!(await sameKey(key, env.RELEASE_KEY)))
     return error("not-found", 404, "Nothing here.");
-  const { version, people } = (await req.json()) as {
+  const { version, people, ...changed } = (await req.json()) as {
     version?: unknown;
     people?: unknown;
+    profiles?: unknown;
+    frame?: unknown;
+    again?: unknown;
   };
   if (version !== undefined) {
     if (typeof version !== "string" || !/^[\w.-]{1,80}$/.test(version))
@@ -78,7 +89,7 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
     );
   }
   const { origin } = new URL(req.url);
-  await redraw(pages, env, ctx, origin, ["release"]);
+  await redraw(pages, env, ctx, origin, outOfDate(changed));
   // the boards, where most open tabs are, before the tabs are told; any other page is drawn when it is next asked for
   await Promise.all(
     ["/", "/leetcode/"].map(async (p) =>

@@ -14,11 +14,8 @@ const PING = 50_000;
  * components/site/freshness.tsx acts on. A tab nobody looks at stops listening after a minute and catches up on return.
  * If the line can't be opened, the version query still asks every five minutes.
  */
-export function useLive(own: string) {
+export function useLive() {
   const client = useQueryClient();
-  // the page's own release changes as it catches up; the line stays open
-  const { queryKey } = versionQuery(own);
-  const key = queryKey[0];
   useEffect(() => {
     if (!ON) return;
     let ws: WebSocket | null = null;
@@ -41,7 +38,8 @@ export function useLive(own: string) {
         if (e.data === "pong") return;
         try {
           const { version } = JSON.parse(e.data) as { version?: unknown };
-          if (typeof version === "string") client.setQueryData([key], version);
+          if (typeof version === "string")
+            client.setQueryData(versionQuery.queryKey, version);
         } catch {}
       };
       line.onclose = () => {
@@ -75,5 +73,5 @@ export function useLive(own: string) {
       clearTimeout(leaving);
       close();
     };
-  }, [client, key]);
+  }, [client]);
 }

@@ -8,6 +8,34 @@ export type Next = {
 const INTERNAL = "/internal/";
 export const isInternal = (path: string) => path.startsWith(INTERNAL);
 
+/** An id as it is in an address (pipeline/src/schema.ts). */
+const ID = /^[\w.-]{1,80}$/;
+
+/**
+ * What a release puts out of date (the tags are in src/lib/release.ts). Everyone's own page is left as it is unless it is
+ * named: most releases change a handful of them. Without the names, all of them go.
+ */
+export function outOfDate({
+  profiles,
+  frame,
+  again,
+}: {
+  profiles?: unknown;
+  frame?: unknown;
+  /** only these people's pages, and nothing else */
+  again?: unknown;
+}): string[] {
+  const ids = (v: unknown): v is string[] =>
+    Array.isArray(v) && v.every((id) => typeof id === "string" && ID.test(id));
+  if (ids(again)) return again.map((id) => `owner:${id}`);
+  const named = ids(profiles);
+  return [
+    "release",
+    ...(frame === false ? [] : ["frame"]),
+    ...(named ? profiles.map((id) => `owner:${id}`) : ["profiles"]),
+  ];
+}
+
 /** Marks every page drawn from these tags as out of date: whoever asks next gets a new one (src/app/internal/revalidate). */
 export async function redraw(
   next: Next,

@@ -3,7 +3,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef } from "react";
-import { InPlace } from "@/components/site/in-place";
 import { useLive } from "@/hooks/use-live";
 import { CODE } from "@/lib/code";
 import {
@@ -13,6 +12,7 @@ import {
   feedQuery,
   meQuery,
   newQuery,
+  pagesQuery,
   rowsQuery,
   searchQuery,
   versionQuery,
@@ -37,7 +37,8 @@ const LATER = 5_000;
 
 /**
  * Keeps an open tab in step with the site (ADR 0015). When a newer release is live, the page asks for itself again and the
- * new numbers take their places: no reload, no scroll, and never in the middle of something. The lists the browser fetched
+ * new numbers take their places: no reload, no scroll, and never in the middle of something. A profile asks only when the
+ * release changed something on it. The lists the browser fetched
  * on its own are fetched again with it, so they never disagree with the page. If the page can't catch up, the next link is
  * a full load.
  *
@@ -45,13 +46,23 @@ const LATER = 5_000;
  * whoever is reading. So something small is asked first. No answer: the connection is gone, and the page waits for it. Newer
  * code: only a full load can bring that, and it waits for the next link.
  */
-export function Freshness({ version }: { version: string }) {
+export function Freshness() {
   const path = usePathname();
   const router = useRouter();
   const client = useQueryClient();
-  const { data: live } = useQuery(versionQuery(version));
-  const outdated = live !== version;
-  useLive(version);
+  const drawn = usePage((s) => s.drawn);
+  const { data: live } = useQuery(versionQuery);
+  const behind = !!drawn && !!live && live !== drawn.version;
+  const own = drawn?.id;
+  const { data: pages } = useQuery({
+    ...pagesQuery(live),
+    enabled: behind && !!own,
+  });
+  const outdated =
+    behind && (own ? !!pages && pages[own] !== drawn.stamp : true);
+  /** nothing left to find out about this release */
+  const settled = !!live && !outdated && !(behind && own && !pages);
+  useLive();
 
   useEffect(() => {
     const returned = () => {
@@ -61,7 +72,7 @@ export function Freshness({ version }: { version: string }) {
     const shown = (e: PageTransitionEvent) => {
       if (!e.persisted) return;
       returned();
-      for (const q of [versionQuery(version), meQuery, claimIndexQuery])
+      for (const q of [versionQuery, meQuery, claimIndexQuery])
         void client.invalidateQueries({ queryKey: q.queryKey });
     };
     document.addEventListener("visibilitychange", returned);
@@ -72,13 +83,15 @@ export function Freshness({ version }: { version: string }) {
       window.removeEventListener("focus", syncSession);
       window.removeEventListener("pageshow", shown);
     };
-  }, [client, version]);
+  }, [client]);
 
-  // the page has caught up: what the browser fetched for the old one goes with it
-  const drawn = useRef(version);
+  // the page has caught up: what the browser fetched for the release before goes with it
+  const at = useRef("");
   useEffect(() => {
-    if (drawn.current === version) return;
-    drawn.current = version;
+    if (!settled || at.current === live) return;
+    const first = !at.current;
+    at.current = live;
+    if (first) return;
     for (const q of [
       rowsQuery("github"),
       rowsQuery("leetcode"),
@@ -89,7 +102,7 @@ export function Freshness({ version }: { version: string }) {
       newQuery,
     ])
       void client.invalidateQueries({ queryKey: q.queryKey });
-  }, [client, version]);
+  }, [client, live, settled]);
 
   useEffect(() => {
     usePage.setState({ outdated });
@@ -106,6 +119,11 @@ export function Freshness({ version }: { version: string }) {
       if (gone) return;
       if (!live) return later(LATER);
       if (live.code && live.code !== CODE) return;
+      // the page can be ahead of what the tab has heard: a release came between the two
+      client.setQueryData(versionQuery.queryKey, (heard) =>
+        live.version > (heard ?? "") ? live.version : heard,
+      );
+      if (live.version === usePage.getState().drawn?.version) return;
       startTransition(() => router.refresh());
       const wait = AGAIN[asked++];
       if (wait) later(wait);
@@ -125,8 +143,7 @@ export function Freshness({ version }: { version: string }) {
       clearTimeout(timer);
       window.removeEventListener("click", follow, true);
     };
-  }, [outdated, path, router]);
+  }, [client, outdated, path, router]);
 
-  // the rows past the first 50 come on their own and look after themselves (features/board/board.tsx)
-  return <InPlace of={version} where="#board-list, .px-figs, .px-glance" />;
+  return null;
 }

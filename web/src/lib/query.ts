@@ -72,16 +72,35 @@ export async function askLive() {
   return (await r.json()) as { version: string; code?: string };
 }
 
-/** Which release is live. The page already knows its own, so nothing is asked until the tab has been open a while. */
-export const versionQuery = (own: string) =>
+/** Which release is live; empty until that is known. A page that is drawn with every release knows its own and says so
+ *  (components/site/drawn.tsx), so nothing is asked until the tab has been open a while. */
+export const versionQuery = queryOptions({
+  queryKey: ["version"],
+  queryFn: async () => (await askLive()).version,
+  initialData: "",
+  staleTime: 60_000,
+  refetchInterval: 5 * 60_000, // only while the tab is visible
+  refetchOnWindowFocus: true,
+  retry: false,
+});
+
+/** What everyone's own page shows in the live release, as codes (app/pages.json): whether a profile is still right. */
+export const pagesQuery = (live: string) =>
   queryOptions({
-    queryKey: ["version"],
-    queryFn: async () => (await askLive()).version,
-    initialData: own,
-    staleTime: 60_000,
-    refetchInterval: 5 * 60_000, // only while the tab is visible
-    refetchOnWindowFocus: true,
-    retry: false,
+    queryKey: ["pages", live],
+    queryFn: async () => {
+      const r = await fetch(asset("/pages.json"), { cache: "no-store" });
+      if (!r.ok) throw new Error(`pages: ${r.status}`);
+      const { version, pages } = (await r.json()) as {
+        version: string;
+        pages: Record<string, string>;
+      };
+      // from the release before, or already the one after: ask again, or be told
+      if (version !== live) throw new Error(`pages: of ${version}`);
+      return pages;
+    },
+    retry: 2,
+    gcTime: 60_000,
   });
 
 export type IndexPerson = {

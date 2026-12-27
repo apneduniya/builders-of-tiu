@@ -70,14 +70,20 @@ export const pushRecent = (id: string) =>
 export const dropRecent = (id: string) =>
   useDevice.setState((s) => ({ recent: s.recent.filter((x) => x !== id) }));
 
+/** Which release a page was drawn from. A person's own page is kept while nothing on it changes, so its release can be an
+ *  old one; what counts there is `stamp`, the code of what it shows (lib/profile.ts). */
+export type Drawn = { version: string; id?: string; stamp?: string };
+
 /** What the page is doing right now; gone on reload. */
 type Page = {
+  /** null on a page that shows nothing from a release: it is never out of date */
+  drawn: Drawn | null;
   /** the signed-in owner's profile id */
   session: string | null;
   searchOpen: boolean;
   /** the board row to draw and go to */
   goal: string | null;
-  /** a newer build of the site is live than the one this page came from */
+  /** something newer is live than what this page shows */
   outdated: boolean;
   /** events on /activity this browser hasn't been shown (lib/seen.ts) */
   feedNews: number;
@@ -86,6 +92,7 @@ type Page = {
 };
 
 export const usePage = create<Page>()(() => ({
+  drawn: null,
   session: null,
   searchOpen: false,
   goal: null,

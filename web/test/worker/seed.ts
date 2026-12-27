@@ -2,28 +2,34 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { claimIndexOf } from "../../src/lib/claim-index";
+import { stampsOf } from "../../src/lib/profile";
 import type { Release } from "../../src/lib/release";
 
 const out = process.argv[2]!;
 const fixture = join(import.meta.dir, "..", "..", ".fixture");
 const read = (f: string) => JSON.parse(readFileSync(join(fixture, f), "utf8"));
 const snapshot = read("snapshot.json") as Release["snapshot"];
-const release: Release = {
-  version: "fixture",
-  snapshot,
-  feed: read("activity.json"),
-  projects: {},
-  hackathons: read("hackathons.json"),
-  repo: read("repo.json"),
-  removed: [],
+const release = (version: string, snapshot: Release["snapshot"]): Release => {
+  const shown = { snapshot, feed: read("activity.json"), projects: {} };
+  return {
+    version,
+    ...shown,
+    hackathons: read("hackathons.json"),
+    repo: read("repo.json"),
+    removed: [],
+    pages: stampsOf(shown),
+  };
 };
+// the next one, in which the last person has another name
+const next = structuredClone(snapshot);
+next.people.at(-1)!.name = "Someone Renamed";
 mkdirSync(join(out, "releases"), { recursive: true });
 const write = (f: string, data: unknown) =>
   writeFileSync(join(out, f), JSON.stringify(data));
-write("releases/fixture.json", release);
-write("releases/fixture-2.json", { ...release, version: "fixture-2" });
+write("releases/fixture.json", release("fixture", snapshot));
+write("releases/fixture-2.json", release("fixture-2", next));
 write("claim-index.json", claimIndexOf(snapshot.people));
 write("current.json", {
-  version: release.version,
+  version: "fixture",
   people: snapshot.people.length,
 });

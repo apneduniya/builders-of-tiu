@@ -4,9 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
+import { PageDrawn } from "@/components/site/drawn";
 import { NameMarks } from "@/components/site/name-marks";
 import { Action, Links, sentence, what } from "@/features/activity/feed-row";
 import { ShareEvent } from "@/features/activity/share-event";
+import { drawnNow } from "@/lib/data";
 import { feedEvent } from "@/lib/feed";
 import "@/features/activity/activity.css";
 
@@ -57,6 +59,7 @@ export default async function EventPage({ params }: Params) {
   const text = e.kind === "pr" ? null : e.text;
   return (
     <section className={`px-wrap ${eventHeading.variable}`}>
+      <PageDrawn {...(await drawnNow())} />
       <div className="px-ev">
         <Link href={`/u/${e.person}`} className="px-ev-who">
           <Avatar

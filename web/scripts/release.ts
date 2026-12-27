@@ -11,13 +11,16 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { type Unsafe, withoutUnsafe } from "@pipeline/safe-links";
 import { S3Client } from "bun";
 import sharp from "sharp";
 import { claimIndexOf } from "../src/lib/claim-index";
+import { frameOf } from "../src/lib/frame";
+import { stampOf, stampsOf } from "../src/lib/profile";
 import type { Release } from "../src/lib/release";
+import { type Kept, keptFile } from "./kept";
 
 const { values: arg } = parseArgs({
   options: {
@@ -211,6 +214,9 @@ const body = withoutUnsafe(
   },
 );
 const { snapshot } = body;
+// what everyone's own page shows, as a code each: the ones that are the same as in the live release stay as they are
+const pages = stampsOf(body);
+const frame = stampOf(frameOf(body));
 const hidden = new Set(
   Object.entries(everything.projects).flatMap(([k, p]) =>
     p.shot && !body.projects[k]?.shot ? [`projects/${p.shot}`] : [],
@@ -239,7 +245,7 @@ const t = Date.now();
 await Promise.all([
   put(
     `releases/${version}.json`,
-    JSON.stringify({ version, ...body }),
+    JSON.stringify({ version, ...body, pages }),
     "application/json",
   ),
   put(
@@ -249,13 +255,27 @@ await Promise.all([
   ),
 ]);
 const uploaded = Date.now();
+
+const file = keptFile(arg.data!, arg.bucket);
+const last = read<Kept>(dirname(file), basename(file));
+// only a comparison with exactly what is live says anything
+const known = last && was && last.version === was.version ? last : null;
+const changed = known
+  ? [...new Set([...Object.keys(pages), ...Object.keys(known.pages)])].filter(
+      (id) => pages[id] !== known.pages[id],
+    )
+  : null;
 const live = await fetch(new URL("/internal/release", arg.site), {
   method: "POST",
   headers: {
     Authorization: `Bearer ${key}`,
     "Content-Type": "application/json",
   },
-  body: JSON.stringify({ version, people }),
+  body: JSON.stringify({
+    version,
+    people,
+    ...(known && { profiles: changed, frame: frame !== known.frame }),
+  }),
   signal: AbortSignal.timeout(30_000),
 });
 if (!live.ok)
@@ -263,6 +283,16 @@ if (!live.ok)
     `the site refused the release: ${live.status} ${(await live.text()).slice(0, 200)}`,
   );
 const switched = Date.now();
+mkdirSync(dirname(file), { recursive: true });
+writeFileSync(
+  file,
+  JSON.stringify({
+    version,
+    pages,
+    frame,
+    all: known ? known.all : version,
+  } satisfies Kept),
+);
 
 // Old releases still name people who have left: a day of them is enough to go back to. It is live already, so tidying up
 // that fails waits for the next release.
@@ -283,5 +313,5 @@ try {
   console.error(`old releases not deleted: ${(e as Error).message}`);
 }
 console.log(
-  `live: ${version} · ${people} people · ${pics.sent} pictures sent, ${pics.gone} deleted · upload ${uploaded - t} ms · switch ${switched - uploaded} ms · all ${Date.now() - started} ms`,
+  `live: ${version} · ${people} people · ${changed ? `${changed.length} profiles` : "all profiles"} · ${pics.sent} pictures sent, ${pics.gone} deleted · upload ${uploaded - t} ms · switch ${switched - uploaded} ms · all ${Date.now() - started} ms`,
 );

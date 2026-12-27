@@ -1,9 +1,9 @@
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { Avatar } from "@/components/site/avatar";
 import { LEVEL_NAME } from "@/lib/levels";
-import type { BoardId, Level, Row } from "@/lib/types";
+import type { BoardId, Level, Person } from "@/lib/types";
 import {
-  fieldOf,
+  type Field,
   type Layout,
   layoutOf,
   type Mark,
@@ -11,6 +11,8 @@ import {
   STEP,
 } from "./field";
 import { FieldHover } from "./field-hover";
+
+type Whose = Pick<Person, "id" | "name" | "avatar">;
 
 const at = (m: Mark, p: { x: number; y: number } = m) =>
   ({ "--l": m.from, "--x": p.x, "--y": p.y }) as React.CSSProperties;
@@ -24,7 +26,7 @@ function Marks({
 }: {
   per: Per;
   layout: Layout;
-  person: Row;
+  person: Whose;
   rank?: number;
 }) {
   return (
@@ -77,24 +79,23 @@ const beside = (a: Mark, b: Mark, per: Per) =>
  * With no move to make, their own square is the green one.
  */
 export function FieldChart({
-  rows,
+  field,
+  of,
   board,
-  id,
+  person: p,
   level,
   to,
 }: {
-  /** everyone ranked, in board order */
-  rows: Row[];
+  /** everyone ranked, as squares (lib/profile.ts) */
+  field: Field;
+  /** how many they are */
+  of: number;
   board: BoardId;
-  id: string;
+  person: Whose & { bq: number };
   level: Level;
   /** what the next step earns */
   to?: { bq: number; rank: number };
 }) {
-  const i = rows.findIndex((r) => r.id === id);
-  const p = rows[i];
-  if (!p) return null;
-  const field = fieldOf(rows, i, to);
   const three = layoutOf(field, 3);
   const two = layoutOf(field, 2);
   return (
@@ -134,7 +135,7 @@ export function FieldChart({
         <div
           className="sq"
           role="img"
-          aria-label={`${rows.length} students by BQ, from 0 to 10, one square each. ${p.name} is at ${p.bq.toFixed(1)}${to ? ` and would be at ${to.bq.toFixed(1)}, #${to.rank}` : ""}.`}
+          aria-label={`${of} students by BQ, from 0 to 10, one square each. ${p.name} is at ${p.bq.toFixed(1)}${to ? ` and would be at ${to.bq.toFixed(1)}, #${to.rank}` : ""}.`}
         >
           {field.levels.map((l) => (
             <div

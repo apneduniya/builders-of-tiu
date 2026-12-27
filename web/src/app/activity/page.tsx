@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PageDrawn } from "@/components/site/drawn";
 import { InlineScript } from "@/components/site/inline-script";
 import { Updated } from "@/components/site/updated";
 import { FeedDay } from "@/features/activity/feed-day";
@@ -8,7 +9,7 @@ import { FeedChips, FeedFilter } from "@/features/activity/feed-filter";
 import { FeedMore, FeedMoreStatic } from "@/features/activity/feed-more";
 import { FEED_KINDS, zeroCounts } from "@/features/activity/kinds";
 import { asset } from "@/lib/base";
-import { updatedAt } from "@/lib/data";
+import { drawnNow, updatedAt } from "@/lib/data";
 import { feedDays, feedItems } from "@/lib/feed";
 import { byDay, upTo } from "@/lib/feed-pages";
 import { feedKey, openEarly } from "@/lib/seen";
@@ -45,6 +46,7 @@ export default async function Activity() {
 
   return (
     <>
+      <PageDrawn {...(await drawnNow())} />
       <section className="px-wrap px-hero solo">
         <div className="px-intro">
           <p className="px-kick">

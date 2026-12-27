@@ -869,10 +869,15 @@ test.describe
 
 test.describe("what only the pipeline may do", () => {
   const KEY = "e2e-release-key-that-is-long-enough-000000"; // test/worker/serve.sh
-  const release = (request: APIRequestContext, key: string, version: string) =>
+  const release = (
+    request: APIRequestContext,
+    key: string,
+    version: string,
+    changed: { profiles?: string[]; frame?: boolean } = {},
+  ) =>
     request.post("internal/release", {
       headers: { Authorization: `Bearer ${key}` },
-      data: { version },
+      data: { version, ...changed },
     });
 
   test("a release needs the key, and has to be uploaded first", async ({
@@ -884,18 +889,41 @@ test.describe("what only the pipeline may do", () => {
     expect((await release(request, KEY, "fixture")).status()).toBe(200);
   });
 
-  test("after a release, the first to open a page gets the new one", async ({
+  test("after a release, the first to open a page gets the new one, and a profile it doesn't change is kept", async ({
     request,
   }) => {
-    const paths = [`u/${otherId}/`, "activity/", "version.json"];
+    const renamed = `u/${people.at(-1)!.id}/`; // in fixture-2 (test/worker/seed.ts)
+    const same = `u/${otherId}/`;
+    const paths = [
+      "./",
+      "leetcode/",
+      "activity/",
+      "students/",
+      "method/",
+      "version.json",
+      "pages.json",
+      renamed,
+    ];
     const isNew = async (path: string) =>
       (await (await request.get(path)).text()).includes("fixture-2");
+    const named = { profiles: [people.at(-1)!.id], frame: false };
     // each names the release it was drawn from; opened twice, so they are kept
-    for (const p of [...paths, ...paths]) expect(await isNew(p), p).toBe(false);
-    expect((await release(request, KEY, "fixture-2")).status()).toBe(200);
+    for (const p of [...paths, same, ...paths, same])
+      expect(await isNew(p), p).toBe(false);
+    expect((await release(request, KEY, "fixture-2", named)).status()).toBe(
+      200,
+    );
     // `soft`: says which of them were old, not only the first
     for (const p of paths) expect.soft(await isNew(p), p).toBe(true);
+    expect(await (await request.get(renamed)).text()).toContain(
+      "Someone Renamed",
+    );
+    expect(await isNew(same)).toBe(false);
+    // when nobody says which profiles changed, all are drawn again
+    expect((await release(request, KEY, "fixture-2")).status()).toBe(200);
+    expect(await isNew(same)).toBe(true);
     expect((await release(request, KEY, "fixture")).status()).toBe(200);
+    for (const p of [renamed, same]) expect(await isNew(p), p).toBe(false);
   });
 
   test("nobody outside can have pages drawn again", async ({ request }) => {

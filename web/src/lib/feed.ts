@@ -2,21 +2,10 @@ import "server-only";
 import type { Feed, FeedEvent, FeedKind } from "@pipeline/feed";
 import { zeroCounts } from "@/features/activity/kinds";
 import { people } from "./data";
+import { type FeedItem, itemOf } from "./feed-item";
 import { release } from "./release";
-import type { Level } from "./types";
 
-export type { FeedKind };
-
-/** One feed event joined with the public bits of the person it belongs to. */
-export type FeedItem = FeedEvent & {
-  name: string;
-  avatar: boolean;
-  claimed: boolean;
-  /** the level on their main board (GitHub, else LeetCode), shown beside the name */
-  personLevel: Level | null;
-  /** the board rank, to break ties between people on the same day */
-  rank: number | null;
-};
+export type { FeedItem, FeedKind };
 
 const feed = async (): Promise<Feed> => (await release()).feed;
 
@@ -24,18 +13,7 @@ async function withPeople(events: FeedEvent[]): Promise<FeedItem[]> {
   const byId = new Map((await people()).map((p) => [p.id, p]));
   return events.flatMap((e) => {
     const p = byId.get(e.person);
-    return p
-      ? [
-          {
-            ...e,
-            name: p.name,
-            avatar: p.avatar,
-            claimed: p.claimed,
-            personLevel: (p.gh ?? p.lc)?.level ?? null,
-            rank: p.gh?.rank ?? null,
-          },
-        ]
-      : [];
+    return p ? [itemOf(e, p)] : [];
   });
 }
 
@@ -72,7 +50,3 @@ export async function feedCounts() {
 }
 
 export const feedDays = async () => (await feed()).days;
-
-/** One person's events, newest first: the "Recently" strip on their profile. */
-export const personFeed = async (id: string, n: number) =>
-  (await feedItems()).filter((e) => e.person === id).slice(0, n);

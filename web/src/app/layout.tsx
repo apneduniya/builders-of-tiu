@@ -18,7 +18,6 @@ import { HoverPrefetch } from "@/components/site/hover-prefetch";
 import { Providers } from "@/components/site/providers";
 import { IconSprite } from "@/components/site/sprite";
 import { ORIGIN } from "@/lib/site";
-import { version } from "@/lib/version";
 import "./globals.css";
 
 // One file holds every weight, half the size of three. Each weight is still named on its own, so 550 keeps falling on 600.
@@ -85,7 +84,7 @@ export const viewport: Viewport = {
   themeColor: [{ color: "#ffffff" }],
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en-IN"
@@ -112,7 +111,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <SiteFooter />
           <HoverPrefetch />
           <AwayTitle />
-          <Freshness version={await version()} />
+          <Freshness />
           <Analytics />
         </Providers>
       </body>

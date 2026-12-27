@@ -23,6 +23,8 @@ export type Release = {
   repo: RepoStats | null;
   /** old addresses of people who were taken off */
   removed: string[];
+  /** what each person's page shows, as a short code that changes when it does (profile.ts); missing before 27 Dec 2026 */
+  pages?: Record<string, string>;
 };
 
 export const NO_FEED: Feed = {
@@ -36,9 +38,13 @@ export const NO_FEED: Feed = {
 export const drawnFrom = (tag: string) =>
   unstable_cache(async () => tag, ["drawn-from", tag], { tags: [tag] })();
 
-/** Every page and list: a new release is live, and none is handed out as it was. */
+/** Every page and list but people's own: a new release is live, and none is handed out as it was. */
 export const RELEASE = "release";
-/** One person's page: they changed something about themselves. */
+/** What stands around every page (frame.ts). */
+export const FRAME = "frame";
+/** Everyone's own pages at once: too many of them changed to name, or nobody knows which. */
+export const PROFILES = "profiles";
+/** One person's own pages: something on them changed, in a release or because they changed it. */
 export const ownerTag = (id: string) => `owner:${id}`;
 
 // a release never changes, so one Worker keeps the last it read
@@ -65,9 +71,9 @@ async function live(bucket: R2Bucket): Promise<Release> {
   return kept.reading;
 }
 
-/** The release to draw from: the live one on Cloudflare, the pipeline's own files everywhere else (dev, build, tests). */
-export const release = cache(async (): Promise<Release> => {
-  await drawnFrom(RELEASE);
+/** The release to draw from: the live one on Cloudflare, the pipeline's own files everywhere else (dev, build, tests).
+ *  It doesn't mark the page, so whoever uses it says what redraws the page. That is data.ts; everyone else uses release(). */
+export const latest = cache(async (): Promise<Release> => {
   const env = bindings();
   const r = env
     ? await live(env.DATA)
@@ -78,3 +84,9 @@ export const release = cache(async (): Promise<Release> => {
     );
   return r;
 });
+
+/** The same, for a page that is drawn again with every release. */
+export async function release(): Promise<Release> {
+  await drawnFrom(RELEASE);
+  return latest();
+}

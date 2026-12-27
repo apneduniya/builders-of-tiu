@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PixelMark } from "@/components/pixel/mark";
 import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
+import { PageDrawn } from "@/components/site/drawn";
 import { WinsList } from "@/features/guides/wins-list";
 import { asset } from "@/lib/base";
-import { snapshot } from "@/lib/data";
+import { drawnNow, snapshot } from "@/lib/data";
 import { type Hackathon, hackathons } from "@/lib/hackathons";
 import "@/features/guides/guides.css";
 
@@ -38,6 +39,7 @@ export default async function HackathonsPage() {
     months.set(month(e.starts), [...(months.get(month(e.starts)) ?? []), e]);
   return (
     <>
+      <PageDrawn {...(await drawnNow())} />
       <section className="px-wrap px-hero solo">
         <div className="px-intro">
           {checkedAt && (
