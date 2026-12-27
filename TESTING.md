@@ -35,6 +35,10 @@ A merge to `main` goes live by itself once its checks have passed. The script bu
 
 Data doesn't go through a deploy. The watcher (`pipeline/src/watch.ts`) releases it, and what stops a bad release is the pipeline's own checks: the schema, private data, and a sane number of people. People who join see their score within seconds (`pipeline/src/instant.ts`) and their full page a minute or so later.
 
+## The files that steer agents
+
+`AGENTS.md`, `CLAUDE.md`, `.claude/`, `web/scripts/house.ts` and `web/scripts/shot.mjs` have tests of their own: [evals/agents](evals/agents/README.md) replays mistakes agents really made here against them. Run it when you change one of those files. It uses your own Claude subscription, so CI doesn't.
+
 ## Writing tests
 
 - Tag a test `@smoke` if it guards something that breaks often and silently (build, styles, privacy). Keep the smoke set under a minute.
