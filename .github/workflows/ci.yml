@@ -71,8 +71,9 @@ jobs:
         working-directory: web
         run: bun run check:fast
 
+  # e2e and claims don't wait for `fast`: it failed once in 155 runs, and waiting for it made every run 46 s longer
   e2e:
-    needs: [changes, fast]
+    needs: changes
     if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -119,7 +120,7 @@ jobs:
           retention-days: 7
 
   claims:
-    needs: [changes, fast]
+    needs: changes
     if: needs.changes.outputs.claims == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
