@@ -65,6 +65,7 @@ publish() {
   # site switches (NEXT_PUBLIC_*); private, not in git
   (set -a; . "$ROOT/data/private/site.env"; bash "$BUILD/web/scripts/worker-build.sh") || fail "site build"
   before=$(version) || fail "asking which version is live"
+  local was; was=$(curl -fsS -m 20 "$SITE/") || true # names the build that is live now, for the last line
   # new columns first: the new code may ask for them. The old code has to work with them too, so only ever add
   wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
   after="It may be half way: check it."
@@ -77,6 +78,7 @@ publish() {
     [ "$tries" -lt 10 ] || { back "$before"; fail "live check"; }
     sleep 6
   done
+  timeout 120 bun "$BUILD/web/scripts/old-builds.ts" --bucket builders-of-tiu-cache --site "$SITE" --delete <<<"$was" || say "old builds stay for now: the next deploy tries again"
 }
 back() {
   if wrangler rollback "$1" -y -m "the new version failed its live check"; then after="The version before it is back."; else after="Going back failed too: look at the site now."; fi
