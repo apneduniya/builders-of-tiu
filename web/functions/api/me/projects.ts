@@ -3,16 +3,19 @@
 //   GET ?repo=owner/name    a filled-in form for one repo: what they said, else what GitHub says
 //   POST                    add or change one, live at once
 //   DELETE ?repo=           take it down
-import { readmeAbout } from "../../../../pipeline/src/readme-media";
+
 import {
   cleanProject,
+  type ProjectRow,
+  readEntry,
+} from "../../../../pipeline/src/project-schema";
+import { readmeAbout } from "../../../../pipeline/src/readme-media";
+import {
   type Entry,
   type Intro,
   isOff,
   MOST,
-  type ProjectRow,
   REPO,
-  readEntry,
 } from "../../../../pipeline/src/submitted";
 import {
   body,
@@ -160,7 +163,10 @@ export const onRequestPost = async ({
   if (typeof o?.repo !== "string" || !REPO.test(o.repo))
     return bad("repo", "Pick a repository.");
   const said = cleanProject(o);
-  if (!said.ok) return bad(said.field, said.message);
+  if (!said.ok) {
+    const [field, message] = Object.entries(said.errors)[0]!;
+    return json({ error: "invalid", field, message, errors: said.errors }, 400);
+  }
   const p = said.value;
   if (p.shots.some((s) => !s.startsWith(`${c.person_id}-`)))
     return bad("shots", "Add the pictures again.");
@@ -184,10 +190,12 @@ export const onRequestPost = async ({
   const was = before && readEntry(before)[0];
   const sameLink = !!was && !isOff(was) && was.live === p.live;
   const host = new URL(request.url).hostname;
+  const reach = sameLink ? Promise.resolve(p.live) : opens(env, p.live, host);
   const [facts, open, unsafe, there] = await Promise.all([
     theirs(env, c.login, o.repo).catch(() => null),
-    sameLink || opens(env, p.live, host),
-    dangerous(env, p.live),
+    reach,
+    // where it leads as well as what they typed: a short link can hide either
+    reach.then((end) => dangerous(env, [...new Set([p.live, end ?? p.live])])),
     Promise.all(p.shots.map((s) => env.DATA.head(`uploads/${s}`))),
   ]);
   if (!facts) return error("github", 502, GITHUB);

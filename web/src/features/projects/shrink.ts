@@ -5,6 +5,10 @@ const H = 1000;
 
 /** The site's 8 by 5, cut from the top, where a page's name is. Drawn again here, so nothing hidden in the file is sent. */
 export async function shrink(file: File): Promise<Blob> {
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type))
+    throw new Error("Use a PNG, JPG or WebP picture.");
+  if (file.size > 25_000_000)
+    throw new Error("That picture is too large. Keep it under 25 MB.");
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap)
     throw new Error("We couldn't read that picture. Try a PNG or JPG.");

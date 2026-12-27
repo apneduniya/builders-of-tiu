@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { cleanDemo, cleanLink, cleanProject, isOff, readEntry, tagKey } from "../src/submitted";
+import { cleanProject, readEntry } from "../src/project-schema";
+import { cleanDemo, cleanLink, isOff, tagKey } from "../src/submitted";
 
 const good = { name: " Snip ", does: "Blocks ads and trackers.", kind: "tools", live: "getsnip.pages.dev", about: "One.\r\n\r\n\r\n\r\nTwo.", demo: "https://youtu.be/OL2nFczDWso?t=3", looking: ["AI", "Design"], shots: [] };
 
@@ -11,9 +12,9 @@ test("a project as typed, tidied", () => {
 });
 
 test("says which field is wrong", () => {
-  const bad = (o: object) => {
+  const bad = (o: object): string => {
     const r = cleanProject({ ...good, ...o });
-    return r.ok ? null : r.field;
+    return r.ok ? "" : Object.keys(r.errors).join();
   };
   expect(bad({ name: "" })).toBe("name");
   expect(bad({ name: "x".repeat(41) })).toBe("name");
@@ -25,13 +26,18 @@ test("says which field is wrong", () => {
   expect(bad({ looking: ["Boss"] })).toBe("looking");
   expect(bad({ shots: ["../../avatars/x.webp"] })).toBe("shots");
   expect(bad({ shots: Array(5).fill("riya-abcdefgh12345678.webp") })).toBe("shots");
+  expect(bad({ name: 5 })).toBe("name");
+  expect(bad({ about: { a: 1 } })).toBe("about");
+  expect(bad({ shots: "x" })).toBe("shots");
   expect(cleanProject(null).ok).toBe(false);
+  // everything at once, the tag too
+  expect(bad({ name: "", does: "", live: "ftp://x", kind: "other", tag: "!", demo: "x" }).split(",").sort()).toEqual(["demo", "does", "live", "name", "tag"]);
 });
 
 test("a tag of their own, unless it is one of ours by another name", () => {
   const tag = (t: unknown) => {
     const r = cleanProject({ ...good, kind: "other", tag: t });
-    return r.ok ? [r.value.kind, r.value.tag, tagKey(r.value)] : r.field;
+    return r.ok ? [r.value.kind, r.value.tag, tagKey(r.value)] : Object.keys(r.errors).join();
   };
   expect(tag(" Campus  life ")).toEqual(["other", "Campus life", "x-campus-life"]);
   expect(tag("campus LIFE")).toEqual(["other", "campus LIFE", "x-campus-life"]);

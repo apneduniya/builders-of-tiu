@@ -47,13 +47,20 @@ export type Me = {
   } | null;
 };
 
+/** What the API says when it refuses: one message, and for a form, what is wrong with each field. */
+type Said = {
+  message?: string;
+  field?: string;
+  errors?: Record<string, string>;
+};
+
 export async function api<T>(
   path: string,
   init?: RequestInit,
 ): Promise<{
   ok: boolean;
   status: number;
-  data: T & { message?: string; field?: string };
+  data: T & Said;
 }> {
   const r = await fetch(path, {
     credentials: "same-origin",
@@ -62,10 +69,7 @@ export async function api<T>(
       ? { "Content-Type": "application/json", ...init.headers }
       : init?.headers,
   });
-  const data = (await r.json().catch(() => ({}))) as T & {
-    message?: string;
-    field?: string;
-  };
+  const data = (await r.json().catch(() => ({}))) as T & Said;
   return { ok: r.ok, status: r.status, data };
 }
 
@@ -75,6 +79,7 @@ export class ApiError extends Error {
     /** 0: no answer at all */
     readonly status: number,
     readonly field?: string,
+    readonly errors?: Record<string, string>,
   ) {
     super(message);
   }
@@ -89,6 +94,7 @@ export async function call<T>(path: string, init?: RequestInit): Promise<T> {
       r.data.message ?? "That didn't work. Try again.",
       r.status,
       r.data.field,
+      r.data.errors,
     );
   return r.data;
 }

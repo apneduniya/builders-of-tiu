@@ -97,9 +97,9 @@ Adarsh asked for visit records (whole site and per profile) and PostHog before l
 | Risk | Mitigation | Status |
 |---|---|---|
 | Adding someone else's project | GitHub is asked, as the app, whether the signed-in account owns the repo or has commits in it; one row a repo, and only who added it can write to it; one we picked, only its owner | build |
-| A link to a harmful site | Google Safe Browsing before it is saved (Worker secret `SAFE_BROWSING_API_KEY`), and before every release by the pipeline; `https` only, no logins or ports in it; links carry `nofollow` | build |
+| A link to a harmful site | Google Safe Browsing before it is saved, about the link and about where it leads (Worker secret `SAFE_BROWSING_API_KEY`), and before every release by the pipeline; `https` only, no logins or ports in it; links carry `nofollow` | build |
 | Rude or false text, shown at once | Text only, short limits, a WhatsApp for each new one, and a take-down that can't be undone by adding it again | accepted |
-| An upload that isn't a picture | Recognised by its first bytes, WebP or JPEG only, 1.5 MB, a name we make, sent with `nosniff`; never SVG | build |
+| An upload that isn't a picture | Its type and size are read from the file itself: WebP or JPEG only, 1600 by 1000 at most, reading stops at 1.5 MB; a name we make, sent with `nosniff` and a CSP that runs nothing; never SVG | build |
 | Someone fills the bucket | Signed in only, 40 pictures an hour, unused ones deleted; 12 projects each | build |
 | Where a photo was taken | The browser draws it again, which leaves out what the camera wrote. Someone who skips our page can only do that to their own picture | build |
 | A README that tells the model what to answer (`pick.ts`) | The model has no tools and sees only that project; the answer is a fixed choice, a fixed tag and one short line checked for contacts, links and markup. The worst it wins is a place in the gallery, which we hear about | accepted |

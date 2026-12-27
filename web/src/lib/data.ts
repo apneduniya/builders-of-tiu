@@ -1,5 +1,5 @@
 import "server-only";
-import { type ProjectRow, readEntry } from "@pipeline/submitted";
+import { type ProjectRow, readEntry } from "@pipeline/project-schema";
 import { cache } from "react";
 import { type Week, weekOf } from "@/features/board/week";
 import { claimIndexOf } from "./claim-index";
