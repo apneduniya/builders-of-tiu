@@ -124,7 +124,12 @@ export function liveUrl(u: string | null | undefined): string | null {
   }
 }
 
-export function buildFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFile | null, now = Date.now(), days: StateDay[] = []): Feed {
+/**
+ * `last`: the feed as it was. A first (a level, a milestone) is found by comparing today with yesterday, and today is
+ * looked at again every minute or so: it happened when it was first seen, not when it was last seen. Without this, one
+ * level up made every look of that day a new feed, and every new feed a release.
+ */
+export function buildFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFile | null, now = Date.now(), days: StateDay[] = [], last: Feed | null = null): Feed {
   const since = now - FEED_DAYS * DAY;
   const inWindow = (iso: string | null | undefined): iso is string => !!iso && Date.parse(iso) >= since && Date.parse(iso) <= now;
   // listed people only, keyed by GitHub node id (survives a username change)
@@ -210,18 +215,23 @@ export function buildFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFil
   // Firsts from the daily state files: level ups, LeetCode milestones, star milestones (listed people only)
   const listedById = new Map(snap.people.map((p) => [p.id, p]));
   const none = { repo: null, text: null, url: null, live: null, count: 1, lang: null, stars: null };
+  const firstSeen = new Map(last?.events.map((e) => [e.id, e.at]));
+  const first = (e: Omit<FeedEvent, "id" | "date">, key: string) => {
+    const seen = firstSeen.get(ev(e, key).id);
+    return ev(seen && seen < e.at ? { ...e, at: seen } : e, key);
+  };
   for (const c of changes(days, istDay(new Date(since).toISOString()))) {
     const p = listedById.get(c.person);
     if (!p || !inWindow(c.at)) continue;
-    if (c.kind === "level") events.push(ev({ ...none, at: c.at, person: c.person, kind: "level", board: c.board, level: c.level }, `${c.board}:${c.level}`));
+    if (c.kind === "level") events.push(first({ ...none, at: c.at, person: c.person, kind: "level", board: c.board, level: c.level }, `${c.board}:${c.level}`));
     else if (c.kind === "leetcode")
       events.push(
-        ev(
+        first(
           { ...none, at: c.at, person: c.person, kind: "leetcode", metric: c.metric, value: c.value, url: p.leetcode ? `https://leetcode.com/u/${p.leetcode}/` : null },
           `${c.metric}:${c.value}`,
         ),
       );
-    else events.push(ev({ ...none, at: c.at, person: c.person, kind: "stars", repo: c.repo, value: c.value, url: `https://github.com/${c.repo}` }, `${c.repo.toLowerCase()}:${c.value}`));
+    else events.push(first({ ...none, at: c.at, person: c.person, kind: "stars", repo: c.repo, value: c.value, url: `https://github.com/${c.repo}` }, `${c.repo.toLowerCase()}:${c.value}`));
   }
 
   // newest day first; within a day by kind, then time

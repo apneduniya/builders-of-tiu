@@ -238,8 +238,8 @@ function safeText<T extends { description: string | null; homepage: string | nul
 }
 
 /** The activity feed, minus any single event that looks like it carries private data (titles are other people's text). */
-export function publicFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFile | null, now = Date.now(), days: StateDay[] = []): Feed {
-  const feed = buildFeed(people, snap, claims, now, days);
+export function publicFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFile | null, now = Date.now(), days: StateDay[] = [], last: Feed | null = null): Feed {
+  const feed = buildFeed(people, snap, claims, now, days, last);
   const dropped = feed.events.filter((e) => piiIn(e));
   if (dropped.length) console.log(`feed: dropped ${dropped.length} event(s) that looked like they held private data`);
   const out = { ...feed, events: feed.events.filter((e) => !piiIn(e)) };
@@ -274,7 +274,8 @@ async function main() {
   // today's state joins the history before the feed compares days (feed-state.ts)
   const sdir = stateDir(paths.root);
   await writeState(sdir, snapshot.generatedAt.slice(0, 10), captureState(snapshot, people));
-  const feed = publicFeed(people, snapshot, claimsFile, now, await readStates(sdir));
+  const prevFeed = await readJson<Feed | null>(paths.activity, null);
+  const feed = publicFeed(people, snapshot, claimsFile, now, await readStates(sdir), prevFeed);
   const icons = await syncFavicons(paths.favicons, join(paths.cache, "favicon-none"), feed.events.flatMap((e) => (e.live ? [e.live] : [])), now);
   for (const e of feed.events) {
     if (!e.live) continue;
@@ -284,7 +285,6 @@ async function main() {
     else e.icon = site?.icon ?? null;
   }
   // a year of older events behind the feed, so shared event links keep working (feed.ts archiveFeed)
-  const prevFeed = await readJson<Feed | null>(paths.activity, null);
   feed.archive = archiveFeed(feed, prevFeed, people, snapshot, now);
   assertNoPII(feed, "activity feed");
   await writeJson(paths.activity, feed);
