@@ -678,6 +678,40 @@ test("a press before the page's scripts have started still counts @phone", async
   await expect(points).toBeVisible();
 });
 
+test("a press on Simple in the instant the profile's switch starts still counts", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const href = await page
+    .locator("#board-list a[href*='/u/']")
+    .first()
+    .getAttribute("href");
+  await page.evaluate(() =>
+    localStorage.setItem("standings:profile-view", "all"),
+  );
+  await page.addInitScript(() => {
+    let set = 0;
+    new MutationObserver(() => {
+      // set before the first paint, then by the switch as it starts; the switch marks "All stats" only after that
+      if (++set === 2)
+        document
+          .querySelector<HTMLElement>(".px-view input[value=simple]")
+          ?.click();
+    }).observe(document, {
+      attributeFilter: ["data-view"],
+      subtree: true,
+    });
+  });
+  await page.goto(href!);
+  const how = page.getByRole("group", { name: "how much to show" });
+  const points = page.getByRole("heading", { name: "Where the points come" });
+  await expect(how.getByLabel("Simple")).toBeChecked();
+  await expect(points).toBeHidden();
+  // and the arrow keys work it too
+  await how.getByLabel("Simple").press("ArrowRight");
+  await expect(points).toBeVisible();
+});
+
 test("methodology renders the published scoring rules", async ({ page }) => {
   await page.goto("method/");
   await expect(
