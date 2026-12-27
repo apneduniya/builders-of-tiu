@@ -40,6 +40,9 @@
   padding-top: 20px;
   scroll-margin-top: 24px;
 }
+.px-set .px-tile[id] {
+  scroll-margin-top: 24px;
+}
 .px-set .about h2 {
   margin: 0 0 6px;
   font: 600 22px / 1.2 var(--px-display);

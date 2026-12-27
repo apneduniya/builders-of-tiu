@@ -29,6 +29,7 @@ import { BoardHead, rowsWithBands } from "./board-row";
 import { BoardTabs } from "./board-tabs";
 import { climbers } from "./climbers";
 import { HeroBand, Num } from "./hero-band";
+import { LeetCodeLinkNudge } from "./leetcode-link-nudge";
 import { MovedUp } from "./moved-up";
 import { ClimbersCard, LevelsCard, SolvedCard, WeekCard } from "./side-panels";
 
@@ -197,6 +198,7 @@ export async function BoardPage({
               <RestingNote board={board} />
             </Suspense>
             <BoardHead board={board} />
+            {board === "leetcode" && <LeetCodeLinkNudge />}
             <ol
               id="board-list"
               data-board-list

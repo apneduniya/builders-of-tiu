@@ -192,6 +192,7 @@ function Ready({
  * so icons, names and controls keep the same three edges all the way down.
  */
 function Tile({
+  id,
   icon,
   title,
   htmlFor,
@@ -200,6 +201,8 @@ function Tile({
   control,
   roomy,
 }: {
+  /** an anchor for links into settings, e.g. from the LeetCode board */
+  id?: string;
   icon: React.ReactNode;
   title: string;
   /** the control's id, when the title is its label */
@@ -211,7 +214,7 @@ function Tile({
   roomy?: boolean;
 }) {
   return (
-    <div className={cn("px-tile", roomy && "roomy")}>
+    <div id={id} className={cn("px-tile", roomy && "roomy")}>
       <span className="ic">{icon}</span>
       <div className="tx">
         <p className="t">
@@ -482,6 +485,11 @@ function LinksSection({
   const [linkedin, setLinkedin] = useDraft(linkedinLabel(me.linkedin));
   const { busy, failure, save } = useSave(onChange);
   const id = useId();
+  // a board's "Link LeetCode" row links to /me#leetcode: the sections only render after /api/me answers, so scroll here.
+  useEffect(() => {
+    const anchor = window.location.hash.slice(1);
+    if (anchor) document.getElementById(anchor)?.scrollIntoView();
+  }, []);
   const removeLc = useMutation({
     mutationFn: () => call("/api/me/leetcode/verify", { method: "DELETE" }),
     onSuccess: () =>
@@ -495,6 +503,7 @@ function LinksSection({
     >
       <div className="px-tiles">
         <Tile
+          id="leetcode"
           icon={<PixelSprite name="leetcode" size={24} />}
           title="LeetCode"
           status={
