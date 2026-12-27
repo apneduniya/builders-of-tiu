@@ -31,12 +31,17 @@ export type Race = {
   others: Runner[];
 };
 
-export const dayMonth = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
+// One for every label: making it takes far longer than using it, and each release writes everyone's labels again.
+const label = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+export const dayMonth = (iso: string) => {
+  const day = new Date(`${iso}T00:00:00Z`);
+  // format() throws on a date that isn't one, which would stop the whole release
+  return Number.isNaN(day.getTime()) ? "Invalid Date" : label.format(day);
+};
 
 /** The last 30 days, or null while there are fewer than three to draw. `of`: how many are ranked. */
 export function raceOf(p: Person, people: Person[], of: number): Race | null {
