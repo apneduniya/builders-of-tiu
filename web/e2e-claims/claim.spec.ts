@@ -619,12 +619,32 @@ test.describe
       expect(await serious(page)).toEqual([]);
 
       const publish = page.getByRole("button", { name: "Publish" });
+      // said in the browser when a field is left, before anything is sent
+      let sent = 0;
+      page.on("request", (r) => {
+        if (r.method() === "POST" && r.url().endsWith("/api/me/projects"))
+          sent++;
+      });
+      const live = page.getByLabel("Live link");
+      await live.fill("javascript:alert(1)");
+      await expect(live).not.toHaveAttribute("aria-invalid", "true");
+      await live.blur();
+      await expect(live).toHaveAttribute("aria-invalid", "true");
+      await expect(page.getByLabel("Name")).not.toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
       await page.getByLabel("Name").fill("Notes Shelf");
       await publish.click();
       const does = page.getByLabel("What it does, in one line");
       await expect(does).toBeFocused();
       await expect(does).toHaveAttribute("aria-invalid", "true");
+      await expect(page.getByText("3 things to fix")).toBeVisible();
       await does.fill("Shares lecture notes by course");
+      // put right as it is typed
+      await expect(does).not.toHaveAttribute("aria-invalid", "true");
+      expect(sent).toBe(0);
+      expect(await serious(page)).toEqual([]);
       // none of ours fits: a tag of their own
       await page.getByRole("button", { name: "Other", exact: true }).click();
       const tag = page.getByLabel("Your own tag");

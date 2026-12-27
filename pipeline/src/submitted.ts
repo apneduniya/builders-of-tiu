@@ -1,6 +1,4 @@
 // Projects people add themselves (ADR 0018): the rules shared by the form, the API, the pages and the pipeline. Safe in the browser.
-import { piiIn } from "./pii";
-
 /** What a project is for, in the order the gallery offers them. Each has an icon of its own (web: kind-part.ts). */
 export const PROJECT_KINDS = {
   tools: "Tools",
@@ -112,65 +110,4 @@ export function cleanDemo(v: string): string | null {
   if (yt) return `https://www.youtube.com/watch?v=${yt}`;
   const loom = s.match(/^(?:https?:\/\/)?(?:www\.)?loom\.com\/share\/([0-9a-f]{32})(?![0-9a-f])/i)?.[1];
   return loom ? `https://www.loom.com/share/${loom.toLowerCase()}` : null;
-}
-
-export type Field = keyof Said;
-type Checked = { ok: true; value: Said } | { ok: false; field: Field; message: string };
-
-/** One line of someone's words: control characters and odd spaces out. */
-const oneLine = (v: unknown) => (typeof v === "string" ? v.replace(/[\p{Cc}\p{Cf}\s]+/gu, (m) => (/\u200d/.test(m) ? m : " ")).trim() : "");
-const lines = (v: unknown) =>
-  typeof v === "string"
-    ? v.replace(/\r\n?/g, "\n").split("\n").map(oneLine).join("\n").replace(/\n{3,}/g, "\n\n").trim()
-    : "";
-
-export function cleanProject(v: unknown): Checked {
-  const o = (v && typeof v === "object" && !Array.isArray(v) ? v : {}) as Record<string, unknown>;
-  const no = (field: Field, message: string): Checked => ({ ok: false, field, message });
-  const name = oneLine(o.name);
-  if (!name) return no("name", "Give it a name.");
-  if (name.length > MOST.name) return no("name", `Keep the name to ${MOST.name} letters.`);
-  const does = oneLine(o.does).replace(/\.$/, "");
-  if (does.length < 8) return no("does", "Say what it does in a few words.");
-  if (does.length > MOST.does) return no("does", `Keep it to ${MOST.does} letters, so it fits one line.`);
-  const live = cleanLink(o.live);
-  if (!live) return no("live", "Use the address people open it at, like https://your-project.vercel.app.");
-  if (typeof o.kind !== "string" || (o.kind !== "other" && !Object.hasOwn(PROJECT_KINDS, o.kind))) return no("kind", "Pick what it is for.");
-  const typed = o.kind === "other" ? oneLine(o.tag) : "";
-  if (o.kind === "other" && (typed.length < 2 || !/^\p{L}[\p{L}\p{M}\p{N} &+-]*$/u.test(typed))) return no("tag", "Write a tag in a word or two, only letters and numbers.");
-  if (typed.length > MOST.tag) return no("tag", `Keep the tag to ${MOST.tag} letters.`);
-  const { kind, tag } = o.kind === "other" ? tagFor(typed) : { kind: o.kind as ProjectKind, tag: null };
-  const about = lines(o.about) || null;
-  if (about && about.length > MOST.about) return no("about", `Keep this to ${MOST.about} letters.`);
-  const demo = oneLine(o.demo) || null;
-  const video = demo && cleanDemo(demo);
-  if (demo && !video) return no("demo", "Paste a YouTube or Loom link.");
-  for (const [field, text] of [["name", name], ["does", does], ["about", about], ["tag", typed]] as const) {
-    const found = text && piiIn(text);
-    if (found) return no(field, `Leave out the ${found.split(":")[0]}: everyone can read this.`);
-  }
-  const looking = o.looking === undefined ? [] : o.looking;
-  if (!Array.isArray(looking) || !looking.every((r) => (ROLES as readonly unknown[]).includes(r))) return no("looking", "Pick from the list.");
-  const shots = o.shots === undefined ? [] : o.shots;
-  if (!Array.isArray(shots) || shots.length > MOST.shots || !shots.every((s) => typeof s === "string" && UPLOAD.test(s))) return no("shots", `Up to ${MOST.shots} pictures.`);
-  return {
-    ok: true,
-    value: { name, does, kind, tag, live, about, demo: video || null, looking: ROLES.filter((r) => looking.includes(r)), shots: [...new Set(shots as string[])] },
-  };
-}
-
-/** What the database holds for one project (web/migrations/0010). */
-export type ProjectRow = { repo: string; person_id: string; data: string | null; off: number; added_at: string };
-
-/** A row as the pages and the pipeline use it; one that can't be read is left out. */
-export function readEntry(r: ProjectRow): Entry[] {
-  let d: (Partial<Submitted> & { full?: unknown }) | null = null;
-  try {
-    d = r.data ? JSON.parse(r.data) : null;
-  } catch {}
-  const repo = typeof d?.full === "string" && REPO.test(d.full) ? d.full : r.repo;
-  if (r.off) return [{ repo, person: r.person_id, off: true }];
-  const said = cleanProject(d);
-  if (!said.ok) return [];
-  return [{ ...said.value, repo, person: r.person_id, stars: Number(d?.stars) || 0, lang: typeof d?.lang === "string" ? d.lang : null, added: r.added_at }];
 }

@@ -8,7 +8,8 @@ import { claimMessage, type ClaimRow, ClaimsFile, joinedRows, type JoinRow, unfe
 import { joinedFile, type PersonRaw } from "./fetch";
 import { sql } from "./lib/d1";
 import { paths, readJson, writeJson } from "./lib/paths";
-import { type Entry, isOff, type ProjectRow, readEntry } from "./submitted";
+import { type ProjectRow, readEntry } from "./project-schema";
+import { type Entry, isOff } from "./submitted";
 import { fetchLeetCodeSummary } from "./sources/leetcode";
 
 // What the site stored is checked again before LeetCode is asked about it

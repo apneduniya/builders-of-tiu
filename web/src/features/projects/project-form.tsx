@@ -1,8 +1,11 @@
 "use client";
 
 import {
-  cleanLink,
+  cleanProject,
   type Field,
+  type Problems,
+} from "@pipeline/project-schema";
+import {
   MOST,
   PROJECT_KINDS,
   type ProjectKind,
@@ -11,6 +14,7 @@ import {
   type Submitted,
   type Tag,
 } from "@pipeline/submitted";
+import { revalidateLogic, useField, useForm } from "@tanstack/react-form";
 import {
   queryOptions,
   useMutation,
@@ -336,30 +340,76 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
   const client = useQueryClient();
   const id = useId();
   const [first] = useState(() => valuesOf(draft));
-  const [v, setV] = useState(first);
-  const [bad, setBad] = useState<{ field: string; message: string } | null>(
-    null,
-  );
+  // what only the server can tell, until that field changes: the link doesn't open, someone has this repository
+  const [refused, setRefused] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const files = useRef<HTMLInputElement>(null);
-  const set = <K extends keyof typeof v>(k: K, x: (typeof v)[K]) => {
-    setV((o) => ({ ...o, [k]: x }));
-    setBad((b) => (b?.field === k ? null : b));
+  const goTo = (field: string | undefined) => {
+    const at = document.getElementById(`${id}-${field}`);
+    (at?.matches("fieldset")
+      ? at.querySelector<HTMLElement>("button, input")
+      : at
+    )?.focus();
+  };
+  const form = useForm({
+    defaultValues: first,
+    // a field is checked when it is left, and as it is typed in once Publish was pressed
+    validationLogic: revalidateLogic({
+      mode: "blur",
+      modeAfterSubmission: "change",
+    }),
+    validators: { onDynamic: ({ value }) => problems(value) },
+    onSubmit: () => {
+      if (!busy && !sending) save.mutate();
+    },
+    onSubmitInvalid: ({ value }) => {
+      const errors = problems(value)?.fields ?? {};
+      goTo(ORDER.find((k) => errors[k]));
+    },
+  });
+  const fields = {
+    name: useField({ form, name: "name" }),
+    does: useField({ form, name: "does" }),
+    live: useField({ form, name: "live" }),
+    kind: useField({ form, name: "kind" }),
+    tag: useField({ form, name: "tag" }),
+    shots: useField({ form, name: "shots" }),
+    about: useField({ form, name: "about" }),
+    demo: useField({ form, name: "demo" }),
+    looking: useField({ form, name: "looking" }),
+  };
+  const v = Object.fromEntries(
+    ORDER.map((k) => [k, fields[k].state.value]),
+  ) as Values;
+  const allow = (k: string) =>
+    setRefused(({ [k]: _, form: __, ...rest }) => rest);
+  const set = <K extends Field>(k: K, x: Values[K]) => {
+    (fields[k].handleChange as (x: Values[K]) => void)(x);
+    allow(k);
   };
   const dirty = JSON.stringify(v) !== JSON.stringify(first);
-  const wrong = (k: Field) => (bad?.field === k ? bad.message : undefined);
+  const tried = form.state.submissionAttempts > 0;
+  /** Nothing is said about a field nobody has been to yet. */
+  const wrong = (k: Field): string | undefined => {
+    const { errors, isBlurred } = fields[k].state.meta;
+    return (
+      refused[k] ??
+      (tried || isBlurred ? String(errors[0] ?? "") || undefined : undefined)
+    );
+  };
   const aria = (k: Field) => ({
     id: `${id}-${k}`,
-    "aria-invalid": bad?.field === k || undefined,
-    "aria-describedby": bad?.field === k ? `${id}-${k}-bad` : `${id}-${k}-hint`,
+    onBlur: fields[k].handleBlur,
+    "aria-invalid": !!wrong(k) || undefined,
+    "aria-describedby": wrong(k) ? `${id}-${k}-bad` : `${id}-${k}-hint`,
   });
   const fail = (e: Error) => {
     if (e instanceof ApiError && e.status === 401)
       client.setQueryData(meQuery.queryKey, null);
     const field = (e instanceof ApiError && e.field) || "form";
-    setBad({ field, message: e.message });
-    document.getElementById(`${id}-${field}`)?.focus();
+    setRefused((e instanceof ApiError && e.errors) || { [field]: e.message });
+    goTo(field);
   };
 
   const save = useMutation({
@@ -403,14 +453,14 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
     const some = [...(list ?? [])].slice(0, room);
     if (files.current) files.current.value = "";
     if (!some.length) return;
-    setBad((b) => (b?.field === "shots" ? null : b));
+    allow("shots");
     setSending(some.length);
     for (const f of some) {
       try {
         const name = await send(f);
-        setV((o) => ({ ...o, shots: [...o.shots, name] }));
+        fields.shots.handleChange((had) => [...had, name]);
       } catch (e) {
-        setBad({ field: "shots", message: (e as Error).message });
+        setRefused((r) => ({ ...r, shots: (e as Error).message }));
       }
       setSending((n) => n - 1);
     }
@@ -419,13 +469,16 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
   const search = useQuery(searchQuery);
   const you = search.data?.find((p) => p.id === person);
   const auto = v.shots.length === 0 ? draft.auto : null;
+  const left = problems(v)?.fields ?? {};
+  // empty is still to do; filled in wrongly is said under the field
   const missing = [
     !v.name.trim() && "a name",
-    v.does.trim().length < 8 && "what it does",
-    !cleanLink(v.live) && "a live link",
-    (!v.kind || (v.kind === "other" && v.tag.trim().length < 2)) &&
-      "what it is for",
+    !v.does.trim() && "what it does",
+    !v.live.trim() && "a live link",
+    (!v.kind || (v.kind === "other" && !v.tag.trim())) && "what it is for",
   ].filter((x): x is string => !!x);
+  const said = refused.form ?? refused.repo;
+  const shown = ORDER.filter(wrong).length;
   const busy = save.isPending || remove.isPending;
 
   return (
@@ -434,7 +487,7 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
       className="px-pf-fill"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!busy && !sending) save.mutate();
+        void form.handleSubmit();
       }}
     >
       <div className="main">
@@ -754,20 +807,18 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
                 ? "Save"
                 : "Publish"}
           </button>
-          {bad ? (
-            <p
-              className="px-pf-bad"
-              role={
-                bad.field === "form" || bad.field === "repo"
-                  ? "alert"
-                  : undefined
-              }
-            >
-              {bad.message}
+          {said ? (
+            <p className="px-pf-bad" role="alert">
+              {said}
+            </p>
+          ) : shown > 0 ? (
+            <p className="px-pf-bad">
+              {shown === 1 ? "One thing" : `${shown} things`} to fix, marked in
+              red.
             </p>
           ) : missing.length ? (
             <p className="px-pf-note">Still needs {list(missing)}.</p>
-          ) : (
+          ) : Object.keys(left).length > 0 ? null : (
             <p className="px-pf-ok">
               <PixelSprite name="check" size={12} />
               Everything needed is here
@@ -816,6 +867,25 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
     </form>
   );
 }
+
+type Values = ReturnType<typeof valuesOf>;
+/** The fields as they stand on the page: the first wrong one gets the cursor. */
+const ORDER = [
+  "name",
+  "does",
+  "live",
+  "kind",
+  "tag",
+  "shots",
+  "about",
+  "demo",
+  "looking",
+] as const satisfies Field[];
+/** The API's own rules (pipeline/src/project-schema.ts), as the form wants them. */
+const problems = (value: Values): { fields: Problems } | undefined => {
+  const r = cleanProject(value);
+  return r.ok ? undefined : { fields: r.errors };
+};
 
 /** "a name, a live link and what it is for" */
 const list = (all: string[]) =>

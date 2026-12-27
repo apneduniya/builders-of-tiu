@@ -7,7 +7,7 @@ import {
   limited,
   sameOrigin,
 } from "../../../server/core";
-import { pictureType } from "../../../server/projects";
+import { bytes, pictureOf } from "../../../server/projects";
 
 const MOST_BYTES = 1_500_000;
 
@@ -18,13 +18,14 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
   if (!c) return error("signed-out", 401, "Sign in again to add pictures.");
   if (await limited(env, request, "picture", 40, c.github_id))
     return error("busy", 429, "Too many pictures. Try again in an hour.");
-  if (Number(request.headers.get("content-length") ?? 0) > MOST_BYTES)
-    return error("large", 413, "That picture is too large.");
-  const file = new Uint8Array(await request.arrayBuffer());
-  if (file.length > MOST_BYTES)
-    return error("large", 413, "That picture is too large.");
-  const type = pictureType(file);
-  if (!type) return error("type", 415, "Use a photo or a screenshot.");
+  const file = await bytes(request, MOST_BYTES);
+  if (!file) return error("large", 413, "That picture is too large.");
+  const p = pictureOf(file);
+  if (!p) return error("type", 415, "Use a photo or a screenshot.");
+  // the form makes them 1600 by 1000 at most; a tiny file that unfolds to a huge picture would freeze visitors' browsers
+  if (!p.width || !p.height || p.width > 1600 || p.height > 1000)
+    return error("size", 415, "Add that picture with the form on the site.");
+  const { type } = p;
   const random = [...crypto.getRandomValues(new Uint8Array(16))]
     .map((x) => "abcdefghijklmnopqrstuvwxyz012345"[x % 32])
     .join("");
