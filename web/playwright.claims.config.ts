@@ -16,7 +16,8 @@ const chrome =
 
 export default defineConfig({
   testDir: "e2e-claims",
-  fullyParallel: false,
+  // one at a time, as they share a database; `fullyParallel` only lets CI's shards take a file's groups apart
+  fullyParallel: true,
   workers: 1,
   reporter: [["list"]],
   use: {

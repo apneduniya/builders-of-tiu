@@ -281,8 +281,9 @@ test.describe
     });
   });
 
+// Settings, in three parts that don't need each other: CI gives each a machine, and so a database, of its own.
 test.describe
-  .serial("settings", () => {
+  .serial("settings: about you", () => {
     test.beforeEach(async ({ page, request }) => {
       await signInOwner(page, request);
     });
@@ -407,6 +408,13 @@ test.describe
       await expect(page.locator("#links").getByLabel("LinkedIn")).toHaveValue(
         "half typed",
       );
+    });
+  });
+
+test.describe
+  .serial("settings: signing out, links and private work", () => {
+    test.beforeEach(async ({ page, request }) => {
+      await signInOwner(page, request);
     });
 
     test("a sign-out that didn't reach us says so", async ({ page }) => {
@@ -550,6 +558,13 @@ test.describe
             ).uninstalled,
         )
         .toBe(before.uninstalled + 1);
+    });
+  });
+
+test.describe
+  .serial("settings: projects, and leaving", () => {
+    test.beforeEach(async ({ page, request }) => {
+      await signInOwner(page, request);
     });
 
     test("projects are picked like GitHub pins: up to six, in the order ticked", async ({
