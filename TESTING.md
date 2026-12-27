@@ -27,7 +27,7 @@ The development VPS has 4 cores and 8 GB shared with T3 and the model proxy. **C
 3. **e2e**: builds from the synthetic snapshot and serves it as the Worker would, each page carrying its own CSS (`web/test/site/serve.ts`, ADR 0016), then every browser test on desktop and the `@phone` tests on a phone, with axe. Skipped when only unit tests or the claim API changed.
 4. **claims**: builds the Worker and runs the whole claim flow against it (`wrangler dev`, with a local database, a local bucket and a mock GitHub), including that a saved change is on the public pages at once. Only when claim or Worker code changes.
 
-The public repo gets free runners. A newer push cancels the older run. A failed browser job uploads the Playwright report.
+The public repo gets free runners, so two of them share the e2e tests (`--shard`). A newer push cancels the older run. A failed browser job uploads the Playwright report.
 
 ## In production (`scripts/deploy.sh`)
 
