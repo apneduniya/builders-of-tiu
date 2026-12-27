@@ -140,8 +140,8 @@
   }
 }
 
-/* 900px and under the plate is the photo alone; the name moves to the panel (and is still read out on the button) */
-@media (max-width: 900px) {
+/* 960px and under the plate is the photo alone; the name moves to the panel (and is still read out on the button) */
+@media (max-width: 960px) {
   .px-me > .chev {
     display: none;
   }

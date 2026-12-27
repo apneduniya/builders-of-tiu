@@ -2,6 +2,7 @@
 import type { Hackathon } from "@pipeline/hackathons";
 import type { Project } from "@pipeline/projects";
 import { inWords } from "./hackathon-text";
+import type { Crew } from "./profile";
 import { projectSlug } from "./project-pages";
 import { SITE } from "./site";
 import type { Person, Repo } from "./types";
@@ -95,7 +96,12 @@ export function hackathonLd(e: Hackathon, now: number) {
 }
 
 /** A project's code, and who wrote it. */
-export const projectLd = (p: Person, repo: Repo, project: Project) => ({
+export const projectLd = (
+  p: Person,
+  repo: Repo,
+  project: Project,
+  crew: Crew[],
+) => ({
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   name: repo.name,
@@ -110,4 +116,11 @@ export const projectLd = (p: Person, repo: Repo, project: Project) => ({
     url: `${SITE}/u/${p.id}/`,
     affiliation: TIU,
   },
+  contributor: crew
+    .filter((c) => c.id !== p.id)
+    .map((c) => ({
+      "@type": "Person",
+      name: c.id ? c.name : c.login,
+      url: c.id ? `${SITE}/u/${c.id}/` : `https://github.com/${c.login}`,
+    })),
 });

@@ -1257,7 +1257,13 @@ test("phones get a menu with every page; Escape closes it @phone", async ({
       page.getByRole("button", { name: "Close menu" }),
     ).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
   }).toPass();
-  for (const name of ["GitHub", "LeetCode", "Activity", "How ranking works"])
+  for (const name of [
+    "GitHub",
+    "LeetCode",
+    "Activity",
+    "Projects",
+    "How ranking works",
+  ])
     await expect(
       page.locator(".px-mm").getByRole("link", { name, exact: true }),
     ).toBeVisible();
@@ -1663,7 +1669,7 @@ test("header controls are one size at every width, signed in or out", async ({
       const me = page.locator(".px-hrail > .px-me");
       if (claims) await expect(me).toBeVisible();
     }
-    for (const width of [320, 375, 641, 768, 900, 901, 1440]) {
+    for (const width of [320, 375, 641, 768, 960, 961, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const boxes = await page.evaluate(() =>
         [...document.querySelectorAll(".px-hrail > :is(a, button)")]
@@ -1679,10 +1685,10 @@ test("header controls are one size at every width, signed in or out", async ({
       for (const b of boxes) {
         expect({ ...b, w: 0 }, at).toEqual({ ...boxes[0], w: 0 });
         expect(b.h, at).toBe(40);
-        if (width <= 900) expect(b.w, at).toBe(40);
+        if (width <= 960) expect(b.w, at).toBe(40);
       }
-      // over 900px the account control has the same place before and after connecting
-      if (claims && width > 900)
+      // over 960px the account control has the same place before and after connecting
+      if (claims && width > 960)
         expect(
           boxes.map((b) => b.w),
           at,
@@ -1730,7 +1736,7 @@ test("signed in, the header shows who you are and opens their profile, its setti
   expect(p.y).toBeGreaterThan(b.y + b.height);
   expect(p.x).toBeGreaterThanOrEqual(0);
   expect(p.x + p.width).toBeLessThanOrEqual(wide);
-  if (wide > 900) expect(p.x + p.width).toBe(b.x + b.width);
+  if (wide > 960) expect(p.x + p.width).toBe(b.x + b.width);
   await expect(panel.getByText(first!.name)).toBeVisible();
   const { violations } = await new AxeBuilder({ page })
     .include(".px-header")

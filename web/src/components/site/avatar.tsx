@@ -14,6 +14,7 @@ const files = (id: string, size: number) =>
     ? [160, 256].map((w) => `${asset(`/avatars/${id}-${w}.webp`)} ${w}w`).join()
     : `${asset(`/avatars/${id}-96.webp`)} 2x`;
 
+/** A rounded square, the same shape at every size: the boards' 10px on 36. */
 export function Avatar({
   id,
   has,
@@ -48,7 +49,10 @@ export function Avatar({
         height={size}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
-        className={cn("shrink-0 rounded-full bg-muted object-cover", className)}
+        className={cn(
+          "shrink-0 rounded-[28%] bg-muted object-cover",
+          className,
+        )}
         style={box}
       />
     );
@@ -72,7 +76,7 @@ export function Avatar({
       aria-hidden="true"
       viewBox="0 0 7 7"
       shapeRendering="crispEdges"
-      className={cn("block shrink-0 rounded-full", className)}
+      className={cn("block shrink-0 rounded-[28%]", className)}
       style={{ ...box, background: "#f0f0f3" }}
     >
       <path d={cells.join("")} fill={`hsl(${h} 48% 52%)`} />
