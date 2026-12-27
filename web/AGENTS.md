@@ -18,4 +18,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Testing
 
-Read `../TESTING.md` before running checks. Run the smallest check that proves the change (`bun run check:fast`, `bun run e2e:smoke`); CI runs the full browser suite. Never run `bun run check` or the full `e2e` by default on the VPS.
+Read `../TESTING.md` before running checks. Run the smallest check that proves the change (`bun run check:fast`, `bun run e2e:smoke`); CI runs the full browser suite. Never run `bun run check` or the full `e2e` by default on the VPS. Start builds and browser tests with the scripts (`bun run dist:fixture`, `bun run e2e -g "<title>"`), never `bunx playwright test` or `next build`: the scripts wait for other agents' heavy jobs, on the VPS and on a Mac.

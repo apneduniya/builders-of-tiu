@@ -12,10 +12,10 @@ The development VPS has 4 cores and 8 GB shared with T3 and the model proxy. **C
 | Pipeline or scoring logic | `cd pipeline && bun test` | seconds |
 | Site logic, components, types | `cd web && bun run check:fast` (typecheck, lint, unit tests) | ~1 min |
 | Styling or layout | `check:fast`, then look at the page: a screenshot from `bun run dev`, or `next dev` with the browser preview | ~1 min |
-| Interactions, routing, URL state, headers, packaging | `bun run dist:fixture && bun run e2e:smoke`, plus the spec you touched with `bunx playwright test -g "<title>" --project=desktop` | ~5 min |
+| Interactions, routing, URL state, headers, packaging | `bun run dist:fixture && bun run e2e:smoke`, plus the spec you touched with `bun run e2e -g "<title>" --project=desktop` | ~5 min |
 | Claim API or the Worker (`functions/`, `server/`, `migrations/`, `worker.ts`) | `bun test server`; the full claim flow is CI's job (`bun run worker:fixture && bun run e2e:claims` runs it here) | seconds |
 
-- `dist` and `e2e*` go through `scripts/heavy.sh`: one heavy job at a time across every worktree on the machine, at low priority. A second agent waits its turn instead of piling on.
+- `dist` and `e2e*` go through `scripts/heavy.sh`: one heavy job at a time across every worktree on the machine, at low priority. A second agent waits its turn instead of piling on, so there is no need to look for other runs first. `bunx playwright test` and `next build` on their own skip the queue: use the scripts, which take the same arguments.
 - Locally Playwright uses one worker and the light headless shell. `E2E_WORKERS=2` if the machine is idle.
 - `dist:fixture` builds from synthetic students (`pipeline/src/fixture.ts`, same scoring and schema code as the real data). `dist` builds from the real snapshot in `data/public/`. The fixture build has claims on, like the live site (the account button changes the header); `NEXT_PUBLIC_CLAIMS= bun run dist:fixture` turns them off.
 - `bun run check` still runs everything, for when you really want it.
