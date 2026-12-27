@@ -24,7 +24,7 @@ export default async function ProjectsPage() {
   const counts = Object.fromEntries(
     Object.keys(PROJECT_KINDS).map((k) => [
       k,
-      all.filter((it) => it.kind === k).length,
+      all.filter((t) => t.kind === k).length,
     ]),
   ) as Record<ProjectKind, number>;
   return (
@@ -48,8 +48,8 @@ export default async function ProjectsPage() {
           </Suspense>
         )}
         <ul className="px-pj-all" id="project-list">
-          {all.map((it, i) => (
-            <ProjectTile key={it.page} it={it} first={i < 6} />
+          {all.map((t, i) => (
+            <ProjectTile key={t.page} t={t} first={i < 6} />
           ))}
         </ul>
       </div>

@@ -12,6 +12,7 @@ import { fastestWayUp, type Tip } from "./advice";
 import { type FeedItem, itemOf } from "./feed-item";
 import { bqGain, type Payoff, payoff } from "./payoff";
 import { projectPage } from "./project-pages";
+import { moreLike, type Tile, tilesOf } from "./project-tiles";
 import type { Release } from "./release";
 import { everyoneOn } from "./rows";
 import type { BoardId, Level, Person, Repo, Row } from "./types";
@@ -47,6 +48,8 @@ export type Profile = {
   projects: Release["projects"];
   /** who wrote each project that has a page of its own (project-pages.ts), by its name */
   crews: Record<string, Crew[]>;
+  /** and three others to look at after it */
+  next: Record<string, Tile[]>;
 };
 
 /** Someone who wrote part of a project: a person on the site, or only their GitHub account. */
@@ -137,6 +140,8 @@ export function profilesOf({
     });
   };
 
+  const tiles = tilesOf({ snapshot: s, projects });
+
   return (id: string): Profile | null => {
     const p = byId.get(id);
     if (!p) return null;
@@ -207,6 +212,12 @@ export function profilesOf({
           return known && projectPage(p, r, known)
             ? [[r.name, crewOf(p, r, known)]]
             : [];
+        }),
+      ),
+      next: Object.fromEntries(
+        (p.gh?.repos ?? []).flatMap((r) => {
+          const page = projectPage(p, r, projects[`${p.github}/${r.name}`]);
+          return page ? [[r.name, moreLike(page, tiles)]] : [];
         }),
       ),
     };

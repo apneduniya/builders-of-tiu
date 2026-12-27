@@ -48,27 +48,27 @@
   object-fit: cover;
   transition: border-color var(--px-t-press) var(--px-ease-out);
 }
-.px-tile-pj h2 {
+.px-tile-pj :is(h2, h3) {
   margin: 14px 0 0;
   overflow: hidden;
   font: 600 18px / 24px var(--px-sans);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.px-tile-pj h2 a {
+.px-tile-pj :is(h2, h3) a {
   color: var(--px-ink);
 }
 /* the whole tile is the project's link; the maker's name stands above it */
-.px-tile-pj h2 a::after {
+.px-tile-pj :is(h2, h3) a::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: var(--px-r-l);
 }
-.px-tile-pj h2 a:focus-visible {
+.px-tile-pj :is(h2, h3) a:focus-visible {
   outline: none;
 }
-.px-tile-pj h2 a:focus-visible::after {
+.px-tile-pj :is(h2, h3) a:focus-visible::after {
   outline: 2px solid var(--px-blue);
   outline-offset: 4px;
 }
@@ -123,6 +123,20 @@
     padding-top: 24px;
   }
 }
+.px-pj-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  margin-bottom: 14px;
+  color: var(--px-ink-2);
+  font-size: 15px;
+}
+@media (hover: hover) {
+  .px-pj-back:hover {
+    color: var(--px-ink);
+  }
+}
 .px-pj-intro h1 {
   overflow-wrap: anywhere;
 }
@@ -143,6 +157,13 @@
 .px-pj-main {
   display: grid;
   gap: 48px;
+}
+/* where to go next: three of the gallery's own tiles, across the whole page */
+.px-pj-next {
+  margin-bottom: 64px;
+}
+.px-pj-next .px-pj-all {
+  padding: 16px 0 0;
 }
 .px-pj-shot {
   display: block;
@@ -208,12 +229,15 @@
 .px-crew small > .px-spr {
   color: var(--px-ink-3);
 }
+.px-rcard p.px-crew-rest {
+  margin-top: 14px;
+}
 /* commits and stars: a tile each, the picture and the number first */
 .px-pj-nums {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin: 12px 0 0;
+  margin: 18px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -236,8 +260,7 @@
   font-size: 13.5px;
   line-height: 18px;
 }
-.px-pj-stack,
-.px-pj-more {
+.px-pj-stack {
   display: grid;
   gap: 10px;
   margin: 12px 0;
@@ -259,45 +282,8 @@
   height: 20px;
   object-fit: contain;
 }
-/* more of theirs: what each looks like, small, with its name and a line */
-.px-pj-more {
-  gap: 16px;
-  margin-bottom: 18px;
-}
-.px-pj-more a {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  column-gap: 12px;
-  color: var(--px-ink);
-}
-.px-pj-more img {
-  grid-row: 1 / -1;
-  width: 96px;
-  height: 60px;
-  border: 1px solid rgba(17, 17, 20, 0.1);
-  border-radius: 8px;
-  object-fit: cover;
-}
-.px-pj-more b {
-  overflow: hidden;
-  font-weight: 600;
-  line-height: 20px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.px-pj-more span {
-  align-self: start; /* stretched, a third line shows under the cut */
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--px-text);
-  font-size: 13.5px;
-  line-height: 20px;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
 @media (hover: hover) {
-  :is(.px-crew, .px-pj-more) a:hover b {
+  .px-crew a:hover b {
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;

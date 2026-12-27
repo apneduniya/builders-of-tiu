@@ -3956,8 +3956,8 @@ html[data-view="all"] .px-full {
 .px-find .px-spr {
   color: #111114;
 }
-/* over 900px the account control takes the rest of the rail, signed in or out, so nothing moves when you connect */
-@media (min-width: 901px) {
+/* over 960px the account control takes the rest of the rail, signed in or out, so nothing moves when you connect */
+@media (min-width: 961px) {
   .px-nav .px-hrail > :is(.px-connect, .px-me) {
     flex: 1;
     width: auto;
@@ -3983,7 +3983,7 @@ html[data-view="all"] .px-full {
     background: #2b2c33;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .px-hrail > .px-connect .lg {
     display: none;
   }
@@ -4815,9 +4815,15 @@ html[data-view="all"] .px-full {
     display: none;
   }
 }
-@media (min-width: 641px) and (max-width: 900px) {
+/* four links, search, the star and Connect GitHub on one line */
+@media (min-width: 961px) and (max-width: 1040px) {
   .px-nav > a.l {
-    --pad: 9px;
+    --pad: 10px;
+  }
+}
+@media (min-width: 641px) and (max-width: 960px) {
+  .px-nav > a.l {
+    --pad: 8px;
   }
   /* the links are closer here: the count stands above the next one's first letter */
   .px-nav > a.l > .px-news {
@@ -4830,7 +4836,8 @@ html[data-view="all"] .px-full {
 }
 @media (min-width: 641px) and (max-width: 720px) {
   .px-nav > a.l {
-    --pad: 7px;
+    --pad: 5px;
+    font-size: 14px;
   }
   /* the 24px logo's foot sits higher */
   .px-nav > a.l::after {

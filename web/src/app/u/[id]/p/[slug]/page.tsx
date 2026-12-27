@@ -9,6 +9,7 @@ import { PageDrawn } from "@/components/site/drawn";
 import { JsonLd } from "@/components/site/json-ld";
 import { NameMarks } from "@/components/site/name-marks";
 import { ProjectLinks } from "@/features/profile/project-card";
+import { ProjectTile } from "@/features/projects/project-tile";
 import { asset } from "@/lib/base";
 import { profile } from "@/lib/data";
 import { displayName, nf, plural } from "@/lib/format";
@@ -48,36 +49,32 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
   };
 }
 
-/** One project: what it looks like, what it is, where to try it and who made it. */
+/** How many of the people who wrote it are listed; GitHub has the rest. */
+const CREW = 5;
+
+/** One project: what it does, what it looks like, where to try it, who made it, and where to go next. */
 export default async function ProjectPage(props: Params) {
   const it = await find(props);
   if (!it) notFound();
   const { p, repo, project } = it;
-  const name = displayName(p.name);
   const crew = it.crews[repo.name] ?? [];
+  const rest = crew.length > CREW + 1 ? crew.length - CREW : 0;
   const commits = crew.reduce((sum, c) => sum + c.commits, 0);
-  const more = p.gh!.repos.flatMap((r) => {
-    const page =
-      r.name === repo.name ? null : projectPage(p, r, it.projects[r.name]);
-    return page
-      ? [
-          {
-            name: r.name,
-            page,
-            what: projectIntro(p.github!, r.name)?.does,
-            shot: it.projects[r.name]!.shot,
-          },
-        ]
-      : [];
-  });
+  const next = it.next[repo.name] ?? [];
   return (
     <>
       <PageDrawn {...it.drawn} />
       <JsonLd data={projectLd(p, repo, project, crew)} />
       <section className="px-wrap px-hero solo">
         <div className="px-intro px-pj-intro">
+          <Link href="/projects" className="px-pj-back">
+            <PixelSprite name="arrowLeft" size={12} />
+            Projects
+          </Link>
           <h1>{repo.name}</h1>
-          <p className="px-lede">{repo.description}</p>
+          <p className="px-lede">
+            {projectIntro(p.github!, repo.name)?.does ?? repo.description}
+          </p>
           <ProjectLinks owner={p.github!} name={repo.name} project={project} />
         </div>
       </section>
@@ -97,21 +94,17 @@ export default async function ProjectPage(props: Params) {
               height={500}
               fetchPriority="high"
             />
-            {project.about && (
-              <section className="px-sec" aria-labelledby="about-title">
-                <div className="px-sechead">
-                  <h2 id="about-title">What it is</h2>
-                  <span className="px-meta">From the project’s README</span>
-                </div>
-                <p className="px-pj-about">{project.about}</p>
-              </section>
-            )}
+            <section className="px-sec" aria-labelledby="about-title">
+              <h2 id="about-title">About</h2>
+              {/* the README's own opening, else what the repo says of itself */}
+              <p className="px-pj-about">{project.about ?? repo.description}</p>
+            </section>
           </div>
           <aside className="px-rail" aria-label={`About ${repo.name}`}>
             <section className="px-rcard">
               <h2>{crew.length > 1 ? "Contributors" : "Made by"}</h2>
               <ul className="px-crew">
-                {crew.map((c) => (
+                {(rest ? crew.slice(0, CREW) : crew).map((c) => (
                   <CrewRow
                     key={c.login}
                     c={c}
@@ -125,10 +118,22 @@ export default async function ProjectPage(props: Params) {
                   />
                 ))}
               </ul>
+              {rest > 0 && (
+                <p className="px-meta px-crew-rest">
+                  <a
+                    href={`https://github.com/${p.github}/${repo.name}/graphs/contributors`}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                  >
+                    {rest} more on GitHub
+                    <LinkArrow out />
+                  </a>
+                </p>
+              )}
             </section>
-            {project.stack.length > 0 && (
-              <section className="px-rcard">
-                <h2>Built with</h2>
+            <section className="px-rcard">
+              <h2>Built with</h2>
+              {project.stack.length > 0 && (
                 <ul className="px-pj-stack">
                   {project.stack.map((k) => (
                     <li key={k}>
@@ -143,11 +148,8 @@ export default async function ProjectPage(props: Params) {
                     </li>
                   ))}
                 </ul>
-              </section>
-            )}
-            {commits > 0 && (
-              <section className="px-rcard">
-                <h2>On GitHub</h2>
+              )}
+              {commits > 0 && (
                 <ul className="px-pj-nums">
                   <li>
                     <PixelSprite name="commit" size={18} />
@@ -162,44 +164,28 @@ export default async function ProjectPage(props: Params) {
                     </li>
                   )}
                 </ul>
-              </section>
-            )}
-            <section className="px-rcard">
-              <h2>
-                {more.length
-                  ? `More by ${name.split(" ")[0]}`
-                  : "More projects"}
-              </h2>
-              {more.length > 0 && (
-                <ul className="px-pj-more">
-                  {more.map((m) => (
-                    <li key={m.page}>
-                      <Link href={m.page}>
-                        {/* biome-ignore lint/performance/noImgElement: images are pre-sized WebP */}
-                        <img
-                          src={asset(`/projects/${m.shot}`)}
-                          alt=""
-                          width={800}
-                          height={500}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                        <b>{m.name}</b>
-                        <span>{m.what}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
               )}
-              <p className="px-meta">
-                <Link href="/projects">
-                  Projects by TIU students
-                  <LinkArrow />
-                </Link>
-              </p>
             </section>
           </aside>
         </div>
+        {next.length > 0 && (
+          <section className="px-sec px-pj-next" aria-labelledby="next-title">
+            <div className="px-sechead">
+              <h2 id="next-title">More projects</h2>
+              <span className="px-meta">
+                <Link href="/projects">
+                  All projects
+                  <LinkArrow />
+                </Link>
+              </span>
+            </div>
+            <ul className="px-pj-all">
+              {next.map((t) => (
+                <ProjectTile key={t.page} t={t} under="h3" />
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </>
   );
