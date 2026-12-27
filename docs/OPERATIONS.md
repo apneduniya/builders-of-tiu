@@ -16,6 +16,8 @@ scripts/deploy.sh --now                                # don't wait for the chec
 ```
 When the new site doesn't answer properly, the version before it comes back by itself, a WhatsApp says so, and that commit isn't tried again. To go back by hand: `cd web && bunx wrangler rollback -c wrangler.site.jsonc`, then revert on `main`. A database change must work with the old code too: only ever add.
 
+Each deploy leaves its own copy of every page in the bucket `builders-of-tiu-cache`, about 475 MB. Once the live check has passed, `web/scripts/old-builds.ts` deletes the copies of builds that are not live, were not live just before, and have had no new file for 24 hours. If it isn't sure which those are it deletes nothing, and whatever goes wrong there, the deploy stands. You can still go back further than that: the pages are drawn again, so first visits are slow for a while. To see what would go, without deleting anything: `cd web && bun scripts/old-builds.ts --bucket builders-of-tiu-cache --site https://buildersof.tech` (needs `CLOUDFLARE_API_TOKEN`).
+
 `scripts/switch.sh pages` is for an emergency on Cloudflare's side: the old static site answers, as it was on 26 December 2026.
 
 ## Claimed profiles
