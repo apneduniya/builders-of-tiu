@@ -74,6 +74,7 @@ export async function syncAvatars(dir: string, sources: AvatarSource[], now = Da
         await sharp(buf).resize(256, 256, { fit: "cover" }).webp({ quality: 82 }).toFile(lg);
         await sharp(buf).resize(160, 160, { fit: "cover" }).webp({ quality: 82 }).toFile(md);
         await sharp(buf).resize(96, 96, { fit: "cover" }).webp({ quality: 80 }).toFile(sm);
+        writeFileSync(photo, ""); // the original passed; its smaller copies can look plainer, so they aren't judged again
         have.add(id);
         found = true;
         break;

@@ -1664,7 +1664,12 @@ test("every kind of page has a share image of its own", async ({
 test("the river and the run share one hour, both ways", async ({ page }) => {
   type Shared = Window & { __skyHour?: number };
   const hour = () => page.evaluate(() => (window as Shared).__skyHour ?? -1);
-  await page.goto("./");
+  const html = await (await page.goto("./"))!.text();
+  // a file of its own, which the page's scripts ask for by name
+  const src = html.match(/\/river\/[0-9a-f]{12}\.js/)?.[0] ?? "";
+  const engine = await page.request.get(src);
+  expect(engine.status()).toBe(200);
+  expect(engine.headers()["content-type"]).toContain("javascript");
   const hero = page.locator(".px-sky");
   const run = page.locator(".px-run");
   await expect(hero).toHaveAttribute("data-drawn", "");
