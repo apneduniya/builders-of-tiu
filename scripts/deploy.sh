@@ -37,14 +37,16 @@ verdict() {
 
 # The new build is the one that answers, with its styles, its data and its API.
 live() {
-  local id page css c path
+  local id page css c path asked=()
   id=$(cat "$BUILD/web/.next/BUILD_ID")
   curl -fsS -m 20 -o /dev/null "$SITE/_next/static/$id/_buildManifest.js" || return 1
   page=$(curl -fsS -m 20 "$SITE/") || return 1
   [[ $page == *'data-rank="1"'* && $page == *"$id"* ]] || return 1
   for path in /leetcode/ /activity/ /students/ /me/ /rows/github /claim-index.json /u/apneduniya/ /u/apneduniya/badge.png; do
-    curl -fsS -m 20 -o /dev/null "$SITE$path" || return 1
+    asked+=(-o /dev/null "$SITE$path")
   done
+  # all at once, over one connection; any that fails makes curl fail
+  curl -fsS -m 20 --parallel --fail-early "${asked[@]}" || return 1
   [ "$(curl -sS -m 20 -o /dev/null -w '%{http_code}' "$SITE/api/me")" = 401 ] || return 1
   for c in $(grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' <<<"$page" | sort -u); do
     css=$(curl -fsS -m 20 --compressed "$SITE$c") || return 1
