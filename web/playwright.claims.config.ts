@@ -1,22 +1,14 @@
-import { execSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
+import { browser } from "./test/browser";
 
 // Claim flow against the real Worker (wrangler dev), a fresh local database and bucket, and a mock GitHub/LeetCode.
 // Build first with `bun run worker:fixture`. Run: bun run e2e:claims
-const chrome =
-  process.env.CHROME ||
-  (process.env.CI
-    ? ""
-    : execSync(
-        "ls -d ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell 2>/dev/null | tail -1",
-        { shell: "/bin/bash" },
-      )
-        .toString()
-        .trim());
+const chrome = browser();
 
 export default defineConfig({
   testDir: "e2e-claims",
-  fullyParallel: false,
+  // one at a time, as they share a database; `fullyParallel` only lets CI's shards take a file's groups apart
+  fullyParallel: true,
   workers: 1,
   reporter: [["list"]],
   use: {

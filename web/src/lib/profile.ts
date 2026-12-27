@@ -21,7 +21,7 @@ export type Gap = { text: string; who: { id: string; name: string } };
 
 export type Profile = {
   p: Person;
-  /** how many hold a rank on each board */
+  /** how many hold a rank on each board this person ranks on; 0 where they don't, as it is only shown beside a rank */
   of: Record<BoardId, number>;
   /** the board they are shown on: GitHub, else LeetCode */
   board: BoardId | null;
@@ -173,7 +173,11 @@ export function profilesOf({
     const both = p.gh && p.lc;
     return {
       p,
-      of,
+      // for anyone else one more person ranked would be news on a page that never says it
+      of: {
+        github: p.gh?.rank ? of.github : 0,
+        leetcode: p.lc?.rank ? of.leetcode : 0,
+      },
       board: on,
       why: mine?.why ?? null,
       gap: gapOf(ranked, mine),

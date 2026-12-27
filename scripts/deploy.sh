@@ -37,14 +37,16 @@ verdict() {
 
 # The new build is the one that answers, with its styles, its data and its API.
 live() {
-  local id page css c path
+  local id page css c path asked=()
   id=$(cat "$BUILD/web/.next/BUILD_ID")
   curl -fsS -m 20 -o /dev/null "$SITE/_next/static/$id/_buildManifest.js" || return 1
   page=$(curl -fsS -m 20 "$SITE/") || return 1
   [[ $page == *'data-rank="1"'* && $page == *"$id"* ]] || return 1
   for path in /leetcode/ /activity/ /students/ /me/ /rows/github /claim-index.json /u/apneduniya/ /u/apneduniya/badge.png; do
-    curl -fsS -m 20 -o /dev/null "$SITE$path" || return 1
+    asked+=(-o /dev/null "$SITE$path")
   done
+  # all at once, over one connection; any that fails makes curl fail
+  curl -fsS -m 20 --parallel --fail-early "${asked[@]}" || return 1
   [ "$(curl -sS -m 20 -o /dev/null -w '%{http_code}' "$SITE/api/me")" = 401 ] || return 1
   for c in $(grep -o '/_next/static/chunks/[a-z0-9_-]*\.css' <<<"$page" | sort -u); do
     css=$(curl -fsS -m 20 --compressed "$SITE$c") || return 1
@@ -65,6 +67,7 @@ publish() {
   # site switches (NEXT_PUBLIC_*); private, not in git
   (set -a; . "$ROOT/data/private/site.env"; bash "$BUILD/web/scripts/worker-build.sh") || fail "site build"
   before=$(version) || fail "asking which version is live"
+  local was; was=$(curl -fsS -m 20 "$SITE/") || true # names the build that is live now, for the last line
   # new columns first: the new code may ask for them. The old code has to work with them too, so only ever add
   wrangler d1 migrations apply builders-of-tiu --remote || fail "database migrations"
   after="It may be half way: check it."
@@ -77,6 +80,7 @@ publish() {
     [ "$tries" -lt 10 ] || { back "$before"; fail "live check"; }
     sleep 6
   done
+  timeout 120 bun "$BUILD/web/scripts/old-builds.ts" --bucket builders-of-tiu-cache --site "$SITE" --delete <<<"$was" || say "old builds stay for now: the next deploy tries again"
 }
 back() {
   if wrangler rollback "$1" -y -m "the new version failed its live check"; then after="The version before it is back."; else after="Going back failed too: look at the site now."; fi

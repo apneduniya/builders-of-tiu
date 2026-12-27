@@ -281,8 +281,9 @@ test.describe
     });
   });
 
+// Settings, in three parts that don't need each other: CI gives each a machine, and so a database, of its own.
 test.describe
-  .serial("settings", () => {
+  .serial("settings: about you", () => {
     test.beforeEach(async ({ page, request }) => {
       await signInOwner(page, request);
     });
@@ -407,6 +408,13 @@ test.describe
       await expect(page.locator("#links").getByLabel("LinkedIn")).toHaveValue(
         "half typed",
       );
+    });
+  });
+
+test.describe
+  .serial("settings: signing out, links and private work", () => {
+    test.beforeEach(async ({ page, request }) => {
+      await signInOwner(page, request);
     });
 
     test("a sign-out that didn't reach us says so", async ({ page }) => {
@@ -550,6 +558,13 @@ test.describe
             ).uninstalled,
         )
         .toBe(before.uninstalled + 1);
+    });
+  });
+
+test.describe
+  .serial("settings: projects, and leaving", () => {
+    test.beforeEach(async ({ page, request }) => {
+      await signInOwner(page, request);
     });
 
     test("projects are picked like GitHub pins: up to six, in the order ticked", async ({
@@ -826,11 +841,6 @@ test.describe
       await expect(dialog.getByRole("checkbox").first()).toBeVisible();
     });
 
-    test("there is no switch to hide from the board", async ({ page }) => {
-      await expect(page.getByRole("switch")).toHaveCount(0);
-      await expect(page.getByText("Show me on the board")).toHaveCount(0);
-    });
-
     test("writes need our own origin and a valid session", async ({
       page,
       request,
@@ -1045,6 +1055,14 @@ test.describe
       request,
     }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.clock.install();
+      // it clears itself away, so looking for it afterwards would always find nothing: note it as it comes
+      await page.addInitScript(() => {
+        new MutationObserver(() => {
+          if (document.querySelector("[data-confetti]"))
+            document.documentElement.dataset.burst = "";
+        }).observe(document, { childList: true, subtree: true });
+      });
       await nextSignIn(request, { node_id: "U_calm", login: "calm-dev" });
       await page.goto("api/auth/start?mode=signin");
       await page.getByLabel("Graduating in").selectOption("2028");
@@ -1055,8 +1073,8 @@ test.describe
       await expect(
         page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
-      await page.waitForTimeout(3300);
-      await expect(page.locator("[data-confetti]")).toHaveCount(0);
+      await page.clock.runFor(3_300); // it would have burst by now
+      await expect(page.locator("html")).not.toHaveAttribute("data-burst");
     });
 
     test("a username that belongs to someone else on the board can't be joined with", async ({

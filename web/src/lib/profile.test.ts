@@ -1,7 +1,10 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fixture } from "@pipeline/fixture";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { frameOf, MAKER } from "./frame";
 import { profilesOf, stampOf, stampsOf } from "./profile";
 
@@ -54,6 +57,24 @@ describe("whose page a release changes", () => {
     expect(changed).toContain(all[21]!);
     expect(changed).not.toContain(all[0]!);
     expect(changed.length).toBeLessThan(20);
+  });
+
+  // the last one rests: the same two releases as when they come back, the other way round
+  test.each([
+    ["GitHub", "gh", "rankedGithub"],
+    ["LeetCode", "lc", "rankedLeetcode"],
+  ] as const)("one more or fewer ranked on %s: those who rank there, and nobody else", (_, on, count) => {
+    const { people, board } = release().snapshot;
+    const there = people.filter((p) => p[on]?.rank).map((p) => p.id);
+    expect(there.length).toBeLessThan(people.length);
+    const changed = after((r) => {
+      const last = r.snapshot.people.find(
+        (p) => p[on]?.rank === board.counts[count],
+      )!;
+      last[on]!.rank = null;
+      r.snapshot.board.counts[count]--;
+    });
+    expect(changed.sort()).toEqual(there.sort());
   });
 
   test("a picture of a project: its owner's", () => {
@@ -123,6 +144,46 @@ test("the frame is the star count, how many people, and the maker's photo", () =
     stars: null,
     maker: null,
   });
+});
+
+// Where someone has no rank their profile has 0 for how many do, so their page may not say it.
+test("a page says how many are ranked only beside a rank", async () => {
+  let it: object;
+  mock.module("@/lib/data", () => ({
+    profile: async () => it,
+    wasRemoved: async () => false,
+  }));
+  const { default: Page } = await import("@/app/u/[id]/page");
+  const client = new QueryClient();
+  const r = release();
+  const { people, board, generatedAt: at } = r.snapshot;
+  const all = {
+    github: board.counts.rankedGithub,
+    leetcode: board.counts.rankedLeetcode,
+  };
+  const draw = async (id: string, of = profilesOf(r)(id)!.of) => {
+    it = { ...profilesOf(r)(id), of, at, drawn: { version: "", id } };
+    const page = await Page({
+      params: Promise.resolve({ id }),
+      searchParams: Promise.resolve({}),
+    });
+    return renderToStaticMarkup(
+      createElement(QueryClientProvider, { client }, page),
+    );
+  };
+  // nobody in the fixture rests on LeetCode
+  people.find((p) => p.gh?.rank && p.lc)!.lc!.rank = null;
+  people.find((p) => !p.gh)!.lc!.rank = null;
+  // one of each kind: ranked, resting or not there, on either board
+  const kinds = new Map(
+    people.map((p) => [`${p.gh && !!p.gh.rank} ${p.lc && !!p.lc.rank}`, p.id]),
+  );
+  expect(kinds.size).toBe(7);
+  for (const id of kinds.values())
+    expect(await draw(id)).toBe(await draw(id, all));
+  expect(await draw(ranked(r)[0]!.id)).toContain(
+    `of ${all.github} active students`,
+  );
 });
 
 // A person's own pages are kept until their code changes, so whatever else they showed would be left behind.
