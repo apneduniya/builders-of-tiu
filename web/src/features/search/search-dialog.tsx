@@ -1,9 +1,19 @@
 "use client";
 
-import { Command, useCommandState } from "cmdk";
+import { Command } from "cmdk";
 import { useRouter } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  memo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { flushSync } from "react-dom";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { NameMarks } from "@/components/site/name-marks";
@@ -12,9 +22,10 @@ import { useSearchIndex } from "@/hooks/use-people";
 import { asset } from "@/lib/base";
 import { dropRecent, pushRecent, useDevice, usePage } from "@/lib/store";
 import type { SearchEntry } from "@/lib/types";
+import { match, terms } from "./match";
 
-const terms = (q: string) =>
-  q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+/** How many people are drawn at first, and added each time the end comes near. A phone shows about 14. */
+const STEP = 40;
 
 /** Marks where the query's words occur, so a match through a username isn't a mystery. */
 function Hi({ text, q }: { text: string; q: string[] }): ReactNode {
@@ -38,20 +49,30 @@ function Hi({ text, q }: { text: string; q: string[] }): ReactNode {
   return out;
 }
 
-function Count({ total }: { total: number }) {
-  const n = useCommandState((s) => s.filtered.count);
-  return (
-    <span aria-live="polite">
-      {n} of {total}
-    </span>
-  );
+/** Where the drawn people end. It asks for more well before it is on the screen, so a fast scroll doesn't run into it. */
+function DrawnEnd({ onNear }: { onNear: () => void }) {
+  const end = useRef<HTMLDivElement>(null);
+  // onNear is new after each batch, so this starts over: an observer only speaks up on a change, and the end can still be near
+  useEffect(() => {
+    if (!end.current) return;
+    const near = new IntersectionObserver(
+      ([e]) => e?.isIntersecting && onNear(),
+      { root: end.current.closest(".px-pal-list"), rootMargin: "1200px" },
+    );
+    near.observe(end.current);
+    return () => near.disconnect();
+  }, [onNear]);
+  return <div ref={end} aria-hidden />;
 }
 
-function Row({
+/** Kept between renders (memo), so adding people to the end draws only the new ones. */
+const Row = memo(function Row({
   p,
   q,
   you,
   group,
+  nth,
+  of,
   onPick,
   onRemove,
 }: {
@@ -59,7 +80,10 @@ function Row({
   q: string[];
   you: boolean;
   group: string;
-  onPick: (id: string) => void;
+  /** Place in the whole list and its length, for screen readers: not every row is on the page. */
+  nth: number;
+  of: number;
+  onPick: (p: SearchEntry) => void;
   /** Recent rows only: forget this person from the recent list. */
   onRemove?: (id: string) => void;
 }) {
@@ -67,8 +91,9 @@ function Row({
   return (
     <Command.Item
       value={`${group}:${p.id}`}
-      keywords={[p.name, p.github ?? "", p.leetcode ?? ""]}
-      onSelect={() => onPick(p.id)}
+      onSelect={() => onPick(p)}
+      aria-posinset={nth}
+      aria-setsize={of}
       className="px-pal-row"
       data-you={you || undefined}
       data-recent={onRemove ? true : undefined}
@@ -123,7 +148,7 @@ function Row({
       )}
     </Command.Item>
   );
-}
+});
 
 export default function SearchDialog({
   open,
@@ -135,38 +160,54 @@ export default function SearchDialog({
   // asked again on opening if the last try failed
   const { data: index, isError: failed } = useSearchIndex(open);
   const [query, setQuery] = useState("");
+  const [drawn, setDrawn] = useState(STEP);
   const recent = useDevice((s) => s.recent);
   const me = useMe();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
 
+  // every key starts the list over: the first few people, from the top, where the selected one is
+  const search = (text: string) => {
+    setQuery(text);
+    setDrawn(STEP);
+    list.current?.scrollTo(0, 0);
+  };
   useEffect(() => {
-    if (!open) return;
+    if (open) return;
     setQuery("");
+    setDrawn(STEP);
   }, [open]);
 
-  const pick = (id: string) => {
-    pushRecent(id);
-    setOpen(false);
-    // a newer build is live (components/site/freshness.tsx): load the page from it
-    // and so does someone who joined since this build: their page isn't a file yet
-    if (usePage.getState().outdated || byId.get(id)?.photo !== undefined)
-      window.location.assign(asset(`/u/${id}/`));
-    else router.push(`/u/${id}`);
-  };
+  const pick = useCallback(
+    ({ id, photo }: SearchEntry) => {
+      pushRecent(id);
+      setOpen(false);
+      // a newer build is live (components/site/freshness.tsx): load the page from it
+      // and so does someone who joined since this build: their page isn't a file yet
+      if (usePage.getState().outdated || photo !== undefined)
+        window.location.assign(asset(`/u/${id}/`));
+      else router.push(`/u/${id}`);
+    },
+    [router, setOpen],
+  );
   const forget = (id: string) => {
     dropRecent(id);
     // The button that had focus is gone; hand focus back to the field.
     input.current?.focus();
   };
 
-  const q = terms(query);
+  const q = useMemo(() => terms(query), [query]);
+  const found = useMemo(() => match(index ?? [], q), [index, q]);
   const byId = new Map((index ?? []).map((p) => [p.id, p]));
   const mine = me ? byId.get(me) : undefined;
   const recents = recent
     .filter((id) => id !== me)
     .map((id) => byId.get(id))
     .filter((p): p is SearchEntry => !!p);
+  // You and Recent stand above everyone until something is typed
+  const above = q.length ? 0 : (mine ? 1 : 0) + recents.length;
+  const of = above + found.length;
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
@@ -181,15 +222,12 @@ export default function SearchDialog({
           </DialogPrimitive.Title>
           <Command
             label="Find a student"
-            filter={(_, search, keywords) => {
-              const v = (keywords ?? []).join(" ").toLowerCase();
-              const t = terms(search);
-              if (!t.every((w) => v.includes(w))) return 0;
-              return (keywords ?? []).some((k) =>
-                k.toLowerCase().startsWith(t[0] ?? ""),
-              )
-                ? 1
-                : 0.6;
+            // match.ts finds and sorts; cmdk would need everyone on the page for that
+            shouldFilter={false}
+            onKeyDown={(e) => {
+              // to the last person (⌘↓ on a Mac): cmdk picks the last row on the page, so all of them have to be there
+              if (e.key === "End" || (e.key === "ArrowDown" && e.metaKey))
+                flushSync(() => setDrawn(found.length));
             }}
           >
             <div className="px-pal-in">
@@ -197,7 +235,7 @@ export default function SearchDialog({
               <Command.Input
                 ref={input}
                 value={query}
-                onValueChange={setQuery}
+                onValueChange={search}
                 // Safari's password autofill keys off words like "username" in the
                 // placeholder (and ignores autocomplete=off); the wording and these
                 // hints keep it and other managers away. cmdk fixes type="text".
@@ -220,7 +258,7 @@ export default function SearchDialog({
                 Cancel
               </DialogPrimitive.Close>
             </div>
-            <Command.List className="px-pal-list">
+            <Command.List ref={list} className="px-pal-list">
               {!index ? (
                 <output className="px-pal-note">
                   {failed
@@ -237,49 +275,68 @@ export default function SearchDialog({
                   </Command.Empty>
                   {!q.length && mine && (
                     <Command.Group heading="You">
-                      <Row p={mine} q={q} you group="me" onPick={pick} />
+                      <Row
+                        p={mine}
+                        q={q}
+                        you
+                        group="me"
+                        nth={1}
+                        of={of}
+                        onPick={pick}
+                      />
                     </Command.Group>
                   )}
                   {!q.length && recents.length > 0 && (
                     <Command.Group heading="Recent">
-                      {recents.map((p) => (
+                      {recents.map((p, i) => (
                         <Row
                           key={p.id}
                           p={p}
                           q={q}
                           you={false}
                           group="recent"
+                          nth={above - recents.length + i + 1}
+                          of={of}
                           onPick={pick}
                           onRemove={forget}
                         />
                       ))}
                     </Command.Group>
                   )}
-                  <Command.Group
-                    heading={
-                      <span className="px-pal-h">
-                        <span>
-                          {q.length ? "People" : "Everyone, by GitHub rank"}
+                  {found.length > 0 && (
+                    <Command.Group
+                      heading={
+                        <span className="px-pal-h">
+                          <span>
+                            {q.length ? "People" : "Everyone, by GitHub rank"}
+                          </span>
+                          {q.length ? (
+                            <span aria-live="polite">
+                              {found.length} of {index.length}
+                            </span>
+                          ) : (
+                            <span>{index.length}</span>
+                          )}
                         </span>
-                        {q.length ? (
-                          <Count total={index.length} />
-                        ) : (
-                          <span>{index.length}</span>
-                        )}
-                      </span>
-                    }
-                  >
-                    {index.map((p) => (
-                      <Row
-                        key={p.id}
-                        p={p}
-                        q={q}
-                        you={p.id === me}
-                        group="all"
-                        onPick={pick}
-                      />
-                    ))}
-                  </Command.Group>
+                      }
+                    >
+                      {found.slice(0, drawn).map((p, i) => (
+                        <Row
+                          key={p.id}
+                          p={p}
+                          q={q}
+                          you={p.id === me}
+                          group="all"
+                          nth={above + i + 1}
+                          of={of}
+                          onPick={pick}
+                        />
+                      ))}
+                      {drawn < found.length && (
+                        <DrawnEnd onNear={() => setDrawn((n) => n + STEP)} />
+                      )}
+                    </Command.Group>
+                  )}
                 </>
               )}
             </Command.List>
