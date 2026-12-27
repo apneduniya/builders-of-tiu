@@ -20,6 +20,22 @@ export function cleanUrl(raw: string): string {
   }
 }
 
+/** What an error says can hold an address, or a piece of an answer with someone's email in it. */
+const cleanMessage = (text: string) =>
+  text
+    .replace(/https?:\/\/[^\s"'`<>()]+/g, cleanUrl)
+    .replace(/[^\s"'`<>()@]+@[^\s"'`<>()@]+\.\w+/g, "[email]");
+
+/** An error as PostHog lists it: its words cleaned, wherever they are. */
+type Thrown = { value?: unknown };
+const cleanErrors = (list: unknown) =>
+  Array.isArray(list)
+    ? list.map((e: Thrown) => ({
+        ...cleanEvent(e),
+        ...(typeof e.value === "string" && { value: cleanMessage(e.value) }),
+      }))
+    : list;
+
 /**
  * Cleans every address in an event, however deep, and the ones used as names (heatmaps are kept per address).
  * A recording's own data is left alone: the recorder cleans its addresses itself (maskCapturedNetworkRequestFn).
@@ -32,7 +48,11 @@ export function cleanEvent<T>(value: T): T {
     return Object.fromEntries(
       Object.entries(value).map(([k, v]) => [
         cleanEvent(k),
-        k === "$snapshot_data" ? v : cleanEvent(v),
+        k === "$snapshot_data"
+          ? v
+          : k === "$exception_list"
+            ? cleanErrors(v)
+            : cleanEvent(v),
       ]),
     ) as T;
   return value;
