@@ -107,7 +107,21 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
         return 0;
       })
     : 0;
+  if (!changed.again) ctx.waitUntil(drawLists(origin, env, ctx));
   return Response.json({ live: version ?? "again", tabs });
+}
+
+/**
+ * The lists the browser fetches on its own (src/lib/query.ts), so the first to filter, search or open the settings doesn't
+ * wait for one. After the answer and one at a time: the pipeline waits for that answer, and one that fails is left for
+ * whoever asks next, as it was.
+ */
+async function drawLists(origin: string, env: Env, ctx: ExecutionContext) {
+  for (const p of ["/rows/github/", "/search-index.json", "/claim-index.json"])
+    await pages
+      .fetch(new Request(origin + p), env, ctx)
+      .then((r) => r.text())
+      .catch((e) => console.error("not drawn", p, e));
 }
 
 /**
