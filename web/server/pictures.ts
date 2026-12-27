@@ -1,7 +1,9 @@
-// The pipeline's pictures (photos, project covers, site icons), kept in the data bucket so a new one needs no deploy.
+// The pipeline's pictures (photos, project covers, site icons) and the ones people add to their projects (uploads), kept in
+// the data bucket so a new one needs no deploy.
 import type { Env } from "./core";
 
-const PATH = /^\/(avatars|projects|favicons)\/[\w.-]+\.(webp|png|svg|ico|jpg)$/;
+const PATH =
+  /^\/(avatars|projects|favicons|uploads)\/[\w.-]+\.(webp|png|svg|ico|jpg)$/;
 // a browser keeps a photo for a day; we keep it ten minutes, so the photo of someone who left is gone soon after they are
 const KEEP =
   "public, max-age=86400, s-maxage=600, stale-while-revalidate=604800";

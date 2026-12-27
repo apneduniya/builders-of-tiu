@@ -5,17 +5,16 @@
 // So it holds what is shown, as it is shown: the drawing of the board, not everyone's scores, or one point for anyone would
 // be news on every page.
 import { createHash } from "node:crypto";
-import type { Project } from "@pipeline/projects";
 import { type Field, fieldOf } from "@/features/profile/field";
 import { type Race, raceOf } from "@/features/profile/race";
 import { fastestWayUp, type Tip } from "./advice";
 import { type FeedItem, itemOf } from "./feed-item";
+import { type Listing, listingsOf } from "./listings";
 import { bqGain, type Payoff, payoff } from "./payoff";
-import { projectPage } from "./project-pages";
 import { moreLike, type Tile, tilesOf } from "./project-tiles";
 import type { Release } from "./release";
 import { everyoneOn } from "./rows";
-import type { BoardId, Level, Person, Repo, Row } from "./types";
+import type { BoardId, Level, Person, Row } from "./types";
 
 /** How far the next person is: "0.1 BQ behind" whoever is a place up or, at #1, "0.1 BQ ahead of" the runner-up. */
 export type Gap = { text: string; who: { id: string; name: string } };
@@ -46,10 +45,15 @@ export type Profile = {
   recent: FeedItem[];
   /** pictures, stacks and links of their projects, by name; a project we haven't looked at isn't in it */
   projects: Release["projects"];
-  /** who wrote each project that has a page of its own (project-pages.ts), by its name */
-  crews: Record<string, Crew[]>;
-  /** and three others to look at after it */
-  next: Record<string, Tile[]>;
+  /** their projects that have a page of their own (listings.ts), by the end of its address */
+  pages: Record<string, ProjectPage>;
+};
+
+/** One project's own page: what it says, who wrote it, and three others to look at after it. */
+export type ProjectPage = Omit<Listing, "person" | "slug" | "project"> & {
+  project: Omit<Listing["project"], "contributors">;
+  crew: Crew[];
+  next: Tile[];
 };
 
 /** Someone who wrote part of a project: a person on the site, or only their GitHub account. */
@@ -84,13 +88,14 @@ function gapOf(ranked: Row[], me: Row | undefined): Gap | null {
 }
 
 type Shown = Pick<Release, "snapshot" | "feed" | "projects"> &
-  Partial<Pick<Release, "removed">>;
+  Partial<Pick<Release, "removed" | "added">>;
 
 /** Everyone's profile in this release, each worked out when it is asked for. */
 export function profilesOf({
   snapshot: s,
   feed,
   projects,
+  added,
   removed = [],
 }: Shown) {
   const board = (b: BoardId) => {
@@ -112,8 +117,8 @@ export function profilesOf({
   );
   const gone = new Set(removed);
   /** The owner is always there: commits from an address GitHub doesn't know aren't counted for anyone. */
-  const crewOf = (owner: Person, r: Repo, known: Project): Crew[] => {
-    const all = known.contributors ?? [];
+  const crewOf = ({ person: owner, repo: r, project }: Listing): Crew[] => {
+    const all = project.contributors ?? [];
     const own = owner.github!.toLowerCase();
     return (
       all.some((c) => c.login.toLowerCase() === own)
@@ -140,7 +145,11 @@ export function profilesOf({
     });
   };
 
-  const tiles = tilesOf({ snapshot: s, projects });
+  const listed = listingsOf({ snapshot: s, projects, added });
+  const theirs = new Map<string, Listing[]>();
+  for (const l of listed)
+    theirs.set(l.person.id, [...(theirs.get(l.person.id) ?? []), l]);
+  const tiles = tilesOf({ snapshot: s, projects, added }, listed);
 
   return (id: string): Profile | null => {
     const p = byId.get(id);
@@ -202,22 +211,23 @@ export function profilesOf({
           const known = projects[`${p.github}/${r.name}`];
           if (!known) return [];
           // shown only on a project's own page, through its crew
-          const { contributors: _, ...rest } = known;
+          const { contributors: _, asked: __, ...rest } = known;
           return [[r.name, rest]];
         }),
       ),
-      crews: Object.fromEntries(
-        (p.gh?.repos ?? []).flatMap((r) => {
-          const known = projects[`${p.github}/${r.name}`];
-          return known && projectPage(p, r, known)
-            ? [[r.name, crewOf(p, r, known)]]
-            : [];
-        }),
-      ),
-      next: Object.fromEntries(
-        (p.gh?.repos ?? []).flatMap((r) => {
-          const page = projectPage(p, r, projects[`${p.github}/${r.name}`]);
-          return page ? [[r.name, moreLike(page, tiles)]] : [];
+      pages: Object.fromEntries(
+        (theirs.get(id) ?? []).map((l) => {
+          const { person: _, slug, project, ...rest } = l;
+          const { contributors: __, ...shown } = project;
+          return [
+            slug,
+            {
+              ...rest,
+              project: shown,
+              crew: crewOf(l),
+              next: moreLike(l.page, tiles),
+            },
+          ];
         }),
       ),
     };

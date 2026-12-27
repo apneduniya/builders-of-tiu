@@ -4,7 +4,7 @@
 //   every 5 s      has anyone claimed, joined, linked LeetCode or changed their settings?
 //   every 2 min    has anyone pushed, merged, starred up or solved something? (changes.ts asks about everyone at once)
 //   all the time   whoever we asked about longest ago, for what a push doesn't show: name, photo, bio, links
-//   every 30 min   the projects looked at longest ago, each once a week: their picture, live link and tools (projects.ts)
+//   every 30 min   the projects looked at longest ago, each once a week: their picture, live link and tools (projects.ts), and whether they go on /projects (pick.ts)
 //   once a day     new students and hackathons
 //
 // And it works through whoever changed, a few at a time, the people who are waiting for it first: fetch.ts asks about them
@@ -61,7 +61,7 @@ async function step(cmd: string[], env: Record<string, string> = {}, cwd = PIPEL
 
 /** Everything the site shows, without the times it was made. */
 async function contents(): Promise<string> {
-  const files = await Promise.all([paths.snapshot, paths.activity, paths.projects, paths.hackathons, paths.repo, paths.removed].map((f) => readJson<Record<string, unknown> | null>(f, null)));
+  const files = await Promise.all([paths.snapshot, paths.activity, paths.projects, paths.hackathons, paths.repo, paths.removed, paths.submitted, paths.picks].map((f) => readJson<Record<string, unknown> | null>(f, null)));
   const { urls = [], hosts = [] } = await readJson<Partial<Unsafe>>(paths.unsafe, {});
   files.push({ urls, hosts });
   const TIMES = new Set(["generatedAt", "dataAt", "checkedAt"]);
@@ -78,8 +78,8 @@ async function release(s: State): Promise<boolean> {
 }
 
 async function claimsMark(): Promise<string> {
-  const [m] = await sql<{ claims: string; joins: string; queued: number }>(
-    "SELECT (SELECT COUNT(*) || ' ' || COALESCE(MAX(updated_at), '') FROM claims) AS claims, (SELECT COUNT(*) || ' ' || COALESCE(MAX(created_at), '') || ' ' || COALESCE(SUM(status = 'joined'), 0) FROM join_requests) AS joins, (SELECT COUNT(*) FROM lc_challenges WHERE queued = 1 AND expires_at > unixepoch()) AS queued",
+  const [m] = await sql<{ claims: string; joins: string; projects: string; queued: number }>(
+    "SELECT (SELECT COUNT(*) || ' ' || COALESCE(MAX(updated_at), '') FROM claims) AS claims, (SELECT COUNT(*) || ' ' || COALESCE(MAX(created_at), '') || ' ' || COALESCE(SUM(status = 'joined'), 0) FROM join_requests) AS joins, (SELECT COUNT(*) || ' ' || COALESCE(MAX(updated_at), '') FROM projects) AS projects, (SELECT COUNT(*) FROM lc_challenges WHERE queued = 1 AND expires_at > unixepoch()) AS queued",
   );
   // a LeetCode code we couldn't check is tried again every few minutes, until it runs out
   return JSON.stringify([m, m?.queued ? Math.floor(Date.now() / EVERY.codes) : 0]);
@@ -206,6 +206,8 @@ async function main() {
   /** Looks at projects beside the work, since pages of other sites can be slow. One run at a time: each writes the whole list. */
   const picture = (...which: string[]) => {
     picturing ??= step(["timeout", "300", "bash", "../web/scripts/heavy.sh", "bun", "src/projects.ts", ...which])
+      // a picture is what decides whether a project goes on /projects by itself
+      .then(() => step(["bun", "src/pick.ts"]).then((out) => log(out.trim().split("\n").at(-1)!), (e) => log((e as Error).message)))
       .then(() => (poked = true), (e) => log((e as Error).message))
       .finally(() => {
         picturing = null;

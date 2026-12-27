@@ -5,7 +5,6 @@ import { PixelMark } from "@/components/pixel/mark";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { asset } from "@/lib/base";
 import { nf } from "@/lib/format";
-import { projectPage } from "@/lib/project-pages";
 import { STACK } from "@/lib/stack-names";
 import type { Repo } from "@/lib/types";
 import { OwnerOnly } from "./owner-only";
@@ -33,6 +32,7 @@ export function ProjectCard({
   owner,
   repo: r,
   project: p,
+  page,
 }: {
   /** whose profile this is on */
   id: string;
@@ -40,8 +40,9 @@ export function ProjectCard({
   repo: Repo;
   /** its picture, stack and links (pipeline/src/projects.ts); one we haven't looked at shows its language and GitHub */
   project: Project | null;
+  /** its own page here, when it has one */
+  page?: `/u/${string}/p/${string}`;
 }) {
-  const page = projectPage({ id, github: owner }, r, p);
   const stack = p?.stack.length ? p.stack : stackOf({}, [], r.lang);
   const picture = p?.shot && (
     // biome-ignore lint/performance/noImgElement: static export, images are pre-sized WebP
@@ -123,10 +124,13 @@ export function ProjectLinks({
   owner,
   name,
   project: p,
+  children,
 }: {
   owner: string;
   name: string;
   project: Pick<Project, "live" | "demo"> | null;
+  /** one more, after them */
+  children?: React.ReactNode;
 }) {
   return (
     <div className="open">
@@ -157,6 +161,7 @@ export function ProjectLinks({
         <span className={p?.live && p.demo ? "px-sr" : undefined}>GitHub</span>
         <span className="px-sr">repository of {name}</span>
       </a>
+      {children}
     </div>
   );
 }

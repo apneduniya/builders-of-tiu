@@ -12,6 +12,8 @@ import * as me from "./functions/api/me";
 import * as app from "./functions/api/me/app";
 import * as challenge from "./functions/api/me/leetcode/challenge";
 import * as verify from "./functions/api/me/leetcode/verify";
+import * as picture_ from "./functions/api/me/picture";
+import * as projects from "./functions/api/me/projects";
 import * as repos from "./functions/api/me/repos";
 import * as unclaim from "./functions/api/me/unclaim";
 import * as fresh from "./functions/api/new";
@@ -53,6 +55,8 @@ const API: Record<string, Module> = {
   "/api/me/app": app,
   "/api/me/leetcode/challenge": challenge,
   "/api/me/leetcode/verify": verify,
+  "/api/me/picture": picture_,
+  "/api/me/projects": projects,
   "/api/me/repos": repos,
   "/api/me/unclaim": unclaim,
   "/api/new": fresh,

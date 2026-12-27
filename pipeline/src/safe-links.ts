@@ -8,6 +8,7 @@ import type { Feed } from "./feed";
 import { paths, readJson, writeJson } from "./lib/paths";
 import type { Project } from "./projects";
 import type { Snapshot } from "./schema";
+import { type Entry, isOff } from "./submitted";
 
 export type Unsafe = {
   /** flagged by Google, as we link to them */
@@ -16,7 +17,7 @@ export type Unsafe = {
   hosts: string[];
 };
 type Known = Unsafe & { asked: Record<string, number> };
-type Data = { snapshot: Snapshot; feed: Pick<Feed, "events" | "archive">; projects: Record<string, Project> };
+type Data = { added?: Entry[]; snapshot: Snapshot; feed: Pick<Feed, "events" | "archive">; projects: Record<string, Project> };
 
 const AGAIN = 30 * 60_000;
 /** The most Safe Browsing takes in one question. */
@@ -25,10 +26,11 @@ const MOST = 500;
 const BRAND = /clone|netflix|spotify|amazon|flipkart|paypal|paytm|phonepe|instagram|facebook|whatsapp|metamask|binance|coinbase|hotstar/i;
 
 /** Every outside address the site would link to. */
-export function linksOf({ snapshot, feed, projects }: Data): string[] {
+export function linksOf({ snapshot, feed, projects, added = [] }: Data): string[] {
   const all = [
     ...snapshot.people.flatMap((p) => [p.website, ...(p.gh?.repos.map((r) => r.homepage) ?? [])]),
     ...Object.values(projects).flatMap((p) => [p.live, p.demo]),
+    ...added.flatMap((e) => (isOff(e) ? [] : [e.live])),
     ...[...feed.events, ...(feed.archive ?? [])].map((e) => e.live),
   ];
   return [...new Set(all.filter((u): u is string => !!u && /^https?:\/\//i.test(u)))];
@@ -114,6 +116,7 @@ if (import.meta.main) {
     snapshot: await readJson<Snapshot>(paths.snapshot, { people: [] } as unknown as Snapshot),
     feed: await readJson<Data["feed"]>(paths.activity, { events: [] }),
     projects: await readJson<Data["projects"]>(paths.projects, {}),
+    added: await readJson<Entry[]>(paths.submitted, []),
   });
   const now = await check(links, was, Date.now(), (urls) => flagged(urls, key));
   await writeJson(paths.unsafe, { ...now, hosts });

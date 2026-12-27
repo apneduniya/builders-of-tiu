@@ -1,4 +1,5 @@
 import "server-only";
+import { type ProjectRow, readEntry } from "@pipeline/submitted";
 import { cache } from "react";
 import { type Week, weekOf } from "@/features/board/week";
 import { claimIndexOf } from "./claim-index";
@@ -24,14 +25,24 @@ const edited = cache(async (): Promise<Release> => {
   const r = await latest();
   const env = bindings();
   if (!env) return r;
-  const { results } = await env.DB.prepare(
-    "SELECT person_id, class_of, dept, linkedin, pins, pin_cards FROM claims",
-  ).all<Edit>();
+  const [{ results }, own] = await Promise.all([
+    env.DB.prepare(
+      "SELECT person_id, class_of, dept, linkedin, pins, pin_cards FROM claims",
+    ).all<Edit>(),
+    env.DB.prepare(
+      "SELECT repo, person_id, data, off, added_at FROM projects ORDER BY added_at, repo",
+    ).all<ProjectRow>(),
+  ]);
   return {
     ...r,
+    // all of them: one taken down since the release is gone at once too
+    added: own.results.flatMap(readEntry),
     snapshot: { ...r.snapshot, people: withEdits(r.snapshot.people, results) },
   };
 });
+
+/** Everything as it is now. It doesn't mark the page: whoever uses it says what redraws it. */
+export const current = () => edited();
 
 /** The scores a page is drawn from: it is drawn again with every release. */
 export async function snapshot(): Promise<Snapshot> {

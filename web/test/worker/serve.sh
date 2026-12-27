@@ -23,6 +23,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$STATE/app.pe
   echo 'GITHUB_WEB="http://127.0.0.1:4411"'
   echo 'GITHUB_API="http://127.0.0.1:4411"'
   echo 'LEETCODE_API="http://127.0.0.1:4411/graphql"'
+  echo 'LINKS="http://127.0.0.1:4411"'
   echo 'GITHUB_APP_ID="1"'
   echo 'PREVIEW=""'
   printf 'GITHUB_APP_PRIVATE_KEY="%s"\n' "$(cat "$STATE/app.pem")"

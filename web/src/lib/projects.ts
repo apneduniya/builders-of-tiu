@@ -1,13 +1,15 @@
 import "server-only";
-import { people } from "./data";
+import { current } from "./data";
 import { type Tile, tilesOf } from "./project-tiles";
-import { release } from "./release";
+import { drawnFrom, RELEASE } from "./release";
 
 /** The gallery (project-tiles.ts), with what owners have changed about themselves since the release. */
 export async function projectsWithPages(): Promise<Tile[]> {
-  const { snapshot, projects } = await release();
+  await drawnFrom(RELEASE);
+  const { snapshot, projects, added } = await current();
   return tilesOf({
-    snapshot: { ...snapshot, people: await people() },
+    snapshot,
     projects,
+    added,
   });
 }
