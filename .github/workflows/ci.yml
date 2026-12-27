@@ -48,7 +48,7 @@ jobs:
           site=$(echo "$files" | grep -E '^(web/|pipeline/src/|\.github/workflows/)' \
             | grep -vE '\.test\.ts$|^web/(functions|server|migrations|e2e-claims|test/worker)/' | head -1)
           echo "site=$([ -n "$site" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "claims=$(has '^web/(functions|server|migrations|e2e-claims|test/worker)/|^web/src/(features/claim|lib/claims)|^pipeline/src/claims|^web/(worker|open-next\.config)\.ts|^web/wrangler\.|^web/scripts/(worker-build|sheets)|^web/src/(lib/(release|edits|claim-index|cloudflare|first-paint)|app/internal)|^web/playwright\.claims|^\.github/workflows/')" >> "$GITHUB_OUTPUT"
+          echo "claims=$(has '^web/(functions|server|migrations|e2e-claims|test/worker)/|^web/src/(features/claim|lib/claims)|^pipeline/src/claims|^web/(worker|open-next\.config)\.ts|^web/wrangler\.|^web/scripts/(worker-build|sheets)|^web/src/(lib/(release|edits|claim-index|cloudflare|first-paint|browser-copy)|app/internal)|^web/playwright\.claims|^\.github/workflows/')" >> "$GITHUB_OUTPUT"
 
   fast:
     needs: changes

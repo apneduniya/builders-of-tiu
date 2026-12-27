@@ -10,6 +10,8 @@ The site was files (`output: "export"`). Any change, even one student ticking on
 - **A release is one immutable file.** The pipeline uploads `releases/<version>.json` to R2 and asks the site to switch (`/internal/release`, signed). Ranks only make sense together, so a page never mixes two releases.
 - **What owners change about themselves is read from D1** when a page is drawn (`web/src/lib/edits.ts`), and saving redraws the pages that show it.
 - **Two tags:** `release` (every page) and `owner:<id>` (one person's page and share images). Both take effect at once: whoever asks next waits a second or so for the new page. (Until 27 Dec 2026 a release let the old page be shown for five minutes more. A tag has one expiry time, so each release put it off again, and pages hours old were handed out.)
+- **A browser asks before it shows its own copy** (`web/src/lib/browser-copy.ts`). Next's caching rule is written for a CDN, and browsers follow its second half: for a month they could show an old copy first and check afterwards. (Until 27 Dec 2026 they did. Someone coming back got yesterday's page, and a copy from before a deploy made the page load itself again.)
+- **An open tab never reloads by itself.** Next answers a refresh that fails, or that comes from newer code, with a full load, so the tab asks `/version.json` first. Without an answer it waits. When the code is new it stays as it is, numbers included, and the next link brings both.
 - **Pictures** come from R2 through the Worker, so a new photo needs no deploy.
 - **A deploy is for code only**, and ends by redrawing everything from live data.
 

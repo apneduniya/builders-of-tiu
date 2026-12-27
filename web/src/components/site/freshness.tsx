@@ -5,7 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef } from "react";
 import { InPlace } from "@/components/site/in-place";
 import { useLive } from "@/hooks/use-live";
+import { CODE } from "@/lib/code";
 import {
+  askLive,
   claimIndexQuery,
   feedKeysQuery,
   feedQuery,
@@ -38,6 +40,10 @@ const LATER = 5_000;
  * new numbers take their places: no reload, no scroll, and never in the middle of something. The lists the browser fetched
  * on its own are fetched again with it, so they never disagree with the page. If the page can't catch up, the next link is
  * a full load.
+ *
+ * Next has its own answer to a refresh that fails, or that comes from newer code: it loads the whole page again, under
+ * whoever is reading. So something small is asked first. No answer: the connection is gone, and the page waits for it. Newer
+ * code: only a full load can bring that, and it waits for the next link.
  */
 export function Freshness({ version }: { version: string }) {
   const path = usePathname();
@@ -89,16 +95,22 @@ export function Freshness({ version }: { version: string }) {
     usePage.setState({ outdated });
     if (!outdated) return;
     let asked = 0;
-    const ask = () => {
-      if (document.hidden || busy(path)) {
-        timer = setTimeout(ask, LATER);
-        return;
-      }
+    let gone = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const later = (ms: number) => {
+      timer = setTimeout(ask, ms);
+    };
+    const ask = async () => {
+      if (document.hidden || busy(path)) return later(LATER);
+      const live = await askLive().catch(() => null);
+      if (gone) return;
+      if (!live) return later(LATER);
+      if (live.code && live.code !== CODE) return;
       startTransition(() => router.refresh());
       const wait = AGAIN[asked++];
-      if (wait) timer = setTimeout(ask, wait);
+      if (wait) later(wait);
     };
-    let timer = setTimeout(ask, Math.random() * FIRST);
+    later(Math.random() * FIRST);
     // Before React's router sees the click, so the browser follows the link itself and loads the new release.
     const follow = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.("a[href]");
@@ -109,6 +121,7 @@ export function Freshness({ version }: { version: string }) {
     };
     window.addEventListener("click", follow, true);
     return () => {
+      gone = true;
       clearTimeout(timer);
       window.removeEventListener("click", follow, true);
     };

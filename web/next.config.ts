@@ -45,6 +45,8 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_CLAIMS: process.env.NEXT_PUBLIC_CLAIMS ?? "",
     // open tabs listen for new releases (hooks/use-live.ts); "1" where the Worker answers
     NEXT_PUBLIC_LIVE: process.env.NEXT_PUBLIC_LIVE ?? "",
+    // names this deploy's code (lib/code.ts)
+    NEXT_PUBLIC_CODE: process.env.NEXT_PUBLIC_CODE ?? "",
     // the GitHub App for verified private work (ADR 0008); empty hides that option
     NEXT_PUBLIC_GITHUB_APP_SLUG: process.env.NEXT_PUBLIC_GITHUB_APP_SLUG ?? "",
   },

@@ -65,15 +65,18 @@ export const newQuery = queryOptions({
   refetchOnWindowFocus: true,
 });
 
-/** Which build is live. The page already knows its own, so nothing is asked until the tab has been open a while. */
+/** Which release and which code (lib/code.ts) are live now: a hundred bytes, never from the browser's own copy. */
+export async function askLive() {
+  const r = await fetch(asset("/version.json"), { cache: "no-store" });
+  if (!r.ok) throw new Error(`version: ${r.status}`);
+  return (await r.json()) as { version: string; code?: string };
+}
+
+/** Which release is live. The page already knows its own, so nothing is asked until the tab has been open a while. */
 export const versionQuery = (own: string) =>
   queryOptions({
     queryKey: ["version"],
-    queryFn: async () => {
-      const r = await fetch(asset("/version.json"), { cache: "no-store" });
-      if (!r.ok) throw new Error(`version: ${r.status}`);
-      return ((await r.json()) as { version: string }).version;
-    },
+    queryFn: async () => (await askLive()).version,
     initialData: own,
     staleTime: 60_000,
     refetchInterval: 5 * 60_000, // only while the tab is visible

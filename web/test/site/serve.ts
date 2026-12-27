@@ -1,6 +1,7 @@
 // The built site for the browser tests: Next's own server, with each page finished as the Worker finishes it
-// (src/lib/first-paint.ts), so the tests see what visitors see. Run by playwright.config.ts: bun test/site/serve.ts <port>
+// (src/lib/first-paint.ts, src/lib/browser-copy.ts), so the tests see what visitors see. Run by playwright.config.ts: bun test/site/serve.ts <port>
 import { join } from "node:path";
+import { askFirst } from "../../src/lib/browser-copy";
 import { painted } from "../../src/lib/first-paint";
 
 const web = join(import.meta.dir, "..", "..");
@@ -31,14 +32,16 @@ const ask = async (req: Request) => {
   url.port = String(port + 1);
   const headers = new Headers(req.headers);
   headers.set("accept-encoding", "identity");
-  return painted(
-    await fetch(url, {
-      method: req.method,
-      headers,
-      body: req.body,
-      redirect: "manual",
-    }),
-    sheets,
+  return askFirst(
+    await painted(
+      await fetch(url, {
+        method: req.method,
+        headers,
+        body: req.body,
+        redirect: "manual",
+      }),
+      sheets,
+    ),
   );
 };
 // the port opens once Next answers, which is what Playwright waits for
