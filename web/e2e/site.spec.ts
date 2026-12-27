@@ -230,10 +230,15 @@ test("on a phone, search's code is already there when you tap @phone", async ({
   page.on("request", (r) => {
     if (r.resourceType() === "script") scripts.push(r.url());
   });
+  // fetched once the page is idle, at the latest 4 s after it loaded; the palette's own code has its field's name in it
+  const code = page.waitForResponse(
+    async (r) =>
+      r.request().resourceType() === "script" &&
+      (await r.text()).includes("student-search"),
+    { timeout: 8_000 },
+  );
   await page.goto("./");
-  await page.waitForLoadState("networkidle");
-  // fetched once the page is idle, at the latest 4 s after it loaded
-  await page.waitForTimeout(4_500);
+  await code;
   await page.waitForLoadState("networkidle");
   const before = scripts.length;
   const dialog = page.getByRole("dialog");
@@ -1644,8 +1649,8 @@ test("the river and the run share one hour, both ways", async ({ page }) => {
 test("the cat wakes when poked, and finds its way back to bed after being dropped", async ({
   page,
 }) => {
-  test.slow(); // it takes its time
   const errors = errorsOf(page);
+  await page.clock.install();
   await page.goto("./");
   const cat = page.getByRole("button", { name: "Wake the cat" });
   const asleep = cat.locator("canvas[hidden]");
@@ -1662,7 +1667,8 @@ test("the cat wakes when poked, and finds its way back to bed after being droppe
   await expect(cat).toHaveAttribute("data-held", "");
   await page.mouse.up();
   await expect(says).toHaveText("That hurt.", { timeout: 20_000 });
-  await expect(asleep).toBeAttached({ timeout: 45_000 });
+  await page.clock.runFor(30_000); // the walk home, without waiting for it
+  await expect(asleep).toBeAttached();
   expect(errors).toEqual([]);
 });
 

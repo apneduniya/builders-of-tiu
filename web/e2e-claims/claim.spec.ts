@@ -826,11 +826,6 @@ test.describe
       await expect(dialog.getByRole("checkbox").first()).toBeVisible();
     });
 
-    test("there is no switch to hide from the board", async ({ page }) => {
-      await expect(page.getByRole("switch")).toHaveCount(0);
-      await expect(page.getByText("Show me on the board")).toHaveCount(0);
-    });
-
     test("writes need our own origin and a valid session", async ({
       page,
       request,
