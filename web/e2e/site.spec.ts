@@ -1,5 +1,13 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import {
+  expect,
+  type Page,
+  type Request,
+  type Route,
+  test,
+} from "@playwright/test";
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -1014,6 +1022,145 @@ const leaveMark = (page: Page) =>
 const kept = (page: Page) =>
   page.evaluate(() => (window as unknown as { kept?: boolean }).kept === true);
 
+/** The page asking for itself, not a link to it being made ready. */
+const forItself = (r: Request, path: string) => {
+  const h = r.headers();
+  return (
+    !!h.rsc && !h["next-router-prefetch"] && new URL(r.url()).pathname === path
+  );
+};
+/** Makes a release live that differs in nothing but its version, and says when the board has caught up with it. `answer` has
+ *  every ask of the board for itself; `give` answers it with the new page. */
+const releaseOnBoard = async (
+  page: Page,
+  answer: (r: Route, give: () => Promise<void>) => unknown,
+) => {
+  const { version } = (await (
+    await page.request.get("version.json")
+  ).json()) as { version: string };
+  const next = `${version.slice(0, -1)}Y`;
+  let heard = false;
+  let given = false;
+  await page.route("**/version.json", (r) => {
+    heard = true;
+    return r.fulfill({ json: { version: next } });
+  });
+  await page.route(
+    (u) => u.pathname === "/",
+    async (r) => {
+      if (!forItself(r.request(), "/")) return r.continue();
+      await answer(r, async () => {
+        const res = await r.fetch();
+        const body = (await res.text()).replaceAll(version, next);
+        given = true;
+        await r.fulfill({ response: res, body });
+      });
+    },
+  );
+  let lists = 0; // fetched again once the page is the new one
+  page.on("request", (r) => {
+    if (given && r.url().endsWith("/feed-keys.json")) lists++;
+  });
+  // the tab listens once React is up, which can be after the load event
+  await expect
+    .poll(async () => {
+      if (!heard) await away(page, 120_000);
+      return heard;
+    })
+    .toBe(true);
+  return () => lists > 0;
+};
+
+test("an open board downloads a release once, however long its answer takes", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("./");
+  await leaveMark(page);
+  let asked = 0;
+  page.on("request", (r) => {
+    if (forItself(r, "/")) asked++;
+  });
+  let arrive = () => {};
+  const arrived = new Promise<void>((ok) => {
+    arrive = ok;
+  });
+  const caughtUp = await releaseOnBoard(page, (_, give) => arrived.then(give));
+  // Time for the tab to ask again, but not to give up on an answer (30 s). A request of our own comes back after any it made
+  const wait = async () => {
+    for (let i = 0; i < 3; i++) {
+      await page.clock.fastForward(8_000);
+      await page.evaluate(() => fetch("version.json").then((r) => r.text()));
+    }
+  };
+  await expect
+    .poll(async () => {
+      await page.clock.fastForward(2_000);
+      return asked;
+    })
+    .toBeGreaterThan(0);
+  await wait();
+  expect(asked).toBe(1); // still on its way
+  expect(caughtUp()).toBe(false);
+  arrive();
+  await expect.poll(caughtUp).toBe(true);
+  await wait();
+  expect(asked).toBe(1);
+  expect(await kept(page)).toBe(true);
+});
+
+// Next would load the whole page again, or take it away when the answer stops halfway (lib/page-data.ts)
+for (const why of [
+  "is refused",
+  "fails",
+  "stops halfway",
+  "never comes",
+] as const)
+  test(`the board stays when its new data ${why}, and catches up later`, async ({
+    page,
+  }) => {
+    const half = createServer((_, res) => {
+      res.writeHead(200, { "content-type": "text/x-component" });
+      res.write('0:{"half":', () => setTimeout(() => res.destroy(), 100));
+    });
+    await new Promise<void>((ok) => half.listen(0, "127.0.0.1", ok));
+    const { port } = half.address() as AddressInfo;
+    await page.clock.install();
+    await page.goto("./");
+    await leaveMark(page);
+    let broken = 0;
+    let works = false;
+    const caughtUp = await releaseOnBoard(page, (r, give) => {
+      if (works) return give();
+      broken++;
+      if (why === "is refused") return r.abort();
+      if (why === "fails") return r.fulfill({ status: 500, body: "down" });
+      if (why === "never comes") return;
+      return r.continue({ url: `http://127.0.0.1:${port}/` });
+    });
+    const rows = page.locator("#board-list > li[data-id]");
+    await expect
+      .poll(async () => {
+        await page.clock.fastForward(10_000);
+        return broken;
+      })
+      .toBeGreaterThan(1);
+    expect(await kept(page)).toBe(true);
+    await expect(rows).toHaveCount(50);
+    expect(caughtUp()).toBe(false);
+
+    works = true;
+    await expect
+      .poll(async () => {
+        await page.clock.fastForward(10_000);
+        return caughtUp();
+      })
+      .toBe(true);
+    expect(await kept(page)).toBe(true);
+    await expect(rows).toHaveCount(50);
+    half.close();
+  });
+
 test("a tab catches up with a new release without a reload, and gives up politely", async ({
   page,
 }) => {
@@ -1022,14 +1169,7 @@ test("a tab catches up with a new release without a reload, and gives up politel
   await leaveMark(page);
   let asked = 0;
   page.on("request", (r) => {
-    const h = r.headers();
-    // the page asking for itself, not a link to it being made ready
-    if (
-      h.rsc &&
-      !h["next-router-prefetch"] &&
-      new URL(r.url()).pathname === "/method/"
-    )
-      asked++;
+    if (forItself(r, "/method/")) asked++;
   });
   await away(page, 120_000); // nothing new: left alone
   await page.waitForTimeout(500);
@@ -1135,13 +1275,7 @@ for (const changes of [false, true])
       });
     });
     page.on("request", (r) => {
-      const h = r.headers();
-      if (
-        h.rsc &&
-        !h["next-router-prefetch"] &&
-        new URL(r.url()).pathname === `/u/${id}/`
-      )
-        refreshed++;
+      if (forItself(r, `/u/${id}/`)) refreshed++;
     });
     await expect
       .poll(async () => {
