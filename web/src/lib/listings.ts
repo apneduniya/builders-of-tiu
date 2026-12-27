@@ -1,13 +1,8 @@
 // The projects with a page of their own: the ones we picked (project-pages.ts) and the ones people added (ADR 0018).
 import type { Project } from "@pipeline/projects";
 import { stackOf } from "@pipeline/stack";
-import { type Entry, isOff, type Role } from "@pipeline/submitted";
-import {
-  isPicked,
-  type ProjectKind,
-  projectIntro,
-  projectSlug,
-} from "./project-pages";
+import { type Entry, isOff, type Role, type Tag } from "@pipeline/submitted";
+import { introOf, projectSlug } from "./project-pages";
 import type { Release } from "./release";
 import type { Person, Repo } from "./types";
 
@@ -19,7 +14,8 @@ export type Listing = {
   full: string;
   title: string;
   does: string;
-  kind: ProjectKind;
+  kind: Tag["kind"];
+  tag: string | null;
   repo: Pick<Repo, "name" | "description" | "stars" | "lang" | "commits">;
   project: Omit<Project, "checkedAt">;
   /** its pictures as addresses, the leading one first; none until one is taken */
@@ -56,9 +52,8 @@ export function listingsOf({
     const picked = repos.flatMap((repo): Listing[] => {
       const full = `${person.github}/${repo.name}`;
       const project = projects[full];
-      const intro = person.github && projectIntro(person.github, repo.name);
+      const intro = introOf(person, repo, project);
       if (said.has(full.toLowerCase()) || !project || !intro) return [];
-      if (!isPicked(person, repo, project)) return [];
       return [
         {
           person,
@@ -66,6 +61,7 @@ export function listingsOf({
           full,
           title: repo.name,
           ...intro,
+          tag: null,
           repo,
           project,
           shots: [`/projects/${project.shot}`],
@@ -93,6 +89,7 @@ export function listingsOf({
           title: e.name,
           does: e.does,
           kind: e.kind,
+          tag: e.tag,
           repo: {
             name,
             description: shown?.description ?? null,

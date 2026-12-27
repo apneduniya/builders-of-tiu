@@ -55,7 +55,7 @@ export function projectMessage(prev: Entry[], now: Entry[]): string | null {
   const had = new Set(prev.filter((e) => !isOff(e)).map((e) => e.repo.toLowerCase()));
   const fresh = now.flatMap((e) => (isOff(e) || had.has(e.repo.toLowerCase()) ? [] : [e]));
   if (!fresh.length) return null;
-  return `Builders of TIU: ${fresh.length === 1 ? "a new project" : `${fresh.length} new projects`} on /projects.\n${fresh.map((e) => `*${e.name}* by ${e.person}: ${e.does}\n${e.live}`).join("\n")}\nNot right? Tell me and I'll take it down.`;
+  return `Builders of TIU: ${fresh.length === 1 ? "a new project" : `${fresh.length} new projects`} on /projects.\n${fresh.map((e) => `*${e.name}* by ${e.person}: ${e.does}\n${e.live}${e.tag ? `\nNew tag they wrote: _${e.tag}_` : ""}`).join("\n")}\nNot right? Tell me and I'll take it down.`;
 }
 
 async function main() {

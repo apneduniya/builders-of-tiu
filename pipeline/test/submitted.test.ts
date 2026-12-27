@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import { cleanDemo, cleanLink, cleanProject, isOff, readEntry } from "../src/submitted";
+import { cleanDemo, cleanLink, cleanProject, isOff, readEntry, tagKey } from "../src/submitted";
 
 const good = { name: " Snip ", does: "Blocks ads and trackers.", kind: "tools", live: "getsnip.pages.dev", about: "One.\r\n\r\n\r\n\r\nTwo.", demo: "https://youtu.be/OL2nFczDWso?t=3", looking: ["AI", "Design"], shots: [] };
 
 test("a project as typed, tidied", () => {
   expect(cleanProject(good)).toEqual({
     ok: true,
-    value: { name: "Snip", does: "Blocks ads and trackers", kind: "tools", live: "https://getsnip.pages.dev/", about: "One.\n\nTwo.", demo: "https://www.youtube.com/watch?v=OL2nFczDWso", looking: ["Design", "AI"], shots: [] },
+    value: { name: "Snip", does: "Blocks ads and trackers", kind: "tools", tag: null, live: "https://getsnip.pages.dev/", about: "One.\n\nTwo.", demo: "https://www.youtube.com/watch?v=OL2nFczDWso", looking: ["Design", "AI"], shots: [] },
   });
 });
 
@@ -26,6 +26,20 @@ test("says which field is wrong", () => {
   expect(bad({ shots: ["../../avatars/x.webp"] })).toBe("shots");
   expect(bad({ shots: Array(5).fill("riya-abcdefgh12345678.webp") })).toBe("shots");
   expect(cleanProject(null).ok).toBe(false);
+});
+
+test("a tag of their own, unless it is one of ours by another name", () => {
+  const tag = (t: unknown) => {
+    const r = cleanProject({ ...good, kind: "other", tag: t });
+    return r.ok ? [r.value.kind, r.value.tag, tagKey(r.value)] : r.field;
+  };
+  expect(tag(" Campus  life ")).toEqual(["other", "Campus life", "x-campus-life"]);
+  expect(tag("campus LIFE")).toEqual(["other", "campus LIFE", "x-campus-life"]);
+  expect(tag("developer tools")).toEqual(["code", null, "code"]);
+  expect(tag("E-commerce")).toEqual(["shop", null, "shop"]);
+  for (const t of [undefined, "", "x", '"] {}', "<b>", "constructor!", "call 9876543210", "x".repeat(21)]) expect(tag(t)).toBe("tag");
+  // left over from before they chose one of ours
+  expect(cleanProject({ ...good, tag: "Campus life" })).toMatchObject({ value: { kind: "tools", tag: null } });
 });
 
 test("links: https to a real host only", () => {

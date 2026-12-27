@@ -1,10 +1,11 @@
 // The projects we picked ourselves. No aliases in here: the claim API reads it too.
-import type { ProjectKind } from "../../../pipeline/src/submitted";
+import type { Intro, ProjectKind } from "../../../pipeline/src/submitted";
 
 /**
  * Projects with a page of their own: /u/<person>/p/<project>/. A trial (27 Dec 2026): each has something running, says what it
  * is, and had its picture looked at by a person. Left out: portfolios, copies of a known site, pages that are only a login or
- * a loading screen, and pictures of something else. More join if search engines list these and people open them.
+ * a loading screen, and pictures of something else. Others go in by the same rules on their own (pipeline/src/pick.ts); these
+ * lines were written by hand, so they win.
  *
  * Each has what it is for, and what it does in words anyone reads: written by hand from its README, a fact and never praise,
  * short enough (44 letters) to fit one line under its picture.
@@ -14,7 +15,7 @@ const PICKED: Record<string, [kind: ProjectKind, does: string]> = {
     "study",
     "Ranks TIU students on what they build",
   ],
-  "MohakGupta2004/ChainWork": ["money", "Post freelance jobs, or bid on them"],
+  "MohakGupta2004/ChainWork": ["work", "Post freelance jobs, or bid on them"],
   "AnuragRoy485/hazir": ["daily", "Guest lists with a live headcount"],
   "workforakng/sharebite-platform": [
     "public",
@@ -25,27 +26,24 @@ const PICKED: Record<string, [kind: ProjectKind, does: string]> = {
     "Helps blind swimmers hold a straight line",
   ],
   "AdityaSeth777/Audio-SpectraCLI": [
-    "tools",
+    "music",
     "Shows live sound as a frequency graph",
   ],
   "parthasdey2304/doctoMPT-v2": [
     "health",
     "Talk to an AI doctor by voice and video",
   ],
-  "emtypyie/Emtypyie.cli": [
-    "tools",
-    "Installs EMTYPYIE’s apps from a terminal",
-  ],
+  "emtypyie/Emtypyie.cli": ["code", "Installs EMTYPYIE’s apps from a terminal"],
   "Arhanabdullah/Gradia": ["study", "Manages and publishes exam results"],
   "Boredooms/Moodwave-CLI": [
-    "tools",
+    "music",
     "Plays music to match the code you write",
   ],
   "Boredooms/midnight": [
     "money",
     "Private voting with results anyone can check",
   ],
-  "Boredooms/Trustlens": ["tools", "Checks if a link or message is a scam"],
+  "Boredooms/Trustlens": ["safety", "Checks if a link or message is a scam"],
   "ronisarkar-official/remarkio": [
     "tools",
     "Drafts LinkedIn comments in your tone",
@@ -58,7 +56,7 @@ const PICKED: Record<string, [kind: ProjectKind, does: string]> = {
     "money",
     "Swaps cash and digital money at local shops",
   ],
-  "aryanul/E-commerce": ["daily", "A starter online shop with cart and login"],
+  "aryanul/E-commerce": ["shop", "A starter online shop with cart and login"],
   "Barnali722/UrbanEye": ["public", "Report problems in your city"],
   "Pranajit01/caresync": ["health", "Hospital queues and free beds, live"],
   "abjoraj-biswas/snip": ["tools", "Blocks ads and trackers"],
@@ -68,18 +66,18 @@ const PICKED: Record<string, [kind: ProjectKind, does: string]> = {
     "tools",
     "Converts and compresses files in the browser",
   ],
-  "ankitsingh794/waymate": ["daily", "Plans trips together with friends"],
-  "Sangramjeet18/RASOI": ["daily", "Food and recipes to explore"],
+  "ankitsingh794/waymate": ["travel", "Plans trips together with friends"],
+  "Sangramjeet18/RASOI": ["food", "Food and recipes to explore"],
   "tanishasamanta14/AgriVisionAI": [
-    "public",
+    "nature",
     "Spots plant diseases from a photo",
   ],
   "Kingnayab007/Classic-Cobra": [
-    "fun",
+    "games",
     "The snake game, with portals and levels",
   ],
   "RonakBairagi/SONICFORGE_AI": [
-    "fun",
+    "music",
     "Makes music and sound effects with AI",
   ],
   "RonakBairagi/SignalDesk_AI": [
@@ -98,7 +96,7 @@ const PICKED: Record<string, [kind: ProjectKind, does: string]> = {
     "health",
     "Find doctors and hospitals near you",
   ],
-  "tewariruma/furniture-ecommerce": ["daily", "An online furniture shop"],
+  "tewariruma/furniture-ecommerce": ["shop", "An online furniture shop"],
   "soumojit622/Chromatic--Invoice-App": [
     "money",
     "Sends invoices and payment reminders",
@@ -108,7 +106,7 @@ const PICKED: Record<string, [kind: ProjectKind, does: string]> = {
     "Checks documents for government schemes",
   ],
   "Ujjayini-101/ViscaraiAssist": [
-    "study",
+    "work",
     "Suggests careers and what to learn next",
   ],
 };
@@ -117,7 +115,7 @@ const picked = new Map(
 );
 
 /** What a picked project is for and what it does. */
-export function projectIntro(owner: string, repo: string) {
+export function projectIntro(owner: string, repo: string): Intro | null {
   const it = picked.get(`${owner}/${repo}`.toLowerCase());
   return it ? { kind: it[0], does: it[1] } : null;
 }

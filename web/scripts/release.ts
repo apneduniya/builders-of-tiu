@@ -14,6 +14,7 @@ import {
 import { basename, dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { type Unsafe, withoutUnsafe } from "@pipeline/safe-links";
+import { type Intro, withIntros } from "@pipeline/submitted";
 import { S3Client } from "bun";
 import sharp from "sharp";
 import { claimIndexOf } from "../src/lib/claim-index";
@@ -206,7 +207,11 @@ const everything = {
     days: 30,
     events: [],
   },
-  projects: read<Release["projects"]>(arg.data!, "projects.json") ?? {},
+  projects: withIntros(
+    read<Release["projects"]>(arg.data!, "projects.json") ?? {},
+    read<Record<string, { intro: Intro | null }>>(arg.private!, "picks.json") ??
+      {},
+  ),
   hackathons: read<Release["hackathons"]>(arg.data!, "hackathons.json"),
   repo: read<Release["repo"]>(arg.data!, "repo.json"),
   added: read<Release["added"]>(arg.private!, "submitted.json") ?? [],
@@ -258,6 +263,18 @@ await Promise.all([
   put(
     "claim-index.json",
     JSON.stringify(claimIndexOf(snapshot.people)),
+    "application/json",
+  ),
+  // for the project form, which has no use for the rest of a release
+  put(
+    "intros.json",
+    JSON.stringify(
+      Object.fromEntries(
+        Object.entries(body.projects).flatMap(([k, p]) =>
+          p.intro ? [[k.toLowerCase(), p.intro]] : [],
+        ),
+      ),
+    ),
     "application/json",
   ),
 ]);

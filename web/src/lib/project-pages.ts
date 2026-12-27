@@ -1,5 +1,9 @@
 import type { Project } from "@pipeline/projects";
-import { PROJECT_KINDS, type ProjectKind } from "@pipeline/submitted";
+import {
+  type Intro,
+  PROJECT_KINDS,
+  type ProjectKind,
+} from "@pipeline/submitted";
 import { projectIntro, projectSlug } from "./picked";
 import type { Person, Repo } from "./types";
 
@@ -9,14 +13,15 @@ export { projectIntro, projectSlug };
 
 type Who = Pick<Person, "github" | "elsewhere">;
 
-/** Whether we gave it a page: it was picked, and still has a picture and a description. */
-export const isPicked = (
+/** What we say of a project that goes in without its maker: one we picked or one that passed (pick.ts), with a picture and words. */
+export const introOf = (
   p: Who,
   repo: Pick<Repo, "name" | "description">,
-  project: Pick<Project, "shot"> | null | undefined,
-): boolean =>
+  project: Pick<Project, "shot" | "about" | "intro"> | null | undefined,
+): Intro | null =>
   !p.elsewhere &&
-  !!p.github &&
-  !!repo.description &&
-  !!project?.shot &&
-  !!projectIntro(p.github, repo.name);
+  p.github &&
+  project?.shot &&
+  (repo.description || project.about)
+    ? (projectIntro(p.github, repo.name) ?? project.intro ?? null)
+    : null;

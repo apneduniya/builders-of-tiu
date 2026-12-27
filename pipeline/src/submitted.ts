@@ -1,30 +1,70 @@
 // Projects people add themselves (ADR 0018): the rules shared by the form, the API, the pages and the pipeline. Safe in the browser.
 import { piiIn } from "./pii";
 
-/** What a project is for, in the order the gallery offers them. */
+/** What a project is for, in the order the gallery offers them. Each has an icon of its own (web: kind-part.ts). */
 export const PROJECT_KINDS = {
   tools: "Tools",
-  health: "Health",
-  money: "Money and Web3",
-  daily: "Everyday life",
-  public: "Public good",
+  code: "Developer tools",
+  ai: "AI",
   study: "Study",
+  work: "Work and careers",
+  money: "Money and Web3",
+  shop: "Shopping",
+  health: "Health",
+  sport: "Sports and fitness",
+  food: "Food",
+  daily: "Everyday life",
+  travel: "Travel",
+  social: "Community",
+  public: "Public good",
+  nature: "Nature and farming",
+  safety: "Safety",
+  games: "Games",
+  music: "Music and video",
   fun: "Fun and creative",
 } as const;
 export type ProjectKind = keyof typeof PROJECT_KINDS;
+/** What it is for as someone said it: one of ours, or "other" with a tag in their own words. */
+export type Tag = { kind: ProjectKind | "other"; tag: string | null };
+
+/** Tags people typed that are one of ours by another name. A typed tag we take up later goes here, and old projects follow. */
+const SAME: Record<string, ProjectKind> = {
+  education: "study", learning: "study", "artificial intelligence": "ai", ml: "ai", "machine learning": "ai", security: "safety", cybersecurity: "safety",
+  finance: "money", fintech: "money", crypto: "money", web3: "money", blockchain: "money", ecommerce: "shop", "e-commerce": "shop", fitness: "sport", sports: "sport",
+  game: "games", gaming: "games", music: "music", video: "music", social: "social", "social media": "social", jobs: "work", careers: "work", productivity: "tools",
+  agriculture: "nature", farming: "nature", environment: "nature", "dev tools": "code",
+};
+const plain = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+/** What a typed tag comes to. */
+export function tagFor(typed: string): Tag {
+  const p = plain(typed);
+  const ours = (Object.keys(PROJECT_KINDS) as ProjectKind[]).find((k) => plain(PROJECT_KINDS[k]) === p) ?? (Object.hasOwn(SAME, p) ? SAME[p] : undefined);
+  return ours ? { kind: ours, tag: null } : { kind: "other", tag: typed };
+}
+/** Names a tag in the page's address and its CSS: only letters, digits and dashes. */
+export const tagKey = ({ kind, tag }: Tag) => (kind === "other" ? `x-${plain(tag ?? "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "other"}` : kind);
+export const tagName = ({ kind, tag }: Tag) => (kind === "other" ? (tag ?? "Other") : PROJECT_KINDS[kind]);
+
+/** What the gallery says of a project its maker hasn't written about: from our own list or from pick.ts. */
+export type Intro = { kind: ProjectKind; does: string };
+/** The projects with what pick.ts said of the ones that go in. */
+export const withIntros = <P extends object>(projects: Record<string, P>, picks: Record<string, { intro: Intro | null }>): Record<string, P & { intro?: Intro }> =>
+  Object.fromEntries(Object.entries(projects).map(([k, p]) => [k, picks[k]?.intro ? { ...p, intro: picks[k].intro } : p]));
 
 /** Who a maker can say they are looking for. */
 export const ROLES = ["Design", "Frontend", "Backend", "Mobile", "AI", "Writing"] as const;
 export type Role = (typeof ROLES)[number];
 
-export const MOST = { name: 40, does: 50, about: 700, shots: 4, link: 300 } as const;
+export const MOST = { name: 40, does: 50, about: 700, shots: 4, link: 300, tag: 20 } as const;
 
 /** What someone says about their project. */
 export type Said = {
   name: string;
   /** what it does, in one line */
   does: string;
-  kind: ProjectKind;
+  kind: Tag["kind"];
+  /** in their own words, when it is none of ours */
+  tag: string | null;
   live: string;
   about: string | null;
   demo: string | null;
@@ -95,13 +135,17 @@ export function cleanProject(v: unknown): Checked {
   if (does.length > MOST.does) return no("does", `Keep it to ${MOST.does} letters, so it fits one line.`);
   const live = cleanLink(o.live);
   if (!live) return no("live", "Use the address people open it at, like https://your-project.vercel.app.");
-  if (typeof o.kind !== "string" || !Object.hasOwn(PROJECT_KINDS, o.kind)) return no("kind", "Pick what it is for.");
+  if (typeof o.kind !== "string" || (o.kind !== "other" && !Object.hasOwn(PROJECT_KINDS, o.kind))) return no("kind", "Pick what it is for.");
+  const typed = o.kind === "other" ? oneLine(o.tag) : "";
+  if (o.kind === "other" && (typed.length < 2 || !/^\p{L}[\p{L}\p{M}\p{N} &+-]*$/u.test(typed))) return no("tag", "Write a tag in a word or two, only letters and numbers.");
+  if (typed.length > MOST.tag) return no("tag", `Keep the tag to ${MOST.tag} letters.`);
+  const { kind, tag } = o.kind === "other" ? tagFor(typed) : { kind: o.kind as ProjectKind, tag: null };
   const about = lines(o.about) || null;
   if (about && about.length > MOST.about) return no("about", `Keep this to ${MOST.about} letters.`);
   const demo = oneLine(o.demo) || null;
   const video = demo && cleanDemo(demo);
   if (demo && !video) return no("demo", "Paste a YouTube or Loom link.");
-  for (const [field, text] of [["name", name], ["does", does], ["about", about]] as const) {
+  for (const [field, text] of [["name", name], ["does", does], ["about", about], ["tag", typed]] as const) {
     const found = text && piiIn(text);
     if (found) return no(field, `Leave out the ${found.split(":")[0]}: everyone can read this.`);
   }
@@ -111,7 +155,7 @@ export function cleanProject(v: unknown): Checked {
   if (!Array.isArray(shots) || shots.length > MOST.shots || !shots.every((s) => typeof s === "string" && UPLOAD.test(s))) return no("shots", `Up to ${MOST.shots} pictures.`);
   return {
     ok: true,
-    value: { name, does, kind: o.kind as ProjectKind, live, about, demo: video || null, looking: ROLES.filter((r) => looking.includes(r)), shots: [...new Set(shots as string[])] },
+    value: { name, does, kind, tag, live, about, demo: video || null, looking: ROLES.filter((r) => looking.includes(r)), shots: [...new Set(shots as string[])] },
   };
 }
 

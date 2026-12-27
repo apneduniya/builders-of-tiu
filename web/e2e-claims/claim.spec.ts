@@ -625,7 +625,11 @@ test.describe
       await expect(does).toBeFocused();
       await expect(does).toHaveAttribute("aria-invalid", "true");
       await does.fill("Shares lecture notes by course");
-      await page.getByRole("button", { name: "Study" }).click();
+      // none of ours fits: a tag of their own
+      await page.getByRole("button", { name: "Other", exact: true }).click();
+      const tag = page.getByLabel("Your own tag");
+      await expect(tag).toBeFocused();
+      await tag.fill("Campus life");
       await page.getByLabel("Live link").fill("https://gone.example.com");
       await publish.click();
       await expect(page.getByLabel("Live link")).toBeFocused();
@@ -663,6 +667,18 @@ test.describe
       const shot = (await tile.locator("img.shot").getAttribute("src"))!;
       expect(shot).toMatch(/^\/uploads\//);
       expect((await request.get(shot)).status()).toBe(200);
+      // their tag is one of the switches
+      const theirs = visitor.getByRole("button", { name: /^Campus life/ });
+      // drawn before the page's script is there to answer
+      await expect(async () => {
+        if ((await theirs.getAttribute("aria-pressed")) === "false")
+          await theirs.click();
+        await expect(theirs).toHaveAttribute("aria-pressed", "true", {
+          timeout: 1_000,
+        });
+      }).toPass();
+      await expect(visitor).toHaveURL(/for=x-campus-life/);
+      await expect(tile).toBeVisible();
       await tile.getByRole("link", { name: "Notes Shelf" }).click();
       await expect(visitor.getByText("Looking for")).toBeVisible();
       await expect(visitor.getByRole("link", { name: "Edit" })).toHaveCount(0);

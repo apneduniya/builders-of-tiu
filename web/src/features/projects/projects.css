@@ -48,16 +48,6 @@
     animation: px-on var(--ms) calc(var(--ms) * var(--i)) step-end;
   }
 }
-/* the switches (project-filter.tsx) hide what isn't for the chosen thing */
-.px-pj-all[data-filter="tools"] > :not([data-kind="tools"]),
-.px-pj-all[data-filter="health"] > :not([data-kind="health"]),
-.px-pj-all[data-filter="money"] > :not([data-kind="money"]),
-.px-pj-all[data-filter="daily"] > :not([data-kind="daily"]),
-.px-pj-all[data-filter="public"] > :not([data-kind="public"]),
-.px-pj-all[data-filter="study"] > :not([data-kind="study"]),
-.px-pj-all[data-filter="fun"] > :not([data-kind="fun"]) {
-  display: none;
-}
 .px-tile-pj {
   position: relative;
   min-width: 0;

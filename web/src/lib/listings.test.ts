@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { fixture } from "@pipeline/fixture";
 import type { Entry } from "@pipeline/submitted";
 import { listingsOf } from "./listings";
-import { tilesOf } from "./project-tiles";
+import { tagsOf, tilesOf } from "./project-tiles";
 import type { Release } from "./release";
 
 const { snapshot } = fixture(20, Date.parse("2026-12-20T06:00:00Z"));
@@ -14,6 +14,7 @@ const entry = (o: object = {}): Entry =>
     name: "Snip",
     does: "Blocks ads and trackers",
     kind: "tools",
+    tag: null,
     live: "https://snip.example.com/",
     about: null,
     demo: null,
@@ -96,4 +97,39 @@ test("a new project leads the gallery for a week, then takes its place", () => {
       t.page.split("/").at(-1),
     ),
   ).toEqual(["new", "starred", "old"]);
+});
+
+test("one the pipeline put up, until its maker says otherwise", () => {
+  const intro = { kind: "games", does: "A small game" };
+  const repo = riya!.gh!.repos[0]!;
+  const full = `${riya!.github}/${repo.name}`;
+  const projects = {
+    [full]: { ...Object.values(seen({}))[0]!, about: "A game.", intro },
+  } as Release["projects"];
+  expect(list([], projects)).toMatchObject([{ full, ...intro, tag: null }]);
+  expect(list([{ repo: full, person: riya!.id, off: true }], projects)).toEqual(
+    [],
+  );
+  expect(list([entry({ repo: full })], projects)).toMatchObject([
+    { kind: "tools", does: "Blocks ads and trackers" },
+  ]);
+});
+
+test("tags: ours in order, then people's own, however they spell them", () => {
+  const all = [
+    entry({ repo: "a/1", kind: "other", tag: "Campus life" }),
+    entry({ repo: "a/2", kind: "other", tag: "campus life" }),
+    entry({ repo: "a/3", kind: "fun" }),
+    entry({ repo: "a/4" }),
+  ];
+  expect(
+    tagsOf(tilesOf({ snapshot, projects: {}, added: all })).map((t) => [
+      t.kind,
+      t.n,
+    ]),
+  ).toEqual([
+    ["tools", 1],
+    ["fun", 1],
+    ["other", 2],
+  ]);
 });

@@ -1,6 +1,6 @@
 # 0017. Some projects get a page of their own
 
-Date: 27 Dec 2026. Status: a trial.
+Date: 27 Dec 2026. Status: a trial; more go in by the same rules since ADR 0018.
 
 ## Context
 People search for a project by its name, and the site had nothing to answer with but its maker's profile. A page for every project would mean over a thousand, most of them saying one line: search engines count such pages against a site.

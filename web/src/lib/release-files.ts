@@ -1,6 +1,7 @@
 import "server-only";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { withIntros } from "@pipeline/submitted";
 import { stampsOf } from "./profile";
 import { NO_FEED, type Release } from "./release";
 import type { Snapshot } from "./types";
@@ -31,8 +32,10 @@ export async function fromFiles(): Promise<Release> {
     read<Release["feed"]>(
       process.env.ACTIVITY_PATH ?? join(dir(), "activity.json"),
     ) ?? NO_FEED;
-  const projects: Release["projects"] =
-    read(join(dir(), "projects.json")) ?? {};
+  const projects: Release["projects"] = withIntros(
+    read<Release["projects"]>(join(dir(), "projects.json")) ?? {},
+    read(join(dir(), "picks.json")) ?? {},
+  );
   const added: Release["added"] = read(join(dir(), "submitted.json")) ?? [];
   keptAt = at;
   kept = {

@@ -1,3 +1,4 @@
+import { tagKey } from "@pipeline/submitted";
 import Link from "next/link";
 import { Avatar } from "@/components/site/avatar";
 import { NameMarks } from "@/components/site/name-marks";
@@ -11,7 +12,7 @@ import type { Tile } from "@/lib/project-tiles";
  * its buttons are on its own page, one press away: the whole tile leads there, and only the maker's name leads elsewhere.
  */
 export function ProjectTile({
-  t: { page, name, does, kind, shot, stack, by },
+  t: { page, name, does, kind, tag, shot, stack, by },
   first,
   under: H = "h2",
 }: {
@@ -22,7 +23,7 @@ export function ProjectTile({
   under?: "h2" | "h3";
 }) {
   return (
-    <li className="px-tile-pj" data-kind={kind}>
+    <li className="px-tile-pj" data-kind={tagKey({ kind, tag })}>
       {shot ? (
         // biome-ignore lint/performance/noImgElement: images are pre-sized
         <img

@@ -11,7 +11,7 @@ import {
 import { ProjectTile } from "@/features/projects/project-tile";
 import { CLAIMS } from "@/lib/claims";
 import { drawnNow } from "@/lib/data";
-import { PROJECT_KINDS, type ProjectKind } from "@/lib/project-pages";
+import { tagsOf } from "@/lib/project-tiles";
 import { projectsWithPages } from "@/lib/projects";
 import "@/features/activity/activity.css";
 import "@/features/projects/projects.css";
@@ -24,12 +24,7 @@ export const metadata: Metadata = {
 
 export default async function ProjectsPage() {
   const all = await projectsWithPages();
-  const counts = Object.fromEntries(
-    Object.keys(PROJECT_KINDS).map((k) => [
-      k,
-      all.filter((t) => t.kind === k).length,
-    ]),
-  ) as Record<ProjectKind, number>;
+  const counts = tagsOf(all);
   return (
     <>
       <PageDrawn {...(await drawnNow())} />

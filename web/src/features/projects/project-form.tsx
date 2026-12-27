@@ -9,6 +9,7 @@ import {
   ROLES,
   type Role,
   type Submitted,
+  type Tag,
 } from "@pipeline/submitted";
 import {
   queryOptions,
@@ -38,7 +39,8 @@ type Draft = {
   auto: string | null;
   name: string;
   does: string;
-  kind: ProjectKind | null;
+  kind: Tag["kind"] | null;
+  tag: string | null;
   live: string;
   about: string | null;
   demo: string | null;
@@ -160,28 +162,31 @@ function Pick({ login, person }: { login: string; person: string }) {
           <h2 id={`${id}-repo-h`}>Which one?</h2>
           <div className="px-pf-f">
             <label htmlFor={`${id}-repo`}>Repository</label>
-            <Select
-              id={`${id}-repo`}
-              value={chosen}
-              onChange={(e) => {
-                const v = e.target.value;
-                setOther(v === OTHER);
-                if (v !== OTHER) void setRepo(v || null);
-              }}
-            >
-              <option value="">
-                {repos.isPending ? "Getting yours from GitHub…" : "Pick one"}
-              </option>
-              {repo && !own.some((n) => same(n, repo)) && (
-                <option value={repo}>{repo}</option>
-              )}
-              {own.map((n) => (
-                <option key={n} value={repo && same(n, repo) ? repo : n}>
-                  {n}
+            <span className="px-pf-gh">
+              <PixelSprite name="github" size={18} />
+              <Select
+                id={`${id}-repo`}
+                value={chosen}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setOther(v === OTHER);
+                  if (v !== OTHER) void setRepo(v || null);
+                }}
+              >
+                <option value="">
+                  {repos.isPending ? "Getting yours from GitHub…" : "Pick one"}
                 </option>
-              ))}
-              <option value={OTHER}>Another one you worked on</option>
-            </Select>
+                {repo && !own.some((n) => same(n, repo)) && (
+                  <option value={repo}>{repo}</option>
+                )}
+                {own.map((n) => (
+                  <option key={n} value={repo && same(n, repo) ? repo : n}>
+                    {n}
+                  </option>
+                ))}
+                <option value={OTHER}>Another one you worked on</option>
+              </Select>
+            </span>
             <p className="px-pf-note">
               {repos.isError
                 ? "GitHub didn't answer, so your list is missing. You can still type one in."
@@ -198,18 +203,21 @@ function Pick({ login, person }: { login: string; person: string }) {
             >
               <label htmlFor={`${id}-other`}>Its GitHub link</label>
               <div className="px-pf-row">
-                <input
-                  id={`${id}-other`}
-                  className={inputClass}
-                  value={typed}
-                  onChange={(e) => setTyped(e.target.value)}
-                  placeholder="github.com/owner/name"
-                  autoCapitalize="none"
-                  autoComplete="off"
-                  spellCheck={false}
-                  aria-invalid={!!wrong || undefined}
-                  aria-describedby={wrong ? `${id}-wrong` : undefined}
-                />
+                <span className="px-pf-gh">
+                  <PixelSprite name="github" size={18} />
+                  <input
+                    id={`${id}-other`}
+                    className={inputClass}
+                    value={typed}
+                    onChange={(e) => setTyped(e.target.value)}
+                    placeholder="github.com/owner/name"
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-invalid={!!wrong || undefined}
+                    aria-describedby={wrong ? `${id}-wrong` : undefined}
+                  />
+                </span>
                 <button type="submit" className="px-btn dark">
                   Find it
                 </button>
@@ -415,7 +423,8 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
     !v.name.trim() && "a name",
     v.does.trim().length < 8 && "what it does",
     !cleanLink(v.live) && "a live link",
-    !v.kind && "what it is for",
+    (!v.kind || (v.kind === "other" && v.tag.trim().length < 2)) &&
+      "what it is for",
   ].filter((x): x is string => !!x);
   const busy = save.isPending || remove.isPending;
 
@@ -507,7 +516,41 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
                   {PROJECT_KINDS[k]}
                 </button>
               ))}
+              <button
+                type="button"
+                className={v.kind === "other" ? "px-chip on" : "px-chip"}
+                aria-pressed={v.kind === "other"}
+                aria-expanded={v.kind === "other"}
+                onClick={() => {
+                  set("kind", "other");
+                  // it is there once this is drawn
+                  requestAnimationFrame(() =>
+                    document.getElementById(`${id}-tag`)?.focus(),
+                  );
+                }}
+              >
+                <PartMark part={KIND_PART.other} size={18} />
+                Other
+              </button>
             </div>
+            {v.kind === "other" && (
+              <F
+                id={`${id}-tag`}
+                label="Your own tag"
+                used={v.tag.length}
+                most={MOST.tag}
+                error={wrong("tag")}
+                hint="A word or two. Like: Campus life"
+              >
+                <input
+                  {...aria("tag")}
+                  className={inputClass}
+                  value={v.tag}
+                  onChange={(e) => set("tag", e.target.value)}
+                  autoComplete="off"
+                />
+              </F>
+            )}
           </F>
           <F
             id={`${id}-shots`}
@@ -676,6 +719,7 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
                 name: v.name || "Its name",
                 does: v.does || "What it does, in one line",
                 kind: v.kind ?? "tools",
+                tag: v.tag,
                 shot: v.shots[0]
                   ? `/uploads/${v.shots[0]}`
                   : auto
@@ -781,6 +825,7 @@ const valuesOf = (d: Draft) => ({
   name: d.name,
   does: d.does,
   kind: d.kind,
+  tag: d.tag ?? "",
   live: d.live,
   about: d.about ?? "",
   demo: d.demo ?? "",

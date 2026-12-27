@@ -7,6 +7,7 @@ import { readmeAbout } from "../../../../pipeline/src/readme-media";
 import {
   cleanProject,
   type Entry,
+  type Intro,
   isOff,
   MOST,
   type ProjectRow,
@@ -63,13 +64,20 @@ async function elsewhere(env: Env, c: ClaimRow) {
   );
 }
 
+/** What the site says of a repo it put up itself: by hand, or by the pipeline (pick.ts). */
+async function introOf(env: Env, repo: string): Promise<Intro | null> {
+  const byHand = projectIntro(...(repo.split("/") as [string, string]));
+  if (byHand) return byHand;
+  const all = await (await env.DATA.get("intros.json"))?.json<
+    Record<string, Intro>
+  >();
+  const key = repo.toLowerCase();
+  return all && Object.hasOwn(all, key) ? all[key]! : null;
+}
 /** We picked it from its owner's own repos: only they can say something about it, not everyone who has a commit there. */
-const pickedFrom = (repo: string, c: ClaimRow) => {
-  const [owner, name] = repo.split("/") as [string, string];
-  return (
-    owner.toLowerCase() !== c.login.toLowerCase() && !!projectIntro(owner, name)
-  );
-};
+const pickedFrom = async (env: Env, repo: string, c: ClaimRow) =>
+  repo.split("/")[0]!.toLowerCase() !== c.login.toLowerCase() &&
+  !!(await introOf(env, repo));
 
 const TAKEN = "Someone has added this one already.";
 const GITHUB = "GitHub didn't answer. Try again in a minute.";
@@ -90,7 +98,7 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
   const row = await rowFor(env, repo);
   if (row && (row.github_id !== c.github_id || row.off === 2))
     return bad("repo", row.off === 2 ? "This one can't be added." : TAKEN, 409);
-  if (!row && pickedFrom(repo, c)) return bad("repo", TAKEN, 409);
+  if (!row && (await pickedFrom(env, repo, c))) return bad("repo", TAKEN, 409);
   try {
     const facts = await theirs(env, c.login, repo);
     if (typeof facts === "string")
@@ -101,7 +109,7 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
           : "You haven't contributed to that repository yet.",
         404,
       );
-    const intro = projectIntro(...(facts.full.split("/") as [string, string]));
+    const intro = await introOf(env, facts.full);
     const said = row && !row.off ? readEntry(row)[0] : undefined;
     const shot = shotFile(facts.full);
     return json({
@@ -115,6 +123,7 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
             name: facts.name.slice(0, MOST.name),
             does: intro?.does ?? "",
             kind: intro?.kind ?? null,
+            tag: null,
             live: facts.homepage ?? "",
             about:
               readmeAbout(await readme(env, facts.full))?.slice(
@@ -163,7 +172,8 @@ export const onRequestPost = async ({
       before.off === 2 ? "This one can't be added." : TAKEN,
       409,
     );
-  if (!before && pickedFrom(o.repo, c)) return bad("repo", TAKEN, 409);
+  if (!before && (await pickedFrom(env, o.repo, c)))
+    return bad("repo", TAKEN, 409);
   const mine = (await rowsOf(env, c)).filter((r) => !r.off);
   if (!before && mine.length >= MOST_PROJECTS)
     return bad(
@@ -213,7 +223,7 @@ export const onRequestPost = async ({
   const name = full.split("/")[1]!;
   const twin =
     (full.split("/")[0]!.toLowerCase() !== c.login.toLowerCase() &&
-      !!projectIntro(c.login, name)) ||
+      !!(await introOf(env, `${c.login}/${name}`))) ||
     mine.some(
       (r) =>
         r.repo !== full.toLowerCase() &&

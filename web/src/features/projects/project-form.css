@@ -66,6 +66,24 @@
 .px-pf .px-inp {
   height: 44px;
 }
+/* a repository is GitHub's: its mark stands in the box */
+.px-pf-gh {
+  position: relative;
+  display: block;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.px-pf-gh > .px-spr {
+  position: absolute;
+  z-index: 1;
+  top: 13px;
+  left: 13px;
+  pointer-events: none;
+}
+.px-pf-gh .px-inp {
+  width: calc(100% - 4px); /* its drawn border stands outside */
+  padding-left: 42px;
+}
 .px-pf textarea.px-inp {
   height: auto;
   min-height: 120px;

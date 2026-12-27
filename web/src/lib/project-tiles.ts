@@ -1,5 +1,5 @@
+import { PROJECT_KINDS, type Tag, tagKey } from "@pipeline/submitted";
 import { type Listing, listingsOf } from "./listings";
-import type { ProjectKind } from "./project-pages";
 import type { Release } from "./release";
 import type { Level } from "./types";
 
@@ -8,7 +8,9 @@ export type Tile = {
   page: `/u/${string}/p/${string}`;
   name: string;
   does: string;
-  kind: ProjectKind;
+  kind: Tag["kind"];
+  /** in its maker's own words, when it is none of ours */
+  tag: string | null;
   /** its picture's address; null shows what it is built with */
   shot: string | null;
   stack: string[];
@@ -29,6 +31,7 @@ export const tileOf = ({
   title,
   does,
   kind,
+  tag,
   shots,
   project,
   person: p,
@@ -37,6 +40,7 @@ export const tileOf = ({
   name: title,
   does,
   kind,
+  tag,
   shot: shots[0] ?? null,
   stack: project.stack,
   by: {
@@ -72,11 +76,24 @@ export function tilesOf(
 export function moreLike(page: string, all: Tile[], n = 3): Tile[] {
   const me = all.find((t) => t.page === page);
   const near = (t: Tile) =>
-    t.by.id === me?.by.id ? 0 : t.kind === me?.kind ? 1 : 2;
+    !me ? 2 : t.by.id === me.by.id ? 0 : tagKey(t) === tagKey(me) ? 1 : 2;
   return all
     .filter((t) => t.page !== page)
     .map((t, i) => ({ t, i }))
     .sort((a, b) => near(a.t) - near(b.t) || a.i - b.i)
     .slice(0, n)
     .map((x) => x.t);
+}
+
+/** The tags these have: ours in their own order, then the ones people wrote, most used first. */
+export function tagsOf(all: Tile[]): (Tag & { n: number })[] {
+  const by = new Map<string, Tag & { n: number }>();
+  for (const { kind, tag } of all) {
+    const it = by.get(tagKey({ kind, tag })) ?? { kind, tag, n: 0 };
+    by.set(tagKey(it), { ...it, n: it.n + 1 });
+  }
+  const order: string[] = [...Object.keys(PROJECT_KINDS), "other"];
+  return [...by.values()].sort(
+    (a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.n - a.n,
+  );
 }

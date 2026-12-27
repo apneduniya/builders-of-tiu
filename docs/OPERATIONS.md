@@ -48,13 +48,14 @@ Which site it feeds is in the file its `EnvironmentFile` names: `RELEASE_SITE`, 
 - Screenshots of brand copies (a Netflix or Spotify clone) are never shown: on our address they look like phishing pages. The project card stays.
 - If Google flags buildersof.tech itself, Search Console > Security issues says so. Fix the cause first, then request a review there.
 
-## Projects people add (ADR 0018)
-A WhatsApp comes with each new one, with its page and its link. To take one down for good (it can't be added again):
+## Projects on /projects (ADR 0018)
+People add them, and `pipeline/src/pick.ts` adds the ones that fit, after each look at projects (every 30 minutes). A WhatsApp comes with each new one, with its link. To take one down for good (it can't be added again):
 ```sh
-cd web && bunx wrangler d1 execute builders-of-tiu --remote -c wrangler.site.jsonc \
-  --command "UPDATE projects SET off = 2, data = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE repo = 'owner/name'"   # lower case
+cd web && bunx wrangler d1 execute builders-of-tiu --remote -c wrangler.site.jsonc --command "INSERT INTO projects (repo, github_id, person_id, data, off, added_at, updated_at) VALUES ('owner/name', '', 'their id on the site', NULL, 2, datetime('now'), datetime('now')) ON CONFLICT(repo) DO UPDATE SET data = NULL, off = 2, updated_at = datetime('now')"   # the repo in lower case
 ```
-The pages follow with the next release, a few minutes later. `off = 1` instead lets its maker add it again. The Worker checks links with Google before saving them when it has the secret `SAFE_BROWSING_API_KEY`; without it only the watcher does, a minute or two later.
+The pages follow with the next release, a few minutes later. `off = 1` instead lets its maker add it again.
+- **Why something isn't there**: `data/private/picks.json` has the verdict on each. `bun src/pick.ts owner/name` in `pipeline/` reads one again. It uses the model proxy on this server (`CLIPROXY_KEY`); `PICK_MODEL` names another model.
+- **Links** are checked with Google before they are saved (Worker secret `SAFE_BROWSING_API_KEY`), and before every release.
 
 ## Visits, PostHog and search
 - **Visit counts** (whole site and each profile) are kept in D1 (`web/functions/api/visit.ts`). See them with `scripts/visits.sh`. Only the published `SITE_URL` counts, never dev, previews or tests.

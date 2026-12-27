@@ -16,7 +16,7 @@ import { demoVideo, readmeAbout, readmeImages, readmeLive } from "./readme-media
 import { safeBrowser } from "./safe-browser";
 import type { Snapshot } from "./schema";
 import { gql } from "./sources/github";
-import { type Entry, isOff } from "./submitted";
+import { type Entry, type Intro, isOff } from "./submitted";
 import { stackOf } from "./stack";
 
 export type Project = {
@@ -33,6 +33,8 @@ export type Project = {
   asked?: string;
   /** the people who wrote it, most commits first; missing until it is next looked at */
   contributors?: Contributor[];
+  /** what the gallery says of it, when it goes in by itself (pick.ts); only in a release */
+  intro?: Intro;
   checkedAt: number;
 };
 const DAY = 86_400_000;
