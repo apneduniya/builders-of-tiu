@@ -39,13 +39,12 @@ test("a rule meant for browsers stays", () => {
     expect(rule(own).headers.get("cache-control")).toBe(own);
 });
 
-test("what is named by its contents is kept for good, a badge and the feed for an hour, a 'not found' never", () => {
+test("a badge and the feed are kept for an hour, a 'not found' never", () => {
   const next = "s-maxage=31536000, stale-while-revalidate=2592000";
   const at = (path: string, status = 200) =>
     rule(next, status, path).headers.get("cache-control");
   const ask = "public, max-age=0, must-revalidate";
   const hour = "public, max-age=3600";
-  expect(at("/river/a1b2.js")).toBe("public, max-age=31536000, immutable");
   expect(at("/u/a.b-c/badge.png")).toBe(hour);
   expect(at("/u/a.b-c/badge.png", 304)).toBe(hour);
   expect(at("/activity.xml")).toBe(hour);
@@ -53,8 +52,7 @@ test("what is named by its contents is kept for good, a badge and the feed for a
   expect(rule(ask, 200, "/u/a/badge.png").headers.get("cache-control")).toBe(
     hour,
   );
-  for (const path of ["/river/a1b2.js", "/u/a/badge.png"])
-    expect(at(path, 404)).toBe(ask);
+  expect(at("/u/a/badge.png", 404)).toBe(ask);
   for (const path of ["/", "/u/a/", "/activity/", "/u/a/opengraph-image"])
     expect(at(path)).toBe(ask);
 });

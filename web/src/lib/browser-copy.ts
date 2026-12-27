@@ -9,8 +9,6 @@ const ASK = "public, max-age=0, must-revalidate";
 /** What may be shown for a while without asking. public/_headers can't say this: it is only read for files, and Next draws
  *  these. */
 const KEEP: [RegExp, string][] = [
-  // the hero scene's engine, named by its contents
-  [/^\/river\/[^/]+$/, "public, max-age=31536000, immutable"],
   // GitHub keeps a copy of README pictures for as long as this says
   [/^\/u\/[^/]+\/badge\.png$/, "public, max-age=3600"],
   [/^\/activity\.xml$/, "public, max-age=3600"],
