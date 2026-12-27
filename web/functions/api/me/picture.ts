@@ -1,0 +1,38 @@
+// POST /api/me/picture: one picture of a project, already made small by the page. Kept in the data bucket (server/pictures.ts).
+import {
+  type Ctx,
+  currentClaim,
+  error,
+  json,
+  limited,
+  sameOrigin,
+} from "../../../server/core";
+import { pictureType } from "../../../server/projects";
+
+const MOST_BYTES = 1_500_000;
+
+export const onRequestPost = async ({ request, env }: Ctx) => {
+  if (!sameOrigin(request))
+    return error("origin", 403, "Use the form on the site.");
+  const c = await currentClaim(env, request);
+  if (!c) return error("signed-out", 401, "Sign in again to add pictures.");
+  if (await limited(env, request, "picture", 40, c.github_id))
+    return error("busy", 429, "Too many pictures. Try again in an hour.");
+  if (Number(request.headers.get("content-length") ?? 0) > MOST_BYTES)
+    return error("large", 413, "That picture is too large.");
+  const file = new Uint8Array(await request.arrayBuffer());
+  if (file.length > MOST_BYTES)
+    return error("large", 413, "That picture is too large.");
+  const type = pictureType(file);
+  if (!type) return error("type", 415, "Use a photo or a screenshot.");
+  const random = [...crypto.getRandomValues(new Uint8Array(16))]
+    .map((x) => "abcdefghijklmnopqrstuvwxyz012345"[x % 32])
+    .join("");
+  const name = `${c.person_id}-${random}.${type}`;
+  await env.DATA.put(`uploads/${name}`, file, {
+    httpMetadata: {
+      contentType: type === "webp" ? "image/webp" : "image/jpeg",
+    },
+  });
+  return json({ name });
+};

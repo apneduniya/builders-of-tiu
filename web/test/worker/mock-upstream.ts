@@ -1,4 +1,4 @@
-// Stand-in for github.com, api.github.com and leetcode.com in the claim e2e tests (e2e-claims/).
+// Stand-in for github.com, api.github.com, leetcode.com and the links people add in the claim e2e tests (e2e-claims/).
 // Tests set who signs in next with POST /__next, and LeetCode summaries with POST /__lc.
 const PORT = Number(process.env.MOCK_PORT ?? 4411);
 let next: {
@@ -135,6 +135,37 @@ Bun.serve({
       const page = Number(url.searchParams.get("page") ?? 1);
       return Response.json(all.slice((page - 1) * 100, page * 100));
     }
+    // one repo, for the project form: "nowhere" isn't there, and only "shared" was written with others
+    const one = p.match(/^\/repos\/([^/]+)\/([^/]+)(\/\w+)?$/);
+    if (one) {
+      const [, owner, name, part] = one as unknown as [
+        string,
+        string,
+        string,
+        string?,
+      ];
+      if (name === "nowhere") return new Response("not found", { status: 404 });
+      if (part === "/contributors")
+        return Response.json(name === "shared" ? [{ login: next.login }] : []);
+      if (part === "/readme")
+        return new Response(
+          `# ${name}\n\nKeeps every lecture note in one place, so nobody asks for them twice the night before an exam.\n`,
+        );
+      return Response.json({
+        full_name: `${owner}/${name}`,
+        name,
+        description: `About ${name}`,
+        homepage: `https://${name}.example.com`,
+        stargazers_count: 3,
+        language: "TypeScript",
+        private: false,
+        owner: { login: owner },
+      });
+    }
+    if (p === "/__open")
+      return new Response("", {
+        status: url.searchParams.get("u")?.includes("gone") ? 404 : 200,
+      });
     if (p.startsWith("/applications/") && req.method === "DELETE") {
       const b = (await req.json()) as { access_token: string };
       if (tokens.delete(b.access_token)) revoked++;

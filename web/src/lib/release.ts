@@ -4,6 +4,7 @@ import type { Feed } from "@pipeline/feed";
 import type { Hackathons } from "@pipeline/hackathons";
 import type { Project } from "@pipeline/projects";
 import type { RepoStats } from "@pipeline/repo";
+import type { Entry } from "@pipeline/submitted";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { bindings } from "./cloudflare";
@@ -21,6 +22,8 @@ export type Release = {
   projects: Record<string, Project>;
   hackathons: Hackathons | null;
   repo: RepoStats | null;
+  /** what people added to /projects themselves (ADR 0018); missing before 28 Dec 2026 */
+  added?: Entry[];
   /** old addresses of people who were taken off */
   removed: string[];
   /** what each person's page shows, as a short code that changes when it does (profile.ts); missing before 27 Dec 2026 */

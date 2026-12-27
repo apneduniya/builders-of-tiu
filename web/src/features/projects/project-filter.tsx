@@ -1,42 +1,34 @@
 "use client";
 
+import { type Tag, tagKey, tagName } from "@pipeline/submitted";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { useEffect } from "react";
-import type { PART_ANIM } from "@/components/pixel/anim-parts";
 import { PartMark } from "@/components/pixel/part-mark";
-import { PROJECT_KINDS, type ProjectKind } from "@/lib/project-pages";
+import { KIND_PART } from "./kind-part";
 
-const KINDS = Object.keys(PROJECT_KINDS) as ProjectKind[];
-/** A thing you know each one by (design/emblems/parts.py). "All" is no kind, so it has none. */
-const ICON: Record<ProjectKind, keyof typeof PART_ANIM> = {
-  tools: "wrench",
-  health: "heart",
-  money: "coin",
-  daily: "house",
-  public: "civic",
-  study: "book", // the cap is ink, and is lost on the chosen switch
-  fun: "pad",
-};
-type Counts = Record<ProjectKind, number>;
+/** A tag some project has, and how many do. */
+export type Count = Tag & { n: number };
 
 /**
- * Browse the gallery by what a project is for: the Activity page's switches. The choice goes on the list as data-filter and
- * CSS hides the rest (projects.css), so every project is in the page for search engines. ?for=health can be shared.
+ * Browse the gallery by what a project is for: the Activity page's switches. A choice hides the rest with one CSS rule, so
+ * every project is in the page for search engines. ?for=health can be shared.
  */
-export function ProjectFilter({ counts }: { counts: Counts }) {
-  const [pick, setPick] = useQueryState("for", parseAsStringLiteral(KINDS));
-  useEffect(() => {
-    const list = document.getElementById("project-list");
-    if (!list) return;
-    if (pick) list.dataset.filter = pick;
-    else delete list.dataset.filter;
-  }, [pick]);
+export function ProjectFilter({ counts }: { counts: Count[] }) {
+  const [pick, setPick] = useQueryState(
+    "for",
+    parseAsStringLiteral(counts.map(tagKey)),
+  );
   return (
-    <ProjectChips
-      counts={counts}
-      pick={pick}
-      onSelect={(k) => void setPick(k)}
-    />
+    <>
+      {/* one of the keys above, which are only letters, digits and dashes (tagKey) */}
+      {pick && (
+        <style>{`#project-list > :not([data-kind="${pick}"]) { display: none }`}</style>
+      )}
+      <ProjectChips
+        counts={counts}
+        pick={pick}
+        onSelect={(k) => void setPick(k)}
+      />
+    </>
   );
 }
 
@@ -46,20 +38,19 @@ export function ProjectChips({
   pick,
   onSelect,
 }: {
-  counts: Counts;
-  pick: ProjectKind | null;
-  onSelect?: (k: ProjectKind | null) => void;
+  counts: Count[];
+  pick: string | null;
+  onSelect?: (key: string | null) => void;
 }) {
-  const all = KINDS.reduce((sum, k) => sum + counts[k], 0);
-  const chip = (k: ProjectKind | null, label: string, n: number) => (
+  const chip = (key: string | null, label: string, n: number, t?: Tag) => (
     <button
-      key={label}
+      key={key ?? "all"}
       type="button"
-      className={pick === k ? "px-chip on" : "px-chip"}
-      aria-pressed={pick === k}
-      onClick={onSelect && (() => onSelect(pick === k ? null : k))}
+      className={pick === key ? "px-chip on" : "px-chip"}
+      aria-pressed={pick === key}
+      onClick={onSelect && (() => onSelect(pick === key ? null : key))}
     >
-      {k && <PartMark part={ICON[k]} size={18} />}
+      {t && <PartMark part={KIND_PART[t.kind]} size={18} />}
       {label}
       <span className="px-fd-n">{n}</span>
     </button>
@@ -67,10 +58,12 @@ export function ProjectChips({
   return (
     <fieldset className="px-fd-chips px-pj-chips">
       <legend className="px-sr">Show projects for</legend>
-      {chip(null, "All", all)}
-      {KINDS.filter((k) => counts[k] > 0).map((k) =>
-        chip(k, PROJECT_KINDS[k], counts[k]),
+      {chip(
+        null,
+        "All",
+        counts.reduce((sum, c) => sum + c.n, 0),
       )}
+      {counts.map((c) => chip(tagKey(c), tagName(c), c.n, c))}
     </fieldset>
   );
 }

@@ -284,6 +284,104 @@ def pad():
     return pal, rows, [(a, 0, 1), rows, (b, 0, 1), (b, 0, 1)], 75, 12
 
 
+def palette():
+    pal, rows = parts.PARTS["palette"]
+    # each blob takes the next one's colour, once round
+    ring = "RBYG"
+    turn = lambda k: recolour(rows, lambda x, y, c: c in ring, lambda c: ring[(ring.index(c) + k) % 4])  # noqa: E731
+    return pal, rows, [turn(1), turn(2), turn(3)], 110, 12
+
+
+def terminal():
+    pal, rows = parts.PARTS["terminal"]
+    # something is typed: the prompt stays, the line grows
+    typed = lambda n: recolour(rows, lambda x, y, c: y == 8 and x >= 5 + n and c == "W", "M")  # noqa: E731
+    return pal, rows, [typed(0), typed(1), typed(2), rows, typed(0)], 80, 12
+
+
+def robot():
+    pal, rows = parts.PARTS["robot"]
+    # its lamp goes on, and it looks the other way
+    look = [r.replace("WK", "KW") if y == 5 else r for y, r in enumerate(rows)]
+    lit = recolour(look, lambda x, y, c: c == "Y", "W")
+    shut = recolour(rows, lambda x, y, c: 4 <= y <= 6 and c in "WK", lambda c: "L")
+    return pal, rows, [look, lit, look, shut], 90, 12
+
+
+def bag():
+    pal, rows = parts.PARTS["bag"]
+    # the handles drop, and are picked up
+    down = grid(rows)
+    down[0] = ["."] * 12
+    down[1], down[2] = list(rows[0]), list(rows[1])
+    return pal, rows, [rows_of(down), rows_of(down), rows, rows_of(down)], 85, 12
+
+
+def bowl():
+    pal, rows = parts.PARTS["bowl"]
+    # the steam curls
+    other = [rows[1], rows[0], rows[1], *rows[3:]]
+    return pal, rows, [other, rows, other, other], 110, 12
+
+
+def pin():
+    pal, rows = parts.PARTS["pin"]
+    # it lifts and drops into place
+    return pal, rows, [(rows, 0, -1), (rows, 0, -1), (rows, 0, 1), rows], 80, 12
+
+
+def briefcase():
+    pal, rows = parts.PARTS["briefcase"]
+    # the lid opens on white paper
+    lid = move(rows, lambda x, y, c: 1 <= y <= 5, 0, -1)
+    lid[5] = "OWWWWWWWWWWO"
+    return {**pal, "W": "#FFFFFF"}, rows, [lid, lid, lid, rows], 80, 12
+
+
+def shield():
+    pal, rows = parts.PARTS["shield"]
+    # light crosses it
+    pal = {**pal, "H": "#E4EBFF"}
+    glint = lambda k: recolour(rows, lambda x, y, c: c in "LMD" and k <= x + y <= k + 2, "H")  # noqa: E731
+    return pal, rows, [glint(3), glint(7), glint(11), glint(15)], 65, 12
+
+
+def bubble():
+    pal, rows = parts.PARTS["bubble"]
+    # someone is typing: each dot goes up in turn
+    def up(a):
+        g = grid(rows)
+        for x in (a, a + 1):
+            g[3][x], g[5][x] = "W", "M"
+        return rows_of(g)
+    return pal, rows, [up(2), up(5), up(8), rows], 85, 12
+
+
+def leaf():
+    pal, rows = parts.PARTS["leaf"]
+    # a breeze: the tip goes over and back, the stem stays
+    lean = move(rows, lambda x, y, c: y <= 5, 1, 0)
+    return pal, rows, [lean, rows, lean, lean], 100, 12
+
+
+def note():
+    pal, rows = parts.PARTS["note"]
+    # two beats
+    return pal, rows, [(rows, 0, -1), rows, (rows, 0, -1), (rows, 0, -1)], 85, 12
+
+
+def ball():
+    pal, rows = parts.PARTS["ball"]
+    # it bounces: up, down, and lands
+    return pal, rows, [(rows, 0, -1), (rows, 0, -2), (rows, 0, -1), (rows, 0, 1)], 65, 12
+
+
+def label():
+    pal, rows = parts.PARTS["tag"]
+    # it swings on its string
+    return pal, rows, [(rows, 1, 0), rows, (rows, 0, -1), rows], 85, 12
+
+
 def folder():
     pal, rows = parts.PARTS["projects"]
     # a sheet of work slides up out of it and back. The front starts at row 5
@@ -303,6 +401,7 @@ def folder():
 ANIMS = {
     "wrench": wrench, "heart": heart, "coin": coin, "house": house, "civic": civic, "book": book, "pad": pad,
     "projects": folder,
+    "palette": palette, "terminal": terminal, "robot": robot, "bag": bag, "bowl": bowl, "pin": pin, "briefcase": briefcase, "shield": shield, "bubble": bubble, "leaf": leaf, "note": note, "ball": ball, "tag": label,
     "logo": logo, "github": github, "leetcode": leetcode, "linkedin": linkedin, "globe": globe,
     "event": event,
     # level emblems: the 16px drawing (sm), as used in the level filter
@@ -388,7 +487,8 @@ svg{display:block;flex:none}
 
 PIXEL = os.path.join(HERE, "../../web/src/components/pixel")
 MARK_KEYS = ("logo", "github", "leetcode", "linkedin", "globe", "event")
-PART_KEYS = ("projects", "wrench", "heart", "coin", "house", "civic", "book", "pad")
+PART_KEYS = ("projects", "wrench", "heart", "coin", "house", "civic", "book", "pad",
+             "palette", "terminal", "robot", "bag", "bowl", "pin", "briefcase", "shield", "bubble", "leaf", "note", "ball", "tag")
 EMBLEM_KEYS = ("top", "strong", "builder", "starting", "newcomer")
 
 

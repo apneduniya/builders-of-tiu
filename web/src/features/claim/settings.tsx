@@ -640,6 +640,18 @@ function ProjectsSection({ me, onChange }: { me: Me; onChange: OnChange }) {
             ? me.pins.join(", ")
             : "We show your top three. Pick your own instead."}
         </Tile>
+        <Tile
+          icon={<PartIcon part="shipping" size={24} />}
+          title="On the Projects page"
+          roomy
+          control={
+            <Link href="/projects/new" className="px-btn">
+              Add or edit
+            </Link>
+          }
+        >
+          Give a project its own page, with pictures and what it does.
+        </Tile>
       </div>
     </Section>
   );

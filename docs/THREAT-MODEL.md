@@ -93,6 +93,19 @@ Adarsh asked for visit records (whole site and per profile) and PostHog before l
 | Older claims were promised no email | Not collected for them, even when they sign in again | build |
 | Named visits outlive a claim | Unclaiming deletes the claim, not the visit history. Delete the person in PostHog by hand when asked | accepted |
 
+## 3g. Delta for projects people add (27 Dec 2026, ADR 0018)
+| Risk | Mitigation | Status |
+|---|---|---|
+| Adding someone else's project | GitHub is asked, as the app, whether the signed-in account owns the repo or has commits in it; one row a repo, and only who added it can write to it; one we picked, only its owner | build |
+| A link to a harmful site | Google Safe Browsing before it is saved (Worker secret `SAFE_BROWSING_API_KEY`), and before every release by the pipeline; `https` only, no logins or ports in it; links carry `nofollow` | build |
+| Rude or false text, shown at once | Text only, short limits, a WhatsApp for each new one, and a take-down that can't be undone by adding it again | accepted |
+| An upload that isn't a picture | Recognised by its first bytes, WebP or JPEG only, 1.5 MB, a name we make, sent with `nosniff`; never SVG | build |
+| Someone fills the bucket | Signed in only, 40 pictures an hour, unused ones deleted; 12 projects each | build |
+| Where a photo was taken | The browser draws it again, which leaves out what the camera wrote. Someone who skips our page can only do that to their own picture | build |
+| A README that tells the model what to answer (`pick.ts`) | The model has no tools and sees only that project; the answer is a fixed choice, a fixed tag and one short line checked for contacts, links and markup. The worst it wins is a place in the gallery, which we hear about | accepted |
+| A rude tag of their own | Letters and numbers only, 20 at most, named in the WhatsApp; the take-down removes it | accepted |
+| The link check used to reach inside | It runs on Cloudflare, which has no inside of ours to reach; the answer is only "opens" or not | accepted |
+
 ## 4. Review
 Review before launch and after adding each new college. Open accepted risks: LeetCode's unofficial API; self-declared TIU claims.
 

@@ -29,7 +29,15 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
   const oa = await sign(
     env.SESSION_KEY!,
     "oauth",
-    { state, verifier, u, mode, adult: q.get("adult") === "1" },
+    {
+      state,
+      verifier,
+      u,
+      mode,
+      adult: q.get("adult") === "1",
+      // where they were going; only the one place that asks
+      add: q.get("to") === "project",
+    },
     600,
   );
   const callback = new URL("/api/auth/callback", request.url).toString();

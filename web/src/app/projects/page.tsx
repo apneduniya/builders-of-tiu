@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PartMark } from "@/components/pixel/part-mark";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { PageDrawn } from "@/components/site/drawn";
 import {
   ProjectChips,
   ProjectFilter,
 } from "@/features/projects/project-filter";
 import { ProjectTile } from "@/features/projects/project-tile";
+import { CLAIMS } from "@/lib/claims";
 import { drawnNow } from "@/lib/data";
-import { PROJECT_KINDS, type ProjectKind } from "@/lib/project-pages";
+import { tagsOf } from "@/lib/project-tiles";
 import { projectsWithPages } from "@/lib/projects";
 import "@/features/activity/activity.css";
 import "@/features/projects/projects.css";
@@ -22,16 +24,11 @@ export const metadata: Metadata = {
 
 export default async function ProjectsPage() {
   const all = await projectsWithPages();
-  const counts = Object.fromEntries(
-    Object.keys(PROJECT_KINDS).map((k) => [
-      k,
-      all.filter((t) => t.kind === k).length,
-    ]),
-  ) as Record<ProjectKind, number>;
+  const counts = tagsOf(all);
   return (
     <>
       <PageDrawn {...(await drawnNow())} />
-      <section className="px-wrap px-hero solo">
+      <section className="px-wrap px-pj-head">
         <div className="px-intro">
           <h1>Projects by TIU students</h1>
           <p className="px-lede px-pj-lede">
@@ -43,6 +40,12 @@ export default async function ProjectsPage() {
             <Link href="/">the board</Link>.
           </p>
         </div>
+        {CLAIMS && (
+          <Link href="/projects/new" className="px-btn dark">
+            <PixelSprite name="plus" size={18} />
+            Add your project
+          </Link>
+        )}
       </section>
       <div className="px-wrap">
         {all.length > 0 && (

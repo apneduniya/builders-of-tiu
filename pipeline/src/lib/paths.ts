@@ -29,6 +29,8 @@ export const paths = {
   hackathons: join(root, "public", "hackathons.json"), // upcoming ones near TIU (hackathons.ts)
   repo: join(root, "public", "repo.json"), // this site's own stars on GitHub (repo.ts)
   claims: join(root, "private", "claims.json"), // exported from the site database by claims-sync.ts
+  submitted: join(root, "private", "submitted.json"), // projects people added, exported with the claims (submitted.ts)
+  picks: join(root, "private", "picks.json"), // which other projects go on /projects, and what they do (pick.ts)
   joined: join(root, "private", "joined"), // GitHub data of people who just joined, one file each (instant.ts)
   claimsPending: join(root, "private", "claims-pending.json"), // logins to fetch for changes not live yet; the watcher deletes it after a release
 };

@@ -29,10 +29,22 @@ export const onRequestPost = async ({
     env.DB.prepare("DELETE FROM instant WHERE github_id = ?1").bind(
       c.github_id,
     ),
+    // one we took down stays down
+    env.DB.prepare(
+      "DELETE FROM projects WHERE github_id = ?1 AND off != 2",
+    ).bind(c.github_id),
     env.DB.prepare("DELETE FROM join_requests WHERE github_id = ?1").bind(
       c.github_id,
     ),
   ]);
-  await redraw([`owner:${c.person_id}`, "release"]);
+  // the pictures they added go with the projects they were for
+  waitUntil(
+    env.DATA.list({ prefix: `uploads/${c.person_id}-` }).then(({ objects }) => {
+      const keys = objects.map((o) => o.key);
+      const mine = new RegExp(`^uploads/${c.person_id}-[a-z0-9]{16}\\.`);
+      return env.DATA.delete(keys.filter((k) => mine.test(k)));
+    }),
+  );
+  await redraw([`owner:${c.person_id}`, "release", "profiles"]);
   return json({ ok: true }, 200, signOutCookies(request));
 };

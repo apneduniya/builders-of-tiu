@@ -9,12 +9,14 @@ import { PageDrawn } from "@/components/site/drawn";
 import { JsonLd } from "@/components/site/json-ld";
 import { NameMarks } from "@/components/site/name-marks";
 import { ProjectLinks } from "@/features/profile/project-card";
+import { ProjectCover } from "@/features/profile/project-cover";
+import { EditProject } from "@/features/projects/edit-project";
+import { ProjectShots } from "@/features/projects/project-shots";
 import { ProjectTile } from "@/features/projects/project-tile";
 import { asset } from "@/lib/base";
 import { profile } from "@/lib/data";
 import { displayName, nf, plural } from "@/lib/format";
 import type { Crew } from "@/lib/profile";
-import { projectIntro, projectPage, projectSlug } from "@/lib/project-pages";
 import { STACK } from "@/lib/stack-names";
 import { projectLd } from "@/lib/structured-data";
 import "@/features/projects/projects.css";
@@ -28,24 +30,21 @@ type Params = { params: Promise<{ id: string; slug: string }> };
 async function find({ params }: Params) {
   const { id, slug } = await params;
   const it = await profile(id);
-  const repo = it?.p.gh?.repos.find((r) => projectSlug(r.name) === slug);
-  const project = repo && it?.projects[repo.name];
-  if (!it || !repo || !project || !projectPage(it.p, repo, project))
-    return null;
-  return { ...it, repo, project };
+  const x = it && Object.hasOwn(it.pages, slug) ? it.pages[slug] : null;
+  return it && x ? { p: it.p, drawn: it.drawn, x } : null;
 }
 
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const it = await find(props);
   if (!it) return {};
-  const { p, repo, project } = it;
+  const { p, x } = it;
   const name = displayName(p.name);
-  const built = project.stack.map((k) => STACK[k] ?? k).join(", ");
+  const built = x.project.stack.map((k) => STACK[k] ?? k).join(", ");
   return {
-    title: `${repo.name} by ${name}`,
-    description: `${repo.description} Made by ${name}, Techno India University${built ? `, with ${built}` : ""}.`,
+    title: `${x.title} by ${name}`,
+    description: `${x.added ? `${x.does}.` : (x.repo.description ?? x.does)} Made by ${name}, Techno India University${built ? `, with ${built}` : ""}.`,
     // nothing to try any more: the page stays for whoever has the link
-    robots: project.live ? undefined : { index: false },
+    robots: x.project.live ? undefined : { index: false },
   };
 }
 
@@ -56,44 +55,47 @@ const CREW = 5;
 export default async function ProjectPage(props: Params) {
   const it = await find(props);
   if (!it) notFound();
-  const { p, repo, project } = it;
-  const crew = it.crews[repo.name] ?? [];
+  const { p, x } = it;
+  const { repo, project, crew, next } = x;
+  const [owner, name] = x.full.split("/") as [string, string];
   const rest = crew.length > CREW + 1 ? crew.length - CREW : 0;
   const commits = crew.reduce((sum, c) => sum + c.commits, 0);
-  const next = it.next[repo.name] ?? [];
   return (
     <>
       <PageDrawn {...it.drawn} />
-      <JsonLd data={projectLd(p, repo, project, crew)} />
+      <JsonLd data={projectLd(p, x)} />
       <section className="px-wrap px-hero solo">
         <div className="px-intro px-pj-intro">
-          <h1>{repo.name}</h1>
-          <p className="px-lede">
-            {projectIntro(p.github!, repo.name)?.does ?? repo.description}
-          </p>
-          <ProjectLinks owner={p.github!} name={repo.name} project={project} />
+          <h1>{x.title}</h1>
+          <p className="px-lede">{x.does}</p>
+          <ProjectLinks owner={owner} name={name} project={project}>
+            <EditProject owner={p.id} repo={x.full} />
+          </ProjectLinks>
         </div>
       </section>
       <div className="px-wrap">
         <div className="px-pj">
           <div className="px-pj-main min-w-0">
-            {/* biome-ignore lint/performance/noImgElement: images are pre-sized WebP */}
-            <img
-              className="px-pj-shot"
-              src={asset(`/projects/${project.shot}`)}
-              alt={
-                project.shotOf === "site"
-                  ? `The live site of ${repo.name}`
-                  : `${repo.name}, from its ${project.shotOf === "video" ? "demo video" : "README"}`
-              }
-              width={800}
-              height={500}
-              fetchPriority="high"
-            />
+            {x.shots.length > 0 ? (
+              <ProjectShots
+                shots={x.shots.map(asset)}
+                alt={
+                  x.shots[0]!.startsWith("/uploads/")
+                    ? `${x.title}, from its maker`
+                    : project.shotOf === "site"
+                      ? `The live site of ${x.title}`
+                      : `${x.title}, from its ${project.shotOf === "video" ? "demo video" : "README"}`
+                }
+              />
+            ) : (
+              <ProjectCover name={x.title} stack={project.stack} />
+            )}
             <section className="px-sec" aria-labelledby="about-title">
               <h2 id="about-title">About</h2>
-              {/* the README's own opening, else what the repo says of itself */}
-              <p className="px-pj-about">{project.about ?? repo.description}</p>
+              {/* its maker's words or the README's opening, else what the repo says of itself */}
+              <p className="px-pj-about">
+                {project.about ?? repo.description ?? x.does}
+              </p>
             </section>
           </div>
           <aside className="px-rail" aria-label={`About ${repo.name}`}>
@@ -117,7 +119,7 @@ export default async function ProjectPage(props: Params) {
               {rest > 0 && (
                 <p className="px-meta px-crew-rest">
                   <a
-                    href={`https://github.com/${p.github}/${repo.name}/graphs/contributors`}
+                    href={`https://github.com/${x.full}/graphs/contributors`}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
                   >
@@ -127,6 +129,26 @@ export default async function ProjectPage(props: Params) {
                 </p>
               )}
             </section>
+            {x.looking.length > 0 && (
+              <section className="px-rcard">
+                <h2>Looking for</h2>
+                <ul className="px-pj-roles">
+                  {x.looking.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+                <p className="px-meta">
+                  <a
+                    href={p.linkedin ?? `https://github.com/${p.github}`}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                  >
+                    Write to {displayName(p.name).split(" ")[0]}
+                    <LinkArrow out />
+                  </a>
+                </p>
+              </section>
+            )}
             <section className="px-rcard">
               <h2>Built with</h2>
               {project.stack.length > 0 && (
