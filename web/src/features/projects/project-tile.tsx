@@ -41,7 +41,7 @@ export function ProjectTile({
           <Avatar id={by.id} name={by.name} has={by.avatar} size={20} />
           <span>{displayName(by.name)}</span>
         </Link>
-        <NameMarks claimed={by.claimed} level={by.level} still />
+        <NameMarks claimed={by.claimed} level={by.level} />
       </div>
     </li>
   );

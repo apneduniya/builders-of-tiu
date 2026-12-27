@@ -14,7 +14,7 @@ export function NameMarks({
 }: {
   claimed: boolean;
   level: Level | null;
-  /** Long lists: no motion, one drawing per row. */
+  /** Only for a list of hundreds (search): nothing moves. Anywhere else fire burns and gold catches light. */
   still?: boolean;
 }) {
   if (!claimed && !level) return null;
