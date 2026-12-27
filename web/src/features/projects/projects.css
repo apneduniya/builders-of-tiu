@@ -1,4 +1,18 @@
 /* /projects and a project's own page: the site's main column and rail, starting on one ink rule */
+/* the line under the title, as a profile's sentence: a picture before each thing it names, never parted from it */
+.px-pj-lede.px-lede {
+  max-width: none; /* one line on a laptop */
+}
+.px-pj-lede :is(b, a) {
+  color: var(--px-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.px-pj-lede svg {
+  display: inline-block;
+  margin: -3px 6px 0 2px;
+  vertical-align: middle;
+}
 /* the gallery, three across as on a profile: the picture, then three short lines that never wrap */
 .px-pj-all {
   display: grid;

@@ -248,5 +248,100 @@ export const PARTS = {
       "M9 3h1v1h-1zM8 5h1v1h-1zM8 6h1v1h-1zM8 7h1v1h-1zM8 8h1v1h-1zM8 9h1v1h-1z",
     ],
   ],
+  wrench: [
+    [
+      "#2F3A47",
+      "M7 0h3v1h-3zM6 1h1v1h-1zM9 1h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM11 2h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h2v1h-2zM6 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM5 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM9 6h2v1h-2zM3 7h1v1h-1zM7 7h2v1h-2zM2 8h1v1h-1zM6 8h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM0 10h1v1h-1zM4 10h1v1h-1zM0 11h4v1h-4z",
+    ],
+    [
+      "#D5E0EA",
+      "M7 1h2v1h-2zM7 2h1v1h-1zM7 3h1v1h-1zM7 4h2v1h-2zM6 5h1v1h-1zM5 6h1v1h-1zM4 7h1v1h-1zM3 8h1v1h-1zM2 9h1v1h-1zM1 10h1v1h-1z",
+    ],
+    [
+      "#8FA3B5",
+      "M10 4h1v1h-1zM7 5h4v1h-4zM6 6h3v1h-3zM5 7h2v1h-2zM4 8h2v1h-2zM3 9h2v1h-2zM2 10h1v1h-1z",
+    ],
+    ["#66788A", "M3 10h1v1h-1z"],
+  ],
+  heart: [
+    [
+      "#7A1230",
+      "M1 1h3v1h-3zM8 1h3v1h-3zM0 2h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM11 2h1v1h-1zM0 3h1v1h-1zM5 3h2v1h-2zM11 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM1 6h1v1h-1zM10 6h1v1h-1zM2 7h1v1h-1zM9 7h1v1h-1zM3 8h1v1h-1zM8 8h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM5 10h2v1h-2z",
+    ],
+    ["#FFB3C4", "M1 2h2v1h-2zM1 3h1v1h-1zM1 4h1v1h-1z"],
+    [
+      "#EC4B70",
+      "M3 2h1v1h-1zM8 2h3v1h-3zM2 3h3v1h-3zM7 3h3v1h-3zM2 4h8v1h-8zM1 5h9v1h-9zM2 6h7v1h-7zM3 7h5v1h-5zM4 8h3v1h-3zM5 9h1v1h-1z",
+    ],
+    [
+      "#C22B50",
+      "M10 3h1v1h-1zM10 4h1v1h-1zM10 5h1v1h-1zM9 6h1v1h-1zM8 7h1v1h-1zM7 8h1v1h-1zM6 9h1v1h-1z",
+    ],
+  ],
+  coin: [
+    [
+      "#7A4A00",
+      "M3 0h6v1h-6zM2 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM3 2h6v1h-6zM10 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM3 4h6v1h-6zM11 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM3 6h4v1h-4zM11 6h1v1h-1zM0 7h1v1h-1zM4 7h2v1h-2zM11 7h1v1h-1zM1 8h1v1h-1zM5 8h2v1h-2zM10 8h1v1h-1zM2 9h1v1h-1zM6 9h2v1h-2zM9 9h1v1h-1zM3 10h6v1h-6z",
+    ],
+    ["#FFF3A0", "M3 1h1v1h-1zM2 2h1v1h-1zM1 3h1v1h-1z"],
+    [
+      "#FFD84D",
+      "M4 1h4v1h-4zM2 3h4v1h-4zM7 3h2v1h-2zM1 4h2v1h-2zM1 5h5v1h-5zM7 5h1v1h-1zM1 6h2v1h-2zM7 6h1v1h-1zM1 7h3v1h-3zM6 7h1v1h-1zM2 8h3v1h-3z",
+    ],
+    [
+      "#FFB700",
+      "M8 1h1v1h-1zM9 3h1v1h-1zM9 4h1v1h-1zM8 5h2v1h-2zM8 6h2v1h-2zM7 7h3v1h-3zM7 8h2v1h-2zM3 9h3v1h-3z",
+    ],
+    [
+      "#C98A00",
+      "M9 2h1v1h-1zM10 3h1v1h-1zM10 4h1v1h-1zM10 5h1v1h-1zM10 6h1v1h-1zM10 7h1v1h-1zM9 8h1v1h-1zM8 9h1v1h-1z",
+    ],
+  ],
+  house: [
+    [
+      "#4A2A1E",
+      "M5 1h2v1h-2zM4 2h1v1h-1zM7 2h1v1h-1zM3 3h1v1h-1zM8 3h1v1h-1zM2 4h1v1h-1zM9 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM0 6h12v1h-12zM1 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1zM1 11h10v1h-10z",
+    ],
+    ["#E8896A", "M5 2h1v1h-1zM4 3h1v1h-1zM3 4h1v1h-1zM2 5h1v1h-1z"],
+    ["#C9573A", "M6 2h1v1h-1zM5 3h3v1h-3zM4 4h5v1h-5zM3 5h7v1h-7z"],
+    [
+      "#FFF3DC",
+      "M2 7h7v1h-7zM2 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM2 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM2 10h4v1h-4zM8 10h1v1h-1z",
+    ],
+    ["#E3CDA4", "M9 7h1v1h-1zM9 8h1v1h-1zM9 9h1v1h-1zM9 10h1v1h-1z"],
+    ["#6FB7E8", "M3 8h2v1h-2zM3 9h2v1h-2z"],
+    ["#8A5A34", "M6 8h2v1h-2zM6 9h2v1h-2zM6 10h2v1h-2z"],
+  ],
+  civic: [
+    [
+      "#1F4D3A",
+      "M5 1h2v1h-2zM3 2h2v1h-2zM7 2h2v1h-2zM1 3h2v1h-2zM9 3h2v1h-2zM0 4h12v1h-12zM1 5h1v1h-1zM3 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM0 9h12v1h-12zM0 10h1v1h-1zM11 10h1v1h-1zM0 11h12v1h-12z",
+    ],
+    [
+      "#BFE8D2",
+      "M5 2h2v1h-2zM3 3h4v1h-4zM2 5h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM2 7h1v1h-1zM5 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM1 10h6v1h-6z",
+    ],
+    [
+      "#4FA57C",
+      "M7 3h2v1h-2zM6 5h1v1h-1zM9 5h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM7 10h4v1h-4z",
+    ],
+  ],
+  pad: [
+    [
+      "#352063",
+      "M2 2h8v1h-8zM1 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM5 8h2v1h-2zM11 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM1 10h3v1h-3zM8 10h3v1h-3z",
+    ],
+    [
+      "#B59CF5",
+      "M2 3h7v1h-7zM1 4h2v1h-2zM4 4h5v1h-5zM1 5h1v1h-1zM5 5h4v1h-4zM1 6h2v1h-2zM4 6h3v1h-3zM8 6h1v1h-1zM1 7h6v1h-6z",
+    ],
+    [
+      "#7C5AD6",
+      "M9 3h1v1h-1zM10 4h1v1h-1zM9 5h2v1h-2zM9 6h2v1h-2zM7 7h4v1h-4zM1 8h4v1h-4zM7 8h4v1h-4zM1 9h3v1h-3zM8 9h3v1h-3z",
+    ],
+    ["#FFFFFF", "M3 4h1v1h-1zM2 5h3v1h-3zM3 6h1v1h-1z"],
+    ["#FF7A6B", "M9 4h1v1h-1z"],
+    ["#FFD84D", "M7 6h1v1h-1z"],
+  ],
 } as const satisfies Record<string, readonly Layer[]>;
 export type PartKey = keyof typeof PARTS;

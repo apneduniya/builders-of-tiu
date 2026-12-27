@@ -16,6 +16,14 @@ The settings page's own things (a class, a department, leaving) follow the same 
   cap        mortarboard   ink cloth, gold tassel
   book       textbook      blue cloth
   bin        dustbin       the brick's clay
+What a project is for (the switches on /projects), beside the book for study;
+none is ink, because the chosen switch is:
+  wrench     spanner       steel
+  heart      heart         red, for health
+  coin       rupee coin    gold
+  house      house         clay roof, cream walls: everyday life
+  civic      public hall   green stone: public good
+  pad        game pad      violet: fun
 Edges use the darkest tone of the object's own colour, light from the top left (as the emblems).
 Near-black and white fills read CSS variables so a dark theme can swap them.
 Run: python3 -I parts.py  (writes web/src/components/pixel/parts-data.ts and parts.html)
@@ -235,6 +243,90 @@ PARTS = {
         "..OLOMOMDO..",
         "..OLMMMMDO..",
         "..OOOOOOOO..",
+        "............",
+    ]),
+    "wrench": ({"O": "#2F3A47", "M": "#8FA3B5", "L": "#D5E0EA", "D": "#66788A"}, [
+        ".......OOO..",
+        "......OLLO..",
+        "......OLO..O",
+        "......OLO.OO",
+        "......OLLOMO",
+        ".....OLMMMMO",
+        "....OLMMMOO.",
+        "...OLMMOO...",
+        "..OLMMO.....",
+        ".OLMMO......",
+        "OLMDO.......",
+        "OOOO........",
+    ]),
+    "heart": ({"O": "#7A1230", "D": "#C22B50", "M": "#EC4B70", "L": "#FFB3C4"}, [
+        "............",
+        ".OOO....OOO.",
+        "OLLMO..OMMMO",
+        "OLMMMOOMMMDO",
+        "OLMMMMMMMMDO",
+        "OMMMMMMMMMDO",
+        ".OMMMMMMMDO.",
+        "..OMMMMMDO..",
+        "...OMMMDO...",
+        "....OMDO....",
+        ".....OO.....",
+        "............",
+    ]),
+    "coin": (GOLD, [
+        "...OOOOOO...",
+        "..OHLLLLMO..",
+        ".OHOOOOOODO.",
+        "OHLLLLOLLMDO",
+        "OLLOOOOOOMDO",
+        "OLLLLLOLMMDO",
+        "OLLOOOOLMMDO",
+        "OLLLOOLMMMDO",
+        ".OLLLOOMMDO.",
+        "..OMMMOODO..",
+        "...OOOOOO...",
+        "............",
+    ]),
+    "house": ({"O": "#4A2A1E", "R": "#C9573A", "r": "#E8896A", "W": "#FFF3DC", "D": "#E3CDA4", "B": "#6FB7E8", "K": "#8A5A34"}, [
+        "............",
+        ".....OO.....",
+        "....OrRO....",
+        "...OrRRRO...",
+        "..OrRRRRRO..",
+        ".OrRRRRRRRO.",
+        "OOOOOOOOOOOO",
+        ".OWWWWWWWDO.",
+        ".OWBBWKKWDO.",
+        ".OWBBWKKWDO.",
+        ".OWWWWKKWDO.",
+        ".OOOOOOOOOO.",
+    ]),
+    "civic": ({"O": "#1F4D3A", "M": "#4FA57C", "L": "#BFE8D2"}, [
+        "............",
+        ".....OO.....",
+        "...OOLLOO...",
+        ".OOLLLLMMOO.",
+        "OOOOOOOOOOOO",
+        ".OLO.LM.OMO.",
+        ".OLO.LM.OMO.",
+        ".OLO.LM.OMO.",
+        ".OLO.LM.OMO.",
+        "OOOOOOOOOOOO",
+        "OLLLLLLMMMMO",
+        "OOOOOOOOOOOO",
+    ]),
+    "pad": ({"O": "#352063", "M": "#7C5AD6", "L": "#B59CF5", "W": "#FFFFFF", "R": "#FF7A6B", "Y": "#FFD84D"}, [
+        "............",
+        "............",
+        "..OOOOOOOO..",
+        ".OLLLLLLLMO.",
+        "OLLWLLLLLRMO",
+        "OLWWWLLLLMMO",
+        "OLLWLLLYLMMO",
+        "OLLLLLLMMMMO",
+        "OMMMMOOMMMMO",
+        "OMMMO..OMMMO",
+        ".OOO....OOO.",
         "............",
     ]),
 }
