@@ -37,7 +37,8 @@ export const NO_FEED: Feed = {
   events: [],
 };
 
-/** Marks the page being drawn, so revalidateTag(tag) redraws it. Only the mark is cached, never the data. */
+/** Marks the page being drawn, so revalidateTag(tag) redraws it. The mark itself isn't stored on Cloudflare, and a cached
+ *  `fetch` wouldn't be either (server/page-cache.ts). */
 export const drawnFrom = (tag: string) =>
   unstable_cache(async () => tag, ["drawn-from", tag], { tags: [tag] })();
 
