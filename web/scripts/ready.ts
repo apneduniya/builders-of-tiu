@@ -1,11 +1,15 @@
 // Opens the profiles that have to be drawn again, so no visitor is the one who waits for it (ADR 0015):
 //   bun scripts/ready.ts --bucket <name> --site <https://...> [--data ../data/public]
-// After a release that is the handful it changed; after a deploy, everyone. It remembers which are done, so it can be run at
-// any time and stopped at any time. Needs RELEASE_KEY, to have a page drawn once more when an old one came back.
+// After a release that is the handful it changed. After a deploy it is everyone: first whoever was opened in the last 7 days
+// or is claimed, and the rest once the build has stayed for 15 minutes (ready-order.ts). It remembers which are done, so it
+// can be run at any time and stopped at any time. Needs RELEASE_KEY, to have a page drawn once more when an old one came
+// back, and CLOUDFLARE_API_TOKEN, to ask the database who is opened: without an answer everyone is opened at once.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { sql } from "@pipeline/lib/d1";
 import { type Kept, keptFile } from "./kept";
+import { type Done, order } from "./ready-order";
 
 /** At once: enough to be through everyone in a few minutes, few enough that visitors don't notice. */
 const TOGETHER = 6;
@@ -44,14 +48,30 @@ const { code = "" } = (await (await ask("/version.json")).json()) as {
 // a deploy, or a change around every page, means everyone again
 const of = [code, kept.frame, kept.all].join(" ");
 const file = join(data, "..", "cache", `ready-${bucket}.json`);
-type Done = { of: string; pages: Record<string, string> };
 const before = read<Done>(file);
-const done: Done = before?.of === of ? before : { of, pages: {} };
+const fresh = before?.of !== of;
+
+/** Whose profile was opened in the last 7 days (days are India's, as in server/visits.ts) or is claimed. */
+const opened = () =>
+  sql<{ id: string }>(
+    "SELECT substr(page, 3) AS id FROM visits WHERE day >= date('now', '+330 minutes', '-7 days') AND page LIKE 'u/%' UNION SELECT person_id FROM claims",
+  ).then(
+    (rows) => (rows.length ? new Set(rows.map((r) => r.id)) : null),
+    () => null,
+  );
+const wanted = fresh ? await opened() : null;
 
 const started = Date.now();
-const todo = Object.keys(kept.pages).filter(
-  (id) => done.pages[id] !== kept.pages[id],
-);
+const { todo, done } = order(before, {
+  of,
+  build: code,
+  pages: kept.pages,
+  wanted,
+  at: started,
+});
+const save = () => writeFileSync(file, JSON.stringify(done));
+// a deploy starts the watcher again, which stops this: the 15 minutes count from the first run all the same
+if (fresh) save();
 
 /** Opens these pages; returns whoever's still shows something else. */
 async function open(ids: string[]): Promise<string[]> {
@@ -84,8 +104,10 @@ if (old.length) {
   });
   old = await open(old);
 }
-writeFileSync(file, JSON.stringify(done));
+save();
+const waiting = Object.keys(done.later ?? {}).length;
+// one line: the watcher logs the last one
 if (todo.length)
   console.log(
-    `ready: ${todo.length - old.length} profiles in ${Math.round((Date.now() - started) / 1000)} s${old.length ? `, ${old.length} not yet` : ""}`,
+    `ready: ${todo.length - old.length} profiles in ${Math.round((Date.now() - started) / 1000)} s${old.length ? `, ${old.length} not yet` : ""}${waiting ? `, ${waiting} wait until this build has stayed` : ""}${fresh && !wanted ? ", no list of who is opened, so everyone at once" : ""}`,
   );
