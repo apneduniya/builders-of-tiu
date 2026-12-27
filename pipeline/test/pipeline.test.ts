@@ -375,6 +375,12 @@ test("LinkedIn links left as template placeholders are ignored", () => {
   expect(findLinkedIn("https://www.linkedin.com/in/yourik-das")).toEqual(["yourik-das"]);
 });
 
+test("malformed percent-encoding in a LinkedIn URL is skipped instead of throwing", () => {
+  expect(findLinkedIn("https://www.linkedin.com/in/alice%ZZ and https://www.linkedin.com/in/bob%2")).toEqual([]);
+  expect(findLinkedIn("https://www.linkedin.com/in/bad%E0%A4%A https://www.linkedin.com/in/alice-das/")).toEqual(["alice-das"]);
+  expect(findLinkedIn("https://www.linkedin.com/in/jos%C3%A9-das")).toEqual(["josé-das"]);
+});
+
 describe("dataTime", () => {
   const at = (h: number) => new Date(Date.UTC(2026, 11, 24, h)).toISOString();
   test("is the full fetch, not the few people refreshed since or left over from before", () => {
