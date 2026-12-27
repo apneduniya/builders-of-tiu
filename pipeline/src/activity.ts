@@ -1,7 +1,12 @@
 // Scoring v0.3 commit filter (ADR 0006): which public commits count as building. Pure, so every rule is tested.
 // Only metadata is used: dates, line counts, the first line of the message and the committer's login. No code.
 
+import { countsAt, type PushLog } from "./pushes";
+
 export type CommitMeta = {
+  oid?: string;
+  /** with its own time zone, which is how GitHub picks the day on the contribution graph */
+  author?: { date: string | null } | null;
   authoredDate: string;
   committedDate: string;
   additions: number;
@@ -18,6 +23,10 @@ export type RepoActivity = {
   excluded: Partial<Record<Exclusion, number>>;
   /** share of sampled commits that count, used for days the sample doesn't reach */
   passRate: number;
+  /** days on the contribution graph that commits claim but GitHub didn't get until more than 14 days later, one per commit */
+  late?: string[];
+  /** commits that count on the day GitHub got them instead of the date written in them */
+  moved?: number;
 };
 
 // GitHub's own web-editor and upload messages repeat by design; they are not automation.
@@ -31,9 +40,10 @@ const firstLine = (m: string) => m.split("\n")[0]!.trim().toLowerCase();
  * - tiny: 2 changed lines or fewer
  * - repeated: the same first line in 20+ commits and over half the sample (a scheduled job), unless it's a GitHub web default
  * - early: committed before the repo existed on GitHub (imported or backdated history; credited via Projects instead)
- * A commit's day is its committer date, which moves when work is actually pushed or rebased, not the editable author date.
+ * A commit's day is its committer date, which moves when work is rebased, unless GitHub got it more than 14 days later: then
+ * it is the day GitHub got it (pushes.ts), because both dates in a commit are whatever its author's computer says.
  */
-export function classifyRepo(commits: CommitMeta[], opts: { isProfile: boolean; repoCreatedAt: string }): RepoActivity {
+export function classifyRepo(commits: CommitMeta[], opts: { isProfile: boolean; repoCreatedAt: string; log?: PushLog | null }): RepoActivity {
   const excluded: RepoActivity["excluded"] = {};
   const bump = (k: Exclusion) => {
     excluded[k] = (excluded[k] ?? 0) + 1;
@@ -45,8 +55,14 @@ export function classifyRepo(commits: CommitMeta[], opts: { isProfile: boolean; 
   );
   const created = Date.parse(opts.repoCreatedAt) - 86_400_000;
   const days = new Set<string>();
+  const late: string[] = [];
+  let moved = 0;
+  const shas = commits.map((c) => c.oid ?? "");
   let ok = 0;
-  for (const c of commits) {
+  for (const [i, c] of commits.entries()) {
+    const at = countsAt(c.committedDate, i, shas, opts.log ?? null);
+    const authored = c.author?.date ?? c.authoredDate;
+    if (countsAt(authored, i, shas, opts.log ?? null) !== authored) late.push(authored.slice(0, 10));
     const why: Exclusion | null = opts.isProfile
       ? "profile"
       : c.committer?.user?.login?.endsWith("[bot]")
@@ -61,10 +77,11 @@ export function classifyRepo(commits: CommitMeta[], opts: { isProfile: boolean; 
     if (why) bump(why);
     else {
       ok++;
-      days.add(c.committedDate.slice(0, 10));
+      if (at !== c.committedDate) moved++;
+      days.add(at.slice(0, 10));
     }
   }
-  return { days: [...days].sort(), excluded, passRate: commits.length ? ok / commits.length : 0 };
+  return { days: [...days].sort(), excluded, passRate: commits.length ? ok / commits.length : 0, ...(late.length ? { late: late.sort() } : {}), ...(moved ? { moved } : {}) };
 }
 
 /**
@@ -74,6 +91,14 @@ export function classifyRepo(commits: CommitMeta[], opts: { isProfile: boolean; 
 export function extraDays(contribDays: string[], sampled: RepoActivity, sampleStart: string | null, isProfile: boolean): string[] {
   if (isProfile || sampled.passRate < 0.5 || !sampleStart) return [];
   return contribDays.filter((d) => d < sampleStart);
+}
+
+/** Days with something on the contribution graph besides commits that came in long after the date they carry: GitHub draws
+ *  those on the date written in them. */
+export function provenDays(calendar: { date: string; contributionCount: number }[], repos: RepoActivity[] = []): string[] {
+  const late = new Map<string, number>();
+  for (const d of repos.flatMap((r) => r.late ?? [])) late.set(d, (late.get(d) ?? 0) + 1);
+  return calendar.filter((d) => d.contributionCount > (late.get(d.date) ?? 0)).map((d) => d.date);
 }
 
 /** Week index (0..51) of a date within a 52-week window that starts on `windowStart` (YYYY-MM-DD). */

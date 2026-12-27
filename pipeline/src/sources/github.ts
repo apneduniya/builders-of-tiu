@@ -1,7 +1,10 @@
 // GitHub API client: GraphQL with retries; token from `gh auth token` so no secret lives in the repo.
 import { z } from "zod";
+import { join } from "node:path";
 import { type CommitMeta, classifyRepo, extraDays, type RepoActivity, type Stargazer, validStarRate } from "../activity";
+import { paths, readJson, writeJson } from "../lib/paths";
 import { gate } from "../lib/pool";
+import { countsAt, LATE_DAYS, type Push, type PushLog } from "../pushes";
 
 const UA = "tiu-leaderboard (https://boogles.dev)";
 let token: string | null = null;
@@ -64,6 +67,85 @@ export async function rest<T>(path: string): Promise<T> {
   });
   if (!res.ok) throw new Error(`GitHub REST ${res.status} ${path}`);
   return (await res.json()) as T;
+}
+
+// ---- when GitHub got what (pushes.ts) ----
+/** Asked for at once, by everyone being fetched together. */
+const asking = gate(8);
+/** Pages of 100 pushes. Enough for a year of anyone's own repo; in other people's busy ones a date further back is believed. */
+const LOG_PAGES = { own: 20, other: 5 };
+/** The score looks back a year. */
+const LOG_DAYS = 380;
+type LogEntry = { timestamp: string; activity_type: string; ref: string; before: string; after: string; actor: { login: string } | null };
+type LoggedRepo = { nameWithOwner: string; createdAt: string; pushedAt: string | null; main?: string };
+
+/** Every push GitHub wrote down for a repo, or those since `old`. Null when the repo is gone. Throws when GitHub doesn't answer. */
+export async function fetchPushLog(r: LoggedRepo, login: string, now = Date.now(), old: PushLog | null = null): Promise<PushLog | null> {
+  const me = login.toLowerCase();
+  const from = now - LOG_DAYS * 86_400_000;
+  const recent = (pushes: Push[]) => pushes.filter((p) => Date.parse(p.at) >= from);
+  const pages = r.nameWithOwner.toLowerCase().startsWith(`${me}/`) ? LOG_PAGES.own : LOG_PAGES.other;
+  const pushes: Push[] = [];
+  const last = old?.pushes[0];
+  let url: string | undefined = `https://api.github.com/repos/${r.nameWithOwner}/activity?per_page=100`;
+  for (let page = 0, tries = 0; url && page < pages; ) {
+    const res: Response | null = await fetch(url, {
+      headers: { Authorization: `bearer ${await getToken()}`, "User-Agent": UA, Accept: "application/vnd.github+json" },
+      signal: AbortSignal.timeout(30_000),
+    }).catch(() => null);
+    if (res && [404, 409, 451].includes(res.status)) return null;
+    if (!res?.ok) {
+      if (++tries >= 3) throw new Error(`push log ${res?.status ?? "no answer"}`);
+      await sleep(res && (res.status === 403 || res.status === 429) ? limitWait(res.headers) : 2_000 * tries);
+      continue;
+    }
+    page++;
+    const entries = (await res.json()) as LogEntry[];
+    for (const e of entries) {
+      if (last && e.timestamp === last.at && e.after === last.after) return { pushes: [...pushes, ...recent(old!.pushes)], whole: old!.whole };
+      if (e.activity_type === "branch_deletion") continue;
+      const who = e.actor?.login.toLowerCase();
+      const by = who === me || /merge/.test(e.activity_type) ? "own" : who?.endsWith("[bot]") ? "bot" : "other";
+      pushes.push({ at: e.timestamp, by, before: e.before, after: e.after });
+    }
+    const first = entries.at(-1);
+    url = res.headers.get("link")?.match(/<([^>]+)>; rel="next"/)?.[1];
+    // nothing can have been there before the main branch was made, however old the repo is
+    if (!url && first)
+      return { pushes, whole: (/^0+$/.test(first.before) && !!r.main && first.ref === `refs/heads/${r.main}`) || Date.parse(first.timestamp) - Date.parse(r.createdAt) < 86_400_000 };
+    if (first && Date.parse(first.timestamp) < from) break;
+  }
+  return { pushes, whole: false };
+}
+
+type KeptLogs = Record<string, { pushedAt: string; log: PushLog | null }>;
+
+/** Someone's push logs, kept on disk: GitHub is only asked about a repo again after something new was pushed to it. */
+async function pushLogs(login: string) {
+  const file = join(paths.pushes, `${login.toLowerCase().replace(/[^a-z0-9-]/g, "-")}.json`);
+  const kept = await readJson<KeptLogs>(file, {});
+  let asked = false;
+  return {
+    /** The log of a repo, or null when nothing in it could tell us more than the last push does. */
+    async of(r: LoggedRepo, dates: string[], now: number): Promise<PushLog | null> {
+      if (!r.pushedAt) return null;
+      const last = Date.parse(r.pushedAt);
+      if (dates.every((d) => Date.parse(d) >= last - LATE_DAYS * 86_400_000 && Date.parse(d) <= last + 86_400_000)) return null;
+      const old = kept[r.nameWithOwner];
+      if (old?.pushedAt === r.pushedAt) return old.log;
+      try {
+        const log = await asking(() => fetchPushLog(r, login, now, old?.log));
+        kept[r.nameWithOwner] = { pushedAt: r.pushedAt, log };
+        asked = true;
+        return log;
+      } catch (e) {
+        console.error(`activity ${login}: no push log for one repo (${(e as Error).message})`);
+        // what was known still holds, and the last push is known too
+        return old?.log ? { ...old.log, pushes: [{ at: r.pushedAt, by: "own", before: "", after: "" }, ...old.log.pushes] } : null;
+      }
+    },
+    save: async () => (asked ? writeJson(file, kept) : undefined),
+  };
 }
 
 // ---- user profile + repos ----
@@ -292,11 +374,14 @@ export type Activity = {
   verifiedPrivateWeeks?: string[];
 };
 
-type ContribRepo = { repository: { name: string; owner: { login: string }; isPrivate: boolean; isFork: boolean; createdAt: string }; contributions: { nodes: { occurredAt: string }[] } };
+type ContribRepo = {
+  repository: { name: string; owner: { login: string }; isPrivate: boolean; isFork: boolean; createdAt: string; pushedAt: string | null };
+  contributions: { nodes: { occurredAt: string; commitCount: number }[] };
+};
 type Other = { occurredAt: string; r: { repository: { isPrivate: boolean; owner: { login: string } } } | null };
 
 const ACTIVITY_Q = `query($l:String!){ user(login:$l){ contributionsCollection{
-  commitContributionsByRepository(maxRepositories:25){ repository{ name owner{login} isPrivate isFork createdAt } contributions(first:100){ nodes{occurredAt} } }
+  commitContributionsByRepository(maxRepositories:25){ repository{ name owner{login} isPrivate isFork createdAt pushedAt } contributions(first:100){ nodes{occurredAt commitCount} } }
   pullRequestContributions(first:100){ nodes{ occurredAt r:pullRequest{ repository{isPrivate owner{login}} } } }
   issueContributions(first:100){ nodes{ occurredAt r:issue{ repository{isPrivate owner{login}} } } }
   pullRequestReviewContributions(first:100){ nodes{ occurredAt r:pullRequestReview{ repository{isPrivate owner{login}} } } }
@@ -322,13 +407,14 @@ export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise
     .sort((a, b) => b.contributions.nodes.length - a.contributions.nodes.length)
     .slice(0, 15);
   const out: Activity["repos"] = [];
-  type Histories = Record<string, { defaultBranchRef: { target: { history?: { nodes: CommitMeta[] } } | null } | null } | null>;
+  const logs = await pushLogs(user.login);
+  type Histories = Record<string, { defaultBranchRef: { name?: string; target: { history?: { nodes: CommitMeta[] } } | null } | null } | null>;
   const histories = (group: typeof repos, tries: number) => {
     const vars: Record<string, string> = { id: user.id, since };
     const parts = group.map((r, i) => {
       vars[`o${i}`] = r.repository.owner.login;
       vars[`n${i}`] = r.repository.name;
-      return `r${i}: repository(owner:$o${i}, name:$n${i}){ defaultBranchRef{ target{ ... on Commit{ history(first:100, author:{id:$id}, since:$since){ nodes{ authoredDate committedDate additions deletions message committer{ user{login} } } } } } } }`;
+      return `r${i}: repository(owner:$o${i}, name:$n${i}){ defaultBranchRef{ name target{ ... on Commit{ history(first:100, author:{id:$id}, since:$since){ nodes{ oid author{date} authoredDate committedDate additions deletions message committer{ user{login} } } } } } } }`;
     });
     const q = `query($id:ID!,$since:GitTimestamp!,${group.map((_, i) => `$o${i}:String!,$n${i}:String!`).join(",")}){ ${parts.join("\n")} }`;
     return gql<Histories>(q, vars, tries);
@@ -345,16 +431,35 @@ export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise
         });
       return each;
     });
-    group.forEach((r, i) => {
-      const nodes = h[`r${i}`]?.defaultBranchRef?.target?.history?.nodes ?? [];
-      const isProfile = r.repository.owner.login.toLowerCase() === login && r.repository.name.toLowerCase() === login;
-      const a = classifyRepo(nodes, { isProfile, repoCreatedAt: r.repository.createdAt });
-      const oldest = nodes.length >= 100 ? nodes[nodes.length - 1]!.committedDate.slice(0, 10) : null;
-      const contribDays = r.contributions.nodes.map((n) => n.occurredAt.slice(0, 10));
-      const days = [...new Set([...a.days, ...extraDays(contribDays, a, oldest, isProfile)])].sort();
-      out.push({ ...a, days, repo: `${r.repository.owner.login}/${r.repository.name}` });
-    });
+    out.push(
+      ...(await Promise.all(
+        group.map(async (r, i) => {
+          const repo = `${r.repository.owner.login}/${r.repository.name}`;
+          const branch = h[`r${i}`]?.defaultBranchRef;
+          const nodes = branch?.target?.history?.nodes ?? [];
+          const isProfile = repo.toLowerCase() === `${login}/${login}`;
+          const oldest = nodes.length >= 100 ? nodes[nodes.length - 1]!.committedDate.slice(0, 10) : null;
+          const contribDays = r.contributions.nodes.map((n) => n.occurredAt);
+          const log = await logs.of({ ...r.repository, nameWithOwner: repo, main: branch?.name }, [...contribDays, ...nodes.flatMap((n) => [n.committedDate, n.authoredDate])], now);
+          const a = classifyRepo(nodes, { isProfile, repoCreatedAt: r.repository.createdAt, log });
+          // further back than the sample: only the days are known, and how many commits each has
+          const shas = nodes.map((n) => n.oid ?? "");
+          const extra = extraDays(contribDays.map((d) => d.slice(0, 10)), a, oldest, isProfile);
+          const late = [...(a.late ?? [])];
+          const days = new Set(a.days);
+          for (const n of r.contributions.nodes) {
+            const day = n.occurredAt.slice(0, 10);
+            if (!extra.includes(day)) continue;
+            const at = countsAt(n.occurredAt, null, shas, log);
+            days.add(at.slice(0, 10));
+            if (at !== n.occurredAt) late.push(...Array<string>(n.commitCount).fill(day));
+          }
+          return { ...a, days: [...days].sort(), ...(late.length ? { late: late.sort() } : {}), repo };
+        }),
+      )),
+    );
   }
+  await logs.save();
 
   // stargazer sample for the 5 most-starred own repos
   const starred = user.repositories.nodes.filter((r) => !r.isFork && r.stargazerCount > 0).sort((a, b) => b.stargazerCount - a.stargazerCount).slice(0, 5);

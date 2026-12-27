@@ -12,6 +12,7 @@ export const paths = {
   projectShots: join(pictures, "projects"), // pictures on project cards (projects.ts)
   private: join(root, "private"),
   cache: join(root, "cache"),
+  pushes: join(root, "cache", "pushes"), // when GitHub got what, one file per person, asked again after a push (sources/github.ts)
   public: join(root, "public"),
   candidates: join(root, "private", "candidates.json"),
   seeds: join(root, "private", "seeds.yaml"),
@@ -32,7 +33,7 @@ export const paths = {
   claimsPending: join(root, "private", "claims-pending.json"), // logins to fetch for changes not live yet; the watcher deletes it after a release
 };
 
-for (const dir of [paths.private, paths.cache, paths.public]) mkdirSync(dir, { recursive: true });
+for (const dir of [paths.private, paths.cache, paths.pushes, paths.public]) mkdirSync(dir, { recursive: true });
 
 export async function readJson<T>(file: string, fallback: T): Promise<T> {
   const f = Bun.file(file);

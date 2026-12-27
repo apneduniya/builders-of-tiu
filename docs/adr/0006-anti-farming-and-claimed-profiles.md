@@ -63,3 +63,13 @@ Excluded items are listed on the person's profile in neutral words ("14 automate
 - **Bad:** one to three extra GraphQL queries per person a day. Some real people lose weeks, for example someone whose only public work is a profile README. That's intended.
 - **Rollout:** v0.3 public rules first, because they need no new infrastructure. Tier 1 needs a Worker and an OAuth App. Tier 2 only on demand.
 - Every change ships with a changelog entry in `docs/SCORING.md` and a re-run that shows who moved and why.
+
+## Addendum, 27 Dec 2026: written dates are checked against GitHub's push log (v0.5.4)
+v0.3 took a commit's committer date as the day it was pushed. It isn't: `GIT_COMMITTER_DATE` sets it as freely as the author date, so one afternoon's work can be written across a year and fill every week.
+
+- **What GitHub knows.** `GET /repos/{o}/{r}/activity` lists every push with GitHub's own time and the commit it left on top. It is public for public repos, one page for almost all of them.
+- **The rule** (`pipeline/src/pushes.ts`): the written date stands if the person pushed, or a pull request was merged, within 14 days after it. Otherwise the commit counts on the day of the first push that contains it. The first half is what keeps an honest rebase or force push from moving old work.
+- **Everywhere the date helped:** build weeks, the graph's weeks that count 25%, the three active weeks behind a rank, and a project's age (never later than the last push).
+- **Cost:** one REST request per repo for almost everyone, kept in `data/cache/pushes/`; after a new push only what is new is read. Repos whose commits all came within 14 days before their last push aren't asked about. If GitHub doesn't answer, what was known is used.
+- **Who moved** (27 Dec, all 607 people, same data with both rules): 16 people's points, 14 of them by less than half a point. The honest cost is someone who commits often and pushes every few months; 30 days instead of 14 hardly changes that.
+- **Not covered:** weeks of private work verified through the GitHub App (75%) come from weekly totals, which go by the written dates too. A log that begins after the repo does can't tell what was there before it.
