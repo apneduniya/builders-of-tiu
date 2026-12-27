@@ -19,6 +19,7 @@ test("a change that can't reach a build asks for none", () => {
       "web/e2e/site.spec.ts",
       "web/src/lib/profile.test.ts",
       "web/scripts/release.ts",
+      "web/scripts/ready-order.ts",
       "docs/PRD.md",
       "",
     ]),

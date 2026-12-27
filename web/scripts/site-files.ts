@@ -13,7 +13,7 @@ const NOT_BUILT = [
   /^web\/playwright[\w.]*\.config\.ts$/,
   /^web\/(README|AGENTS)\.md$/,
   // the watcher runs these (pipeline/src/watch.ts)
-  /^web\/scripts\/(release|ready)\.ts$/,
+  /^web\/scripts\/(release|ready|ready-order)\.ts$/,
 ];
 
 const scan = {
