@@ -1286,6 +1286,7 @@ test("phones get a menu with every page; Escape closes it @phone", async ({
     "LeetCode",
     "Activity",
     "Projects",
+    "Hackathons",
     "How ranking works",
   ])
     await expect(

@@ -4886,15 +4886,23 @@ html[data-view="all"] .px-full {
     display: none;
   }
 }
-/* four links, search, the star and Connect GitHub on one line */
-@media (min-width: 961px) and (max-width: 1040px) {
+/* five links, search, the star and Connect GitHub on one line */
+@media (min-width: 961px) and (max-width: 1080px) {
   .px-nav > a.l {
-    --pad: 10px;
+    --pad: 6px;
+    font-size: 14px;
+  }
+  /* the links are closer here: the count stands above the next one's first letter */
+  .px-nav > a.l > .px-news {
+    bottom: calc(50% + 9px);
+  }
+  .px-hrail {
+    margin-left: 10px;
   }
 }
 @media (min-width: 641px) and (max-width: 960px) {
   .px-nav > a.l {
-    --pad: 8px;
+    --pad: 7px;
   }
   /* the links are closer here: the count stands above the next one's first letter */
   .px-nav > a.l > .px-news {
@@ -4905,7 +4913,7 @@ html[data-view="all"] .px-full {
     margin-left: 7px;
   }
 }
-@media (min-width: 641px) and (max-width: 720px) {
+@media (min-width: 641px) and (max-width: 800px) {
   .px-nav > a.l {
     --pad: 5px;
     font-size: 14px;
@@ -4921,6 +4929,20 @@ html[data-view="all"] .px-full {
   .px-header .px-brand .px-spr {
     width: 24px;
     height: 24px;
+  }
+}
+@media (min-width: 641px) and (max-width: 700px) {
+  .px-bar {
+    gap: 8px;
+    padding-inline: 16px;
+  }
+  .px-nav > a.l {
+    --pad: 4px;
+    font-size: 13px;
+  }
+  .px-hrail {
+    gap: 6px;
+    margin-left: 6px;
   }
 }
 
