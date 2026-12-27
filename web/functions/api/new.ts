@@ -4,19 +4,24 @@
 import { type Ctx, claimIndex, json } from "../../server/core";
 
 export const onRequestGet = async ({ env }: Ctx) => {
-  const { results } = await env.DB.prepare(
-    `SELECT i.github_id, i.data, c.person_id, c.login, c.number FROM instant i JOIN claims c ON c.github_id = i.github_id
+  // Both at once, and the database from whichever copy is nearest: it lives in Europe and most visitors are in India. A copy
+  // is a moment behind, which nobody can tell from joining a moment later.
+  const asking = env.DB.withSession("first-unconstrained")
+    .prepare(
+      `SELECT i.github_id, i.data, c.person_id, c.login, c.number FROM instant i JOIN claims c ON c.github_id = i.github_id
      WHERE i.data IS NOT NULL AND c.hidden = 0 ORDER BY c.claimed_at LIMIT 200`,
-  ).all<{
-    github_id: string;
-    data: string;
-    person_id: string;
-    login: string;
-    number: number | null;
-  }>();
-  const listed = results.length
-    ? (await claimIndex(env)).byNode
-    : ({} as Record<string, string>);
+    )
+    .all<{
+      github_id: string;
+      data: string;
+      person_id: string;
+      login: string;
+      number: number | null;
+    }>();
+  const [{ results }, { byNode: listed }] = await Promise.all([
+    asking,
+    claimIndex(env),
+  ]);
   const people = results
     .filter((r) => !listed[r.github_id])
     .map((r) => ({
