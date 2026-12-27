@@ -57,7 +57,10 @@ export function ViewSwitch() {
             name="view"
             value={v}
             checked={view === v}
-            onChange={() => choose(v)}
+            // not onChange: for an instant after React starts, "Simple" is still marked while "All stats" is showing, and
+            // pressing what is marked is no change. The arrow keys click too
+            onClick={() => choose(v)}
+            readOnly
             className="sr-only"
           />
           {LABEL[v]}
