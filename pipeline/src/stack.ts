@@ -33,7 +33,8 @@ const PY: [string, string[]][] = [
   ["scikitlearn", ["scikit-learn", "sklearn"]],
 ];
 const ORDER = ["nextjs", "expo", "nuxtjs", "astro", "angular", "svelte", "vuejs", "flutter", "electron", "react", "streamlit", "fastapi", "django", "flask", "nestjs", "express", "spring", "laravel", "pytorch", "tensorflow", "opencv", "scikitlearn", "threejs", "supabase", "firebase", "mongodb", "postgresql", "redis"];
-const LANG: Record<string, string> = {
+/** GitHub's name for a language: the logo in web/public/stack. */
+export const LANG: Record<string, string> = {
   Astro: "astro", C: "c", "C#": "csharp", "C++": "cplusplus", CSS: "css3", Dart: "dart", EJS: "nodejs", Go: "go", HTML: "html5", Java: "java",
   JavaScript: "javascript", "Jupyter Notebook": "jupyter", Kotlin: "kotlin", Lua: "lua", PHP: "php", Python: "python", R: "r", Ruby: "ruby",
   Rust: "rust", SCSS: "sass", Shell: "bash", Solidity: "solidity", Svelte: "svelte", Swift: "swift", TypeScript: "typescript", Vue: "vuejs",

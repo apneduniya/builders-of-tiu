@@ -23,20 +23,21 @@ import { OwnerOnly } from "@/features/profile/owner-only";
 import { ProfilePhoto } from "@/features/profile/profile-photo";
 import { byPicture, ProjectCard } from "@/features/profile/project-card";
 import { RankChart } from "@/features/profile/rank-chart";
-import { ReadmeBadge } from "@/features/profile/readme-badge";
+import { CopyLine, ReadmeBadge } from "@/features/profile/readme-badge";
 import { ShareButton } from "@/features/profile/share-button";
 import { shades } from "@/features/profile/snake-path";
+import { SummaryLine } from "@/features/profile/summary-line";
 import { VIEW_SCRIPT } from "@/features/profile/view";
 import { ViewSwitch } from "@/features/profile/view-switch";
 import { badgeLine, badgeSnippet } from "@/lib/badge";
 import { CLAIMS } from "@/lib/claims";
 import { profile, wasRemoved } from "@/lib/data";
-import { facts } from "@/lib/facts";
 import { displayName, nf, siteLabel } from "@/lib/format";
 import { inSearch } from "@/lib/in-search";
 import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
 import { SITE } from "@/lib/site";
 import { profileLd } from "@/lib/structured-data";
+import { inText, summary } from "@/lib/summary";
 import type { BoardId, Part, Person } from "@/lib/types";
 
 // drawn when someone first asks for it, then kept until its data changes (ADR 0015)
@@ -48,18 +49,24 @@ export async function generateMetadata({
   const p = (await profile((await params).id))?.p;
   if (!p) return {};
   const ranks = [
-    p.gh &&
-      `BQ ${p.gh.bq.toFixed(1)} on GitHub${p.gh.rank ? ` (#${p.gh.rank})` : ""}`,
-    p.lc &&
-      `BQ ${p.lc.bq.toFixed(1)} on LeetCode${p.lc.rank ? ` (#${p.lc.rank})` : ""}`,
-  ]
-    .filter(Boolean)
-    .join(", ");
+    p.gh?.rank && `#${p.gh.rank} on GitHub`,
+    p.lc?.rank && `#${p.lc.rank} on LeetCode`,
+  ].filter(Boolean);
+  const who = [
+    p.year && `${p.year} year`,
+    p.dept,
+    !p.elsewhere && "Techno India University",
+  ].filter(Boolean);
   return {
     title: p.elsewhere ? p.name : `${p.name}, Techno India University`,
     robots: inSearch(p) ? undefined : { index: false },
-    description:
-      `${p.name}${p.elsewhere ? "" : " at Techno India University"}${ranks ? `: ${ranks}` : ""}. ${p.gh?.why ?? p.lc?.why ?? ""}`.trim(),
+    description: [
+      inText(summary(p)) || `${p.name} on Builders of TIU.`,
+      who.length > 0 && `${who.join(", ")}.`,
+      ranks.length > 0 && `Ranked ${ranks.join(" and ")}.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
   };
 }
 
@@ -77,6 +84,17 @@ function BadgeSection({ p }: { p: Person }) {
         line={line}
         snippet={badgeSnippet(SITE, p.id, line, p.elsewhere)}
       />
+      {p.claimed && (
+        <>
+          <p className="px-bdg-also">
+            On LinkedIn, add your profile’s link as the website in your contact
+            info, so people who look you up find your work.
+          </p>
+          <div className="px-bdg">
+            <CopyLine text={`${SITE}/u/${p.id}/`} what="link" />
+          </div>
+        </>
+      )}
     </section>
   );
   return p.claimed ? <OwnerOnly id={p.id}>{badge}</OwnerOnly> : badge;
@@ -204,7 +222,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
     .filter(Boolean)
     .join(" · ");
   const g = p.gh;
-  const did = facts(p);
+  const line = summary(p);
   const joined =
     p.gh?.parts
       .find((x) => x.key === "tenure")
@@ -329,18 +347,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
         </div>
         {main && <Glance p={p} of={of[mainBoard]} board={mainBoard} />}
         <div className="px-did">
-          {did.length > 0 && (
-            <ul>
-              {did.map((f) => (
-                <li key={f.icon}>
-                  <PartIcon part={f.icon} size={24} />
-                  <span>
-                    <b>{f.n}</b> {f.text}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          {line.length > 0 && <SummaryLine bits={line} />}
           <ViewSwitch />
         </div>
         {tip && (
