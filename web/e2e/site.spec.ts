@@ -563,6 +563,60 @@ test("looping icons play on screen, one whole picture at a time, and stand still
   expect(seen.filter((now) => now.length !== 1)).toEqual([]);
 });
 
+// Safari begins an icon's pictures some time before the one they take turns with. No other browser does, so it is done here.
+test("icons keep one clock: whole when their parts begin apart, and together down the page", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const all = Element.prototype.getAnimations;
+    Element.prototype.getAnimations = function (options) {
+      const found = all.call(this, options);
+      if (this.matches(".px-loop"))
+        for (const a of found) {
+          const part = (a.effect as KeyframeEffect).target;
+          if (part?.matches(".px-ff") && a.playState === "running")
+            a.startTime = Number(document.timeline.currentTime) - 640;
+        }
+      return found;
+    };
+  });
+  await page.goto("./activity/");
+  const icons = page.locator("main .px-loop[data-anim='top']");
+  await expect(icons.first()).toHaveAttribute("data-on");
+  await page.waitForTimeout(700); // the next ones begin at another moment
+  await icons.nth(1).scrollIntoViewIfNeeded();
+  await expect(icons.nth(1)).toHaveAttribute("data-on");
+  await icons.first().evaluate((icon) => {
+    // both on screen for the comparison, wherever the rows are
+    const row = icon.closest("li") as HTMLElement;
+    row.style.cssText = "position:fixed;top:80px;left:0;z-index:99";
+  });
+  const seen = await icons.evaluateAll(
+    (all) =>
+      new Promise<string[]>((done) => {
+        const seen = new Set<string>();
+        const until = performance.now() + 3500;
+        const look = () => {
+          const [one, two] = all
+            .slice(0, 2)
+            .map((icon) =>
+              [...icon.querySelectorAll(".px-fb, .px-ff")]
+                .flatMap((p, i) =>
+                  getComputedStyle(p).visibility === "visible" ? [i] : [],
+                )
+                .join("+"),
+            );
+          seen.add(`${one} ${two}`);
+          if (performance.now() < until) requestAnimationFrame(look);
+          else done([...seen]);
+        };
+        look();
+      }),
+  );
+  expect(seen.length).toBeGreaterThan(4);
+  expect(seen.filter((s) => !/^(\d+) \1$/.test(s))).toEqual([]);
+});
+
 test("a press before the page's scripts have started still counts @phone", async ({
   page,
 }) => {
@@ -930,6 +984,86 @@ test("a tab catches up with a new release without a reload, and gives up politel
   }
   expect(asked).toBeLessThanOrEqual(4);
   expect(await kept(page)).toBe(true);
+});
+
+// Next answers a refresh that fails, or one from newer code, with a full load of the page
+for (const why of ["the connection is gone", "new code is live"] as const)
+  test(`a tab stays as it is when it can't catch up in place: ${why}`, async ({
+    page,
+  }) => {
+    const newCode = why === "new code is live";
+    await page.clock.install();
+    await page.goto("method/");
+    await leaveMark(page);
+    let heard = false; // that there is a new release
+    let back = false; // the connection, or a page of the same code
+    let tried = 0;
+    let refreshed = 0;
+    await page.route("**/version.json", (r) => {
+      if (heard && !back) {
+        tried++;
+        return newCode
+          ? r.fulfill({ json: { version: "new", code: "newer" } })
+          : r.abort();
+      }
+      heard = true;
+      return r.fulfill({ json: { version: "new" } });
+    });
+    await page.route("**/method/?*", (r) => {
+      if (r.request().headers()["next-router-prefetch"]) return r.continue();
+      refreshed++;
+      return back ? r.continue() : r.abort();
+    });
+    // the tab listens once React is up, which can be after the load event
+    await expect
+      .poll(async () => {
+        await away(page, 120_000);
+        return heard;
+      })
+      .toBe(true);
+    for (let i = 0; i < 12; i++) {
+      await page.clock.fastForward(6_000);
+      await page.waitForTimeout(50);
+    }
+    expect(tried).toBeGreaterThan(0);
+    expect(refreshed).toBe(0);
+    expect(await kept(page)).toBe(true);
+
+    if (newCode) {
+      await page.unrouteAll();
+      await page.locator('header a[href$="/activity/"]').first().click();
+      await expect(page).toHaveURL(/\/activity\/$/);
+      await expect.poll(() => kept(page).catch(() => true)).toBe(false);
+    } else {
+      back = true;
+      await expect
+        .poll(async () => {
+          await page.clock.fastForward(6_000);
+          return refreshed;
+        })
+        .toBeGreaterThan(0);
+      expect(await kept(page)).toBe(true);
+    }
+  });
+
+test("a browser never shows its old copy of a page without asking", async ({
+  request,
+}) => {
+  const rsc = { RSC: "1" };
+  for (const [path, headers] of [
+    ["./", {}],
+    ["activity/", {}],
+    ["activity/", rsc],
+    ["feed.json", {}],
+    ["rows/github/", {}],
+    ["version.json", {}],
+  ] as const) {
+    const res = await request.get(path, { headers });
+    expect(res.status()).toBe(200);
+    expect(res.headers()["cache-control"], path).toBe(
+      "public, max-age=0, must-revalidate",
+    );
+  }
 });
 
 test("a new publish never reloads under someone reading; their next link loads fresh", async ({

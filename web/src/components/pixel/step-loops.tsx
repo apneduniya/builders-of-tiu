@@ -40,8 +40,13 @@ function stepped(animation: Animation, now: number): Loop | null {
       steps.push({ at: Math.round(computedOffset * duration), look: seen });
   }
   if (steps[0]?.at !== 0) return null;
-  // the parts of a drawing start on the same frame, and one clock reading for all keeps them on one zero to the last digit
-  const zero = animation.startTime ?? now - Number(animation.currentTime ?? 0);
+  // Icons go by the page's clock, not by when each of their parts began: Safari begins the pictures of an icon well before
+  // the one they take turns with, and it would then be empty for part of every round. It also keeps the whole page
+  // together: every tick catches the light at once, however far down it came on screen.
+  // The parts of any other drawing start on the same frame, and one clock reading for all keeps them on one zero.
+  const zero = effect.target?.closest(".px-loop")
+    ? 0
+    : (animation.startTime ?? now - Number(animation.currentTime ?? 0));
   return {
     animation,
     zero: Math.round(Number(zero)),
@@ -108,7 +113,9 @@ export function StepLoops() {
           sight.observe(home);
         }
       }
-      wake();
+      // at once: what the browser would draw until then is the parts as they began
+      window.clearTimeout(timer);
+      tick();
     };
 
     // icons whose loops begin now: all of them first, then their animations, so the browser works out the styles once

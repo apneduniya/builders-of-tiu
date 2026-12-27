@@ -1,7 +1,8 @@
+import { CODE } from "@/lib/code";
 import { version } from "@/lib/version";
 
-// Which build is live, asked by pages that have been open a while (components/site/freshness.tsx).
+// Which release and which code are live, asked by pages that have been open a while (components/site/freshness.tsx).
 export const dynamic = "force-static";
 export async function GET() {
-  return Response.json({ version: await version() });
+  return Response.json({ version: await version(), code: CODE });
 }

@@ -21,6 +21,7 @@ import { type Ctx, type Env, error } from "./server/core";
 import { listen, tell } from "./server/live";
 import { isInternal, type Next, redraw, sameKey } from "./server/pages";
 import { picture } from "./server/pictures";
+import { askFirst } from "./src/lib/browser-copy";
 import { painted } from "./src/lib/first-paint";
 
 // @ts-expect-error made by `opennextjs-cloudflare build`
@@ -132,7 +133,7 @@ async function answer(req: Request, env: Env, ctx: ExecutionContext) {
   if (isInternal(path)) return error("not-found", 404, "Nothing here.");
   return (
     (await picture(req, env, ctx)) ??
-    painted(await pages.fetch(forNext(req), env, ctx), sheets)
+    askFirst(await painted(await pages.fetch(forNext(req), env, ctx), sheets))
   );
 }
 
