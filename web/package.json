@@ -66,7 +66,7 @@
     "postcss": "8.5.23",
     "sharp": "0.35.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5",
+    "typescript": "^7.0.2",
     "wrangler": "4.177.0"
   },
   "packageManager": "bun@1.4.4",
