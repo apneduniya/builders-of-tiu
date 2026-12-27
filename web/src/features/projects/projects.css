@@ -123,20 +123,6 @@
     padding-top: 24px;
   }
 }
-.px-pj-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 24px;
-  margin-bottom: 14px;
-  color: var(--px-ink-2);
-  font-size: 15px;
-}
-@media (hover: hover) {
-  .px-pj-back:hover {
-    color: var(--px-ink);
-  }
-}
 .px-pj-intro h1 {
   overflow-wrap: anywhere;
 }

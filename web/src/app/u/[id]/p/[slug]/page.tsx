@@ -67,10 +67,6 @@ export default async function ProjectPage(props: Params) {
       <JsonLd data={projectLd(p, repo, project, crew)} />
       <section className="px-wrap px-hero solo">
         <div className="px-intro px-pj-intro">
-          <Link href="/projects" className="px-pj-back">
-            <PixelSprite name="arrowLeft" size={12} />
-            Projects
-          </Link>
           <h1>{repo.name}</h1>
           <p className="px-lede">
             {projectIntro(p.github!, repo.name)?.does ?? repo.description}
