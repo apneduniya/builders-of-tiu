@@ -895,7 +895,7 @@ test.describe
 
 test.describe
   .serial("not on the board", () => {
-    test("someone not listed connects GitHub from the header, joins at once, and is celebrated @phone", async ({
+    test("someone not listed connects GitHub from the board, joins at once, and is celebrated @phone", async ({
       page,
       request,
       isMobile,
@@ -904,11 +904,14 @@ test.describe
       const login = isMobile ? "Stranger-Phone" : "Stranger-Dev";
       await nextSignIn(request, { node_id: `U_${login}`, login });
       await page.goto("./");
-      await page
-        .getByRole("banner")
-        .getByRole("link", { name: "Connect GitHub" })
-        .first()
-        .click();
+      // on a phone the board's own button takes the header's place
+      await (isMobile
+        ? page.getByRole("link", { name: "See your rank" })
+        : page
+            .getByRole("banner")
+            .getByRole("link", { name: "Connect GitHub" })
+            .first()
+      ).click();
       await expect(
         page.getByRole("heading", { name: "Join the board" }),
       ).toBeVisible();

@@ -1,4 +1,5 @@
 import { type ReactNode, Suspense } from "react";
+import { PixelMark } from "@/components/pixel/mark";
 import { PageDrawn } from "@/components/site/drawn";
 import { OpenSourceCard } from "@/components/site/star-link";
 import { Updated } from "@/components/site/updated";
@@ -42,6 +43,8 @@ const COPY: Record<
     lede: (n: number, show: Show) => ReactNode;
     podium: string;
     claim: string | null;
+    /** what the phone's button says; connecting gives a GitHub rank, not a LeetCode one */
+    join: string;
   }
 > = {
   github: {
@@ -56,6 +59,7 @@ const COPY: Record<
     ),
     podium: "Top three on GitHub",
     claim: "to claim your place and get the blue tick.",
+    join: "See your rank",
   },
   leetcode: {
     title: <>TIU on LeetCode.</>,
@@ -68,6 +72,7 @@ const COPY: Record<
     ),
     podium: "Top three on LeetCode",
     claim: "to claim your place and get the blue tick.",
+    join: "Claim your place",
   },
 };
 
@@ -144,9 +149,18 @@ export async function BoardPage({
           after={
             <>
               {CLAIMS && c.claim && (
-                <p className="px-claimlink" data-claim-card>
-                  At TIU? <a href={CONNECT}>Connect GitHub</a> {c.claim}
-                </p>
+                <>
+                  <p className="px-claimlink" data-claim-card>
+                    At TIU? <a href={CONNECT}>Connect GitHub</a> {c.claim}
+                  </p>
+                  {/* phones: a button instead, in the update line's place */}
+                  <p className="px-join" data-claim-card>
+                    <a href={CONNECT} className="px-btn dark">
+                      <PixelMark name="github" size={18} />
+                      {c.join}
+                    </a>
+                  </p>
+                </>
               )}
               <MovedUp board={board} />
             </>

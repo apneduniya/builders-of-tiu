@@ -669,6 +669,27 @@ body:has(.px-run, [data-ledge]) .px-wall > .px-wall-mist {
 html[data-in] [data-claim-card] {
   display: none;
 }
+/* the same offer on phones, where that line is hidden: a button on the first screen. There is no room for the update line
+   as well, so it steps aside while the button is there, and so does the header's wordless Connect GitHub, which would ask
+   for the same thing twice (--kick and --connect, below, set back for whoever isn't being asked). */
+.px-join {
+  display: none;
+  margin: 14px 0 0;
+}
+.px-join .px-btn {
+  min-height: 44px;
+  --brand-gh: #fff;
+}
+.px-sky[data-dark] .px-join .px-btn {
+  background: #fff;
+  color: #111114;
+  --brand-gh: #111114;
+}
+@media (hover: hover) {
+  .px-sky[data-dark] .px-join .px-btn:hover {
+    background: var(--px-wash);
+  }
+}
 /* good news for the person it is about, in the claim line's place (features/board/moved-up.tsx) */
 .px-rise {
   display: flex;
@@ -935,7 +956,15 @@ body:has(.px-sky) .px-header {
 /* the slow colour change plays only while the sky turns (data-turning, set by the scene for that moment), so the
    header's own hover keeps its quick timing and the first frame arrives without a fade */
 .px-sky[data-turning] .px-sky-text
-  :is(h1, .px-kick, .px-lede, .px-claimlink, .px-rise, .px-num),
+  :is(
+    h1,
+    .px-kick,
+    .px-lede,
+    .px-claimlink,
+    .px-rise,
+    .px-num,
+    .px-join .px-btn
+  ),
 body:has(.px-sky[data-turning])
   .px-header
   :is(.px-brand, .px-nav > a.l, .px-find, .px-connect, .px-me, .px-mm-btn) {
@@ -4682,6 +4711,27 @@ html[data-view="all"] .px-full {
   .px-bqnote .long,
   .px-claimlink {
     display: none;
+  }
+  .px-join {
+    display: block;
+  }
+  .px-sky-text:has(.px-join) {
+    --kick: none;
+  }
+  body:has(.px-join) {
+    --connect: none;
+  }
+  .px-hrail > .px-connect {
+    display: var(--connect, inline-flex);
+  }
+  html[data-in] .px-hrail > .px-connect {
+    --connect: inline-flex;
+  }
+  .px-sky-text .px-kick {
+    display: var(--kick, inline-flex);
+  }
+  html[data-in] .px-sky-text .px-kick {
+    --kick: inline-flex;
   }
   .px-bqnote .short {
     display: inline;

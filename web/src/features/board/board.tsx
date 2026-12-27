@@ -177,7 +177,7 @@ function YouChip({
   );
   return (
     <>
-      <style>{`[data-board-list] > li[data-id="${id}"] .px-row{--px-day0:#fff;background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}`}</style>
+      <style>{`[data-board-list] > li[data-id="${id}"] .px-row{--px-day0:#fff;background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}.px-sky-text .px-kick{--kick:inline-flex}.px-hrail > .px-connect{--connect:inline-flex}`}</style>
       {(row.rank || show === "everyone") &&
       matches(row, levels, years, depts) ? (
         <button

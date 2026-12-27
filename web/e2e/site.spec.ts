@@ -1789,8 +1789,85 @@ test("signed in, the header shows who you are and opens their profile, its setti
     await r.fulfill({ json: { ok: true } });
   });
   await panel.getByRole("button", { name: "Log out" }).click();
-  await expect(page.locator(".px-hrail > .px-connect")).toBeVisible();
+  await expect(
+    page.locator(wide > 640 ? ".px-hrail > .px-connect" : ".px-join a"),
+  ).toBeVisible();
   await expect(button).toHaveCount(0);
+});
+
+test("on a phone the hero asks a visitor to connect, and nobody who already did @phone", async ({
+  page,
+}) => {
+  const width = page.viewportSize()!.width;
+  for (const [path, words] of [
+    ["./?sky=day", "See your rank"],
+    ["./?sky=night", "See your rank"],
+    ["./leetcode/?sky=day", "Claim your place"],
+  ] as const) {
+    await page.goto(path);
+    const claims = (await page.locator(".px-hrail > .px-connect").count()) > 0;
+    test.skip(!claims, "built with claims off");
+    const hero = page.locator(".px-sky-text");
+    const join = hero.getByRole("link", { name: words, exact: true });
+    const updated = hero.locator(".px-kick");
+    const icon = page.locator(".px-hrail > .px-connect");
+    if (width > 640) {
+      await expect(join).toBeHidden();
+      await expect(updated).toBeVisible();
+      await expect(icon).toBeVisible();
+      continue;
+    }
+    await expect(updated).toBeHidden();
+    // the same offer, without words: not twice on one screen
+    await expect(icon).toBeHidden();
+    await expect(join).toHaveAttribute("href", /\/api\/auth\/start/);
+    for (const w of [320, 360, 390, 430, 640]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      const b = (await join.boundingBox())!;
+      expect(b.height, `at ${w}px`).toBeGreaterThanOrEqual(44);
+      // clear of the tallest photo on the podium
+      const top = await page
+        .locator('.px-figs [data-place="1"]')
+        .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+      expect(b.y + b.height, `at ${w}px`).toBeLessThanOrEqual(top);
+    }
+    const { violations } = await new AxeBuilder({ page })
+      .include(".px-join")
+      .analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+  }
+  if (width > 640) return;
+  // a page without the button keeps the header's icon
+  await page.goto("./projects/");
+  await expect(page.locator(".px-hrail > .px-connect")).toBeVisible();
+
+  const all = (await (
+    await page.request.get("./search-index.json")
+  ).json()) as { id: string; gh: number | null }[];
+  const id = all.find((p) => p.gh)!.id;
+  const quiet = async () => {
+    await expect(page.locator(".px-youchip")).toBeVisible();
+    await expect(page.locator(".px-join")).toBeHidden();
+    await expect(page.locator(".px-sky-text .px-kick")).toBeVisible();
+  };
+  // "This is me", without connecting
+  await page.goto("./");
+  await page.evaluate((me) => localStorage.setItem("standings:me", me), id);
+  await page.reload();
+  await quiet();
+  await expect(page.locator(".px-hrail > .px-connect")).toBeVisible();
+  // signed in
+  await page.evaluate(() => localStorage.clear());
+  await page.context().addCookies([
+    {
+      name: "bt_in",
+      value: id,
+      domain: new URL(page.url()).hostname,
+      path: "/",
+    },
+  ]);
+  await page.reload();
+  await quiet();
 });
 
 test("the board's toolbar: one height, one text style, and your chip on the same line", async ({
