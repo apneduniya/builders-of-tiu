@@ -1040,6 +1040,7 @@ test.describe
       request,
     }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.clock.install();
       await nextSignIn(request, { node_id: "U_calm", login: "calm-dev" });
       await page.goto("api/auth/start?mode=signin");
       await page.getByLabel("Graduating in").selectOption("2028");
@@ -1050,7 +1051,7 @@ test.describe
       await expect(
         page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
-      await page.waitForTimeout(3300);
+      await page.clock.runFor(3_300); // it would have burst by now
       await expect(page.locator("[data-confetti]")).toHaveCount(0);
     });
 
