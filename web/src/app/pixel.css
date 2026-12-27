@@ -3161,11 +3161,19 @@ html[data-view="all"] .px-full {
   color: var(--px-ink);
 }
 .px-proj .by {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
   color: var(--px-ink-2);
   font-size: 14px;
 }
 .px-proj .by a {
-  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--px-ink);
 }
 @media (hover: hover) {
   .px-proj :is(h3, .by) a:hover {

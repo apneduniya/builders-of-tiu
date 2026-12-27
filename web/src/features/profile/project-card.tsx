@@ -3,6 +3,7 @@ import { stackOf } from "@pipeline/stack";
 import Link from "next/link";
 import { PixelMark } from "@/components/pixel/mark";
 import { PixelSprite } from "@/components/pixel/sprite";
+import { Avatar } from "@/components/site/avatar";
 import { asset } from "@/lib/base";
 import { nf } from "@/lib/format";
 import { projectPage } from "@/lib/project-pages";
@@ -42,7 +43,7 @@ export function ProjectCard({
   /** its picture, stack and links (pipeline/src/projects.ts); one we haven't looked at shows its language and GitHub */
   project: Project | null;
   /** who made it, on pages that aren't theirs */
-  by?: string;
+  by?: { name: string; avatar: boolean };
 }) {
   const page = projectPage({ id, github: owner }, r, p);
   const stack = p?.stack.length ? p.stack : stackOf({}, [], r.lang);
@@ -95,7 +96,11 @@ export function ProjectCard({
         </div>
         {by && (
           <span className="by">
-            by <Link href={`/u/${id}`}>{by}</Link>
+            by{" "}
+            <Link href={`/u/${id}`}>
+              <Avatar id={id} name={by.name} has={by.avatar} size={20} />
+              {by.name}
+            </Link>
           </span>
         )}
         {r.description && <p>{r.description}</p>}
