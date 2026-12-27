@@ -157,7 +157,7 @@ export function ClimbersCard({
               <Link prefetch={false} href={`/u/${r.id}`}>
                 {displayName(r.name)}
               </Link>
-              <NameMarks claimed={r.claimed} level={r.level} still />
+              <NameMarks claimed={r.claimed} level={r.level} />
             </div>
             <span>
               <span className="px-sr">now </span>#{r.rank}
