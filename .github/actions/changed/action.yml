@@ -1,0 +1,39 @@
+name: What changed
+description: Which tests are needed. Each job asks for itself, so that none of them waits for another machine to say so.
+outputs:
+  code:
+    description: "true or false: the type checks, lint and unit tests"
+    value: ${{ steps.diff.outputs.code }}
+  site:
+    description: "true or false: the browser tests"
+    value: ${{ steps.diff.outputs.site }}
+  claims:
+    description: "true or false: the claim tests"
+    value: ${{ steps.diff.outputs.claims }}
+runs:
+  using: composite
+  steps:
+    - id: diff
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        # Everything since the last commit on main that passed. Not just since the one before: if that one failed, or the
+        # next merge cancelled its run, its changes would never be tested and main would still turn green, and deploy.
+        base=""
+        if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""') || base=""
+        fi
+        echo "Last commit on main that passed: ${base:-not asked or not known, so everything runs}"
+        if [ -z "$base" ] || ! git merge-base --is-ancestor "$base" HEAD; then
+          echo "code=true" >> "$GITHUB_OUTPUT"; echo "site=true" >> "$GITHUB_OUTPUT"; echo "claims=true" >> "$GITHUB_OUTPUT"; exit 0
+        fi
+        files=$(git diff --name-only "$base" HEAD)
+        echo "$files"
+        has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
+        echo "code=$(has '^(web|pipeline)/|^\.github/(workflows|actions)/')" >> "$GITHUB_OUTPUT"
+        # anything that can change what the browser sees; unit tests and the claim API have their own jobs
+        site=$(echo "$files" | grep -E '^(web/|pipeline/src/|\.github/(workflows|actions)/)' \
+          | grep -vE '\.test\.ts$|^web/(functions|server|migrations|e2e-claims|test/worker)/' | head -1)
+        echo "site=$([ -n "$site" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+        echo "claims=$(has '^web/(functions|server|migrations|e2e-claims|test/worker)/|^web/src/(features/claim|lib/claims)|^pipeline/src/claims|^web/(worker|open-next\.config)\.ts|^web/wrangler\.|^web/scripts/(worker-build|sheets)|^web/src/(lib/(release|edits|claim-index|cloudflare|first-paint|browser-copy|data|profile|frame|rows)|app/internal)|^web/playwright\.claims|^\.github/(workflows|actions)/')" >> "$GITHUB_OUTPUT"
