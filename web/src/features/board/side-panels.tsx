@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { SleepingCat } from "@/components/pixel/sleeping-cat";
 import { Avatar } from "@/components/site/avatar";
+import { NameMarks } from "@/components/site/name-marks";
 import { CLAIMS } from "@/lib/claims";
 import { displayName } from "@/lib/format";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
@@ -152,10 +153,15 @@ export function ClimbersCard({
               fluid
               className="px-av"
             />
-            <Link prefetch={false} href={`/u/${r.id}`}>
-              {displayName(r.name)}
-            </Link>
-            <span>now #{r.rank}</span>
+            <div className="nm">
+              <Link prefetch={false} href={`/u/${r.id}`}>
+                {displayName(r.name)}
+              </Link>
+              <NameMarks claimed={r.claimed} level={r.level} still />
+            </div>
+            <span>
+              <span className="px-sr">now </span>#{r.rank}
+            </span>
             <Movement move={r.move} range={c.range} />
           </li>
         ))}
