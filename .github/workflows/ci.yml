@@ -36,19 +36,20 @@ jobs:
       - if: steps.changed.outputs.code == 'true'
         uses: ./.github/actions/setup
       - name: Pipeline typecheck and tests
+        id: pipeline
         if: steps.changed.outputs.code == 'true'
         working-directory: pipeline
         run: bun run typecheck && bun test
       - name: Site typecheck, lint and unit tests
-        id: tests
+        id: site
         if: steps.changed.outputs.code == 'true'
         working-directory: web
         run: bun run check:fast
       - name: Tested, or nothing to test
-        run: '[ "$NEEDED" = false ] || [ "$TESTS" = success ]'
+        run: '[ "$NEEDED" = false ] || [ "$TESTS" = "success success" ]'
         env:
           NEEDED: ${{ steps.changed.outputs.code }}
-          TESTS: ${{ steps.tests.outcome }}
+          TESTS: ${{ steps.pipeline.outcome }} ${{ steps.site.outcome }}
 
   e2e:
     runs-on: ubuntu-latest
