@@ -91,15 +91,17 @@ jobs:
         working-directory: pipeline
       - run: bun install --frozen-lockfile
         working-directory: web
+      # only `main` saves caches (after the build): a pull request's own copy is of use to its next push alone, and all of
+      # them together went over GitHub's 10 GB, which threw out the ones every branch reads
       - name: Cache the Next.js build cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: web/.next/cache
           key: next-${{ hashFiles('web/bun.lock') }}-${{ github.sha }}
           restore-keys: next-${{ hashFiles('web/bun.lock') }}-
       - name: Cache Playwright's browser
         id: pw
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: pw-shell-${{ hashFiles('web/bun.lock') }}
@@ -111,6 +113,18 @@ jobs:
       - name: Build the site from synthetic data
         working-directory: web
         run: bun run dist:fixture
+      - name: Keep the build cache
+        if: github.event_name == 'push' && strategy.job-index == 0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web/.next/cache
+          key: next-${{ hashFiles('web/bun.lock') }}-${{ github.sha }}
+      - name: Keep the browser
+        if: github.event_name == 'push' && strategy.job-index == 0 && steps.pw.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-shell-${{ hashFiles('web/bun.lock') }}
       - name: Browser tests (desktop + phone, axe)
         working-directory: web
         run: bun run e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
@@ -156,14 +170,14 @@ jobs:
       - run: bun install --frozen-lockfile
         working-directory: web
       - name: Cache the Next.js build cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: web/.next/cache
           key: next-claims-${{ hashFiles('web/bun.lock') }}-${{ github.sha }}
           restore-keys: next-claims-${{ hashFiles('web/bun.lock') }}-
       - name: Cache Playwright's browser
         id: pw
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: pw-shell-${{ hashFiles('web/bun.lock') }}
@@ -175,6 +189,12 @@ jobs:
       - name: Build the Worker from synthetic data, with claims switched on
         working-directory: web
         run: bun run worker:fixture
+      - name: Keep the build cache
+        if: github.event_name == 'push' && strategy.job-index == 0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web/.next/cache
+          key: next-claims-${{ hashFiles('web/bun.lock') }}-${{ github.sha }}
       - name: Claim flow against the Worker, a local database and bucket, and a mock GitHub
         working-directory: web
         run: bun run e2e:claims --shard=${{ matrix.shard }}/${{ strategy.job-total }}
