@@ -670,7 +670,8 @@ html[data-in] [data-claim-card] {
   display: none;
 }
 /* the same offer on phones, where that line is hidden: a button on the first screen. There is no room for the update line
-   as well, so it steps aside while the button is there (--kick, below, set back for whoever isn't being asked). */
+   as well, so it steps aside while the button is there, and so does the header's wordless Connect GitHub, which would ask
+   for the same thing twice (--kick and --connect, below, set back for whoever isn't being asked). */
 .px-join {
   display: none;
   margin: 14px 0 0;
@@ -4716,6 +4717,15 @@ html[data-view="all"] .px-full {
   }
   .px-sky-text:has(.px-join) {
     --kick: none;
+  }
+  body:has(.px-join) {
+    --connect: none;
+  }
+  .px-hrail > .px-connect {
+    display: var(--connect, inline-flex);
+  }
+  html[data-in] .px-hrail > .px-connect {
+    --connect: inline-flex;
   }
   .px-sky-text .px-kick {
     display: var(--kick, inline-flex);

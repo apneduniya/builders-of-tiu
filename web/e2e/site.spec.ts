@@ -1789,7 +1789,9 @@ test("signed in, the header shows who you are and opens their profile, its setti
     await r.fulfill({ json: { ok: true } });
   });
   await panel.getByRole("button", { name: "Log out" }).click();
-  await expect(page.locator(".px-hrail > .px-connect")).toBeVisible();
+  await expect(
+    page.locator(wide > 640 ? ".px-hrail > .px-connect" : ".px-join a"),
+  ).toBeVisible();
   await expect(button).toHaveCount(0);
 });
 
@@ -1808,12 +1810,16 @@ test("on a phone the hero asks a visitor to connect, and nobody who already did 
     const hero = page.locator(".px-sky-text");
     const join = hero.getByRole("link", { name: words, exact: true });
     const updated = hero.locator(".px-kick");
+    const icon = page.locator(".px-hrail > .px-connect");
     if (width > 640) {
       await expect(join).toBeHidden();
       await expect(updated).toBeVisible();
+      await expect(icon).toBeVisible();
       continue;
     }
     await expect(updated).toBeHidden();
+    // the same offer, without words: not twice on one screen
+    await expect(icon).toBeHidden();
     await expect(join).toHaveAttribute("href", /\/api\/auth\/start/);
     for (const w of [320, 360, 390, 430, 640]) {
       await page.setViewportSize({ width: w, height: 800 });
@@ -1831,6 +1837,9 @@ test("on a phone the hero asks a visitor to connect, and nobody who already did 
     expect(violations.map((v) => v.id)).toEqual([]);
   }
   if (width > 640) return;
+  // a page without the button keeps the header's icon
+  await page.goto("./projects/");
+  await expect(page.locator(".px-hrail > .px-connect")).toBeVisible();
 
   const all = (await (
     await page.request.get("./search-index.json")
@@ -1846,6 +1855,7 @@ test("on a phone the hero asks a visitor to connect, and nobody who already did 
   await page.evaluate((me) => localStorage.setItem("standings:me", me), id);
   await page.reload();
   await quiet();
+  await expect(page.locator(".px-hrail > .px-connect")).toBeVisible();
   // signed in
   await page.evaluate(() => localStorage.clear());
   await page.context().addCookies([
