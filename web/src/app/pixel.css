@@ -875,6 +875,16 @@ body:has(.px-sky) .px-header {
     text-underline-offset: 2px;
   }
 }
+/* pressed and opening: the plate goes down and greys, its name underlined (the list rule above) */
+.px-figs a {
+  -webkit-tap-highlight-color: transparent;
+}
+.px-figs a:is(:active, [data-opening]) .plq {
+  transform: translateY(1px);
+}
+.px-figs a:is(:active, [data-opening]) .nm {
+  background: #dcdce2;
+}
 /* the plinths themselves are drawn into the scene (components/pixel/podium-art.ts): brick under a lime coping, a
    gold, silver or bronze plaque with the place, a sandstone footing. These boxes only hold their size in whole scene cells (--cells) so the
    names sit on them; until the scene paints (or without script) they show as plain brick. */
@@ -1155,6 +1165,43 @@ body:has(.px-sky[data-dark]) .px-header {
 @media (hover: hover) {
   .px-lb > li:hover .px-row {
     background: var(--px-wash);
+  }
+}
+/* Opening: under the finger at once, and until the page is there (components/site/opening.tsx). Half a second in, a run of
+   cells starts along the bottom edge: still coming. It lies over the row, so it shows on your own blue row too. */
+.px-nm {
+  -webkit-tap-highlight-color: transparent;
+}
+.px-nm:is(:active, [data-opening])::after {
+  background-color: rgb(17 17 20 / 0.08);
+}
+.px-nm[data-opening]::after {
+  background-image: linear-gradient(var(--px-ink), var(--px-ink));
+  background-repeat: no-repeat;
+  background-position: -48px 100%;
+  background-size: 48px 2px;
+  animation: px-opening 1.2s steps(24) 0.5s infinite;
+}
+/* a name in a list, or in the feed: underlined, as under a mouse */
+:where(li, .by) > a:not([class]):is(:active, [data-opening]),
+a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
+.px-fd-row:has(.px-fd-av:is(:active, [data-opening])) .px-fd-nm {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@keyframes px-opening {
+  from {
+    background-position: 0% 100%;
+  }
+  to {
+    background-position: 100% 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-nm[data-opening]::after {
+    background-position: 0 100%;
+    background-size: 100% 2px;
+    animation: none;
   }
 }
 .px-lb > li:has(.px-nm:focus-visible) .px-row {
