@@ -2,9 +2,21 @@
 
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect } from "react";
+import type { PART_ANIM } from "@/components/pixel/anim-parts";
+import { PartMark } from "@/components/pixel/part-mark";
 import { PROJECT_KINDS, type ProjectKind } from "@/lib/project-pages";
 
 const KINDS = Object.keys(PROJECT_KINDS) as ProjectKind[];
+/** A thing you know each one by (design/emblems/parts.py). "All" is no kind, so it has none. */
+const ICON: Record<ProjectKind, keyof typeof PART_ANIM> = {
+  tools: "wrench",
+  health: "heart",
+  money: "coin",
+  daily: "house",
+  public: "civic",
+  study: "book", // the cap is ink, and is lost on the chosen switch
+  fun: "pad",
+};
 type Counts = Record<ProjectKind, number>;
 
 /**
@@ -47,6 +59,7 @@ export function ProjectChips({
       aria-pressed={pick === k}
       onClick={onSelect && (() => onSelect(pick === k ? null : k))}
     >
+      {k && <PartMark part={ICON[k]} size={18} />}
       {label}
       <span className="px-fd-n">{n}</span>
     </button>

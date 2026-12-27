@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PartMark } from "@/components/pixel/part-mark";
 import { PageDrawn } from "@/components/site/drawn";
 import {
   ProjectChips,
@@ -33,10 +34,13 @@ export default async function ProjectsPage() {
       <section className="px-wrap px-hero solo">
         <div className="px-intro">
           <h1>Projects by TIU students</h1>
-          <p className="px-lede">
-            {all.length > 0 ? `${all.length} projects` : "Projects"} you can
-            open and try, all built by people on <Link href="/">the board</Link>
-            .
+          <p className="px-lede px-pj-lede">
+            <b className="px-anim-host">
+              <PartMark part="projects" size={18} />
+              {all.length > 0 ? `${all.length} projects` : "Projects"}
+            </b>{" "}
+            you can open and try, all built by people on{" "}
+            <Link href="/">the board</Link>.
           </p>
         </div>
       </section>

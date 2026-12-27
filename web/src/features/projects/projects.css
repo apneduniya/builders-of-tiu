@@ -1,4 +1,18 @@
 /* /projects and a project's own page: the site's main column and rail, starting on one ink rule */
+/* the line under the title: the folder stands on the words' own baseline and starts on the column's edge */
+.px-pj-lede.px-lede {
+  max-width: none; /* one line on a laptop */
+}
+.px-pj-lede b {
+  color: var(--px-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.px-pj-lede svg {
+  display: inline-block;
+  margin-right: 7px;
+  vertical-align: baseline;
+}
 /* the gallery, three across as on a profile: the picture, then three short lines that never wrap */
 .px-pj-all {
   display: grid;
@@ -22,6 +36,16 @@
   }
   .px-pj-chips .px-chip {
     flex: none;
+  }
+}
+/* a finger can't point, so on a phone the picture plays once as its switch is chosen */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .px-pj-chips .on .px-anim .px-fb {
+    animation: px-off calc(var(--ms) * var(--n)) step-end;
+  }
+  .px-pj-chips .on .px-anim .px-ff {
+    display: inline;
+    animation: px-on var(--ms) calc(var(--ms) * var(--i)) step-end;
   }
 }
 /* the switches (project-filter.tsx) hide what isn't for the chosen thing */

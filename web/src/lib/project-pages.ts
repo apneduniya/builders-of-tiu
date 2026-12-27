@@ -8,7 +8,7 @@ export const PROJECT_KINDS = {
   money: "Money and Web3",
   daily: "Everyday life",
   public: "Public good",
-  study: "Study and work",
+  study: "Study",
   fun: "Fun and creative",
 } as const;
 export type ProjectKind = keyof typeof PROJECT_KINDS;
