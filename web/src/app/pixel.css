@@ -1360,15 +1360,22 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
 .px-climb li {
   position: relative;
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto 36px;
+  grid-template-columns: 32px minmax(0, 1fr) auto minmax(28px, auto);
   align-items: center;
-  gap: 10px;
-  font-size: 14.5px;
+  gap: 8px;
+  font-size: 14px;
 }
 .px-climb .px-av {
   width: 32px;
   height: 32px;
   border-radius: 9px;
+}
+/* the name gives way, its tick and level never do */
+.px-climb .nm {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
 }
 .px-climb a {
   overflow: hidden;
