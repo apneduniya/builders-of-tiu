@@ -1,8 +1,10 @@
 // What search engines read beside the page (schema.org). Only facts the page itself shows.
 import type { Hackathon } from "@pipeline/hackathons";
+import type { Project } from "@pipeline/projects";
 import { inWords } from "./hackathon-text";
+import { projectSlug } from "./project-pages";
 import { SITE } from "./site";
-import type { Person } from "./types";
+import type { Person, Repo } from "./types";
 
 const TIU = {
   "@type": "CollegeOrUniversity",
@@ -91,3 +93,21 @@ export function hackathonLd(e: Hackathon, now: number) {
     },
   };
 }
+
+/** A project's code, and who wrote it. */
+export const projectLd = (p: Person, repo: Repo, project: Project) => ({
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  name: repo.name,
+  description: repo.description,
+  url: `${SITE}/u/${p.id}/p/${projectSlug(repo.name)}/`,
+  codeRepository: `https://github.com/${p.github}/${repo.name}`,
+  ...(repo.lang ? { programmingLanguage: repo.lang } : {}),
+  image: `${SITE}/projects/${project.shot}`,
+  author: {
+    "@type": "Person",
+    name: p.name,
+    url: `${SITE}/u/${p.id}/`,
+    affiliation: TIU,
+  },
+});

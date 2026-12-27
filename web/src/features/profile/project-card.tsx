@@ -1,74 +1,22 @@
 import type { Project } from "@pipeline/projects";
 import { stackOf } from "@pipeline/stack";
+import Link from "next/link";
 import { PixelMark } from "@/components/pixel/mark";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { asset } from "@/lib/base";
 import { nf } from "@/lib/format";
+import { projectPage } from "@/lib/project-pages";
+import { STACK } from "@/lib/stack-names";
 import type { Repo } from "@/lib/types";
 import { OwnerOnly } from "./owner-only";
 import { ProjectCover } from "./project-cover";
 
-/** The logos in public/stack, with the names people know them by. */
-const STACK: Record<string, string> = {
-  angular: "Angular",
-  astro: "Astro",
-  bash: "Shell",
-  c: "C",
-  cplusplus: "C++",
-  csharp: "C#",
-  css3: "CSS",
-  dart: "Dart",
-  django: "Django",
-  electron: "Electron",
-  expo: "Expo",
-  express: "Express",
-  fastapi: "FastAPI",
-  firebase: "Firebase",
-  flask: "Flask",
-  flutter: "Flutter",
-  go: "Go",
-  html5: "HTML",
-  java: "Java",
-  javascript: "JavaScript",
-  jupyter: "Jupyter",
-  kotlin: "Kotlin",
-  laravel: "Laravel",
-  lua: "Lua",
-  mongodb: "MongoDB",
-  nestjs: "NestJS",
-  nextjs: "Next.js",
-  nodejs: "Node.js",
-  nuxtjs: "Nuxt",
-  opencv: "OpenCV",
-  php: "PHP",
-  postgresql: "PostgreSQL",
-  python: "Python",
-  pytorch: "PyTorch",
-  r: "R",
-  react: "React",
-  redis: "Redis",
-  ruby: "Ruby",
-  rust: "Rust",
-  sass: "Sass",
-  scikitlearn: "scikit-learn",
-  solidity: "Solidity",
-  spring: "Spring",
-  streamlit: "Streamlit",
-  supabase: "Supabase",
-  svelte: "Svelte",
-  swift: "Swift",
-  tensorflow: "TensorFlow",
-  threejs: "Three.js",
-  typescript: "TypeScript",
-  vuejs: "Vue",
-};
-
-const out = {
+export const out = {
   target: "_blank",
   rel: "noopener noreferrer nofollow",
 } as const;
 
-const liveLabel = (url: string) =>
+export const liveLabel = (url: string) =>
   /^https:\/\/discord\.com\/.*oauth2/.test(url)
     ? "Add to Discord"
     : "Live site";
@@ -79,12 +27,13 @@ export function byPicture(repos: Repo[], projects: Record<string, Project>) {
   return [...repos].sort((a, b) => has(b) - has(a));
 }
 
-/** One project in the gallery: what it looks like, what it is, and where to open it. Only the buttons (and a video's picture) are links. */
+/** One project in the gallery: what it looks like, what it is, and where to open it. Only the buttons, a video's picture and the name of one with a page of its own are links. */
 export function ProjectCard({
   id,
   owner,
   repo: r,
   project: p,
+  by,
 }: {
   /** whose profile this is on */
   id: string;
@@ -92,7 +41,10 @@ export function ProjectCard({
   repo: Repo;
   /** its picture, stack and links (pipeline/src/projects.ts); one we haven't looked at shows its language and GitHub */
   project: Project | null;
+  /** who made it, on pages that aren't theirs */
+  by?: string;
 }) {
+  const page = projectPage({ id, github: owner }, r, p);
   const stack = p?.stack.length ? p.stack : stackOf({}, [], r.lang);
   const picture = p?.shot && (
     // biome-ignore lint/performance/noImgElement: static export, images are pre-sized WebP
@@ -132,7 +84,7 @@ export function ProjectCard({
       )}
       <div className="about">
         <div className="head">
-          <h3>{r.name}</h3>
+          <h3>{page ? <Link href={page}>{r.name}</Link> : r.name}</h3>
           {r.stars > 0 && (
             <span className="stars">
               <PixelSprite name="star" size={12} />
@@ -141,6 +93,11 @@ export function ProjectCard({
             </span>
           )}
         </div>
+        {by && (
+          <span className="by">
+            by <Link href={`/u/${id}`}>{by}</Link>
+          </span>
+        )}
         {r.description && <p>{r.description}</p>}
         <ul className="stack" aria-label="Built with">
           {stack.length
@@ -164,37 +121,50 @@ export function ProjectCard({
           </OwnerOnly>
         )}
       </div>
-      <div className="open">
-        {p?.live && (
-          <a className="px-chip on" href={p.live} {...out}>
-            {liveLabel(p.live)}
-            {/* "Add to Discord" already says where it goes */}
-            {liveLabel(p.live) === "Live site" && (
-              <PixelSprite name="external" size={12} />
-            )}
-            <span className="px-sr">of {r.name}</span>
-          </a>
-        )}
-        {p?.demo && (
-          <a className="px-chip" href={p.demo} {...out}>
-            <PixelSprite name="play" size={12} />
-            Demo
-            <span className="px-sr">of {r.name}</span>
-          </a>
-        )}
-        <a
-          className="px-chip"
-          href={`https://github.com/${owner}/${r.name}`}
-          {...out}
-        >
-          <PixelMark name="github" size={18} />
-          {/* beside two other buttons the mark says it alone, so the three stay on one line */}
-          <span className={p?.live && p.demo ? "px-sr" : undefined}>
-            GitHub
-          </span>
-          <span className="px-sr">repository of {r.name}</span>
-        </a>
-      </div>
+      <ProjectLinks owner={owner} name={r.name} project={p} />
     </li>
+  );
+}
+
+/** Where to open it: its live site, its demo and its code. */
+export function ProjectLinks({
+  owner,
+  name,
+  project: p,
+}: {
+  owner: string;
+  name: string;
+  project: Pick<Project, "live" | "demo"> | null;
+}) {
+  return (
+    <div className="open">
+      {p?.live && (
+        <a className="px-chip on" href={p.live} {...out}>
+          {liveLabel(p.live)}
+          {/* "Add to Discord" already says where it goes */}
+          {liveLabel(p.live) === "Live site" && (
+            <PixelSprite name="external" size={12} />
+          )}
+          <span className="px-sr">of {name}</span>
+        </a>
+      )}
+      {p?.demo && (
+        <a className="px-chip" href={p.demo} {...out}>
+          <PixelSprite name="play" size={12} />
+          Demo
+          <span className="px-sr">of {name}</span>
+        </a>
+      )}
+      <a
+        className="px-chip"
+        href={`https://github.com/${owner}/${name}`}
+        {...out}
+      >
+        <PixelMark name="github" size={18} />
+        {/* beside two other buttons the mark says it alone, so the three stay on one line */}
+        <span className={p?.live && p.demo ? "px-sr" : undefined}>GitHub</span>
+        <span className="px-sr">repository of {name}</span>
+      </a>
+    </div>
   );
 }
