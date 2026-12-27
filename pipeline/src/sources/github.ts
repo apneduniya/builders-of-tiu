@@ -125,7 +125,10 @@ async function pushLogs(login: string) {
   const file = join(paths.pushes, `${login.toLowerCase().replace(/[^a-z0-9-]/g, "-")}.json`);
   const kept = await readJson<KeptLogs>(file, {});
   let asked = false;
+  /** Repos GitHub had no answer about this time. */
+  const unsure = new Set<string>();
   return {
+    unsure,
     /** The log of a repo, or null when nothing in it could tell us more than the last push does. */
     async of(r: LoggedRepo, dates: string[], now: number): Promise<PushLog | null> {
       if (!r.pushedAt) return null;
@@ -140,6 +143,7 @@ async function pushLogs(login: string) {
         return log;
       } catch (e) {
         console.error(`activity ${login}: no push log for one repo (${(e as Error).message})`);
+        unsure.add(r.nameWithOwner);
         // what was known still holds, and the last push is known too
         return old?.log ? { ...old.log, pushes: [{ at: r.pushedAt, by: "own", before: "", after: "" }, ...old.log.pushes] } : null;
       }
@@ -221,19 +225,21 @@ export const GitHubUser = z.object({
 export type GitHubUser = z.infer<typeof GitHubUser>;
 
 const HISTORY = "defaultBranchRef{target{... on Commit{history(author:{id:$id}, first:1){totalCount nodes{committedDate}}}}}";
-const REPO = `name isFork isPrivate isArchived isTemplate stargazerCount forkCount createdAt pushedAt homepageUrl diskUsage description
-    primaryLanguage{name} languages(first:6){edges{size node{name}}}`;
+const REPO = "name isFork isPrivate isArchived isTemplate stargazerCount forkCount createdAt pushedAt homepageUrl diskUsage description primaryLanguage{name}";
+/** Two thirds of the time GitHub needs for a list of repos (28 Dec 2026: 3.5 s for 100 with them, 1.3 s without). */
+const LANGUAGES = "languages(first:6){edges{size node{name}}}";
 /** Public only: the fetch token can also see its owner's private repos, and nobody else's, so they must not score. */
 const OWN = "ownerAffiliations:OWNER, privacy:PUBLIC";
 const repoPage = (perRepo: string, after = "") =>
   `repositories(${OWN}, first:100, orderBy:{field:PUSHED_AT,direction:DESC}${after}){ totalCount pageInfo{hasNextPage endCursor} nodes{ ${REPO} ${perRepo} } }`;
-const userQuery = (perRepo: string) => `query($l:String!,$id:ID!){ user(login:$l){
-  id login name bio company location websiteUrl createdAt
+const PROFILE = `id login name bio company location websiteUrl createdAt
   followers{totalCount}
   socialAccounts(first:10){nodes{provider url}}
-  ${repoPage(perRepo)}
   contributionsCollection{ restrictedContributionsCount contributionCalendar{ totalContributions weeks{contributionDays{contributionCount date}} } }
-  organizations(first:20){nodes{login}}
+  organizations(first:20){nodes{login}}`;
+const userQuery = (perRepo: string) => `query($l:String!,$id:ID!){ user(login:$l){
+  ${PROFILE}
+  ${repoPage(perRepo)}
 }}`;
 
 /** From this many repos on, one question for everything is too slow: GitHub gives up after 10 s. On 27 Dec 2026 it did for
@@ -241,6 +247,61 @@ const userQuery = (perRepo: string) => `query($l:String!,$id:ID!){ user(login:$l
 const MANY_REPOS = 60;
 /** Commit counts asked for at once, by everyone being fetched together: GitHub locks us out when we ask for too much. */
 const counting = gate(4);
+
+type Listed = { id: string; name: string; createdAt: string; pushedAt: string | null; languages: Repo["languages"]; defaultBranchRef: unknown };
+type Page = { totalCount: number; pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: Listed[] };
+
+/** All of someone's repos, from the first page on. GitHub lists 100 at a time. By id, because a push while we read moves a
+ *  repo from one page to another. */
+async function allRepos(login: string, first: Page, perRepo: string): Promise<Listed[]> {
+  const byId = new Map(first.nodes.map((r) => [r.id, r]));
+  for (let page = first.pageInfo; page.hasNextPage; ) {
+    const next = await gql<{ user: { repositories: Page } | null }>(`query($l:String!,$after:String!){ user(login:$l){ ${repoPage(perRepo, ", after:$after")} } }`, {
+      l: login,
+      after: page.endCursor,
+    });
+    if (!next.user) throw new NotFound(login);
+    for (const r of next.user.repositories.nodes) byId.set(r.id, r);
+    page = next.user.repositories.pageInfo;
+  }
+  return [...byId.values()];
+}
+
+/** Counts someone's commits in these repos, a few repos at a time. Null in one GitHub can't count. */
+async function countCommits(login: string, id: string, repos: Listed[]): Promise<void> {
+  const count = async (some: Listed[]): Promise<void> => {
+    try {
+      const q = `query($ids:[ID!]!,$id:ID!){ nodes(ids:$ids){ ... on Repository{ id ${HISTORY} } } }`;
+      const d = await counting(() => gql<{ nodes: ({ id: string; defaultBranchRef: unknown } | null)[] }>(q, { ids: some.map((r) => r.id), id }, 2));
+      for (const r of some) r.defaultBranchRef = d.nodes.find((n) => n?.id === r.id)?.defaultBranchRef ?? null;
+    } catch (e) {
+      if (some.length > 1) for (const r of some) await count([r]);
+      else {
+        console.error(`github ${login}: no commit count for one repo (${(e as Error).message})`);
+        some[0]!.defaultBranchRef = null;
+      }
+    }
+  };
+  await Promise.all(chunks(repos, 8).map(count));
+}
+
+/** Reads the languages of these repos. Throws when GitHub doesn't answer; one deleted just now keeps what it had. */
+async function readLanguages(repos: Listed[]): Promise<void> {
+  const read = async (some: Listed[]): Promise<void> => {
+    try {
+      const d = await gql<{ nodes: ({ id: string; languages: Repo["languages"] | null } | null)[] }>(`query($ids:[ID!]!){ nodes(ids:$ids){ ... on Repository{ id ${LANGUAGES} } } }`, { ids: some.map((r) => r.id) });
+      for (const r of some) {
+        const languages = d.nodes.find((n) => n?.id === r.id)?.languages;
+        if (!languages) throw new Error("GitHub left out a repo's languages");
+        r.languages = languages;
+      }
+    } catch (e) {
+      if (!(e instanceof NotFound)) throw e;
+      if (some.length > 1) for (const r of some) await read([r]);
+    }
+  };
+  await Promise.all(chunks(repos, 50).map(read));
+}
 
 /**
  * Someone's profile and repos. `counted` is the same person once their commits in every repo are counted, which can take much
@@ -257,47 +318,56 @@ export async function openUser(login: string): Promise<{ user: GitHubUser; count
   if (idq.user.repositories.totalCount < MANY_REPOS)
     try {
       // once: what was too slow is too slow again, and the way below has the same answers
-      const user = GitHubUser.parse((await gql<{ user: unknown }>(userQuery(HISTORY), vars, 1)).user);
+      const user = GitHubUser.parse((await gql<{ user: unknown }>(userQuery(`${LANGUAGES} ${HISTORY}`), vars, 1)).user);
       return { user, counted: Promise.resolve(user) };
     } catch (e) {
       if (e instanceof NotFound) throw e;
     }
   // Counting someone's commits in every repo can take longer than GitHub allows (a fork of Linux alone does).
   // So: the repos first, then the commit counts a few repos at a time.
-  type Page = { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: { id: string; defaultBranchRef: unknown }[] };
   const { user } = await gql<{ user: { repositories: Page } }>(
-    userQuery("id").replace("$id:ID!", "").replace("$l:String!,", "$l:String!"),
+    userQuery(`id ${LANGUAGES}`).replace("$id:ID!", "").replace("$l:String!,", "$l:String!"),
     { l: login },
   );
-  // GitHub lists 100 at a time. By id, because a push while we read moves a repo from one page to another.
-  const byId = new Map(user.repositories.nodes.map((r) => [r.id, r]));
-  for (let page = user.repositories.pageInfo; page.hasNextPage; ) {
-    const next = await gql<{ user: { repositories: Page } | null }>(`query($l:String!,$after:String!){ user(login:$l){ ${repoPage("id", ", after:$after")} } }`, {
-      l: login,
-      after: page.endCursor,
-    });
-    if (!next.user) throw new NotFound(login);
-    for (const r of next.user.repositories.nodes) byId.set(r.id, r);
-    page = next.user.repositories.pageInfo;
-  }
-  const repos = [...byId.values()];
+  const repos = await allRepos(login, user.repositories, `id ${LANGUAGES}`);
   user.repositories.nodes = repos;
-  const count = async (some: typeof repos): Promise<void> => {
-    try {
-      const q = `query($ids:[ID!]!,$id:ID!){ nodes(ids:$ids){ ... on Repository{ id ${HISTORY} } } }`;
-      const d = await counting(() => gql<{ nodes: ({ id: string; defaultBranchRef: unknown } | null)[] }>(q, { ids: some.map((r) => r.id), id: vars.id }, 2));
-      for (const r of some) r.defaultBranchRef = d.nodes.find((n) => n?.id === r.id)?.defaultBranchRef ?? null;
-    } catch (e) {
-      if (some.length > 1) for (const r of some) await count([r]);
-      else {
-        console.error(`github ${login}: no commit count for one repo (${(e as Error).message})`);
-        some[0]!.defaultBranchRef = null;
-      }
-    }
-  };
   for (const r of repos) r.defaultBranchRef = null;
   const listed = GitHubUser.parse(user);
-  return { user: listed, counted: Promise.all(chunks(repos, 8).map(count)).then(() => GitHubUser.parse(user)) };
+  return { user: listed, counted: countCommits(login, vars.id, repos).then(() => GitHubUser.parse(user)) };
+}
+
+/** GitHub works out some things a while after a push, like a repo's languages. And a push while we were asking may be in one
+ *  answer and not in another. So a repo pushed to this shortly before a fetch, or during it, is asked about again in the next. */
+const SETTLES = 10 * 60_000;
+const settled = (pushedAt: string | null, was: LastFetch) => !!pushedAt && Date.parse(pushedAt) < Date.parse(was.activity.fetchedAt) - SETTLES;
+
+/**
+ * The same as openUser for someone we have from before: their commits and languages are only asked for in repos pushed to
+ * since. What changes without a push (stars, description, archived) is read for every repo, as always. Null when the name
+ * belongs to another account now.
+ */
+export async function reopenUser(login: string, was: LastFetch): Promise<{ user: GitHubUser; counted: Promise<GitHubUser> } | null> {
+  const [{ user: profile }, { totalCount, repos }] = await Promise.all([
+    gql<{ user: { id: string } | null }>(`query($l:String!){ user(login:$l){ ${PROFILE} } }`, { l: login }),
+    gql<{ user: { repositories: Page } | null }>(`query($l:String!){ user(login:$l){ ${repoPage("id")} } }`, { l: login }).then(async ({ user }) => {
+      if (!user) throw new NotFound(login);
+      return { totalCount: user.repositories.totalCount, repos: await allRepos(login, user.repositories, "id") };
+    }),
+  ]);
+  if (!profile) throw new NotFound(login);
+  if (profile.id !== was.user.id) return null;
+  const old = new Map(was.user.repositories.nodes.map((r) => [r.name, r]));
+  const moved = repos.filter((r) => {
+    const o = old.get(r.name);
+    // a renamed repo is a new name, and a new one under an old name was made at another time. No count: GitHub had no answer
+    const same = !!o && o.createdAt === r.createdAt && o.pushedAt === r.pushedAt && settled(r.pushedAt, was) && !!o.defaultBranchRef?.target?.history?.nodes;
+    r.languages = o?.languages ?? { edges: [] };
+    r.defaultBranchRef = same ? o.defaultBranchRef : null;
+    return !same;
+  });
+  const user = { ...profile, repositories: { totalCount, nodes: repos } };
+  const listed = GitHubUser.parse(user);
+  return { user: listed, counted: Promise.all([countCommits(login, was.user.id, moved), readLanguages(moved)]).then(() => GitHubUser.parse(user)) };
 }
 
 export const fetchUser = async (login: string): Promise<GitHubUser> => (await openUser(login)).counted;
@@ -305,7 +375,7 @@ export const fetchUser = async (login: string): Promise<GitHubUser> => (await op
 /** Someone's own repos by name, for picks that are not in the list above (made since it was read). One that is gone is left out. */
 export async function fetchRepos(login: string, id: string, names: string[]): Promise<Repo[]> {
   const q = `query($l:String!,$n:String!,$id:ID!){ user(login:$l){ repository(name:$n){
-    ${REPO} ${HISTORY} } } }`;
+    ${REPO} ${LANGUAGES} ${HISTORY} } } }`;
   const got = await Promise.all(
     names.map((n) =>
       gql<{ user: { repository: unknown } | null }>(q, { l: login, n, id }, 2)
@@ -364,7 +434,9 @@ export async function searchUsers(q: string): Promise<string[]> {
 // ---- v0.3 activity (ADR 0006): public commit metadata, contributions on others' repos, stargazer sample ----
 
 export type Activity = {
-  repos: (RepoActivity & { repo: string })[];
+  /** `seen`: what these days were worked out from, so they stand until that changes (missing when GitHub didn't answer in full).
+   *  `as`: all GitHub said about the repo and their days in it; `from`: the oldest commit read */
+  repos: (RepoActivity & { repo: string; seen?: { as: string; from: string | null } })[];
   /** days with a PR, issue or review on someone else's public repo */
   otherDays: string[];
   /** share of sampled stars that count, per own repo name */
@@ -373,6 +445,21 @@ export type Activity = {
   /** week starts (YYYY-MM-DD) with real private commits, verified through the GitHub App (Tier 2, ADR 0008); set by build.ts */
   verifiedPrivateWeeks?: string[];
 };
+
+/** What a fetch of only what moved builds on. Anything missing or odd in it, and everything is asked again. */
+export const LastFetch = z.object({
+  user: GitHubUser,
+  activity: z.object({
+    repos: z.array(
+      z
+        .object({ repo: z.string(), days: z.array(z.string()), excluded: z.record(z.number()), passRate: z.number(), seen: z.object({ as: z.string(), from: z.string().datetime().nullable() }).optional() })
+        .passthrough(),
+    ),
+    starRate: z.record(z.number()),
+    fetchedAt: z.string().datetime(),
+  }),
+});
+export type LastFetch = { user: GitHubUser; activity: Activity };
 
 type ContribRepo = {
   repository: { name: string; owner: { login: string }; isPrivate: boolean; isFork: boolean; createdAt: string; pushedAt: string | null };
@@ -387,7 +474,8 @@ const ACTIVITY_Q = `query($l:String!){ user(login:$l){ contributionsCollection{
   pullRequestReviewContributions(first:100){ nodes{ occurredAt r:pullRequestReview{ repository{isPrivate owner{login}} } } }
 } } }`;
 
-export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise<Activity> {
+/** With `was`, only repos that moved since are read again. `listed` is their repos today, when they are still being read. */
+export async function fetchActivity(user: GitHubUser, now = Date.now(), was?: LastFetch, listed: GitHubUser | Promise<GitHubUser> = user): Promise<Activity> {
   const login = user.login.toLowerCase();
   const since = new Date(now - 366 * 86_400_000).toISOString();
   const d = await gql<{ user: { contributionsCollection: {
@@ -406,7 +494,17 @@ export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise
     .filter((r) => !r.repository.isPrivate && !r.repository.isFork)
     .sort((a, b) => b.contributions.nodes.length - a.contributions.nodes.length)
     .slice(0, 15);
-  const out: Activity["repos"] = [];
+  const nameOf = (r: ContribRepo) => `${r.repository.owner.login}/${r.repository.name}`;
+  const seenAs = (r: ContribRepo) => Bun.hash(JSON.stringify(r)).toString(36);
+  const out = new Map<ContribRepo, Activity["repos"][number]>();
+  if (was) {
+    const had = new Map(was.activity.repos.map((a) => [a.repo, a]));
+    for (const r of repos) {
+      const a = had.get(nameOf(r));
+      // a commit older than the year we look at would no longer be in GitHub's answer
+      if (a?.seen?.as === seenAs(r) && settled(r.repository.pushedAt, was) && (!a.seen.from || Date.parse(a.seen.from) >= Date.parse(since))) out.set(r, a);
+    }
+  }
   const logs = await pushLogs(user.login);
   type Histories = Record<string, { defaultBranchRef: { name?: string; target: { history?: { nodes: CommitMeta[] } } | null } | null } | null>;
   const histories = (group: typeof repos, tries: number) => {
@@ -419,7 +517,7 @@ export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise
     const q = `query($id:ID!,$since:GitTimestamp!,${group.map((_, i) => `$o${i}:String!,$n${i}:String!`).join(",")}){ ${parts.join("\n")} }`;
     return gql<Histories>(q, vars, tries);
   };
-  for (const group of chunks(repos, 5)) {
+  for (const group of chunks(repos.filter((r) => !out.has(r)), 5)) {
     // GitHub gives up on finding one person's commits in a huge repo, and the other four go down with it. Then ask one by
     // one. Commits in the huge one can't be checked, so they don't count here; PRs merged into it still do.
     const h: Histories = await histories(group, 2).catch(async () => {
@@ -431,10 +529,10 @@ export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise
         });
       return each;
     });
-    out.push(
-      ...(await Promise.all(
+    (
+      await Promise.all(
         group.map(async (r, i) => {
-          const repo = `${r.repository.owner.login}/${r.repository.name}`;
+          const repo = nameOf(r);
           const branch = h[`r${i}`]?.defaultBranchRef;
           const nodes = branch?.target?.history?.nodes ?? [];
           const isProfile = repo.toLowerCase() === `${login}/${login}`;
@@ -454,16 +552,24 @@ export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise
             days.add(at.slice(0, 10));
             if (at !== n.occurredAt) late.push(...Array<string>(n.commitCount).fill(day));
           }
-          return { ...a, days: [...days].sort(), ...(late.length ? { late: late.sort() } : {}), repo };
+          const sure = !!branch?.target?.history?.nodes && !logs.unsure.has(repo);
+          const from = nodes.reduce<string | null>((min, n) => (min && Date.parse(min) <= Date.parse(n.committedDate) ? min : n.committedDate), null);
+          return { ...a, days: [...days].sort(), ...(late.length ? { late: late.sort() } : {}), repo, ...(sure ? { seen: { as: seenAs(r), from } } : {}) };
         }),
-      )),
-    );
+      )
+    ).forEach((a, i) => out.set(group[i]!, a));
   }
   await logs.save();
 
   // stargazer sample for the 5 most-starred own repos
-  const starred = user.repositories.nodes.filter((r) => !r.isFork && r.stargazerCount > 0).sort((a, b) => b.stargazerCount - a.stargazerCount).slice(0, 5);
+  const top = (await listed).repositories.nodes.filter((r) => !r.isFork && r.stargazerCount > 0).sort((a, b) => b.stargazerCount - a.stargazerCount).slice(0, 5);
   const starRate: Record<string, number> = {};
+  const starred = top.filter((r) => {
+    const o = was?.user.repositories.nodes.find((x) => x.name === r.name && x.createdAt === r.createdAt && x.stargazerCount === r.stargazerCount);
+    const rate = o && was!.activity.starRate[r.name];
+    if (rate !== undefined) starRate[r.name] = rate;
+    return rate === undefined;
+  });
   if (starred.length) {
     const vars: Record<string, string> = { o: user.login };
     const parts = starred.map((r, i) => {
@@ -473,10 +579,11 @@ export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise
     const q = `query($o:String!,${starred.map((_, i) => `$n${i}:String!`).join(",")}){ ${parts.join("\n")} }`;
     const s = await gql<Record<string, { stargazers: { edges: { starredAt: string; node: { createdAt: string; repositories: { totalCount: number } } }[] } } | null>>(q, vars);
     starred.forEach((r, i) => {
-      const edges = s[`s${i}`]?.stargazers.edges ?? [];
+      const edges = s[`s${i}`]?.stargazers.edges;
+      if (!edges) return; // no answer: every star counts for now (score.ts), and it is asked again
       const sample: Stargazer[] = edges.map((e) => ({ starredAt: e.starredAt, createdAt: e.node.createdAt, repos: e.node.repositories.totalCount }));
       starRate[r.name] = validStarRate(sample);
     });
   }
-  return { repos: out, otherDays: [...new Set(otherDays)].sort(), starRate, fetchedAt: new Date(now).toISOString() };
+  return { repos: repos.map((r) => out.get(r)!), otherDays: [...new Set(otherDays)].sort(), starRate, fetchedAt: new Date(now).toISOString() };
 }

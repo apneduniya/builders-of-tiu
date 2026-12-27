@@ -6,6 +6,10 @@ export type Task = { why: Why; mark?: { id: string; mark: string } };
 /** Whoever is waiting for it goes first. */
 export const FIRST: Why[] = ["claims", "GitHub", "LeetCode", "a new student", "longest ago"];
 
+/** Whoever a look saw change is asked only about what changed. Everyone else in full: new people, and those asked about longest
+ *  ago, which is how the site learns what a push doesn't show (fetch.ts). */
+export const onlyMoved = (some: [string, Task][]): string[] => some.filter(([, t]) => t.why === "GitHub" || t.why === "LeetCode").map(([k]) => k);
+
 const MINUTE = 60_000;
 /** How long someone is left alone after GitHub had no answer about them. One huge account must not hold up everyone else. */
 export const REST = { tooSlow: 6 * 60 * MINUTE, noAnswer: 60 * MINUTE, claims: 5 * MINUTE };

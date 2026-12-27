@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { known, longestAgo, lookAtGitHub, lookAtLeetCode, movedOnGitHub, movedOnLeetCode } from "./changes";
 import type { PersonRaw } from "./fetch";
 import { sql } from "./lib/d1";
-import { FIRST, Line } from "./line";
+import { FIRST, Line, onlyMoved, type Task } from "./line";
 import { paths, readJson, writeJson } from "./lib/paths";
 import type { Unsafe } from "./safe-links";
 
@@ -122,7 +122,7 @@ async function newDay() {
  * Fetches these people. It stops when it takes too long, and when someone claims, joins or changes a setting meanwhile: they
  * are waiting for it, these aren't. fetch.ts writes its result in one go at the end, so stopping it loses nothing else.
  */
-async function ask(keys: string[], waiting: boolean, claims: string, limit: number): Promise<"done" | "too slow" | "put off"> {
+async function ask(batch: [string, Task][], waiting: boolean, claims: string, limit: number): Promise<"done" | "too slow" | "put off"> {
   const stop = new AbortController();
   const t = Date.now();
   let better = false;
@@ -132,7 +132,7 @@ async function ask(keys: string[], waiting: boolean, claims: string, limit: numb
     stop.abort();
   }, EVERY.claims);
   try {
-    await step(["bun", "src/fetch.ts"], { FETCH_ALL: waiting ? "" : "1", ONLY: keys.join(",") }, PIPELINE, limit, stop.signal);
+    await step(["bun", "src/fetch.ts"], { FETCH_ALL: waiting ? "" : "1", ONLY: batch.map(([k]) => k).join(","), MOVED: onlyMoved(batch).join(",") }, PIPELINE, limit, stop.signal);
     return "done";
   } catch (e) {
     if (better) return "put off";
@@ -164,7 +164,7 @@ async function work(s: State, claims: string) {
     const before = new Map((await roster()).map((p) => [p.key, p.fetchedAt]));
     const limit = waiting || batch.length > 1 ? TOGETHER : ALONE;
     const asking = Date.now();
-    const got = await ask(batch.map(([k]) => k), waiting, claims, limit);
+    const got = await ask(batch, waiting, claims, limit);
     const slow = Date.now() - asking > TOGETHER;
     if (got !== "done") {
       s.owed = owed || asked;
