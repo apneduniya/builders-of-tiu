@@ -1075,6 +1075,16 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-lb > li {
   position: relative;
 }
+/* Everyone, 600 rows and more: only those near the screen are laid out, or a phone stands still for a second as they come */
+#board-more > li[data-id] {
+  content-visibility: auto;
+  contain-intrinsic-height: auto 62px;
+}
+@media (max-width: 640px) {
+  #board-more > li[data-id] {
+    contain-intrinsic-height: auto 65px;
+  }
+}
 /* sliding to a new place (components/site/in-place.tsx): rows pass each other, so they aren't see-through, and the
    one going up is in front */
 .px-lb > li[data-moving] {
