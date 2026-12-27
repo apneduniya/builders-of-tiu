@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LevelPill } from "@/components/pixel/level";
 import { LinkArrow } from "@/components/pixel/link-arrow";
+import { PartIcon } from "@/components/pixel/part-icon";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { PageDrawn } from "@/components/site/drawn";
 import { JsonLd } from "@/components/site/json-ld";
+import { NameMarks } from "@/components/site/name-marks";
 import { ProjectLinks } from "@/features/profile/project-card";
 import { asset } from "@/lib/base";
 import { profile } from "@/lib/data";
-import { displayName, plural } from "@/lib/format";
+import { displayName, nf, plural } from "@/lib/format";
+import type { Crew } from "@/lib/profile";
 import { projectPage, projectSlug } from "@/lib/project-pages";
 import { STACK } from "@/lib/stack-names";
 import { projectLd } from "@/lib/structured-data";
@@ -51,16 +54,26 @@ export default async function ProjectPage(props: Params) {
   if (!it) notFound();
   const { p, repo, project } = it;
   const name = displayName(p.name);
-  const main = p.gh ?? p.lc;
+  const crew = it.crews[repo.name] ?? [];
+  const commits = crew.reduce((sum, c) => sum + c.commits, 0);
   const more = p.gh!.repos.flatMap((r) => {
     const page =
       r.name === repo.name ? null : projectPage(p, r, it.projects[r.name]);
-    return page ? [{ name: r.name, page, what: r.description }] : [];
+    return page
+      ? [
+          {
+            name: r.name,
+            page,
+            what: r.description,
+            shot: it.projects[r.name]!.shot,
+          },
+        ]
+      : [];
   });
   return (
     <>
       <PageDrawn {...it.drawn} />
-      <JsonLd data={projectLd(p, repo, project)} />
+      <JsonLd data={projectLd(p, repo, project, crew)} />
       <section className="px-wrap px-hero solo">
         <div className="px-intro px-pj-intro">
           <h1>{repo.name}</h1>
@@ -96,26 +109,22 @@ export default async function ProjectPage(props: Params) {
           </div>
           <aside className="px-rail" aria-label={`About ${repo.name}`}>
             <section className="px-rcard">
-              <h2>Made by</h2>
-              <Link href={`/u/${p.id}`} className="px-pj-by">
-                <Avatar id={p.id} name={p.name} has={p.avatar} size={48} />
-                <span>
-                  <b>{name}</b>
-                  <small>
-                    {p.year ? `${p.year} year, ` : ""}Techno India University
-                  </small>
-                </span>
-              </Link>
-              {main && main.level !== "newcomer" && (
-                <p className="px-lvline">
-                  <LevelPill level={main.level} />
-                  {main.rank && (
-                    <span>
-                      #{main.rank} on {p.gh ? "GitHub" : "LeetCode"}
-                    </span>
-                  )}
-                </p>
-              )}
+              <h2>{crew.length > 1 ? "Contributors" : "Made by"}</h2>
+              <ul className="px-crew">
+                {crew.map((c) => (
+                  <CrewRow
+                    key={c.login}
+                    c={c}
+                    sub={
+                      crew.length > 1
+                        ? plural(c.commits, "commit")
+                        : [p.year && `${p.year} year`, "TIU"]
+                            .filter(Boolean)
+                            .join(", ")
+                    }
+                  />
+                ))}
+              </ul>
             </section>
             {project.stack.length > 0 && (
               <section className="px-rcard">
@@ -134,15 +143,25 @@ export default async function ProjectPage(props: Params) {
                     </li>
                   ))}
                 </ul>
-                <p>
-                  {[
-                    repo.commits > 0 &&
-                      `${plural(repo.commits, "commit")} by ${name.split(" ")[0]}`,
-                    repo.stars > 0 && `${plural(repo.stars, "star")} on GitHub`,
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                </p>
+              </section>
+            )}
+            {commits > 0 && (
+              <section className="px-rcard">
+                <h2>On GitHub</h2>
+                <ul className="px-pj-nums">
+                  <li>
+                    <PixelSprite name="commit" size={18} />
+                    <b>{nf.format(commits)}</b>
+                    <span>{commits === 1 ? "commit" : "commits"}</span>
+                  </li>
+                  {repo.stars > 0 && (
+                    <li>
+                      <PartIcon part="impact" size={18} />
+                      <b>{nf.format(repo.stars)}</b>
+                      <span>{repo.stars === 1 ? "star" : "stars"}</span>
+                    </li>
+                  )}
+                </ul>
               </section>
             )}
             <section className="px-rcard">
@@ -155,8 +174,19 @@ export default async function ProjectPage(props: Params) {
                 <ul className="px-pj-more">
                   {more.map((m) => (
                     <li key={m.page}>
-                      <Link href={m.page}>{m.name}</Link>
-                      <span>{m.what}</span>
+                      <Link href={m.page}>
+                        {/* biome-ignore lint/performance/noImgElement: images are pre-sized WebP */}
+                        <img
+                          src={asset(`/projects/${m.shot}`)}
+                          alt=""
+                          width={800}
+                          height={500}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                        <b>{m.name}</b>
+                        <span>{m.what}</span>
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -172,5 +202,50 @@ export default async function ProjectPage(props: Params) {
         </div>
       </div>
     </>
+  );
+}
+
+/** One person on the project: on the site their profile, else their GitHub account, which is all we know. */
+function CrewRow({ c, sub }: { c: Crew; sub: string }) {
+  if (!c.id)
+    return (
+      <li>
+        <a
+          href={`https://github.com/${c.login}`}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+        >
+          <Avatar id={c.login} name={c.login} has={false} size={40} />
+          <span className="who">
+            <b>{c.login}</b>
+            <small>
+              {sub}
+              <PixelSprite name="external" size={12} label="on GitHub" />
+            </small>
+          </span>
+        </a>
+      </li>
+    );
+  return (
+    <li>
+      <Link href={`/u/${c.id}`}>
+        <Avatar id={c.id} name={c.name} has={c.avatar} size={40} />
+        <span className="who">
+          <b>
+            {displayName(c.name)}
+            <NameMarks claimed={c.claimed} level={c.level} />
+          </b>
+          <small>
+            {sub}
+            {c.rank && (
+              <span className="rk">
+                <PixelSprite name="github" size={12} label="GitHub rank" />#
+                {c.rank}
+              </span>
+            )}
+          </small>
+        </span>
+      </Link>
+    </li>
   );
 }

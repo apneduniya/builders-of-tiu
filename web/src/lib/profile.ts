@@ -5,14 +5,16 @@
 // So it holds what is shown, as it is shown: the drawing of the board, not everyone's scores, or one point for anyone would
 // be news on every page.
 import { createHash } from "node:crypto";
+import type { Project } from "@pipeline/projects";
 import { type Field, fieldOf } from "@/features/profile/field";
 import { type Race, raceOf } from "@/features/profile/race";
 import { fastestWayUp, type Tip } from "./advice";
 import { type FeedItem, itemOf } from "./feed-item";
 import { bqGain, type Payoff, payoff } from "./payoff";
+import { projectPage } from "./project-pages";
 import type { Release } from "./release";
 import { everyoneOn } from "./rows";
-import type { BoardId, Person, Row } from "./types";
+import type { BoardId, Level, Person, Repo, Row } from "./types";
 
 /** How far the next person is: "0.1 BQ behind" whoever is a place up or, at #1, "0.1 BQ ahead of" the runner-up. */
 export type Gap = { text: string; who: { id: string; name: string } };
@@ -43,7 +45,22 @@ export type Profile = {
   recent: FeedItem[];
   /** pictures, stacks and links of their projects, by name; a project we haven't looked at isn't in it */
   projects: Release["projects"];
+  /** who wrote each project that has a page of its own (project-pages.ts), by its name */
+  crews: Record<string, Crew[]>;
 };
+
+/** Someone who wrote part of a project: a person on the site, or only their GitHub account. */
+export type Crew = { login: string; commits: number } & (
+  | {
+      id: string;
+      name: string;
+      avatar: boolean;
+      claimed: boolean;
+      level: Level | null;
+      rank: number | null;
+    }
+  | { id: null }
+);
 
 function gapOf(ranked: Row[], me: Row | undefined): Gap | null {
   if (!me?.rank) return null;
@@ -63,12 +80,16 @@ function gapOf(ranked: Row[], me: Row | undefined): Gap | null {
   return { text, who: { id: who.id, name: who.name } };
 }
 
+type Shown = Pick<Release, "snapshot" | "feed" | "projects"> &
+  Partial<Pick<Release, "removed">>;
+
 /** Everyone's profile in this release, each worked out when it is asked for. */
 export function profilesOf({
   snapshot: s,
   feed,
   projects,
-}: Pick<Release, "snapshot" | "feed" | "projects">) {
+  removed = [],
+}: Shown) {
   const board = (b: BoardId) => {
     const all = everyoneOn(s.people, b);
     return {
@@ -81,6 +102,39 @@ export function profilesOf({
   const of = {
     github: s.board.counts.rankedGithub,
     leetcode: s.board.counts.rankedLeetcode,
+  };
+
+  const byLogin = new Map(
+    s.people.flatMap((p) => (p.github ? [[p.github.toLowerCase(), p]] : [])),
+  );
+  const gone = new Set(removed);
+  /** The owner is always there: commits from an address GitHub doesn't know aren't counted for anyone. */
+  const crewOf = (owner: Person, r: Repo, known: Project): Crew[] => {
+    const all = known.contributors ?? [];
+    const own = owner.github!.toLowerCase();
+    return (
+      all.some((c) => c.login.toLowerCase() === own)
+        ? all
+        : [{ login: owner.github!, commits: r.commits }, ...all]
+    ).flatMap((c): Crew[] => {
+      const p = byLogin.get(c.login.toLowerCase());
+      // someone who was taken off isn't brought back by a commit
+      if (!p)
+        return gone.has(`/u/${c.login.toLowerCase()}/`)
+          ? []
+          : [{ ...c, id: null }];
+      return [
+        {
+          ...c,
+          id: p.id,
+          name: p.name,
+          avatar: p.avatar,
+          claimed: p.claimed,
+          level: (p.gh ?? p.lc)?.level ?? null,
+          rank: p.gh?.rank ?? null,
+        },
+      ];
+    });
   };
 
   return (id: string): Profile | null => {
@@ -141,7 +195,18 @@ export function profilesOf({
       projects: Object.fromEntries(
         (p.gh?.repos ?? []).flatMap((r) => {
           const known = projects[`${p.github}/${r.name}`];
-          return known ? [[r.name, known]] : [];
+          if (!known) return [];
+          // shown only on a project's own page, through its crew
+          const { contributors: _, ...rest } = known;
+          return [[r.name, rest]];
+        }),
+      ),
+      crews: Object.fromEntries(
+        (p.gh?.repos ?? []).flatMap((r) => {
+          const known = projects[`${p.github}/${r.name}`];
+          return known && projectPage(p, r, known)
+            ? [[r.name, crewOf(p, r, known)]]
+            : [];
         }),
       ),
     };
@@ -153,9 +218,7 @@ export const stampOf = (shown: unknown) =>
   createHash("sha256").update(JSON.stringify(shown)).digest("hex").slice(0, 10);
 
 /** The code of everyone's pages in this release. */
-export function stampsOf(
-  r: Pick<Release, "snapshot" | "feed" | "projects">,
-): Record<string, string> {
+export function stampsOf(r: Shown): Record<string, string> {
   const profile = profilesOf(r);
   return Object.fromEntries(
     r.snapshot.people.map((p) => [p.id, stampOf(profile(p.id))]),

@@ -42,29 +42,79 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.px-pj-by {
-  display: flex;
+/* who wrote it: the search's row (photo, name and marks, rank at the right edge). The whole row is the link. */
+.px-crew {
+  display: grid;
+  gap: 14px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.px-crew a {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  margin-top: 12px;
   color: var(--px-ink);
 }
-.px-pj-by :is(b, small) {
-  display: block;
-}
-.px-pj-by b {
+.px-crew b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
   font-weight: 600;
-  font-size: 16px;
+  font-size: 15px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
 }
-.px-pj-by small {
-  color: var(--px-ink-2);
-  font-size: 14px;
-}
-.px-pj .px-lvline {
+/* the rank ends this line, not the name's: a long name keeps its marks beside it */
+.px-crew small {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 14px;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--px-ink-2);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+.px-crew .rk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--px-ink);
+  font: 500 13px var(--px-mono);
+  font-variant-numeric: tabular-nums;
+}
+.px-crew small > .px-spr {
+  color: var(--px-ink-3);
+}
+/* commits and stars: a tile each, the picture and the number first */
+.px-pj-nums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.px-pj-nums li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--px-line);
+  border-radius: var(--px-r-m);
+}
+.px-pj-nums b {
+  font: 600 20px / 24px var(--px-display);
+  letter-spacing: -0.02em;
+}
+.px-pj-nums span {
+  grid-column: 2;
+  color: var(--px-ink-2);
+  font-size: 13.5px;
+  line-height: 18px;
 }
 .px-pj-stack,
 .px-pj-more {
@@ -74,6 +124,9 @@
   padding: 0;
   list-style: none;
   font-size: 15px;
+}
+.px-pj-stack {
+  margin-bottom: 0;
 }
 .px-pj-stack li {
   display: flex;
@@ -86,21 +139,49 @@
   height: 20px;
   object-fit: contain;
 }
+/* more of theirs: what each looks like, small, with its name and a line */
+.px-pj-more {
+  gap: 16px;
+  margin-bottom: 18px;
+}
 .px-pj-more a {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
   color: var(--px-ink);
-  font-weight: 550;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+}
+.px-pj-more img {
+  grid-row: 1 / -1;
+  width: 96px;
+  height: 60px;
+  border: 1px solid rgba(17, 17, 20, 0.1);
+  border-radius: 8px;
+  object-fit: cover;
+}
+.px-pj-more b {
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .px-pj-more span {
+  align-self: start; /* stretched, a third line shows under the cut */
   display: -webkit-box;
   overflow: hidden;
   color: var(--px-text);
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 13.5px;
+  line-height: 20px;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+@media (hover: hover) {
+  :is(.px-crew, .px-pj-more) a:hover b {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
 }
 @media (max-width: 980px) {
   .px-pj {

@@ -37,7 +37,12 @@ export default async function ProjectsPage() {
               owner={p.github!}
               repo={repo}
               project={project}
-              by={{ name: displayName(p.name), avatar: p.avatar }}
+              by={{
+                name: displayName(p.name),
+                avatar: p.avatar,
+                claimed: p.claimed,
+                level: (p.gh ?? p.lc)?.level ?? null,
+              }}
             />
           ))}
         </ul>
