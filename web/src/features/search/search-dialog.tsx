@@ -167,10 +167,13 @@ export default function SearchDialog({
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
-  // every key starts the list over: the first few people, from the top, where the selected one is
+  // Every key starts the list over: the first few people, from the top. cmdk selects the first one, but on the way it
+  // scrolls to whoever was selected before the key, so the new list is drawn at once and the scroll to the top comes last.
   const search = (text: string) => {
-    setQuery(text);
-    setDrawn(STEP);
+    flushSync(() => {
+      setQuery(text);
+      setDrawn(STEP);
+    });
     list.current?.scrollTo(0, 0);
   };
   useEffect(() => {

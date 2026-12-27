@@ -218,6 +218,58 @@ test("find yourself: search opens with / and goes to a profile @phone", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 });
 
+test("search draws a few people at first, and everyone can still be reached @phone", async ({
+  page,
+  request,
+  isMobile,
+}) => {
+  const all: { id: string }[] = await (
+    await request.get("search-index.json")
+  ).json();
+  await page.goto("./");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /Find a student/ }).click();
+  const options = page.getByRole("dialog").getByRole("option");
+  const input = page.getByRole("dialog").getByRole("combobox");
+  await expect(options.first()).toBeVisible();
+  expect(await options.count()).toBeLessThan(all.length);
+  await expect(options.first()).toHaveAttribute(
+    "aria-setsize",
+    String(all.length),
+  );
+
+  // down to the last person, as a finger or a wheel gets there
+  const last = page.locator(`[data-value="all:${all.at(-1)!.id}"]`);
+  await expect(async () => {
+    await options.last().scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ timeout: 100 });
+  }).toPass();
+  await expect(options).toHaveCount(all.length);
+
+  // a key starts over from the top, and clearing it brings back the order by rank
+  await input.press("a");
+  await expect(options.first()).toHaveAttribute("aria-selected", "true");
+  await expect(options.first()).toBeInViewport();
+  await input.press("Backspace");
+  const top = page.locator(`[data-value="all:${all[0].id}"]`);
+  await expect(options.first()).toHaveAttribute(
+    "data-value",
+    `all:${all[0].id}`,
+  );
+  await expect(top).toBeInViewport();
+  expect(
+    (await new AxeBuilder({ page }).include(".px-pal").analyze()).violations,
+  ).toEqual([]);
+
+  if (isMobile) return;
+  await input.press("End");
+  await expect(last).toHaveAttribute("aria-selected", "true");
+  await expect(last).toBeInViewport();
+  await input.press("Home");
+  await expect(top).toHaveAttribute("aria-selected", "true");
+  await expect(top).toBeInViewport();
+});
+
 test("on a phone, search's code is already there when you tap @phone", async ({
   page,
   isMobile,
