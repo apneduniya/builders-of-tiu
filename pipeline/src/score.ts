@@ -1,10 +1,10 @@
 // Scoring, as published in docs/SCORING.md. Pure functions so every rule is unit-tested.
 import { leetcodeActive } from "./active";
-import { buildWeeks, weekIndex } from "./activity";
+import { buildWeeks, provenDays, weekIndex } from "./activity";
 import type { Activity, GitHubUser, PullRequest, Repo } from "./sources/github";
 import type { LeetCodeData } from "./sources/leetcode";
 
-export const SCORING_VERSION = "0.5.2";
+export const SCORING_VERSION = "0.5.4";
 
 /**
  * BQ (Builder Quotient): points out of 100 read on a 10-point curve, so the number means what students expect
@@ -81,9 +81,12 @@ export function isSelfMergedTeamPR(pr: PullRequest, author: string): boolean {
 export const TEAM_PR_WEIGHT = 0.25;
 export const TEAM_PR_CAP = 8;
 
-/** The person's own last commit on the repo's default branch, else the last push (ADR 0007). */
+/** The person's own last commit on the repo's default branch, else the last push (ADR 0007). A commit can carry a date that is
+ *  still to come; it is never later than the last push. */
 export function lastOwnCommit(r: Repo): string {
-  return r.defaultBranchRef?.target?.history?.nodes?.[0]?.committedDate ?? r.pushedAt ?? r.createdAt;
+  const own = r.defaultBranchRef?.target?.history?.nodes?.[0]?.committedDate;
+  if (own && r.pushedAt && Date.parse(own) > Date.parse(r.pushedAt)) return r.pushedAt;
+  return own ?? r.pushedAt ?? r.createdAt;
 }
 
 /** Projects and live links age: full credit with own commits in the last 12 months, half within 24, a quarter after (ADR 0007). */
@@ -125,8 +128,9 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(),
   const counts = days.map((d) => d.contributionCount).filter((c) => c > 0).sort((a, b) => a - b);
   const median = counts.length ? counts[Math.floor(counts.length / 2)]! : 0;
   if (median > 0 && counts.some((c) => c > 50 * median)) flags.push("contribution spike capped");
+  const proven = new Set(provenDays(days, activity?.repos));
   const activeIdx = new Set(
-    weeks52.flatMap((w) => (w.contributionDays.some((d) => d.contributionCount > 0) ? [weekIndex(w.contributionDays[0]!.date, windowStart)] : [])).filter((i): i is number => i !== null),
+    weeks52.flatMap((w) => (w.contributionDays.some((d) => proven.has(d.date)) ? [weekIndex(w.contributionDays[0]!.date, windowStart)] : [])).filter((i): i is number => i !== null),
   );
   let pConsistency: number;
   let consistencyDetail: string;
@@ -136,7 +140,8 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(),
     const bw = buildWeeks(publicDays, activeIdx, windowStart, activity.verifiedPrivateWeeks);
     pConsistency = bw.points;
     notCounted = activity.repos.reduce((s, r) => s + Object.values(r.excluded).reduce((a, n) => a + (n ?? 0), 0), 0);
-    consistencyDetail = `built in public in ${bw.publicWeeks} of the last 52 weeks${bw.verifiedPrivateWeeks ? `; ${count(bw.verifiedPrivateWeeks, "verified private week")} (75% each)` : ""}${bw.privateOnlyWeeks ? `; ${count(bw.privateOnlyWeeks, "more week")} with only private or uncounted work (25% each)` : ""}${notCounted ? `; ${count(notCounted, "small or automated commit")} not counted` : ""}`;
+    const moved = activity.repos.reduce((s, r) => s + (r.moved ?? 0), 0);
+    consistencyDetail = `built in public in ${bw.publicWeeks} of the last 52 weeks${bw.verifiedPrivateWeeks ? `; ${count(bw.verifiedPrivateWeeks, "verified private week")} (75% each)` : ""}${bw.privateOnlyWeeks ? `; ${count(bw.privateOnlyWeeks, "more week")} with only private or uncounted work (25% each)` : ""}${notCounted ? `; ${count(notCounted, "small or automated commit")} not counted` : ""}${moved ? `; ${count(moved, "commit")} counted when pushed, not when dated` : ""}`;
     // Flag only automation signals; one- and two-line edits are normal and never flagged
     const automated = activity.repos.reduce((s, r) => s + (r.excluded.bot ?? 0) + (r.excluded.profile ?? 0) + (r.excluded.repeated ?? 0) + (r.excluded.early ?? 0), 0);
     if (automated >= 30) flags.push(`${automated} automated commits not counted`);

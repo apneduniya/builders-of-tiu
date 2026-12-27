@@ -47,9 +47,16 @@ Computed from the person's public GitHub. Each part is capped, so one strong sig
    - its message is repeated by a scheduled job (the same first line in 20+ commits and over half the repo's sampled commits). GitHub's own "Add files via upload" and "Update file" messages are exempt;
    - it was committed before the repo was created on GitHub (imported or backdated history; that work still counts through Projects).
 
-   A commit's week is its committer date, which changes when work is actually pushed, not the author date, which anyone can set. The 100 most recent commits per repo are checked (15 busiest public repos). Older days in a repo count when at least half its checked commits pass.
+   A commit's week is the date written in it (its committer date) when GitHub got it within 14 days of that date, else the week GitHub got it (filter 11). The 100 most recent commits per repo are checked (15 busiest public repos). Older days in a repo count when at least half its checked commits pass.
 9. **Private contributions** (shown only if the person turns on "Include private contributions" on GitHub) can't be checked, so a week with only private activity counts at 25%, in Consistency and nowhere else. A student who claimed their profile can let us verify private work: they install the Builders of TIU GitHub App (Metadata: read only, it can't read code) on their own private repos. A week with at least one commit there, averaging more than two changed lines per commit, then counts at 75%. Only weekly totals are kept; organisation repos are never counted this way.
 10. **Stars from throwaway accounts:** in a sample of each repo's 100 most recent stars (top 5 repos), a star doesn't count if the account was under 90 days old when it starred and has no repos of its own. The share that passes is applied to the repo's star count.
+11. **When a commit counts.** The dates in a commit are written by the computer that made it, so they can say anything, past or future. The time of a push is written down by GitHub. So:
+   - a commit that reached GitHub within 14 days of the date written in it counts on that date, which leaves room for working offline;
+   - a commit that arrived later, or is dated in the future, counts in the week it was pushed;
+   - rewriting a branch later (a rebase, or a force push) changes nothing for work that was pushed at the time;
+   - where GitHub's record doesn't go back far enough to tell, the written date stands.
+
+   The same goes for the weeks on the contribution graph that count 25%, and for the three active weeks a rank needs. The work itself counts towards Projects either way. A profile says how many commits this touched ("5 commits counted when pushed, not when dated").
 
 Excluded commits are shown on the person's profile as a plain count ("14 small or automated commits not counted"). Nobody is labelled; the rules are the same for everyone.
 
@@ -78,6 +85,7 @@ Excluded commits are shown on the person's profile as a plain count ("14 small o
 Newcomer: below BQ 4 · Getting started: BQ 4–6 · Builder: BQ 6–8 · Strong: BQ 8–9 · Top: BQ 9 and above
 
 ## Changelog
+- v0.5.4 (27 Dec 2026): a commit counts in the week GitHub got it when that was more than 14 days after the date written in it (filter 11). Before, the written date was taken as it was, though anyone can set it. The weights are unchanged.
 - v0.5.3 (27 Dec 2026): the project filter's wording now matches how it has always worked: 24 hours from creating the repo to the last push, not two calendar days. Scores are unchanged. Signed-in owners see why a project on their profile doesn't count yet.
 - v0.5.2 (27 Dec 2026): all of a person's public repos count. Before, only the 100 most recently pushed ones were read, forks included, so people with more lost projects, stars and forks. Private repos and PRs are never read for these parts, whoever they belong to. The rules and weights are unchanged.
 - v0.5.1 (23 Dec 2026): a GitHub rank needs contributions in 3 different weeks of the last 12, not just one. Movement compares both days among the same people. Scores are unchanged.

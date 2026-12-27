@@ -1,5 +1,6 @@
 // Who holds a rank (docs/SCORING.md, "Boards and ranks"): people building now. Everyone else keeps their profile and
 // score and is "resting": rank null, off the default board, back on it once they are building again.
+import { provenDays } from "./activity";
 import type { PersonRaw } from "./fetch";
 import type { LeetCodeData } from "./sources/leetcode";
 
@@ -18,7 +19,7 @@ const weekOf = (date: string) => Math.floor((Date.parse(date) / DAY + 4) / 7);
 export function githubActive(gh: NonNullable<PersonRaw["github"]>, now = Date.now()): boolean {
   const from = new Date(now - ACTIVE_WEEKS * 7 * DAY).toISOString().slice(0, 10);
   const days = gh.user.contributionsCollection.contributionCalendar.weeks.flatMap((w) => w.contributionDays);
-  const built = [...days.filter((d) => d.contributionCount > 0).map((d) => d.date), ...(gh.activity?.verifiedPrivateWeeks ?? [])];
+  const built = [...provenDays(days, gh.activity?.repos), ...(gh.activity?.verifiedPrivateWeeks ?? [])];
   return new Set(built.filter((d) => d > from).map(weekOf)).size >= BUILDING_WEEKS;
 }
 
