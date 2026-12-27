@@ -70,3 +70,10 @@
     width: auto;
   }
 }
+
+/* it asks for GitHub, so its mark looks like the header's own button */
+.px-notice[data-tone="ask"] .mark {
+  --brand-gh: #fff;
+  background: #111114;
+  color: #fff;
+}

@@ -106,6 +106,19 @@ Adarsh asked for visit records (whole site and per profile) and PostHog before l
 | A rude tag of their own | Letters and numbers only, 20 at most, named in the WhatsApp; the take-down removes it | accepted |
 | The link check used to reach inside | It runs on Cloudflare, which has no inside of ours to reach; the answer is only "opens" or not | accepted |
 
+## 3h. Delta for cheers and comments (28 Dec 2026, ADR 0019)
+| Risk | Mitigation | Status |
+|---|---|---|
+| Code or links in a comment | Shown as text by React, never as HTML; addresses aren't turned into links, so there is nothing for spam to win | build |
+| Someone writes as someone else | The writer comes from the session; a request that names one is refused (unknown fields are) | build |
+| Cheers from made-up accounts | One per connected account and project, 200 an hour; makers can't cheer their own. New accounts can still be made: watch before awards depend on it | open |
+| Flooding | 20 comments an hour, 300 letters, and never the same words twice in a day | build |
+| Abuse, shown at once | Report, delete by the maker, a WhatsApp to Adarsh with every new and reported one, and a take-down by hand | accepted |
+| Someone's contact details | Email addresses, phone numbers and X or Instagram links are refused | build |
+| Requests from other sites | Same-origin `Origin`, session cookie and JSON body, as for settings | build |
+| Words that outlive their writer | Leaving deletes their cheers, comments and reports; someone who is taken off shows nowhere | build |
+| Sign-in used to send people elsewhere | It comes back only to the gallery, the project form or a project's page, checked when it starts and signed until it ends | build |
+
 ## 4. Review
 Review before launch and after adding each new college. Open accepted risks: LeetCode's unofficial API; self-declared TIU claims.
 

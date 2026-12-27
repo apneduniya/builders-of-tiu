@@ -29,8 +29,8 @@ type OAuthState = {
   u: string;
   mode: "claim" | "signin";
   adult: boolean;
-  /** they pressed "Add your project" */
-  add?: boolean;
+  /** the page they pressed it on (start.ts) */
+  to?: string;
 };
 
 export const onRequestGet = async ({
@@ -90,7 +90,7 @@ export const onRequestGet = async ({
         [clearOa, ...(await sessionCookies(env, request, existing))],
       );
     }
-    return redirect(request, st.add ? "/projects/new/" : "/me/", [
+    return redirect(request, st.to ?? "/me/", [
       clearOa,
       ...(await sessionCookies(env, request, existing)),
     ]);

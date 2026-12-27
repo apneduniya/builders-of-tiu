@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PartMark } from "@/components/pixel/part-mark";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { PageDrawn } from "@/components/site/drawn";
+import { Notices } from "@/components/site/notice";
 import {
   ProjectChips,
   ProjectFilter,
@@ -11,8 +12,10 @@ import {
 import { ProjectTile } from "@/features/projects/project-tile";
 import { CLAIMS } from "@/lib/claims";
 import { drawnNow } from "@/lib/data";
+import { plural } from "@/lib/format";
 import { tagsOf } from "@/lib/project-tiles";
 import { projectsWithPages } from "@/lib/projects";
+import { cheerCounts } from "@/lib/talk";
 import "@/features/activity/activity.css";
 import "@/features/projects/projects.css";
 
@@ -25,16 +28,18 @@ export const metadata: Metadata = {
 export default async function ProjectsPage() {
   const all = await projectsWithPages();
   const counts = tagsOf(all);
+  const cheers = await cheerCounts();
   return (
     <>
       <PageDrawn {...(await drawnNow())} />
+      {CLAIMS && <Notices />}
       <section className="px-wrap px-pj-head">
         <div className="px-intro">
           <h1>Projects by TIU students</h1>
           <p className="px-lede px-pj-lede">
             <b className="px-anim-host">
               <PartMark part="projects" size={18} />
-              {all.length > 0 ? `${all.length} projects` : "Projects"}
+              {all.length > 0 ? plural(all.length, "project") : "Projects"}
             </b>{" "}
             you can open and try, all built by people on{" "}
             <Link href="/">the board</Link>.
@@ -56,7 +61,14 @@ export default async function ProjectsPage() {
         )}
         <ul className="px-pj-all" id="project-list">
           {all.map((t, i) => (
-            <ProjectTile key={t.page} t={t} first={i < 6} />
+            <ProjectTile
+              key={t.page}
+              t={t}
+              cheers={
+                CLAIMS ? (cheers.get(t.repo.toLowerCase()) ?? 0) : undefined
+              }
+              first={i < 6}
+            />
           ))}
         </ul>
       </div>

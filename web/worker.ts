@@ -7,6 +7,8 @@ import * as setup from "./functions/api/app/setup";
 import * as callback from "./functions/api/auth/callback";
 import * as signout from "./functions/api/auth/signout";
 import * as start from "./functions/api/auth/start";
+import * as cheer from "./functions/api/cheer";
+import * as comments from "./functions/api/comments";
 import * as join from "./functions/api/join";
 import * as me from "./functions/api/me";
 import * as app from "./functions/api/me/app";
@@ -18,6 +20,7 @@ import * as repos from "./functions/api/me/repos";
 import * as unclaim from "./functions/api/me/unclaim";
 import * as fresh from "./functions/api/new";
 import * as posthog from "./functions/api/p/[[path]]";
+import * as talk from "./functions/api/talk";
 import * as visit from "./functions/api/visit";
 import { type Ctx, type Env, error } from "./server/core";
 import { listen, tell } from "./server/live";
@@ -50,6 +53,8 @@ const API: Record<string, Module> = {
   "/api/auth/callback": callback,
   "/api/auth/signout": signout,
   "/api/auth/start": start,
+  "/api/cheer": cheer,
+  "/api/comments": comments,
   "/api/join": join,
   "/api/me": me,
   "/api/me/app": app,
@@ -60,6 +65,7 @@ const API: Record<string, Module> = {
   "/api/me/repos": repos,
   "/api/me/unclaim": unclaim,
   "/api/new": fresh,
+  "/api/talk": talk,
   "/api/visit": visit,
 };
 const apiFor = (path: string): Module | undefined =>

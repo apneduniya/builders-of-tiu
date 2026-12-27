@@ -4,6 +4,7 @@
 //   every 5 s      has anyone claimed, joined, linked LeetCode or changed their settings?
 //   every 2 min    has anyone pushed, merged, starred up or solved something? (changes.ts asks about everyone at once)
 //   all the time   whoever we asked about longest ago, for what a push doesn't show: name, photo, bio, links
+//   every 5 min    what was said on project pages, to tell Adarsh (talk-news.ts)
 //   every 30 min   the projects looked at longest ago, each once a week: their picture, live link and tools (projects.ts), and whether they go on /projects (pick.ts)
 //   once a day     new students and hackathons
 //
@@ -23,7 +24,7 @@ import type { Unsafe } from "./safe-links";
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
-const EVERY = { claims: 5 * SECOND, ready: 2 * MINUTE, look: 2 * MINUTE, codes: 5 * MINUTE, stars: 10 * MINUTE, oldest: 3 * MINUTE, projects: 30 * MINUTE, day: 24 * HOUR };
+const EVERY = { claims: 5 * SECOND, ready: 2 * MINUTE, look: 2 * MINUTE, codes: 5 * MINUTE, talk: 5 * MINUTE, stars: 10 * MINUTE, oldest: 3 * MINUTE, projects: 30 * MINUTE, day: 24 * HOUR };
 /** People fetched in one go: few, so someone who has just joined never waits behind many. */
 const BATCH = 6;
 /** A few usually take under a minute: after this they go one by one (line.ts). One huge account alone may take longer,
@@ -241,6 +242,7 @@ async function main() {
       }
       // both beside the work: they can take minutes, and someone may join meanwhile
       if (due("stars")) void step(["bun", "src/repo.ts"]).then(() => (poked = true), (e) => log((e as Error).message));
+      if (due("talk")) void step(["bun", "src/talk-news.ts"]).catch((e) => log((e as Error).message));
       if (due("day")) {
         s.at.day = Date.now();
         void newDay().then(() => (poked = true), (e) => log((e as Error).message));

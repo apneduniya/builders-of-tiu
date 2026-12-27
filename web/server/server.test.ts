@@ -235,3 +235,24 @@ describe("claiming and joining", () => {
     expect(bad(null, true)).toBe("body");
   });
 });
+
+describe("where sign-in comes back to", () => {
+  test("the page it was pressed on, and nowhere else", async () => {
+    const { backTo } = await import("../functions/api/auth/start");
+    expect(backTo("project")).toBe("/projects/new/");
+    expect(backTo("/projects/")).toBe("/projects/");
+    expect(backTo("/u/riya-1/p/snip/")).toBe("/u/riya-1/p/snip/");
+    for (const to of [
+      null,
+      "",
+      "/me/",
+      "//evil.example/projects/",
+      "https://evil.example/projects/",
+      "/projects/../api/auth/signout/",
+      "/u/riya/p/snip/?x=1",
+      "/\\evil.example/",
+      "/projects/\n",
+    ])
+      expect(backTo(to)).toBeUndefined();
+  });
+});

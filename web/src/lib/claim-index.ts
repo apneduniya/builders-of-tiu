@@ -1,4 +1,4 @@
-import type { Person } from "./types";
+import type { Level, Person } from "./types";
 
 /** What the claim API needs to match a GitHub sign-in to a profile (public data only). */
 export function claimIndexOf(people: Person[]) {
@@ -13,6 +13,7 @@ export function claimIndexOf(people: Person[]) {
       avatar: boolean;
       rank: number | null;
       claimed: boolean;
+      level: Level | null;
       privateWeeks: number;
       verifiedWeeks: number;
     }
@@ -29,6 +30,7 @@ export function claimIndexOf(people: Person[]) {
       avatar: p.avatar,
       rank: p.gh?.rank ?? null,
       claimed: p.claimed,
+      level: (p.gh ?? p.lc)?.level ?? null,
       privateWeeks: Number(
         detail.match(/(\d+) more weeks? with only private/)?.[1] ?? 0,
       ),

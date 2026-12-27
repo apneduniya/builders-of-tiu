@@ -357,6 +357,36 @@ export const PARTS = {
     ["#30A14E", "M1 5h2v1h-2zM1 6h2v1h-2z"],
     ["#FFB700", "M8 5h2v1h-2zM8 6h2v1h-2z"],
   ],
+  bulb: [
+    [
+      "#7A4A00",
+      "M4 0h4v1h-4zM2 1h2v1h-2zM8 1h2v1h-2zM1 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM2 6h1v1h-1zM9 6h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM3 8h1v1h-1zM8 8h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM3 10h1v1h-1zM8 10h1v1h-1zM4 11h4v1h-4z",
+    ],
+    ["#FFFBE0", "M4 1h1v1h-1zM2 2h2v1h-2zM2 3h1v1h-1z"],
+    [
+      "#FFE27A",
+      "M5 1h2v1h-2zM4 2h4v1h-4zM3 3h6v1h-6zM2 4h6v1h-6zM2 5h6v1h-6zM3 6h4v1h-4zM4 7h2v1h-2z",
+    ],
+    [
+      "#FFC93A",
+      "M7 1h1v1h-1zM8 2h2v1h-2zM9 3h1v1h-1zM8 4h2v1h-2zM8 5h1v1h-1zM7 6h1v1h-1zM6 7h1v1h-1z",
+    ],
+    ["#E09A00", "M9 5h1v1h-1zM8 6h1v1h-1zM7 7h1v1h-1z"],
+    ["#B4C0CC", "M4 8h4v1h-4zM4 10h4v1h-4z"],
+    ["#7E8B99", "M4 9h4v1h-4z"],
+  ],
+  hand: [
+    [
+      "#7A4A00",
+      "M4 0h5v1h-5zM2 1h3v1h-3zM6 1h1v1h-1zM8 1h3v1h-3zM2 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM0 4h3v1h-3zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM10 5h1v1h-1zM0 6h2v1h-2zM10 6h1v1h-1zM1 7h2v1h-2zM10 7h1v1h-1zM2 8h1v1h-1zM10 8h1v1h-1zM3 9h1v1h-1zM9 9h1v1h-1zM3 10h1v1h-1zM9 10h1v1h-1zM3 11h7v1h-7z",
+    ],
+    [
+      "#FFC93A",
+      "M5 1h1v1h-1zM7 1h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM1 5h2v1h-2zM4 5h6v1h-6zM2 6h7v1h-7zM3 7h6v1h-6zM3 8h5v1h-5zM4 9h3v1h-3z",
+    ],
+    ["#E09A00", "M9 6h1v1h-1zM9 7h1v1h-1zM8 8h2v1h-2zM7 9h2v1h-2z"],
+    ["#2F5BEA", "M4 10h5v1h-5z"],
+  ],
   terminal: [
     [
       "#1D4468",

@@ -6,6 +6,8 @@ import type { Level } from "./types";
 /** A project as the gallery shows it, and nothing it doesn't: people's pages carry some too, and are redrawn when one changes. */
 export type Tile = {
   page: `/u/${string}/p/${string}`;
+  /** owner/name on GitHub */
+  repo: string;
   name: string;
   does: string;
   kind: Tag["kind"];
@@ -28,6 +30,7 @@ const NEW = 7 * 86_400_000;
 
 export const tileOf = ({
   page,
+  full,
   title,
   does,
   kind,
@@ -37,6 +40,7 @@ export const tileOf = ({
   person: p,
 }: Listing): Tile => ({
   page,
+  repo: full,
   name: title,
   does,
   kind,

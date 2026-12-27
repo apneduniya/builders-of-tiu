@@ -788,6 +788,149 @@ test.describe
       expect(await (await request.get("projects/")).text()).toContain("Shared");
     });
 
+    test("people cheer a project, say why, and talk about it", async ({
+      page,
+      request,
+      browser,
+    }) => {
+      const at = `u/${ownerId}/p/shared/`; // added above
+      const site = "http://127.0.0.1:4410";
+      const visiting = await browser.newContext();
+      const visitor = await visiting.newPage();
+      await visitor.goto(at);
+      const heart = (p: Page) =>
+        p.getByRole("button", { name: /^Cheer Shared/ });
+      // nobody is signed in: it asks, and saves nothing
+      await expect(async () => {
+        await heart(visitor).click();
+        await expect(
+          visitor.getByText("Connect your GitHub to cheer"),
+        ).toBeVisible({ timeout: 1_000 });
+      }).toPass();
+      await expect(heart(visitor)).toHaveAttribute("aria-pressed", "false");
+      await expect(
+        visitor.getByRole("button", { name: "Connect GitHub to comment" }),
+      ).toBeVisible();
+      expect(await serious(visitor)).toEqual([]);
+
+      // someone else comes in from that very button
+      const theirs = await browser.newContext();
+      const fan = await theirs.newPage();
+      await nextSignIn(request, other);
+      await claim(fan, otherId);
+      await expect(fan).toHaveURL(/\/welcome\//);
+      await fan.goto(at);
+      await expect(heart(fan)).toBeVisible();
+      await expect(fan.getByLabel("Your comment")).toBeVisible();
+      await heart(fan).click();
+      await expect(heart(fan)).toHaveAttribute("aria-pressed", "true");
+      await fan.getByRole("button", { name: "Clever idea" }).click();
+      await expect(fan.getByRole("heading", { name: "1 cheer" })).toBeVisible();
+
+      // checked here first: nothing is sent
+      let sent = 0;
+      fan.on("request", (r) => {
+        if (r.url().endsWith("/api/comments")) sent++;
+      });
+      const box = fan.getByLabel("Your comment");
+      await fan.getByRole("button", { name: "Post" }).click();
+      await expect(fan.getByText("Write something first.")).toBeVisible();
+      await expect(box).toBeFocused();
+      await box.fill("Write to me@example.com");
+      await expect(fan.getByText(/Leave out the email/)).toBeVisible();
+      expect(sent).toBe(0);
+      await box.fill("Handy. <img src=x onerror=alert(1)> Is there an app?");
+      await fan.getByRole("button", { name: "Post" }).click();
+      const comment = fan.getByRole("listitem").filter({ hasText: "Handy." });
+      await expect(comment).toContainText("<img src=x onerror=alert(1)>");
+      await expect(comment).toContainText("Clever idea");
+      await expect(box).toHaveValue("");
+      expect(await serious(fan)).toEqual([]);
+
+      // everyone sees it, and the maker answers
+      await visitor.goto(at);
+      await expect(visitor.getByText("Handy.")).toBeVisible();
+      await expect(
+        visitor.getByRole("heading", { name: "1 cheer" }),
+      ).toBeVisible();
+      await signInOwner(page, request);
+      await page.goto(at);
+      await expect(page.getByLabel("Your comment")).toBeVisible();
+      await expect(heart(page)).toHaveCount(0); // their own
+      await page.getByRole("button", { name: /^Reply/ }).click();
+      await page.getByLabel("Your reply").fill("Soon, thanks.");
+      await page.getByRole("button", { name: "Reply", exact: true }).click();
+      await expect(page.getByText("Soon, thanks.")).toBeVisible();
+      await expect(page.getByText("Maker", { exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: /^Comments\s*2$/ }),
+      ).toBeVisible();
+
+      // the gallery's heart is the same one
+      await fan.goto("projects/");
+      await expect(heart(fan)).toHaveAttribute("aria-pressed", "true");
+      await heart(fan).click();
+      await expect(heart(fan)).toHaveAttribute("aria-pressed", "false");
+      await fan.goto(at);
+      await expect(heart(fan)).toHaveAttribute("aria-pressed", "false");
+      await expect(fan.getByRole("heading", { name: /cheer/ })).toHaveCount(0);
+
+      // what the API lets nobody do
+      const talk = await (
+        await fan.request.get("api/talk?repo=acme/shared")
+      ).json();
+      const [first] = talk.threads;
+      const headers = { Origin: site };
+      const post = (p: Page, path: string, data: object, h = headers) =>
+        p.request.post(`api/${path}`, { data, headers: h });
+      const good = { repo: "acme/shared", text: "One more" };
+      expect((await post(visitor, "comments", good)).status()).toBe(401);
+      expect((await post(fan, "comments", good, {} as never)).status()).toBe(
+        403,
+      );
+      expect(
+        (await post(fan, "comments", { ...good, repo: "acme/none" })).status(),
+      ).toBe(404);
+      expect(
+        (await post(fan, "comments", { ...good, github_id: "x" })).status(),
+      ).toBe(400);
+      expect((await post(fan, "comments", good)).status()).toBe(200);
+      expect((await post(fan, "comments", good)).status()).toBe(409); // twice
+      expect(
+        (await post(page, "cheer", { repo: "acme/shared", on: true })).status(),
+      ).toBe(403);
+      const drop = (p: Page, id: string) =>
+        p.request.delete(`api/comments?id=${id}`, { headers });
+      expect((await drop(visitor, first.id)).status()).toBe(401);
+      expect((await drop(fan, first.replies[0].id)).status()).toBe(403);
+      expect(
+        (
+          await page.request.patch("api/comments", {
+            data: { id: first.id },
+            headers,
+          })
+        ).status(),
+      ).toBe(200);
+
+      // an answered comment leaves its place; whoever leaves takes their words along
+      await fan.reload();
+      const own = fan.getByRole("listitem").filter({ hasText: "Handy." });
+      await own
+        .getByRole("button", { name: /^Delete/ })
+        .first()
+        .click();
+      await own.getByRole("button", { name: "Yes, delete it" }).click();
+      await expect(fan.getByText("This comment was deleted.")).toBeVisible();
+      await expect(fan.getByText("Soon, thanks.")).toBeVisible();
+      await expect(fan.getByText("One more")).toBeVisible();
+      expect((await post(fan, "me/unclaim", {})).status()).toBe(200);
+      await visitor.goto(at);
+      await expect(visitor.getByText("Soon, thanks.")).toBeVisible();
+      await expect(visitor.getByText("One more")).toHaveCount(0);
+      await theirs.close();
+      await visiting.close();
+    });
+
     test("the project form on a phone, signed out and signed in @phone", async ({
       page,
       request,

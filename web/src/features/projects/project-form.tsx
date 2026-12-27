@@ -769,6 +769,7 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
               under="h3"
               t={{
                 page: "/u/you/p/project",
+                repo: draft.repo,
                 name: v.name || "Its name",
                 does: v.does || "What it does, in one line",
                 kind: v.kind ?? "tools",

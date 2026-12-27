@@ -6,17 +6,21 @@ import { ProjectCover } from "@/features/profile/project-cover";
 import { asset } from "@/lib/base";
 import { displayName } from "@/lib/format";
 import type { Tile } from "@/lib/project-tiles";
+import { TileCheer } from "./cheer";
 
 /**
  * A project among many: its picture, its name, what it does in one line, and who made it. What it is built with, its stars and
  * its buttons are on its own page, one press away: the whole tile leads there, and only the maker's name leads elsewhere.
  */
 export function ProjectTile({
-  t: { page, name, does, kind, tag, shot, stack, by },
+  t: { page, repo, name, does, kind, tag, shot, stack, by },
+  cheers,
   first,
   under: H = "h2",
 }: {
   t: Tile;
+  /** how many, where it can be cheered: in the gallery */
+  cheers?: number;
   /** on the first screen: its picture doesn't wait */
   first?: boolean;
   /** the heading level that fits where it stands */
@@ -41,6 +45,9 @@ export function ProjectTile({
       <H>
         <Link href={page}>{name}</Link>
       </H>
+      {cheers !== undefined && (
+        <TileCheer repo={repo} name={name} count={cheers} by={by.id} />
+      )}
       <p>{does}</p>
       <div className="who">
         <Link href={`/u/${by.id}`}>

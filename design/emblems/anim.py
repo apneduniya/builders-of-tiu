@@ -292,6 +292,22 @@ def palette():
     return pal, rows, [turn(1), turn(2), turn(3)], 110, 12
 
 
+def bulb():
+    pal, rows = parts.PARTS["bulb"]
+    # it goes out, flickers, and lights up
+    pal = {**pal, "x": "#D5DCE3", "y": "#EEF2F5"}
+    off = recolour(rows, lambda x, y, c: c in "HLMD", lambda c: "y" if c in "HL" else "x")
+    lit = recolour(rows, lambda x, y, c: c in "LM", "H")
+    return pal, rows, [off, off, lit, off, lit, lit], 70, 12
+
+
+def hand():
+    pal, rows = parts.PARTS["hand"]
+    # it waves: the fingers go over and back, the wrist stays
+    lean = lambda d: move(rows, lambda x, y, c: c != "." and y <= 7, d, 0)  # noqa: E731
+    return pal, rows, [lean(-1), lean(1), lean(-1), lean(1)], 90, 12
+
+
 def terminal():
     pal, rows = parts.PARTS["terminal"]
     # something is typed: the prompt stays, the line grows
@@ -401,7 +417,7 @@ def folder():
 ANIMS = {
     "wrench": wrench, "heart": heart, "coin": coin, "house": house, "civic": civic, "book": book, "pad": pad,
     "projects": folder,
-    "palette": palette, "terminal": terminal, "robot": robot, "bag": bag, "bowl": bowl, "pin": pin, "briefcase": briefcase, "shield": shield, "bubble": bubble, "leaf": leaf, "note": note, "ball": ball, "tag": label,
+    "palette": palette, "bulb": bulb, "hand": hand, "terminal": terminal, "robot": robot, "bag": bag, "bowl": bowl, "pin": pin, "briefcase": briefcase, "shield": shield, "bubble": bubble, "leaf": leaf, "note": note, "ball": ball, "tag": label,
     "logo": logo, "github": github, "leetcode": leetcode, "linkedin": linkedin, "globe": globe,
     "event": event,
     # level emblems: the 16px drawing (sm), as used in the level filter
@@ -488,7 +504,7 @@ svg{display:block;flex:none}
 PIXEL = os.path.join(HERE, "../../web/src/components/pixel")
 MARK_KEYS = ("logo", "github", "leetcode", "linkedin", "globe", "event")
 PART_KEYS = ("projects", "wrench", "heart", "coin", "house", "civic", "book", "pad",
-             "palette", "terminal", "robot", "bag", "bowl", "pin", "briefcase", "shield", "bubble", "leaf", "note", "ball", "tag")
+             "palette", "bulb", "hand", "terminal", "robot", "bag", "bowl", "pin", "briefcase", "shield", "bubble", "leaf", "note", "ball", "tag")
 EMBLEM_KEYS = ("top", "strong", "builder", "starting", "newcomer")
 
 
