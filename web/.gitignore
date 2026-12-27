@@ -47,3 +47,6 @@ next-env.d.ts
 /playwright-report/
 /.dev.vars
 .fixture/
+
+# the hero scene's engine, made by scripts/generate.mjs
+/public/river/
