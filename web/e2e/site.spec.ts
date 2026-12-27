@@ -222,13 +222,15 @@ test("'This is me' (or the signed-in owner) pins the person on the board", async
   page,
   request,
 }) => {
+  // below the podium, and not claimed yet: who is where changes with the day the sample students are made
+  const rows: { id: string; rank: number | null; claimed: boolean }[] = await (
+    await request.get("rows/github")
+  ).json();
+  const who = rows.find((r) => (r.rank ?? 0) >= 6 && !r.claimed)!;
   await page.goto("./");
-  // someone nobody has claimed: the made-up students change places from day to day
   const firstRow = page
     .getByRole("list", { name: "ranked students" })
-    .locator("> li[data-id]")
-    .filter({ hasNot: page.locator(".px-tick") })
-    .nth(4)
+    .locator(`> li[data-id="${who.id}"]`)
     .getByRole("link")
     .first();
   const name = (await firstRow.locator("b").first().textContent())
@@ -262,9 +264,7 @@ test("'This is me' (or the signed-in owner) pins the person on the board", async
   const mine = page.locator(`[data-board-list] > li[data-name="${name}"]`);
   await expect(mine.locator(".px-you")).toBeVisible();
   const chip = page.getByRole("button", { name: "go to your row" });
-  const rows = await (await request.get("rows/github")).json();
-  const { rank } = rows.find((r: { name: string }) => r.name === name);
-  await expect(chip).toContainText(`#${rank}`);
+  await expect(chip).toContainText(`#${who.rank}`);
   await chip.click();
   await expect(mine.locator(".px-nm")).toBeFocused();
   await expect(mine).toBeInViewport();
