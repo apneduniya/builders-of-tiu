@@ -23,12 +23,12 @@ export function useRows(board: BoardId, enabled: boolean) {
   return { ...file, data };
 }
 
-/** Everyone on the boards, the newest people included. */
+/** Everyone on the boards, for search. It doesn't wait for the newest people: they join the list when they are known. */
 export function useSearchIndex(enabled = true) {
   const file = useQuery({ ...searchQuery, enabled });
   const news = useNewPeople();
   const data = useMemo(
-    () => file.data && news && searchWithNew(file.data, news),
+    () => file.data && searchWithNew(file.data, news ?? []),
     [file.data, news],
   );
   return { ...file, data };
