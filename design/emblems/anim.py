@@ -16,6 +16,7 @@ sys.path.insert(0, HERE)
 import brand  # noqa: E402
 import emit_ts  # noqa: E402
 import gen  # noqa: E402
+import parts  # noqa: E402
 import tick  # noqa: E402
 
 
@@ -181,7 +182,127 @@ def claimed():
     return tick.BLUE, tick.TICK, tick.glint(), 40, 16
 
 
+# ---- what a project is for (the switches on /projects) and the folder ----
+def wrench():
+    pal, rows = parts.PARTS["wrench"]
+    # it swings upright and back, twice: a bolt being turned
+    up = [
+        "..OO....OO..",
+        ".OLO....OMO.",
+        ".OLO....OMO.",
+        ".OLLOOOOMMO.",
+        "..OLLMMMMO..",
+        "...OLMMMO...",
+        "....OLMO....",
+        "....OLMO....",
+        "....OLMO....",
+        "....OLMO....",
+        "....OLMO....",
+        "....OOOO....",
+    ]
+    return pal, rows, [up, up, rows, up], 80, 12
+
+
+def heart():
+    pal, rows = parts.PARTS["heart"]
+    # two beats
+    small = [
+        "............",
+        "............",
+        "..OOO..OOO..",
+        ".OLLMOOMMDO.",
+        ".OLMMMMMMDO.",
+        ".OMMMMMMMDO.",
+        "..OMMMMMDO..",
+        "...OMMMDO...",
+        "....OMDO....",
+        ".....OO.....",
+        "............",
+        "............",
+    ]
+    return pal, rows, [small, rows, small, small], 80, 12
+
+
+def coin():
+    pal, rows = parts.PARTS["coin"]
+    # it flips once: narrow, on its edge, narrow, face again
+    narrow = ["....OOOO....", *["...OHLMDO..."] * 9, "....OOOO....", "." * 12]
+    edge = [".....OO.....", *["....OHDO...."] * 9, ".....OO.....", "." * 12]
+    return pal, rows, [narrow, edge, edge, narrow], 65, 12
+
+
+def house():
+    pal, rows = parts.PARTS["house"]
+    # somebody is home: the window lights up, then the door opens on a lit room
+    pal = {**pal, "y": "#FFD84D", "Y": "#FFF3A0"}
+    window = recolour(rows, lambda x, y, c: c == "B", "y")
+    door = recolour(window, lambda x, y, c: c == "K" and x == 6 or c == "K" and x == 7 and y < 11, "Y")
+    return pal, rows, [window, door, door, door, window], 80, 12
+
+
+def civic():
+    pal, rows = parts.PARTS["civic"]
+    # its columns go up one after the other
+    cols = ((1, 3), (5, 6), (8, 10))
+    frames = []
+    for n in range(4):
+        def cut(x, y, ch, n=n):
+            return 5 <= y <= 8 and any(a <= x <= b for a, b in cols[n:])
+        frames.append(recolour(rows, cut, "."))
+    return pal, rows, frames[:3] + [frames[2]], 80, 12
+
+
+def book():
+    pal, rows = parts.PARTS["book"]
+    # it opens, and a page turns
+    spread = [
+        "............",
+        "............",
+        "OOOOO..OOOOO",
+        "OWWWWOOWWWWO",
+        "OWPPWPWWPPWO",
+        "OWWWWPWWWWWO",
+        "OWPPWPWWPPWO",
+        "OWWWWPWWWWWO",
+        "OWPPWPWWPPWO",
+        "OMMMMOOMMMMO",
+        "OOOOOOOOOOOO",
+        "............",
+    ]
+    turn = grid(spread)
+    for y in range(2, 9):  # the page, standing
+        turn[y][6] = "O" if y == 2 else "W"
+        turn[y][7] = "O"
+    return pal, rows, [spread, rows_of(turn), spread, spread], 90, 12
+
+
+def pad():
+    pal, rows = parts.PARTS["pad"]
+    # one button is pressed, then the other: each lights up and the pad gives a cell
+    a = recolour(rows, lambda x, y, c: c == "R", "W")
+    b = recolour(rows, lambda x, y, c: c == "Y", "W")
+    return pal, rows, [(a, 0, 1), rows, (b, 0, 1), (b, 0, 1)], 75, 12
+
+
+def folder():
+    pal, rows = parts.PARTS["projects"]
+    # a sheet of work slides up out of it and back. The front starts at row 5
+    pal = {**pal, "W": "#FFFFFF", "P": "#D9D1C0"}
+
+    def sheet(top):
+        g = grid(["." * 12] * 2 + rows)
+        for y in range(top, 5):
+            for x in range(2, 10):
+                edge = y == top or x in (2, 9)
+                g[y + 2][x] = "O" if edge else ("P" if (y - top) == 2 and x < 8 else "W")
+        return rows_of(g), 0, -2
+
+    return pal, rows, [sheet(2), sheet(0), sheet(-1), sheet(-1), sheet(1)], 70, 12
+
+
 ANIMS = {
+    "wrench": wrench, "heart": heart, "coin": coin, "house": house, "civic": civic, "book": book, "pad": pad,
+    "projects": folder,
     "logo": logo, "github": github, "leetcode": leetcode, "linkedin": linkedin, "globe": globe,
     "event": event,
     # level emblems: the 16px drawing (sm), as used in the level filter
@@ -267,17 +388,19 @@ svg{display:block;flex:none}
 
 PIXEL = os.path.join(HERE, "../../web/src/components/pixel")
 MARK_KEYS = ("logo", "github", "leetcode", "linkedin", "globe", "event")
+PART_KEYS = ("projects", "wrench", "heart", "coin", "house", "civic", "book", "pad")
 EMBLEM_KEYS = ("top", "strong", "builder", "starting", "newcomer")
 
 
 def write_ts():
-    """Three files, so a page only ships the frames it uses: anim-marks.ts (12-cell brand marks and
-    the logo), anim-emblems.ts (the 16px level emblems, for the level filter) and
+    """Four files, so a page only ships the frames it uses: anim-marks.ts (12-cell brand marks and
+    the logo), anim-parts.ts (what a project is for), anim-emblems.ts (the 16px level emblems, for the level filter) and
     anim-emblems-lg.ts (the full emblem drawings, for the big level pill on the profile). Each icon is the
     ms per frame and its frames as [dx, dy, layers]; fills match the static data (CSS variables for
     outlines and brand inks), so dark mode carries over."""
     for fname, const, keys, what, kw in (
         ("anim-marks.ts", "MARK_ANIM", MARK_KEYS, "brand marks and the logo (12-cell grid)", {}),
+        ("anim-parts.ts", "PART_ANIM", PART_KEYS, "folder and the switches of /projects (12-cell grid)", {}),
         ("anim-emblems.ts", "EMBLEM_ANIM", EMBLEM_KEYS, "16px level emblems (16-cell grid)", {}),
         ("anim-emblems-lg.ts", "EMBLEM_ANIM_LG", EMBLEM_KEYS,
          "full level emblems, 32px and up (16-cell grid)", {"sm": False}),

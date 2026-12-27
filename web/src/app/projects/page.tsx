@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { PixelMark } from "@/components/pixel/mark";
-import { PartIcon } from "@/components/pixel/part-icon";
+import { PartMark } from "@/components/pixel/part-mark";
 import { PageDrawn } from "@/components/site/drawn";
 import {
   ProjectChips,
@@ -36,16 +35,12 @@ export default async function ProjectsPage() {
         <div className="px-intro">
           <h1>Projects by TIU students</h1>
           <p className="px-lede px-pj-lede">
-            <b>
-              <PartIcon part="projects" size={18} />
+            <b className="px-anim-host">
+              <PartMark part="projects" size={18} />
               {all.length > 0 ? `${all.length} projects` : "Projects"}
             </b>{" "}
             you can open and try, all built by people on{" "}
-            <Link href="/">
-              <PixelMark name="logo" size={18} />
-              the board
-            </Link>
-            .
+            <Link href="/">the board</Link>.
           </p>
         </div>
       </section>
