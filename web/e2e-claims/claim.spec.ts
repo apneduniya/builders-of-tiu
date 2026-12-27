@@ -601,6 +601,177 @@ test.describe
       await expect(tile.getByText("Automatic")).toBeVisible();
     });
 
+    test("a project is added with a picture, shows to everyone at once, is changed, and taken down", async ({
+      page,
+      request,
+      browser,
+    }) => {
+      await signInOwner(page, request);
+      await page.goto("projects/");
+      await page.getByRole("link", { name: "Add your project" }).click();
+      await page.getByLabel("Repository").selectOption(`${owner.login}/repo-3`);
+      // most of it is there already
+      await expect(page.getByLabel("Name")).toHaveValue("repo-3");
+      await expect(page.getByLabel("Live link")).toHaveValue(
+        "https://repo-3.example.com",
+      );
+      await expect(page.getByLabel("About")).toHaveValue(/every lecture note/);
+      expect(await serious(page)).toEqual([]);
+
+      const publish = page.getByRole("button", { name: "Publish" });
+      await page.getByLabel("Name").fill("Notes Shelf");
+      await publish.click();
+      const does = page.getByLabel("What it does, in one line");
+      await expect(does).toBeFocused();
+      await expect(does).toHaveAttribute("aria-invalid", "true");
+      await does.fill("Shares lecture notes by course");
+      await page.getByRole("button", { name: "Study" }).click();
+      await page.getByLabel("Live link").fill("https://gone.example.com");
+      await publish.click();
+      await expect(page.getByLabel("Live link")).toBeFocused();
+      await expect(
+        page
+          .locator("main")
+          .getByText(/couldn't open/)
+          .first(),
+      ).toBeVisible();
+      await page.getByLabel("Live link").fill("https://notes.example.com");
+      const picture = {
+        name: "home.png",
+        mimeType: "image/png",
+        buffer: await page.screenshot(),
+      };
+      await page.getByLabel("Add", { exact: true }).setInputFiles(picture);
+      await expect(page.getByAltText("Yours, 1")).toBeVisible();
+      await page.getByRole("button", { name: "Frontend" }).click();
+      await publish.click();
+
+      await expect(page).toHaveURL(new RegExp(`/u/${ownerId}/p/repo-3/$`));
+      await expect(
+        page.getByRole("heading", { name: "Notes Shelf", level: 1 }),
+      ).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+
+      // someone who isn't signed in: the gallery, the profile, and the picture itself
+      const context = await browser.newContext();
+      const visitor = await context.newPage();
+      await visitor.goto("projects/");
+      const tile = visitor
+        .getByRole("listitem")
+        .filter({ hasText: "Notes Shelf" });
+      await expect(tile).toBeVisible();
+      const shot = (await tile.locator("img.shot").getAttribute("src"))!;
+      expect(shot).toMatch(/^\/uploads\//);
+      expect((await request.get(shot)).status()).toBe(200);
+      await tile.getByRole("link", { name: "Notes Shelf" }).click();
+      await expect(visitor.getByText("Looking for")).toBeVisible();
+      await expect(visitor.getByRole("link", { name: "Edit" })).toHaveCount(0);
+
+      await page.getByRole("link", { name: "Edit" }).click();
+      await expect(
+        page.getByRole("heading", { name: "Edit your project" }),
+      ).toBeVisible();
+      await page.getByLabel("Name").fill("Notes Shelf 2");
+      await page.getByRole("button", { name: "Save" }).click();
+      await expect(
+        page.getByRole("heading", { name: "Notes Shelf 2", level: 1 }),
+      ).toBeVisible();
+      await visitor.reload();
+      await expect(
+        visitor.getByRole("heading", { name: "Notes Shelf 2", level: 1 }),
+      ).toBeVisible();
+
+      await page.getByRole("link", { name: "Edit" }).click();
+      await page.getByRole("button", { name: "Take it down" }).click();
+      await page.getByRole("button", { name: "Yes, take it down" }).click();
+      await expect(page).toHaveURL(/\/projects\/$/);
+      await expect(page.getByText("Notes Shelf")).toHaveCount(0);
+      expect((await visitor.reload())!.status()).toBe(404);
+      await context.close();
+    });
+
+    test("only a project you worked on can be added, and only once", async ({
+      page,
+      request,
+    }) => {
+      await signInOwner(page, request);
+      await page.goto("projects/new/");
+      const find = async (link: string) => {
+        await page.getByLabel("Repository").selectOption("?");
+        await page.getByLabel("Its GitHub link").fill(link);
+        await page.getByRole("button", { name: "Find it" }).click();
+      };
+      await find("https://github.com/acme/nowhere");
+      await expect(page.getByText(/can't find a public/)).toBeVisible();
+      await find("acme/theirs");
+      await expect(page.getByText(/haven't contributed/)).toBeVisible();
+      await find("github.com/acme/shared.git");
+      await expect(page.getByLabel("Name")).toHaveValue("shared");
+
+      const said = {
+        repo: "acme/shared",
+        name: "Shared",
+        does: "Shares things between people",
+        kind: "tools",
+        live: "https://shared.example.com",
+        about: "",
+        demo: "",
+        looking: [],
+        shots: [],
+      };
+      const send = (data: object, api = page.request) =>
+        api.post("api/me/projects", {
+          data,
+          headers: { Origin: "http://127.0.0.1:4410" },
+        });
+      // a script as its address, someone else's picture, a repo they never touched
+      for (const wrong of [
+        { live: "javascript:alert(1)" },
+        { shots: ["someone-else-aaaaaaaaaaaaaaaa.webp"] },
+        { repo: "acme/theirs" },
+      ])
+        expect((await send({ ...said, ...wrong })).status()).toBe(400);
+      expect((await send(said)).status()).toBe(200);
+      expect(
+        (await page.request.post("api/me/projects", { data: said })).status(),
+        "no Origin",
+      ).toBe(403);
+      expect(
+        (
+          await page.request.post("api/me/picture", {
+            data: Buffer.from("<svg onload=alert(1)>"),
+            headers: {
+              Origin: "http://127.0.0.1:4410",
+              "Content-Type": "image/webp",
+            },
+          })
+        ).status(),
+      ).toBe(415);
+      expect((await send(said, request)).status()).toBe(401);
+      // left up on purpose: leaving the site takes it along (the unclaim test)
+      expect(await (await request.get("projects/")).text()).toContain("Shared");
+    });
+
+    test("the project form on a phone, signed out and signed in @phone", async ({
+      page,
+      request,
+    }, info) => {
+      await page.context().clearCookies();
+      await page.goto("projects/new/");
+      await expect(
+        page.getByRole("button", { name: "Connect GitHub" }).last(),
+      ).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+      if (info.project.name !== "desktop") return;
+      await nextSignIn(request, owner);
+      await page
+        .locator("main")
+        .getByRole("button", { name: "Connect GitHub" })
+        .click();
+      await expect(page).toHaveURL(/\/projects\/new\/$/);
+      await expect(page.getByLabel("Repository")).toBeVisible();
+    });
+
     test("when GitHub doesn't answer, the picker says so and can try again", async ({
       page,
     }) => {
@@ -698,7 +869,11 @@ test.describe
       await expect(
         page.getByRole("heading", { name: "Manage your profile" }),
       ).toBeVisible();
-      await asVisitor(browser, ownerId, (p) => expect(tick(p)).toHaveCount(0));
+      await asVisitor(browser, ownerId, async (p) => {
+        await expect(tick(p)).toHaveCount(0);
+        // the project they added goes with them
+        expect((await p.goto(`u/${ownerId}/p/shared/`))!.status()).toBe(404);
+      });
     });
   });
 

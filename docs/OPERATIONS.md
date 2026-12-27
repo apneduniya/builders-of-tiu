@@ -48,6 +48,14 @@ Which site it feeds is in the file its `EnvironmentFile` names: `RELEASE_SITE`, 
 - Screenshots of brand copies (a Netflix or Spotify clone) are never shown: on our address they look like phishing pages. The project card stays.
 - If Google flags buildersof.tech itself, Search Console > Security issues says so. Fix the cause first, then request a review there.
 
+## Projects people add (ADR 0018)
+A WhatsApp comes with each new one, with its page and its link. To take one down for good (it can't be added again):
+```sh
+cd web && bunx wrangler d1 execute builders-of-tiu --remote -c wrangler.site.jsonc \
+  --command "UPDATE projects SET off = 2, data = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE repo = 'owner/name'"   # lower case
+```
+The pages follow with the next release, a few minutes later. `off = 1` instead lets its maker add it again. The Worker checks links with Google before saving them when it has the secret `SAFE_BROWSING_API_KEY`; without it only the watcher does, a minute or two later.
+
 ## Visits, PostHog and search
 - **Visit counts** (whole site and each profile) are kept in D1 (`web/functions/api/visit.ts`). See them with `scripts/visits.sh`. Only the published `SITE_URL` counts, never dev, previews or tests.
 - **PostHog** is off until `NEXT_PUBLIC_POSTHOG_KEY=phc_...` is in `data/private/site.env`. It records every visit: pages, clicks, scroll depth, heatmaps and a replay (ADR 0013). In the PostHog project, turn on *Session replay* (nothing is recorded without it) and *Discard client IP data*. For an EU project, set `POSTHOG_HOST=https://eu.i.posthog.com` as a variable of the Worker.

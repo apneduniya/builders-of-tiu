@@ -8,6 +8,7 @@ import { claimMessage, type ClaimRow, ClaimsFile, joinedRows, type JoinRow, unfe
 import { joinedFile, type PersonRaw } from "./fetch";
 import { sql } from "./lib/d1";
 import { paths, readJson, writeJson } from "./lib/paths";
+import { type Entry, isOff, type ProjectRow, readEntry } from "./submitted";
 import { fetchLeetCodeSummary } from "./sources/leetcode";
 
 // What the site stored is checked again before LeetCode is asked about it
@@ -46,12 +47,24 @@ export async function exportClaims(): Promise<ClaimsFile> {
 
 const digest = (f: ClaimsFile) => createHash("sha256").update(JSON.stringify({ c: f.claims, j: f.joins })).digest("hex");
 
+/** What people added to /projects, for the release, the pictures and the link check. */
+const exportProjects = async (): Promise<Entry[]> => (await sql<ProjectRow>("SELECT repo, person_id, data, off, added_at FROM projects ORDER BY added_at, repo")).flatMap(readEntry);
+
+/** New ones go up without a check, so Adarsh hears of each (ADR 0018). */
+export function projectMessage(prev: Entry[], now: Entry[]): string | null {
+  const had = new Set(prev.filter((e) => !isOff(e)).map((e) => e.repo.toLowerCase()));
+  const fresh = now.flatMap((e) => (isOff(e) || had.has(e.repo.toLowerCase()) ? [] : [e]));
+  if (!fresh.length) return null;
+  return `Builders of TIU: ${fresh.length === 1 ? "a new project" : `${fresh.length} new projects`} on /projects.\n${fresh.map((e) => `*${e.name}* by ${e.person}: ${e.does}\n${e.live}`).join("\n")}\nNot right? Tell me and I'll take it down.`;
+}
+
 async function main() {
   await finishQueued();
   const file = await exportClaims();
   const prevFile = Bun.file(paths.claims);
   const prev = (await prevFile.exists()) ? ClaimsFile.parse(await prevFile.json()) : null;
-  const changed = !prev || digest(prev) !== digest(file);
+  const [was, added] = [await readJson<Entry[] | null>(paths.submitted, null), await exportProjects()];
+  const changed = !prev || digest(prev) !== digest(file) || JSON.stringify(was ?? []) !== JSON.stringify(added);
   // people whose verified LeetCode we haven't fetched yet: the job refreshes just them
   const fresh = file.claims.filter((c) => c.leetcode_verified_at && !prev?.claims.some((p) => p.github_id === c.github_id && p.leetcode === c.leetcode && p.leetcode_verified_at));
   // and people who removed theirs: until they are fetched again the site goes on showing it
@@ -73,15 +86,17 @@ async function main() {
   if (changed || waiting) await writeJson(paths.claimsPending, only);
   await Bun.write(paths.claims, JSON.stringify(file, null, 1));
   await chmod(paths.claims, 0o600);
+  await writeJson(paths.submitted, added);
   console.log(`claims: ${file.claims.length}, join requests: ${file.joins.filter((j) => j.status === "pending").length} pending`);
   console.log(`only=${only.join(",")}`);
   // nobody checks joiners first (ADR 0012), so Adarsh hears about every claim
-  const text = claimMessage(prev, file, (login) => existsSync(joinedFile(login)));
-  if (text && !process.env.QUIET) {
+  const texts = [claimMessage(prev, file, (login) => existsSync(joinedFile(login))), projectMessage(was ?? [], added)];
+  for (const text of texts) {
+    if (!text || process.env.QUIET) continue;
     try {
       await Bun.spawn(["notify", text], { stdout: "ignore", stderr: "ignore" }).exited;
     } catch {
-      console.error("couldn't tell Adarsh who claimed"); // no notify here; review.md has them too
+      console.error("couldn't tell Adarsh what is new"); // no notify here; review.md has them too
     }
   }
   // "retry": nothing new but people still to fetch, so there is something to publish only if that works

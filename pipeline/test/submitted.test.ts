@@ -1,0 +1,59 @@
+import { expect, test } from "bun:test";
+import { cleanDemo, cleanLink, cleanProject, isOff, readEntry } from "../src/submitted";
+
+const good = { name: " Snip ", does: "Blocks ads and trackers.", kind: "tools", live: "getsnip.pages.dev", about: "One.\r\n\r\n\r\n\r\nTwo.", demo: "https://youtu.be/OL2nFczDWso?t=3", looking: ["AI", "Design"], shots: [] };
+
+test("a project as typed, tidied", () => {
+  expect(cleanProject(good)).toEqual({
+    ok: true,
+    value: { name: "Snip", does: "Blocks ads and trackers", kind: "tools", live: "https://getsnip.pages.dev/", about: "One.\n\nTwo.", demo: "https://www.youtube.com/watch?v=OL2nFczDWso", looking: ["Design", "AI"], shots: [] },
+  });
+});
+
+test("says which field is wrong", () => {
+  const bad = (o: object) => {
+    const r = cleanProject({ ...good, ...o });
+    return r.ok ? null : r.field;
+  };
+  expect(bad({ name: "" })).toBe("name");
+  expect(bad({ name: "x".repeat(41) })).toBe("name");
+  expect(bad({ does: "app" })).toBe("does");
+  expect(bad({ kind: "toString" })).toBe("kind");
+  expect(bad({ demo: "https://evil.example/watch?v=OL2nFczDWso" })).toBe("demo");
+  expect(bad({ about: "Write to me@example.com" })).toBe("about");
+  expect(bad({ about: "call 9876543210" })).toBe("about");
+  expect(bad({ looking: ["Boss"] })).toBe("looking");
+  expect(bad({ shots: ["../../avatars/x.webp"] })).toBe("shots");
+  expect(bad({ shots: Array(5).fill("riya-abcdefgh12345678.webp") })).toBe("shots");
+  expect(cleanProject(null).ok).toBe(false);
+});
+
+test("links: https to a real host only", () => {
+  expect(cleanLink("http://example.com/a")).toBe("https://example.com/a");
+  for (const s of ["javascript:alert(1)", "https://127.0.0.1/", "https://localhost/", "https://[::1]/", "https://a:b@example.com/", "https://example.com:8080/", "https://box.internal/", "ftp://example.com", "https://2130706433/", ""]) expect(cleanLink(s)).toBeNull();
+  expect(cleanDemo("https://www.loom.com/share/f7cded69452940febdef5de0c7bb038b?sid=1")).toBe("https://www.loom.com/share/f7cded69452940febdef5de0c7bb038b");
+  expect(cleanDemo("https://loom.com.evil.example/share/f7cded69452940febdef5de0c7bb038b")).toBeNull();
+});
+
+test("rows: shown, taken down, or unreadable", () => {
+  const row = { repo: "riya/snip", person_id: "riya", added_at: "2026-12-27", off: 0, data: JSON.stringify({ ...good, full: "Riya/Snip", stars: 3, lang: "Go" }) };
+  expect(readEntry(row)[0]).toMatchObject({ repo: "Riya/Snip", person: "riya", stars: 3, lang: "Go", name: "Snip" });
+  expect(readEntry({ ...row, off: 1 }).map(isOff)).toEqual([true]);
+  expect(readEntry({ ...row, data: "{" })).toEqual([]);
+});
+
+test("the pictures are of the address its maker gave, and Adarsh hears of each new one", async () => {
+  const { toLookAt, unseen } = await import("../src/projects");
+  const { projectMessage } = await import("../src/claims-sync");
+  const row = { repo: "riya/snip", person_id: "riya", added_at: "2026-12-27", off: 0, data: JSON.stringify({ ...good, full: "Riya/Snip" }) };
+  const e = readEntry(row);
+  const people = [{ github: "Riya", gh: { repos: [{ name: "Snip", homepage: "https://old.example.com", lang: "Go" }] } }] as never;
+  const [x] = toLookAt(people, e);
+  expect(x).toMatchObject({ key: "Riya/Snip", asked: "https://getsnip.pages.dev/", r: { homepage: "https://getsnip.pages.dev/", lang: "Go" } });
+  expect(toLookAt(people, readEntry({ ...row, off: 1 }))[0]!.asked).toBeUndefined();
+  const old = { "Riya/Snip": { checkedAt: 1 } } as never;
+  expect(unseen(x!, old)).toBe(true);
+  expect(unseen(x!, { "Riya/Snip": { asked: x!.asked } } as never)).toBe(false);
+  expect(projectMessage([], e)).toContain("*Snip* by riya");
+  expect(projectMessage(e, e)).toBeNull();
+});

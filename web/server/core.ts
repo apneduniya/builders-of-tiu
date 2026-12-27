@@ -24,6 +24,10 @@ export interface Env {
   GITHUB_WEB?: string;
   GITHUB_API?: string;
   LEETCODE_API?: string;
+  /** answers for links people give us, in tests */
+  LINKS?: string;
+  /** Google Safe Browsing: links people add are checked before they show (server/projects.ts) */
+  SAFE_BROWSING_API_KEY?: string;
 }
 
 export type Ctx = EventContext<Env, string, Record<string, unknown>> & {

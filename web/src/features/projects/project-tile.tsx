@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/site/avatar";
 import { NameMarks } from "@/components/site/name-marks";
+import { ProjectCover } from "@/features/profile/project-cover";
 import { asset } from "@/lib/base";
 import { displayName } from "@/lib/format";
 import type { Tile } from "@/lib/project-tiles";
@@ -10,7 +11,7 @@ import type { Tile } from "@/lib/project-tiles";
  * its buttons are on its own page, one press away: the whole tile leads there, and only the maker's name leads elsewhere.
  */
 export function ProjectTile({
-  t: { page, name, does, kind, shot, by },
+  t: { page, name, does, kind, shot, stack, by },
   first,
   under: H = "h2",
 }: {
@@ -22,16 +23,20 @@ export function ProjectTile({
 }) {
   return (
     <li className="px-tile-pj" data-kind={kind}>
-      {/* biome-ignore lint/performance/noImgElement: images are pre-sized WebP */}
-      <img
-        className="shot"
-        src={asset(`/projects/${shot}`)}
-        alt=""
-        width={800}
-        height={500}
-        loading={first ? "eager" : "lazy"}
-        decoding="async"
-      />
+      {shot ? (
+        // biome-ignore lint/performance/noImgElement: images are pre-sized
+        <img
+          className="shot"
+          src={asset(shot)}
+          alt=""
+          width={800}
+          height={500}
+          loading={first ? "eager" : "lazy"}
+          decoding="async"
+        />
+      ) : (
+        <ProjectCover name={name} stack={stack} />
+      )}
       <H>
         <Link href={page}>{name}</Link>
       </H>

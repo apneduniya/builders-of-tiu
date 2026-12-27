@@ -33,6 +33,7 @@ export async function fromFiles(): Promise<Release> {
     ) ?? NO_FEED;
   const projects: Release["projects"] =
     read(join(dir(), "projects.json")) ?? {};
+  const added: Release["added"] = read(join(dir(), "submitted.json")) ?? [];
   keptAt = at;
   kept = {
     version: `${snapshot.generatedAt}|${feed.generatedAt}`,
@@ -41,8 +42,9 @@ export async function fromFiles(): Promise<Release> {
     projects,
     hackathons: read(join(dir(), "hackathons.json")),
     repo: read(join(dir(), "repo.json")),
+    added,
     removed: [],
-    pages: stampsOf({ snapshot, feed, projects }),
+    pages: stampsOf({ snapshot, feed, projects, added }),
   };
   return kept;
 }

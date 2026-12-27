@@ -222,6 +222,8 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
     .filter(Boolean)
     .join(" · ");
   const g = p.gh;
+  const pageOf = (name: string) =>
+    Object.values(it.pages).find((x) => x.full === `${p.github}/${name}`)?.page;
   const line = summary(p);
   const joined =
     p.gh?.parts
@@ -388,6 +390,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                     owner={p.github!}
                     repo={r}
                     project={it.projects[r.name] ?? null}
+                    page={pageOf(r.name)}
                   />
                 ),
               )}

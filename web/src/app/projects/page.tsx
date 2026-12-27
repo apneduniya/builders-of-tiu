@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PartMark } from "@/components/pixel/part-mark";
+import { PixelSprite } from "@/components/pixel/sprite";
 import { PageDrawn } from "@/components/site/drawn";
 import {
   ProjectChips,
   ProjectFilter,
 } from "@/features/projects/project-filter";
 import { ProjectTile } from "@/features/projects/project-tile";
+import { CLAIMS } from "@/lib/claims";
 import { drawnNow } from "@/lib/data";
 import { PROJECT_KINDS, type ProjectKind } from "@/lib/project-pages";
 import { projectsWithPages } from "@/lib/projects";
@@ -31,7 +33,7 @@ export default async function ProjectsPage() {
   return (
     <>
       <PageDrawn {...(await drawnNow())} />
-      <section className="px-wrap px-hero solo">
+      <section className="px-wrap px-pj-head">
         <div className="px-intro">
           <h1>Projects by TIU students</h1>
           <p className="px-lede px-pj-lede">
@@ -43,6 +45,12 @@ export default async function ProjectsPage() {
             <Link href="/">the board</Link>.
           </p>
         </div>
+        {CLAIMS && (
+          <Link href="/projects/new" className="px-btn dark">
+            <PixelSprite name="plus" size={18} />
+            Add your project
+          </Link>
+        )}
       </section>
       <div className="px-wrap">
         {all.length > 0 && (

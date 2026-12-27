@@ -305,3 +305,117 @@
     gap: 40px;
   }
 }
+
+/* the gallery's title, with the way in at the right edge */
+.px-pj-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 24px;
+  padding-top: 40px;
+}
+.px-pj-head .px-intro {
+  max-width: none;
+}
+.px-pj-head > .px-btn {
+  flex: none;
+  padding: 0 16px 0 12px;
+}
+@media (max-width: 760px) {
+  .px-pj-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+/* no picture yet: the profile's cover, at this size */
+:is(.px-tile-pj, .px-pj-main) > .shot.cover {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 8 / 5;
+  border: 1px solid rgba(17, 17, 20, 0.1);
+  border-radius: var(--px-r-l);
+  background: color-mix(in srgb, var(--tint) 9%, #fff);
+}
+:is(.px-tile-pj, .px-pj-main) > .cover svg:not(.px-spr) {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  margin-left: -304px;
+}
+.px-pj-main > .cover svg:not(.px-spr) {
+  width: 1216px;
+  height: auto;
+  margin-left: -608px;
+}
+:is(.px-tile-pj, .px-pj-main) > .cover .far {
+  fill: color-mix(in srgb, var(--tint) 30%, #fff);
+}
+:is(.px-tile-pj, .px-pj-main) > .cover .near {
+  fill: color-mix(in srgb, var(--tint) 62%, #fff);
+}
+:is(.px-tile-pj, .px-pj-main) > .cover .tile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: auto;
+  border: 1px solid rgba(17, 17, 20, 0.1);
+  border-radius: 16px;
+  background: #fff;
+}
+:is(.px-tile-pj, .px-pj-main) > .cover .tile img {
+  width: 40px;
+  height: 40px;
+}
+/* a project's other pictures, under the large one */
+.px-shots ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.px-shots button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid rgba(17, 17, 20, 0.1);
+  border-radius: 8px;
+  overflow: hidden;
+  background: none;
+  cursor: pointer;
+}
+.px-shots button[aria-pressed="true"] {
+  border-color: var(--px-ink);
+  box-shadow: 0 0 0 1px var(--px-ink);
+}
+.px-shots button:focus-visible {
+  outline: 2px solid var(--px-blue);
+  outline-offset: 3px;
+}
+.px-shots button img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 5;
+  object-fit: cover;
+}
+.px-pj-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.px-pj-roles li {
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--px-wash);
+  color: var(--px-ink);
+  font-size: 13.5px;
+  line-height: 28px;
+}

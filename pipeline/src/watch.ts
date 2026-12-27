@@ -61,7 +61,7 @@ async function step(cmd: string[], env: Record<string, string> = {}, cwd = PIPEL
 
 /** Everything the site shows, without the times it was made. */
 async function contents(): Promise<string> {
-  const files = await Promise.all([paths.snapshot, paths.activity, paths.projects, paths.hackathons, paths.repo, paths.removed].map((f) => readJson<Record<string, unknown> | null>(f, null)));
+  const files = await Promise.all([paths.snapshot, paths.activity, paths.projects, paths.hackathons, paths.repo, paths.removed, paths.submitted].map((f) => readJson<Record<string, unknown> | null>(f, null)));
   const { urls = [], hosts = [] } = await readJson<Partial<Unsafe>>(paths.unsafe, {});
   files.push({ urls, hosts });
   const TIMES = new Set(["generatedAt", "dataAt", "checkedAt"]);
@@ -78,8 +78,8 @@ async function release(s: State): Promise<boolean> {
 }
 
 async function claimsMark(): Promise<string> {
-  const [m] = await sql<{ claims: string; joins: string; queued: number }>(
-    "SELECT (SELECT COUNT(*) || ' ' || COALESCE(MAX(updated_at), '') FROM claims) AS claims, (SELECT COUNT(*) || ' ' || COALESCE(MAX(created_at), '') || ' ' || COALESCE(SUM(status = 'joined'), 0) FROM join_requests) AS joins, (SELECT COUNT(*) FROM lc_challenges WHERE queued = 1 AND expires_at > unixepoch()) AS queued",
+  const [m] = await sql<{ claims: string; joins: string; projects: string; queued: number }>(
+    "SELECT (SELECT COUNT(*) || ' ' || COALESCE(MAX(updated_at), '') FROM claims) AS claims, (SELECT COUNT(*) || ' ' || COALESCE(MAX(created_at), '') || ' ' || COALESCE(SUM(status = 'joined'), 0) FROM join_requests) AS joins, (SELECT COUNT(*) || ' ' || COALESCE(MAX(updated_at), '') FROM projects) AS projects, (SELECT COUNT(*) FROM lc_challenges WHERE queued = 1 AND expires_at > unixepoch()) AS queued",
   );
   // a LeetCode code we couldn't check is tried again every few minutes, until it runs out
   return JSON.stringify([m, m?.queued ? Math.floor(Date.now() / EVERY.codes) : 0]);

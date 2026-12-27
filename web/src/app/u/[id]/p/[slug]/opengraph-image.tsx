@@ -8,7 +8,6 @@ import {
 } from "@/features/og/card";
 import { profile } from "@/lib/data";
 import { displayName } from "@/lib/format";
-import { projectPage, projectSlug } from "@/lib/project-pages";
 
 export const alt = "The project and who made it";
 export const size = { width: 1200, height: 630 };
@@ -23,9 +22,8 @@ export default async function Image({
 }) {
   const { id, slug } = await params;
   const it = await profile(id);
-  const repo = it?.p.gh?.repos.find((r) => projectSlug(r.name) === slug);
-  if (!it || !repo || !projectPage(it.p, repo, it.projects[repo.name]))
-    return new Response("not found", { status: 404 });
+  const x = it && Object.hasOwn(it.pages, slug) ? it.pages[slug] : null;
+  if (!it || !x) return new Response("not found", { status: 404 });
   const [photo, bg] = await Promise.all([
     photoUrl(it.p.id, it.p.avatar),
     riverPng("stand"),
@@ -33,8 +31,8 @@ export default async function Image({
   return shareImage(
     <Scene bg={bg}>
       <Words
-        title={repo.name}
-        titleSize={repo.name.length > 16 ? 68 : 92}
+        title={x.title}
+        titleSize={x.title.length > 24 ? 52 : x.title.length > 16 ? 68 : 92}
         lines={[
           `Built by ${displayName(it.p.name)}`,
           "at Techno India University",

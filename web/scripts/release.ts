@@ -209,6 +209,7 @@ const everything = {
   projects: read<Release["projects"]>(arg.data!, "projects.json") ?? {},
   hackathons: read<Release["hackathons"]>(arg.data!, "hackathons.json"),
   repo: read<Release["repo"]>(arg.data!, "repo.json"),
+  added: read<Release["added"]>(arg.private!, "submitted.json") ?? [],
   removed: read<string[]>(arg.private!, "removed.json") ?? [],
 };
 // links Google warns about never leave here, nor do pictures of those sites (pipeline/src/safe-links.ts)

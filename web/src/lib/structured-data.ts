@@ -1,11 +1,9 @@
 // What search engines read beside the page (schema.org). Only facts the page itself shows.
 import type { Hackathon } from "@pipeline/hackathons";
-import type { Project } from "@pipeline/projects";
 import { inWords } from "./hackathon-text";
-import type { Crew } from "./profile";
-import { projectSlug } from "./project-pages";
+import type { ProjectPage } from "./profile";
 import { SITE } from "./site";
-import type { Person, Repo } from "./types";
+import type { Person } from "./types";
 
 const TIU = {
   "@type": "CollegeOrUniversity",
@@ -96,27 +94,22 @@ export function hackathonLd(e: Hackathon, now: number) {
 }
 
 /** A project's code, and who wrote it. */
-export const projectLd = (
-  p: Person,
-  repo: Repo,
-  project: Project,
-  crew: Crew[],
-) => ({
+export const projectLd = (p: Person, it: ProjectPage) => ({
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
-  name: repo.name,
-  description: repo.description,
-  url: `${SITE}/u/${p.id}/p/${projectSlug(repo.name)}/`,
-  codeRepository: `https://github.com/${p.github}/${repo.name}`,
-  ...(repo.lang ? { programmingLanguage: repo.lang } : {}),
-  image: `${SITE}/projects/${project.shot}`,
+  name: it.title,
+  description: it.repo.description ?? it.does,
+  url: `${SITE}${it.page}/`,
+  codeRepository: `https://github.com/${it.full}`,
+  ...(it.repo.lang ? { programmingLanguage: it.repo.lang } : {}),
+  ...(it.shots[0] ? { image: SITE + it.shots[0] } : {}),
   author: {
     "@type": "Person",
     name: p.name,
     url: `${SITE}/u/${p.id}/`,
     affiliation: TIU,
   },
-  contributor: crew
+  contributor: it.crew
     .filter((c) => c.id !== p.id)
     .map((c) => ({
       "@type": "Person",

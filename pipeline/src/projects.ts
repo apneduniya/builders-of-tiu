@@ -16,6 +16,7 @@ import { demoVideo, readmeAbout, readmeImages, readmeLive } from "./readme-media
 import { safeBrowser } from "./safe-browser";
 import type { Snapshot } from "./schema";
 import { gql } from "./sources/github";
+import { type Entry, isOff } from "./submitted";
 import { stackOf } from "./stack";
 
 export type Project = {
@@ -28,6 +29,8 @@ export type Project = {
   demo: string | null;
   /** its README's opening, for a project's own page; missing when it has none, or was last looked at before 27 Dec 2026 */
   about?: string;
+  /** for one its maker added (submitted.ts): the address they gave, which `live` and the picture are of */
+  asked?: string;
   /** the people who wrote it, most commits first; missing until it is next looked at */
   contributors?: Contributor[];
   checkedAt: number;
@@ -106,6 +109,22 @@ async function shoot(browser: Browser, url: string, file: string): Promise<{ sta
   }
 }
 
+type Look = { key: string; owner: string; r: { name: string; homepage: string | null; lang: string | null }; asked?: string };
+/** The repos on profiles, and the ones people added (submitted.ts), whose own address is the one to look at. */
+export function toLookAt(people: Snapshot["people"], added: Entry[]): Look[] {
+  const all = new Map<string, Look>();
+  for (const p of people) if (p.github && p.gh) for (const r of p.gh.repos) all.set(`${p.github}/${r.name}`.toLowerCase(), { key: `${p.github}/${r.name}`, owner: p.github, r });
+  for (const e of added) {
+    if (isOff(e)) continue;
+    const [owner, name] = e.repo.split("/") as [string, string];
+    const was = all.get(e.repo.toLowerCase());
+    all.set(e.repo.toLowerCase(), { key: was?.key ?? e.repo, owner, r: { name, homepage: e.live, lang: e.lang ?? was?.r.lang ?? null }, asked: e.live });
+  }
+  return [...all.values()];
+}
+/** Never looked at, or its maker has given another address since. */
+export const unseen = (x: Look, old: Record<string, Project>) => !old[x.key] || (!!x.asked && old[x.key]!.asked !== x.asked);
+
 /** Each project is looked at once a week, the ones never looked at first. */
 export const dueNow = <T extends { key: string }>(all: T[], old: Record<string, Pick<Project, "checkedAt">>, now: number, most = Infinity): T[] =>
   all
@@ -125,10 +144,10 @@ if (import.meta.main) {
   const old = await readJson<Record<string, Project>>(paths.projects, {});
   const now = Date.now();
   mkdirSync(DIR, { recursive: true });
-  const all = snapshot.people.flatMap((p) => (p.github && p.gh ? p.gh.repos.map((r) => ({ key: `${p.github}/${r.name}`, owner: p.github!, r })) : []));
+  const all = toLookAt(snapshot.people, await readJson<Entry[]>(paths.submitted, []));
   const out: Record<string, Project> = {};
   for (const { key } of all) if (old[key]) out[key] = old[key];
-  const due = onlyNew ? all.filter(({ key }) => !old[key]) : only.size ? all.filter(({ key }) => only.has(key.toLowerCase())) : dueNow(all, old, now, most);
+  const due = onlyNew ? all.filter((x) => unseen(x, old)) : only.size ? all.filter(({ key }) => only.has(key.toLowerCase())) : dueNow(all, old, now, most);
   if (!due.length) {
     console.log("projects: nothing to look at");
     process.exit(0);
@@ -145,7 +164,7 @@ if (import.meta.main) {
     for (const [i, x] of c.entries()) read.set(x.key, got ? got[i]! : ((await readRepos([[x.owner, x.r.name]]).catch(() => null))?.[0] ?? null));
   });
   const { browser, close } = await safeBrowser();
-  await pool(due, 4, async ({ key, r }) => {
+  await pool(due, 4, async ({ key, r, asked }) => {
     const f = read.get(key);
     if (!f || f.isPrivate) {
       // unreadable today: keep what we had and look again tomorrow, so it isn't first in line until then; private: never shown
@@ -161,7 +180,7 @@ if (import.meta.main) {
     if (live) {
       const s = await shoot(browser, live, file);
       const was = old[key];
-      if (s.state === "closed" || (s.state === "unknown" && was && !was.live)) live = null;
+      if (s.state === "closed" || (s.state === "unknown" && was && !was.live && was.asked === asked)) live = null;
       // couldn't look today: last week's picture still stands
       if (s.shot || (s.state === "unknown" && live && was?.live === live && was.shotOf === "site")) shotOf = "site";
     }
@@ -182,6 +201,7 @@ if (import.meta.main) {
     out[key] = {
       ...(about ? { about } : {}),
       ...(by?.length ? { contributors: by } : {}),
+      ...(asked ? { asked } : {}),
       stack: stackOf(
         { package: [f.pkg, f.pkgF, f.pkgC, f.pkgB, f.pkgS].map((b) => b?.text), python: [f.req, f.reqB, f.reqS, f.pyp].map((b) => b?.text), pubspec: f.pub?.text, java: [f.pom?.text, f.gradle?.text], composer: f.comp?.text },
         f.repositoryTopics.nodes.map((n) => n.topic.name),

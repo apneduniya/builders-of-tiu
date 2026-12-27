@@ -2,29 +2,22 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  isPicked,
   PROJECT_KINDS,
   projectIntro,
-  projectPage,
   projectSlug,
 } from "./project-pages";
 
-const who = { id: "emtypyie", github: "emtypyie" };
+const who = { github: "emtypyie" };
 const repo = { name: "Emtypyie.cli", description: "Package manager" };
 
 test("only a picked project with a picture and a description has a page", () => {
-  expect(projectPage(who, repo, { shot: "x.webp" })).toBe(
-    "/u/emtypyie/p/emtypyie-cli",
-  );
-  expect(projectPage(who, repo, null)).toBeNull();
-  expect(
-    projectPage(who, { ...repo, description: null }, { shot: "x" }),
-  ).toBeNull();
-  expect(
-    projectPage(who, { ...repo, name: "other" }, { shot: "x" }),
-  ).toBeNull();
-  expect(
-    projectPage({ ...who, elsewhere: true }, repo, { shot: "x" }),
-  ).toBeNull();
+  const shot = { shot: "x.webp" };
+  expect(isPicked(who, repo, shot)).toBe(true);
+  expect(isPicked(who, repo, null)).toBe(false);
+  expect(isPicked(who, { ...repo, description: null }, shot)).toBe(false);
+  expect(isPicked(who, { ...repo, name: "other" }, shot)).toBe(false);
+  expect(isPicked({ ...who, elsewhere: true }, repo, shot)).toBe(false);
 });
 
 test("an address has no dots, spaces or loose dashes", () => {
@@ -33,7 +26,7 @@ test("an address has no dots, spaces or loose dashes", () => {
 });
 
 test("every picked project says what it does in one line, and what it is for", () => {
-  const src = readFileSync(join(import.meta.dir, "project-pages.ts"), "utf8");
+  const src = readFileSync(join(import.meta.dir, "picked.ts"), "utf8");
   const keys = [...src.matchAll(/^ {2}"([^"/]+)\/([^"]+)":/gm)];
   expect(keys.length).toBeGreaterThan(30);
   const used = new Set<string>();

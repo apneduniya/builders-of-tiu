@@ -87,7 +87,7 @@ describe("whose page a release changes", () => {
     const it = profilesOf({ ...r, projects, removed: ["/u/taken-off/"] })(
       owner!.id,
     )!;
-    expect(it.crews["Emtypyie.cli"]!.map((c) => c.id ?? c.login)).toEqual([
+    expect(it.pages["emtypyie-cli"]!.crew.map((c) => c.id ?? c.login)).toEqual([
       owner!.id,
       friend!.id,
       "outsider",
