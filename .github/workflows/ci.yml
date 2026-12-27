@@ -123,6 +123,11 @@ jobs:
     if: needs.changes.outputs.claims == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    name: claims ${{ matrix.shard }}/${{ strategy.job-total }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -157,10 +162,25 @@ jobs:
         run: bun run worker:fixture
       - name: Claim flow against the Worker, a local database and bucket, and a mock GitHub
         working-directory: web
-        run: bun run e2e:claims
+        run: bun run e2e:claims --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-claims
+          name: playwright-report-claims-${{ matrix.shard }}
           path: web/playwright-report
           retention-days: 7
+
+  # `main` asks for a check called `claims`: this one, green when every part above is, or when `changes` says none is needed
+  claims-all:
+    name: claims
+    needs: [changes, claims]
+    if: always()
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "claims: $RESULT, needed: $NEEDED"
+          [ "$RESULT" = success ] || { [ "$RESULT" = skipped ] && [ "$NEEDED" = false ]; }
+        env:
+          RESULT: ${{ needs.claims.result }}
+          NEEDED: ${{ needs.changes.outputs.claims }}
