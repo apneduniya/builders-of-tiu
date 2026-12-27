@@ -63,6 +63,18 @@ function placed(node: string, at: { rank: number; bq: number }) {
   ]);
 }
 
+const KEY = "e2e-release-key-that-is-long-enough-000000"; // test/worker/serve.sh
+const release = (
+  request: APIRequestContext,
+  key: string,
+  version: string,
+  changed: { profiles?: string[]; frame?: boolean } = {},
+) =>
+  request.post("internal/release", {
+    headers: { Authorization: `Bearer ${key}` },
+    data: { version, ...changed },
+  });
+
 /** Someone who isn't signed in opens this person's page: what everyone sees. */
 async function asVisitor<T>(
   browser: Browser,
@@ -742,6 +754,7 @@ test.describe
         page.getByRole("heading", { level: 1, name: "New Person" }),
       ).toBeVisible();
       await expect(page.getByText("Nothing shipped here")).toBeHidden();
+      await expect(page).toHaveTitle("New Person · Builders of TIU");
       await expect(page.locator(".px-glance")).toContainText(`#${at}`);
       expect(await serious(page)).toEqual([]);
       // and on the board
@@ -763,8 +776,22 @@ test.describe
       await expect(
         page.getByRole("heading", { level: 1, name: "New Person" }),
       ).toBeVisible();
+      // their page is published while someone is looking: it takes over by itself
+      const address = `**/u/${id}/`;
+      await page.route(address, (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: "<title>The whole page</title>",
+        }),
+      );
+      const unchanged = { profiles: [], frame: false };
+      await release(request, KEY, "fixture-2", unchanged);
+      await expect(page).toHaveTitle("The whole page");
+      await page.unroute(address);
+      await release(request, KEY, "fixture", unchanged);
       await page.goto("u/someone-else/");
       await expect(page.getByText("Nothing shipped here")).toBeVisible();
+      await expect(page).toHaveTitle("Page not found · Builders of TIU");
       await nextSignIn(request, { node_id: `U_${login}`, login });
       await page.goto("api/auth/start?mode=signin");
       await expect(
@@ -868,18 +895,6 @@ test.describe
   });
 
 test.describe("what only the pipeline may do", () => {
-  const KEY = "e2e-release-key-that-is-long-enough-000000"; // test/worker/serve.sh
-  const release = (
-    request: APIRequestContext,
-    key: string,
-    version: string,
-    changed: { profiles?: string[]; frame?: boolean } = {},
-  ) =>
-    request.post("internal/release", {
-      headers: { Authorization: `Bearer ${key}` },
-      data: { version, ...changed },
-    });
-
   test("a release needs the key, and has to be uploaded first", async ({
     request,
   }) => {

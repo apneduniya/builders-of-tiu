@@ -10,13 +10,15 @@ import { Glance } from "@/features/profile/glance";
 import { useNewPeople } from "@/hooks/use-people";
 import { useSessionId } from "@/hooks/use-session";
 import { displayName } from "@/lib/format";
+import type { NewPerson } from "@/lib/new-people";
 import { meQuery } from "@/lib/query";
 import { useInstant } from "./instant";
+import { usePublished } from "./published";
 import "./just-joined.css";
 
 /**
- * Someone's profile between joining and the next publish. The site is files, so their page doesn't exist yet and the
- * address leads to the 404, which gives its place to this when the address is theirs.
+ * Someone's profile between joining and the next release. Their page doesn't exist yet and the address leads to the 404,
+ * which gives its place to this when the address is theirs. Once the page is there, it takes over by itself.
  */
 export function JustJoined() {
   const me = useSessionId();
@@ -30,7 +32,11 @@ export function JustJoined() {
   const mine = !!me && id === me;
   const { data: own, isPending } = useQuery({ ...meQuery, enabled: mine });
   const work = useInstant(mine);
-  const other = id ? news?.find((n) => n.id === id) : undefined;
+  const listed = id ? news?.find((n) => n.id === id) : undefined;
+  // a release takes them off that list: they stay on screen until their page takes over
+  const [last, setLast] = useState<NewPerson>();
+  if (listed && listed !== last) setLast(listed);
+  const other = listed ?? last;
   const instant = work.instant ?? other;
   const login = other?.login ?? own?.login;
   const number = other?.number ?? own?.number;
@@ -42,6 +48,16 @@ export function JustJoined() {
     if (known) document.documentElement.toggleAttribute("data-profile", show);
     return () => document.documentElement.removeAttribute("data-profile");
   }, [known, show]);
+  usePublished(!!instant || work.waiting);
+  // the 404's own title is right only once we know nobody is here
+  const title = instant
+    ? `${displayName(instant.name)} · Builders of TIU`
+    : show
+      ? "Builders of TIU"
+      : "Page not found · Builders of TIU";
+  useEffect(() => {
+    if (known) document.title = title;
+  }, [known, title]);
 
   if (!instant)
     return (
@@ -124,7 +140,8 @@ export function JustJoined() {
           ))}
         </ul>
         <p className="px-meta">
-          Just joined. Projects and activity join this page in a minute or two.
+          Just joined. Projects and activity appear here by themselves in a
+          minute or two.
         </p>
       </section>
     </section>
