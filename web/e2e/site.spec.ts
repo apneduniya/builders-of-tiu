@@ -1849,3 +1849,35 @@ test("header buttons stay readable at night", async ({ page }) => {
       .toEqual([]);
   }
 });
+
+test("a pressed link is marked until its page is there, and not after Back @phone", async ({
+  page,
+}) => {
+  await page.goto("./");
+  // React has started (components/site/early-clicks.tsx)
+  await page.waitForFunction(() => !("__early" in window));
+  let open = () => {};
+  const slow = new Promise<void>((go) => {
+    open = go;
+  });
+  await page.route(/\/u\//, async (route) => {
+    await slow;
+    await route.continue();
+  });
+  const rows = page.locator("#board-list .px-nm");
+  await rows.nth(4).click();
+  await expect(rows.nth(4)).toHaveAttribute("data-opening", "");
+  // someone else instead: one mark at a time
+  await rows.nth(5).click();
+  await expect(rows.nth(5)).toHaveAttribute("data-opening", "");
+  await expect(page.locator("[data-opening]")).toHaveCount(1);
+  const shade = await rows
+    .nth(5)
+    .evaluate((a) => getComputedStyle(a, "::after").backgroundColor);
+  expect(shade).not.toBe("rgba(0, 0, 0, 0)");
+  open();
+  await expect(page).toHaveURL(/\/u\//);
+  await page.goBack();
+  await expect(rows.first()).toBeVisible();
+  await expect(page.locator("[data-opening]")).toHaveCount(0);
+});

@@ -15,6 +15,7 @@ import { Freshness } from "@/components/site/freshness";
 import { Grab } from "@/components/site/grab";
 import { SiteHeader } from "@/components/site/header";
 import { HoverPrefetch } from "@/components/site/hover-prefetch";
+import { Opening } from "@/components/site/opening";
 import { Providers } from "@/components/site/providers";
 import { IconSprite } from "@/components/site/sprite";
 import { ORIGIN } from "@/lib/site";
@@ -110,6 +111,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </main>
           <SiteFooter />
           <HoverPrefetch />
+          <Opening />
           <AwayTitle />
           <Freshness />
           <Analytics />
