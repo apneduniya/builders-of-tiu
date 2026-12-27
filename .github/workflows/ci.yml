@@ -97,14 +97,11 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-shell-${{ hashFiles('web/bun.lock') }}
+      # the runner has every library it needs; --with-deps would only add Japanese, Thai, Chinese and Cyrillic fonts
       - name: Install the headless shell
         working-directory: web
-        run: bunx playwright install --with-deps --only-shell chromium
+        run: bunx playwright install --only-shell chromium
         if: steps.pw.outputs.cache-hit != 'true'
-      - name: Install browser system libraries
-        working-directory: web
-        run: bunx playwright install-deps chromium
-        if: steps.pw.outputs.cache-hit == 'true'
       - name: Build the site from synthetic data
         working-directory: web
         run: bun run dist:fixture
@@ -149,14 +146,11 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-shell-${{ hashFiles('web/bun.lock') }}
+      # the runner has every library it needs; --with-deps would only add Japanese, Thai, Chinese and Cyrillic fonts
       - name: Install the headless shell
         working-directory: web
-        run: bunx playwright install --with-deps --only-shell chromium
+        run: bunx playwright install --only-shell chromium
         if: steps.pw.outputs.cache-hit != 'true'
-      - name: Install browser system libraries
-        working-directory: web
-        run: bunx playwright install-deps chromium
-        if: steps.pw.outputs.cache-hit == 'true'
       - name: Build the Worker from synthetic data, with claims switched on
         working-directory: web
         run: bun run worker:fixture
