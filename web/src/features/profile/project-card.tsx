@@ -33,7 +33,6 @@ export function ProjectCard({
   owner,
   repo: r,
   project: p,
-  by,
 }: {
   /** whose profile this is on */
   id: string;
@@ -41,8 +40,6 @@ export function ProjectCard({
   repo: Repo;
   /** its picture, stack and links (pipeline/src/projects.ts); one we haven't looked at shows its language and GitHub */
   project: Project | null;
-  /** who made it, on pages that aren't theirs */
-  by?: string;
 }) {
   const page = projectPage({ id, github: owner }, r, p);
   const stack = p?.stack.length ? p.stack : stackOf({}, [], r.lang);
@@ -93,11 +90,6 @@ export function ProjectCard({
             </span>
           )}
         </div>
-        {by && (
-          <span className="by">
-            by <Link href={`/u/${id}`}>{by}</Link>
-          </span>
-        )}
         {r.description && <p>{r.description}</p>}
         <ul className="stack" aria-label="Built with">
           {stack.length

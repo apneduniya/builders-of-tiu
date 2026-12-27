@@ -66,6 +66,35 @@ describe("whose page a release changes", () => {
     ).toEqual([owner.id]);
   });
 
+  test("who wrote a project: people here by name, others by login, and nobody who was taken off", () => {
+    const r = release();
+    const [owner, friend] = ranked(r).filter((p) => p.gh!.repos.length);
+    Object.assign(owner!, { github: "emtypyie" });
+    Object.assign(owner!.gh!.repos[0]!, {
+      name: "Emtypyie.cli",
+      description: "Package manager",
+    });
+    const projects = {
+      "emtypyie/Emtypyie.cli": {
+        shot: "x.webp",
+        contributors: [
+          { login: friend!.github!.toUpperCase(), commits: 9 },
+          { login: "outsider", commits: 2 },
+          { login: "Taken-Off", commits: 1 },
+        ],
+      },
+    } as unknown as R["projects"];
+    const it = profilesOf({ ...r, projects, removed: ["/u/taken-off/"] })(
+      owner!.id,
+    )!;
+    expect(it.crews["Emtypyie.cli"]!.map((c) => c.id ?? c.login)).toEqual([
+      owner!.id,
+      friend!.id,
+      "outsider",
+    ]);
+    expect(it.projects["Emtypyie.cli"]).not.toHaveProperty("contributors");
+  });
+
   test("someone who joins or leaves", () => {
     const left = release().snapshot.people.at(-1)!.id;
     expect(after((r) => r.snapshot.people.pop())).toContain(left);

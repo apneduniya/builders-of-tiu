@@ -31,6 +31,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "More",
     items: [
       { href: "/activity", label: "Activity", mark: { pixel: "zap" } },
+      { href: "/projects", label: "Projects", mark: { pixel: "folder" } },
       { href: "/method", label: "How ranking works", mark: { pixel: "book" } },
     ],
   },
@@ -38,7 +39,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
 
 /**
  * The phone menu: under 640px the header keeps the logo, search and profile, and every page link lives here.
- * A list under the header, not a drawer: five links don't need a second screen.
+ * A list under the header, not a drawer: six links don't need a second screen.
  */
 export function MobileMenu({ stars }: { stars: string | null }) {
   const { open, setOpen, button, panel, panelId } =

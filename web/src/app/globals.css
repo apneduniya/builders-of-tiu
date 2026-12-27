@@ -714,6 +714,10 @@
   html {
     @apply font-sans;
   }
+  /* Tailwind turns off the phone's own flash on a pressed link; what draws its own press turns it off again */
+  a {
+    -webkit-tap-highlight-color: rgb(17 17 20 / 0.1);
+  }
   :where(a, button, input, label, select, summary, textarea, [role="button"]) {
     touch-action: manipulation;
   }

@@ -9,6 +9,7 @@ import { mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser } from "playwright-core";
 import sharp from "sharp";
+import { type Contributor, contributors } from "./contributors";
 import { publicHost, safeGet } from "./favicons";
 import { paths, readJson } from "./lib/paths";
 import { demoVideo, readmeAbout, readmeImages, readmeLive } from "./readme-media";
@@ -27,6 +28,8 @@ export type Project = {
   demo: string | null;
   /** its README's opening, for a project's own page; missing when it has none, or was last looked at before 27 Dec 2026 */
   about?: string;
+  /** the people who wrote it, most commits first; missing until it is next looked at */
+  contributors?: Contributor[];
   checkedAt: number;
 };
 const DAY = 86_400_000;
@@ -175,8 +178,10 @@ if (import.meta.main) {
         }
       }
     const about = readmeAbout(md);
+    const by = (await contributors(key)) ?? old[key]?.contributors;
     out[key] = {
       ...(about ? { about } : {}),
+      ...(by?.length ? { contributors: by } : {}),
       stack: stackOf(
         { package: [f.pkg, f.pkgF, f.pkgC, f.pkgB, f.pkgS].map((b) => b?.text), python: [f.req, f.reqB, f.reqS, f.pyp].map((b) => b?.text), pubspec: f.pub?.text, java: [f.pom?.text, f.gradle?.text], composer: f.comp?.text },
         f.repositoryTopics.nodes.map((n) => n.topic.name),

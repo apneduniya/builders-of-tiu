@@ -15,7 +15,7 @@
 .px-star {
   display: none;
 }
-@media (min-width: 901px) {
+@media (min-width: 961px) {
   .px-nav .px-hrail > .px-star {
     display: inline-flex;
     align-items: center;
