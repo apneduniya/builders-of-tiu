@@ -18,6 +18,7 @@ import type { PersonRaw } from "./fetch";
 import { sql } from "./lib/d1";
 import { FIRST, Line } from "./line";
 import { paths, readJson, writeJson } from "./lib/paths";
+import type { Unsafe } from "./safe-links";
 
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
@@ -61,6 +62,8 @@ async function step(cmd: string[], env: Record<string, string> = {}, cwd = PIPEL
 /** Everything the site shows, without the times it was made. */
 async function contents(): Promise<string> {
   const files = await Promise.all([paths.snapshot, paths.activity, paths.projects, paths.hackathons, paths.repo, paths.removed].map((f) => readJson<Record<string, unknown> | null>(f, null)));
+  const { urls = [], hosts = [] } = await readJson<Partial<Unsafe>>(paths.unsafe, {});
+  files.push({ urls, hosts });
   const TIMES = new Set(["generatedAt", "dataAt", "checkedAt"]);
   return createHash("sha256").update(JSON.stringify(files, (k, v) => (TIMES.has(k) ? undefined : v))).digest("hex");
 }
@@ -181,6 +184,8 @@ async function work(s: State, claims: string) {
     }
   }
   await step(["bun", "src/build.ts"]);
+  // when Google doesn't answer, what it said last still counts
+  await step(["bun", "src/safe-links.ts"]).catch((e) => log((e as Error).message));
   const went = await release(s);
   s.owed = false;
   rmSync(paths.claimsPending, { force: true }); // live now; until then every round has them again (claims-sync.ts)

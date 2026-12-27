@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
+import { type Unsafe, withoutUnsafe } from "@pipeline/safe-links";
 import { S3Client } from "bun";
 import sharp from "sharp";
 import { claimIndexOf } from "../src/lib/claim-index";
@@ -109,7 +110,9 @@ const stamp = (file: string) => {
 };
 
 /** Sends what is new, and deletes what is gone here: the photo of someone who was taken off goes too. */
-async function pictures(): Promise<{ sent: number; gone: number }> {
+async function pictures(
+  hidden: Set<string>,
+): Promise<{ sent: number; gone: number }> {
   const TYPE: Record<string, string> = {
     webp: "image/webp",
     png: "image/png",
@@ -126,7 +129,8 @@ async function pictures(): Promise<{ sent: number; gone: number }> {
     if (!existsSync(from)) continue;
     for (const f of readdirSync(from)) {
       const type = TYPE[f.split(".").at(-1)!];
-      if (type) files.push({ key: `${dir}/${f}`, file: join(from, f), type });
+      if (type && !hidden.has(`${dir}/${f}`))
+        files.push({ key: `${dir}/${f}`, file: join(from, f), type });
     }
   }
   for (const dir of ["fonts", "assets"])
@@ -182,11 +186,11 @@ const read = <T>(dir: string, file: string): T | null =>
     ? (JSON.parse(readFileSync(join(dir, file), "utf8")) as T)
     : null;
 
-const snapshot = read<Release["snapshot"]>(arg.data!, "snapshot.json");
-if (!snapshot || snapshot.schema !== 2 || !snapshot.people.length)
+const all = read<Release["snapshot"]>(arg.data!, "snapshot.json");
+if (!all || all.schema !== 2 || !all.people.length)
   throw new Error("no usable snapshot");
-const body = {
-  snapshot,
+const everything = {
+  snapshot: all,
   feed: read<Release["feed"]>(arg.data!, "activity.json") ?? {
     schema: 1,
     generatedAt: new Date(0).toISOString(),
@@ -198,6 +202,20 @@ const body = {
   repo: read<Release["repo"]>(arg.data!, "repo.json"),
   removed: read<string[]>(arg.private!, "removed.json") ?? [],
 };
+// links Google warns about never leave here, nor do pictures of those sites (pipeline/src/safe-links.ts)
+const body = withoutUnsafe(
+  everything,
+  read<Unsafe>(join(arg.data!, "..", "cache"), "unsafe-links.json") ?? {
+    urls: [],
+    hosts: [],
+  },
+);
+const { snapshot } = body;
+const hidden = new Set(
+  Object.entries(everything.projects).flatMap(([k, p]) =>
+    p.shot && !body.projects[k]?.shot ? [`projects/${p.shot}`] : [],
+  ),
+);
 const hash = createHash("sha256")
   .update(JSON.stringify(body))
   .digest("hex")
@@ -216,7 +234,7 @@ if (!arg.force && was?.people && people < was.people * 0.95)
   );
 
 // pictures first, so no page ever points at one that isn't there yet
-const pics = arg["no-pictures"] ? { sent: 0, gone: 0 } : await pictures();
+const pics = arg["no-pictures"] ? { sent: 0, gone: 0 } : await pictures(hidden);
 const t = Date.now();
 await Promise.all([
   put(

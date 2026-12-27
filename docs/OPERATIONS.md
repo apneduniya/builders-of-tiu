@@ -42,6 +42,12 @@ systemctl --user kill --kill-whom=main -s SIGUSR1 tiu-leaderboard-watch   # a ro
 ```
 Which site it feeds is in the file its `EnvironmentFile` names: `RELEASE_SITE`, `RELEASE_BUCKET`, `SITE_DB_ID`, `RELEASE_KEY` (the Worker's secret of the same name) and `PICTURES_DIR`. `QUIET=1` stops its WhatsApp messages: right for the preview, to be left out for the live site.
 
+## Links Google warns about
+- Before every release the watcher asks Google Safe Browsing about every outside link (`pipeline/src/safe-links.ts`, key `SAFE_BROWSING_API_KEY` in `~/.secrets/agent.env`). A flagged link and the picture of that site stay off the site until Google clears it. Scores don't change.
+- To leave out a site by hand, add its host name to the list in `data/private/unsafe-links.yaml` and send the watcher `SIGUSR1`.
+- Screenshots of brand copies (a Netflix or Spotify clone) are never shown: on our address they look like phishing pages. The project card stays.
+- If Google flags buildersof.tech itself, Search Console > Security issues says so. Fix the cause first, then request a review there.
+
 ## Visits, PostHog and search
 - **Visit counts** (whole site and each profile) are kept in D1 (`web/functions/api/visit.ts`). See them with `scripts/visits.sh`. Only the published `SITE_URL` counts, never dev, previews or tests.
 - **PostHog** is off until `NEXT_PUBLIC_POSTHOG_KEY=phc_...` is in `data/private/site.env`. It records every visit: pages, clicks, scroll depth, heatmaps and a replay (ADR 0013). In the PostHog project, turn on *Session replay* (nothing is recorded without it) and *Discard client IP data*. For an EU project, set `POSTHOG_HOST=https://eu.i.posthog.com` as a variable of the Worker.

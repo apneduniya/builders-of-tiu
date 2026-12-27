@@ -17,6 +17,7 @@ import { fetchGitHub, joinedFile, type PersonRaw } from "./fetch";
 import { sql } from "./lib/d1";
 import { paths, readJson, writeJson } from "./lib/paths";
 import type { Manual } from "./manual";
+import { flagged, handList, isUnsafe } from "./safe-links";
 import type { Person, Snapshot } from "./schema";
 import { NotFound } from "./sources/github";
 
@@ -100,6 +101,13 @@ const save = (id: string, data: Instant | null) =>
   // only while the claim stands: someone who unclaimed meanwhile leaves nothing behind
   sql("INSERT INTO instant (github_id, at, data) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM claims WHERE github_id = ?1) ON CONFLICT (github_id) DO UPDATE SET at = ?2, data = ?3", id, new Date().toISOString(), data && JSON.stringify(data));
 
+/** Until their full page is there, a site nobody could check is left out. */
+async function safeSite(url: string): Promise<boolean> {
+  const key = process.env.SAFE_BROWSING_API_KEY;
+  if (!key || isUnsafe({ urls: [], hosts: await handList() })(url)) return false;
+  return flagged([url], key).then((bad) => !bad.length, () => false);
+}
+
 type Waiting = ClaimRow & { college: string | null; created_at: string };
 /** Joined, and nothing worked out for them yet. */
 const waiting = () =>
@@ -125,6 +133,7 @@ async function welcome(w: Waiting) {
     suppress: await readYaml<string[]>(paths.suppress, []),
   });
   const data = placed && instantOf(placed.person, placed.of, await photoOf(placed.photo));
+  if (data?.website && !(await safeSite(data.website))) data.website = null;
   await save(w.github_id, data);
   log(`${w.login}: ${data ? `#${data.rank ?? "-"} of ${data.of}, BQ ${data.bq}` : "not listed"} after ${Math.round((Date.now() - t) / 1000)} s`);
   if (!data) return;
