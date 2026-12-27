@@ -23,6 +23,9 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: read # how the pull request's own run went
     outputs:
       code: ${{ steps.diff.outputs.code }}
       site: ${{ steps.diff.outputs.site }}
@@ -33,6 +36,8 @@ jobs:
           fetch-depth: 0
       - id: diff
         name: What changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then base="${{ github.event.pull_request.base.sha }}"
           elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then base="${{ github.event.before }}"
@@ -42,6 +47,17 @@ jobs:
           fi
           files=$(git diff --name-only "$base" HEAD)
           echo "$files"
+          # A merge that brought nothing else has the same files as its pull request (scripts/deploy.sh relies on that too).
+          # If those passed, there is nothing left to test. New packages and workflows still run: only a run on main fills
+          # the caches that every pull request starts from.
+          if [ "${{ github.event_name }}" = "push" ] && pr=$(git rev-parse -q --verify "HEAD^2") && git diff --quiet "$pr" HEAD \
+            && ! grep -qE '(^|/)bun\.lock$|^\.github/workflows/' <<<"$files"; then
+            passed=$(gh run list -R "$GITHUB_REPOSITORY" --workflow CI --event pull_request --commit "$pr" --limit 1 --json conclusion --jq '.[0].conclusion // ""') || passed=""
+            if [ "$passed" = success ]; then
+              echo "Same files as pull request commit $pr, which passed: nothing to test again."
+              echo "code=false" >> "$GITHUB_OUTPUT"; echo "site=false" >> "$GITHUB_OUTPUT"; echo "claims=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          fi
           has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
           echo "code=$(has '^(web|pipeline)/|^\.github/workflows/')" >> "$GITHUB_OUTPUT"
           # anything that can change what the browser sees; unit tests and the claim API have their own jobs
