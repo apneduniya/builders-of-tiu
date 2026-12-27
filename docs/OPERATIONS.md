@@ -16,6 +16,8 @@ scripts/deploy.sh --now                                # don't wait for the chec
 ```
 When the new site doesn't answer properly, the version before it comes back by itself, a WhatsApp says so, and that commit isn't tried again. To go back by hand: `cd web && bunx wrangler rollback -c wrangler.site.jsonc`, then revert on `main`. A database change must work with the old code too: only ever add.
 
+Each deploy leaves its own copy of every page in the bucket `builders-of-tiu-cache`, about 475 MB. Once the live check has passed, `web/scripts/old-builds.ts` deletes the copies of builds that are not live, were not live just before, and have had no new file for 24 hours. If it isn't sure which those are it deletes nothing, and whatever goes wrong there, the deploy stands. You can still go back further than that: the pages are drawn again, so first visits are slow for a while. To see what would go, without deleting anything: `cd web && bun scripts/old-builds.ts --bucket builders-of-tiu-cache --site https://buildersof.tech` (needs `CLOUDFLARE_API_TOKEN`).
+
 `scripts/switch.sh pages` is for an emergency on Cloudflare's side: the old static site answers, as it was on 26 December 2026.
 
 ## Claimed profiles
@@ -34,7 +36,7 @@ bun run worker:fixture && bun run e2e:claims      # the whole flow against a moc
 The watcher exports the claims to `data/private/claims.json`, finishes LeetCode checks the site couldn't reach LeetCode for, and releases when something changed (`data/private/claims-pending.json` stays until it is live). The build treats claims like hand overrides, so they never change a score.
 
 ## The watcher (ADR 0015)
-Keeps the site minutes behind GitHub and LeetCode (`pipeline/src/watch.ts`). It is the user service `tiu-leaderboard-watch`: it starts with the server and starts again if it stops. After a release it also opens the profiles that changed, and after a deploy all of them, so visitors get them ready-made (`web/scripts/ready.ts`; `ready:` lines in its log). To have every profile drawn again, delete `data/cache/pages-builders-of-tiu-data.json` and wait for the next release.
+Keeps the site minutes behind GitHub and LeetCode (`pipeline/src/watch.ts`). It is the user service `tiu-leaderboard-watch`: it starts with the server and starts again if it stops. After a release it also opens the profiles that changed, and after a deploy all of them (the ones people open first, the rest after 15 minutes), so visitors get them ready-made (`web/scripts/ready.ts`; `ready:` lines in its log). To have every profile drawn again, delete `data/cache/pages-builders-of-tiu-data.json` and wait for the next release.
 ```sh
 systemctl --user status tiu-leaderboard-watch
 journalctl --user -u tiu-leaderboard-watch -f      # each line: who changed, whether it went live, how long it took

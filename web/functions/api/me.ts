@@ -19,23 +19,24 @@ import {
 } from "../../server/me";
 import { publicRepos } from "../../server/upstream";
 
-async function load(ctx: Ctx, c: ClaimRow) {
-  const ch = await ctx.env.DB.prepare(
-    "SELECT handle, code, expires_at, queued FROM lc_challenges WHERE github_id = ?1",
-  )
-    .bind(c.github_id)
-    .first<{
-      handle: string;
-      code: string;
-      expires_at: number;
-      queued: number;
-    }>();
-  const instant = await ctx.env.DB.prepare(
-    "SELECT data FROM instant WHERE github_id = ?1",
-  )
-    .bind(c.github_id)
-    .first<{ data: string | null }>();
-  return view(c, ch, instant);
+type Challenge = Parameters<typeof view>[1];
+type Instant = Parameters<typeof view>[2];
+
+async function load({ env }: Ctx, c: ClaimRow) {
+  // one trip to the database for both: from India each takes about 170 ms
+  const [ch, instant] = await env.DB.batch([
+    env.DB.prepare(
+      "SELECT handle, code, expires_at, queued FROM lc_challenges WHERE github_id = ?1",
+    ).bind(c.github_id),
+    env.DB.prepare("SELECT data FROM instant WHERE github_id = ?1").bind(
+      c.github_id,
+    ),
+  ]);
+  return view(
+    c,
+    (ch.results[0] as Challenge) ?? null,
+    (instant.results[0] as Instant) ?? null,
+  );
 }
 
 export const onRequestGet = async (ctx: Ctx) => {
@@ -90,19 +91,18 @@ export const onRequestPatch = async (ctx: Ctx) => {
     sets.push(`pin_cards = ?${vals.length + 1}`);
     vals.push(cards && JSON.stringify(cards));
   }
+  let fresh: ClaimRow | null = c;
   if (sets.length) {
     vals.push(new Date().toISOString(), c.github_id);
-    await env.DB.prepare(
-      `UPDATE claims SET ${sets.join(", ")}, updated_at = ?${vals.length - 1} WHERE github_id = ?${vals.length}`,
+    fresh = await env.DB.prepare(
+      `UPDATE claims SET ${sets.join(", ")}, updated_at = ?${vals.length - 1} WHERE github_id = ?${vals.length} RETURNING *`,
     )
       .bind(...vals)
-      .run();
+      .first<ClaimRow>();
+    // they unclaimed in another tab meanwhile, so nothing was saved
+    if (!fresh)
+      return error("signed-out", 401, "Sign in again to change your settings.");
     await ctx.redraw(pagesFor(p, c.person_id));
   }
-  const fresh = await env.DB.prepare(
-    "SELECT * FROM claims WHERE github_id = ?1",
-  )
-    .bind(c.github_id)
-    .first<ClaimRow>();
-  return json(await load(ctx, fresh!));
+  return json(await load(ctx, fresh));
 };
