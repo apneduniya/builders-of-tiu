@@ -5,7 +5,9 @@ export const dynamic = "force-static";
 
 export async function generateStaticParams() {
   const { events } = await hackathons();
-  return events.map((event) => ({ slug: event.slug }));
+  return events
+    .filter((event) => event.starts)
+    .map((event) => ({ slug: event.slug }));
 }
 
 /**
@@ -18,7 +20,7 @@ export async function GET(
 ) {
   const { slug } = await params;
   const { events, checkedAt } = await hackathons();
-  const event = events.find((e) => e.slug === slug);
+  const event = events.find((e) => e.slug === slug && e.starts);
   if (!event) return new Response("not found", { status: 404 });
   return new Response(icsFor(event, checkedAt), {
     headers: {

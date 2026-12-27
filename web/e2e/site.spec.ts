@@ -1401,20 +1401,21 @@ test("hackathons say when, where and how to apply, and leave out what the organi
   if (listed.length === 0)
     await expect(page.locator(".px-gd-none")).toBeVisible();
   for (const { text, when, href } of listed) {
-    expect(Date.parse(when), text).not.toBeNaN();
-    expect(href).toMatch(/^https:\/\/[a-z0-9-]+\.devfolio\.co\/$/);
+    // one without a date says so instead of showing a made-up one
+    if (when) expect(Date.parse(when), text).not.toBeNaN();
+    else expect(text).toContain("Dates not listed yet");
+    expect(href).toMatch(/\/hackathons\/[a-z0-9-]+\/$/);
     expect(text).not.toMatch(/null|undefined|NaN|Invalid/);
   }
   // the sample data CI builds from: open, closed, and with the least filled in
-  if (!listed.some((e) => e.href === "https://sample-hack.devfolio.co/"))
-    return;
-  await expect(rows).toHaveCount(3);
+  if (!listed.some((e) => e.href.endsWith("/hackathons/sample-hack/"))) return;
+  await expect(rows).toHaveCount(4);
   await expect(rows.nth(0)).toContainText("Sample Building, Salt Lake");
   await expect(rows.nth(0)).toContainText("Apply by");
   await expect(rows.nth(0)).toContainText("near campus");
   await expect(rows.nth(0).locator("h3").getByRole("link")).toHaveAttribute(
     "href",
-    "https://sample-hack.devfolio.co/",
+    /\/hackathons\/sample-hack\/?$/,
   );
   // each button names its hackathon, and its file is a calendar event under the hackathon's name
   const add = page.getByRole("link", {
@@ -1431,6 +1432,23 @@ test("hackathons say when, where and how to apply, and leave out what the organi
   expect(await ics.text()).toContain("SUMMARY:Sample Hack 1.0\r\n");
   await expect(rows.nth(1)).toContainText("Applications closed");
   await expect(rows.nth(2).locator(".px-hk-tags li")).toHaveCount(0);
+  await expect(rows.nth(3)).toContainText("Dates not listed yet");
+  await expect(rows.nth(3).getByText("Add to calendar")).toHaveCount(0);
+
+  // its own page: where to apply, and what search engines read
+  await rows.nth(0).locator("h3 a").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Sample Hack 1.0",
+  );
+  await expect(
+    page.getByRole("link", { name: "Apply on Devfolio" }),
+  ).toHaveAttribute("href", "https://sample-hack.devfolio.co/");
+  const html = await (await page.request.get("hackathons/sample-hack/")).text();
+  expect(html).toContain('"@type":"Event"');
+  // one that is over keeps its page, out of search
+  const past = await (await page.request.get("hackathons/over-hack/")).text();
+  expect(past).toContain("It is over.");
+  expect(past).toMatch(/name="robots" content="noindex/);
 });
 
 test("a profile offers its README badge until someone else has claimed it", async ({

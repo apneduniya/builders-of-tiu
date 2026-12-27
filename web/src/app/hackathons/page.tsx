@@ -1,24 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PixelMark } from "@/components/pixel/mark";
-import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
 import { PageDrawn } from "@/components/site/drawn";
 import { WinsList } from "@/features/guides/wins-list";
-import { asset } from "@/lib/base";
-import { drawnNow, snapshot } from "@/lib/data";
+import { EventRow } from "@/features/hackathons/event-row";
+import { drawnNow } from "@/lib/data";
+import { closed, dayMonth, month, year } from "@/lib/hackathon-text";
 import { type Hackathon, hackathons } from "@/lib/hackathons";
 import "@/features/guides/guides.css";
 
-const IST = "Asia/Kolkata";
-const date = (iso: string, o: Intl.DateTimeFormatOptions) =>
-  new Date(iso).toLocaleDateString("en-IN", { timeZone: IST, ...o });
-const day = (iso: string) => date(iso, { day: "numeric" });
-const dayMonth = (iso: string) => date(iso, { day: "numeric", month: "short" });
-const month = (iso: string) => date(iso, { month: "long", year: "numeric" });
-
 /** "2026 and 2027", from what is on the list */
 const years = (events: Hackathon[]) =>
-  [...new Set(events.map((e) => date(e.starts, { year: "numeric" })))].join(
+  [...new Set(events.flatMap((e) => (e.starts ? [year(e.starts)] : [])))].join(
     " and ",
   );
 
@@ -32,11 +24,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HackathonsPage() {
-  const { events, checkedAt } = await hackathons();
-  const now = Date.parse((await snapshot()).generatedAt);
+  const { events, checkedAt, now } = await hackathons();
+  const open = events.filter((e) => !closed(e, now)).length;
   const months = new Map<string, Hackathon[]>();
-  for (const e of events)
-    months.set(month(e.starts), [...(months.get(month(e.starts)) ?? []), e]);
+  for (const e of events) {
+    const name = e.starts ? month(e.starts) : "Date to come";
+    months.set(name, [...(months.get(name) ?? []), e]);
+  }
   return (
     <>
       <PageDrawn {...(await drawnNow())} />
@@ -48,11 +42,11 @@ export default async function HackathonsPage() {
               Checked {dayMonth(checkedAt)}
             </p>
           )}
-          <h1>Hackathons in Kolkata</h1>
+          <h1>Upcoming hackathons in Kolkata</h1>
           <p className="px-lede">
             {events.length > 0
-              ? `${events.length} in-person ${events.length === 1 ? "hackathon" : "hackathons"} coming up in Kolkata and the rest of West Bengal, with dates from the organisers’ own Devfolio listings.`
-              : "In-person hackathons in Kolkata and the rest of West Bengal, from the organisers’ own Devfolio listings."}
+              ? `${events.length} in-person ${events.length === 1 ? "hackathon" : "hackathons"} coming up in Kolkata and the rest of West Bengal, ${open === events.length ? (open === 1 ? "and it is" : "all") : open || "none"} still taking applications. Dates come from the organisers’ own listings.`
+              : "In-person hackathons in Kolkata and the rest of West Bengal, from the organisers’ own listings."}
           </p>
         </div>
       </section>
@@ -62,7 +56,7 @@ export default async function HackathonsPage() {
             {events.length === 0 && (
               <p className="px-gd-none">
                 Nothing is announced right now. New ones show up here the day
-                after they open on Devfolio.
+                after they open on Devfolio or Unstop.
               </p>
             )}
             {[...months].map(([name, list]) => (
@@ -70,7 +64,7 @@ export default async function HackathonsPage() {
                 <h2>{name}</h2>
                 <ul>
                   {list.map((e) => (
-                    <Event key={e.slug} e={e} now={now} />
+                    <EventRow key={e.slug} e={e} now={now} />
                   ))}
                 </ul>
               </section>
@@ -101,79 +95,3 @@ export default async function HackathonsPage() {
     </>
   );
 }
-
-function Event({ e, now }: { e: Hackathon; now: number }) {
-  const oneDay = dayMonth(e.starts) === dayMonth(e.ends);
-  const closed = !!e.applyBy && Date.parse(e.applyBy) < now;
-  const place = e.venue ? `${e.venue}, ${e.city}` : e.city;
-  const [min, max] = e.team ?? [0, 0];
-  return (
-    <li className="px-hk">
-      <time dateTime={e.starts} className="px-hk-day">
-        <small>{date(e.starts, { month: "short" })}</small>
-        <b>{day(e.starts)}</b>
-      </time>
-      <div className="px-hk-what">
-        <h3>
-          <a
-            href={`https://${e.slug}.devfolio.co/`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {e.name}
-            <PixelSprite name="external" size={12} />
-          </a>
-        </h3>
-        <p>
-          {oneDay
-            ? dayMonth(e.starts)
-            : `${month(e.starts) === month(e.ends) ? day(e.starts) : dayMonth(e.starts)} to ${dayMonth(e.ends)}`}
-          , {place}
-        </p>
-      </div>
-      {(e.applyBy || e.team || e.nearby) && (
-        <ul className="px-hk-tags" aria-label="Details">
-          {e.applyBy && (
-            <Tag icon="clock">
-              {closed
-                ? "Applications closed"
-                : `Apply by ${dayMonth(e.applyBy)}`}
-            </Tag>
-          )}
-          {e.team && (
-            <Tag icon="users">
-              {min === max
-                ? `Teams of ${max}`
-                : min === 1
-                  ? `Solo or up to ${max}`
-                  : `Teams of ${min} to ${max}`}
-            </Tag>
-          )}
-          {e.nearby && <Tag icon="home">Sector V, near campus</Tag>}
-        </ul>
-      )}
-      {/* no `download`: a phone that can add an event offers to, instead of only saving the file */}
-      <a
-        className="px-btn dark px-hk-cal"
-        href={asset(`/hackathons/${e.slug}/calendar.ics`)}
-        aria-label={`Add to calendar: ${e.name}`}
-      >
-        <PixelMark name="event" size={18} />
-        Add to calendar
-      </a>
-    </li>
-  );
-}
-
-const Tag = ({
-  icon,
-  children,
-}: {
-  icon: SpriteName;
-  children: React.ReactNode;
-}) => (
-  <li>
-    <PixelSprite name={icon} size={12} />
-    <span>{children}</span>
-  </li>
-);
