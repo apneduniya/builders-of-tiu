@@ -1,5 +1,6 @@
 // The pipeline's pictures (photos, project covers, site icons) and the ones people add to their projects (uploads), kept in
 // the data bucket so a new one needs no deploy.
+import { unchanged } from "../src/lib/browser-copy";
 import type { Env } from "./core";
 
 const PATH =
@@ -19,7 +20,7 @@ export async function picture(
     return null;
   const cache = caches.default;
   const hit = await cache.match(req.url);
-  if (hit) return hit;
+  if (hit) return unchanged(req, hit);
   const file = pathname.slice(1);
   const o =
     (await env.DATA.get(file)) ??
@@ -38,5 +39,5 @@ export async function picture(
   o.writeHttpMetadata(h);
   const res = new Response(o.body, { headers: h });
   ctx.waitUntil(cache.put(req.url, res.clone()));
-  return res;
+  return unchanged(req, res);
 }

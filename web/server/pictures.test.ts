@@ -34,3 +34,29 @@ test("a photo without the podium's size yet comes in the size above it", async (
   expect(await ask("/avatars/a-512.webp", old)).toEqual([404, ""]);
   expect(await ask("/u/a/", old)).toBeNull();
 });
+
+test("a photo the browser already has isn't sent again, whether we keep a copy or not", async () => {
+  const kept = new Map<string, Response>();
+  const cache = {
+    match: async (url: string) => kept.get(url)?.clone(),
+    put: async (url: string, res: Response) => void kept.set(url, res),
+  };
+  Object.assign(globalThis, { caches: { default: cache } });
+  const get = async (has: string, files: Record<string, string>) => {
+    const headers = { "if-none-match": has };
+    const url = "https://x.test/avatars/a-96.webp";
+    return picture(new Request(url, { headers }), bucket(files), ctx);
+  };
+  const files = { "avatars/a-96.webp": "photo" };
+  const tag = '"avatars/a-96.webp"';
+  for (const from of ["the bucket", "our copy"]) {
+    const res = await get(`W/${tag}`, files);
+    expect([res!.status, await res!.text()], from).toEqual([304, ""]);
+    expect(res!.headers.get("etag")).toBe(tag);
+    expect(res!.headers.get("cache-control")).toContain("max-age=86400");
+  }
+  const other = await get('"an older photo"', files);
+  expect([other!.status, await other!.text()]).toEqual([200, "photo"]);
+  kept.clear();
+  expect((await get("*", {}))!.status).toBe(404);
+});

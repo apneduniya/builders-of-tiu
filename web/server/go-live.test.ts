@@ -21,7 +21,7 @@ mock.module("../.open-next/worker.js", () => ({
   DOQueueHandler: class {},
   DOShardedTagCache: class {},
 }));
-mock.module("../.next/sheets.mjs", () => ({ default: {} }));
+mock.module("../.next/sheets.mjs", () => ({ default: {}, code: "" }));
 const { default: worker } = await import("../worker");
 
 const KEY = "k".repeat(32);

@@ -1176,6 +1176,12 @@ test("a browser never shows its old copy of a page without asking", async ({
     expect(res.headers()["cache-control"], path).toBe(
       "public, max-age=0, must-revalidate",
     );
+    // asked, and still right: nothing is sent
+    const etag = res.headers().etag!;
+    const again = await request.get(path, {
+      headers: { ...headers, "if-none-match": etag },
+    });
+    expect(again.status(), path).toBe(304);
   }
 });
 
