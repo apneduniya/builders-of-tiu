@@ -11,7 +11,7 @@ import type { Browser } from "playwright-core";
 import sharp from "sharp";
 import { publicHost, safeGet } from "./favicons";
 import { paths, readJson } from "./lib/paths";
-import { demoVideo, readmeImages, readmeLive } from "./readme-media";
+import { demoVideo, readmeAbout, readmeImages, readmeLive } from "./readme-media";
 import { safeBrowser } from "./safe-browser";
 import type { Snapshot } from "./schema";
 import { gql } from "./sources/github";
@@ -25,6 +25,8 @@ export type Project = {
   /** where it runs, only while it answers */
   live: string | null;
   demo: string | null;
+  /** its README's opening, for a project's own page; missing when it has none, or was last looked at before 27 Dec 2026 */
+  about?: string;
   checkedAt: number;
 };
 const DAY = 86_400_000;
@@ -172,7 +174,9 @@ if (import.meta.main) {
           break;
         }
       }
+    const about = readmeAbout(md);
     out[key] = {
+      ...(about ? { about } : {}),
       stack: stackOf(
         { package: [f.pkg, f.pkgF, f.pkgC, f.pkgB, f.pkgS].map((b) => b?.text), python: [f.req, f.reqB, f.reqS, f.pyp].map((b) => b?.text), pubspec: f.pub?.text, java: [f.pom?.text, f.gradle?.text], composer: f.comp?.text },
         f.repositoryTopics.nodes.map((n) => n.topic.name),

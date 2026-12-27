@@ -1,4 +1,6 @@
-// What a README shows of the project: its demo video, first real picture, and the address it is live at.
+import { piiIn } from "./pii";
+
+// What a README shows of the project: its demo video, first real picture, the address it is live at, and what it says it is.
 const NOT_A_PICTURE = /shields\.io|badge|skillicons|devicon|simpleicons|simple-icons|streak|stats|visitor|komarev|contrib\.rocks|capsule-render|typing-svg|trophy|star-history|logo|icon|opencollective/i;
 const IMG = String.raw`(?:!\[[^\]]*\]\(\s*<?([^)\s>]+)[^)]*\)|<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["'][^>]*>)`;
 const YT = /(?:youtube\.com\/(?:watch\?(?:[^\s"')]*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/;
@@ -41,4 +43,56 @@ export function readmeLive(md: string, name: string): string | null {
     if (slug(u.replace(/^https:\/\//, "").split("?")[0]!).includes(key)) return u;
   }
   return null;
+}
+
+/** Parts of a README that are about getting it or changing it, not about what it is. */
+const NOT_ABOUT = /install|usage|getting started|quick ?start|set ?up|run|release|what.?s new|change ?log|version|licen[cs]e|contribut|tech|stack|prerequisite|deploy|credit|author|team/i;
+/** Asks, credits and lead-ins to a list. */
+const NOT_PROSE = /:$|^(?:built|made) (?:with|by|for)\b|\bstar (?:this|the) repo|^this release\b/i;
+
+/**
+ * What the project is, in its README's own words: the first one or two paragraphs of plain prose. Headings, lists, tables, code,
+ * badges and quotes are passed over, and nothing is written when what is left is too short or holds a contact detail.
+ */
+export function readmeAbout(md: string): string | null {
+  const text = md
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/^(```|~~~)[\s\S]*?^\1.*$/gm, "\n\n")
+    .replace(/\r/g, "");
+  const out: string[] = [];
+  let size = 0;
+  let headings = 0;
+  for (const block of text.split(/\n\s*\n|\n(?=#)|(?<=^#[^\n]*)\n/m)) {
+    // a list right under a sentence isn't part of it
+    const b = block.trim().replace(/\n\s*(?:[-*+]|\d+[.)]) [\s\S]*$/, "");
+    // further down, or past the first practical part, a paragraph is about a detail
+    if (/^#/.test(b) && (++headings > 3 || (headings > 1 && NOT_ABOUT.test(b)))) break;
+    if (!b || /^(#|[-*+] |\d+[.)] |\||>|<(?!(?:p|div|b|strong|em|i|a)\b)|={3}|-{3}|\*{3}|[ \t]{4})/.test(b)) {
+      if (out.length) break; // the opening is over
+      continue;
+    }
+    const s = b
+      .replace(new RegExp(String.raw`\[\s*${IMG}\s*\]\([^)]*\)`, "gi"), "")
+      .replace(new RegExp(IMG, "gi"), "")
+      .replace(/`<([^>`]+)>`/g, "$1")
+      .replace(/<[^>]*>/g, "")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/https?:\/\/\S+/g, "")
+      .replace(/(\*\*|__|`|~~)/g, "")
+      .replace(/(^|[\s(])[*_](?=\S)|(?<=\S)[*_](?=[\s.,;:!?)]|$)/g, "$1")
+      .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
+      .replace(/\s+/g, " ")
+      .trim();
+    // prose: a sentence with an end, not a row of links or a slogan
+    if (s.length < 60 || !/[.!?]($|\s)/.test(s) || (s.match(/[|•·]/g)?.length ?? 0) > 1 || NOT_PROSE.test(s.replace(/^[^\p{L}\d]+/u, ""))) {
+      if (out.length) break;
+      continue;
+    }
+    if (size + s.length > 700) break;
+    out.push(s);
+    size += s.length;
+    if (out.length === 2) break;
+  }
+  const about = out.join("\n\n");
+  return about.length >= 80 && !piiIn(about) ? about : null;
 }

@@ -99,9 +99,13 @@ test("the frame is the star count, how many people, and the maker's photo", () =
 // A person's own pages are kept until their code changes, so whatever else they showed would be left behind.
 test("people's own pages show nothing that isn't in their profile", () => {
   const src = join(import.meta.dir, "..");
-  const own = ["page.tsx", "opengraph-image.tsx", "badge.png/route.ts"].map(
-    (f) => `app/u/[id]/${f}`,
-  );
+  const own = [
+    "page.tsx",
+    "opengraph-image.tsx",
+    "badge.png/route.ts",
+    "p/[slug]/page.tsx",
+    "p/[slug]/opengraph-image.tsx",
+  ].map((f) => `app/u/[id]/${f}`);
   const parts = readdirSync(join(src, "features/profile"))
     .filter((f) => /(?<!\.test)\.tsx?$/.test(f))
     .map((f) => `features/profile/${f}`);
@@ -112,7 +116,9 @@ test("people's own pages show nothing that isn't in their profile", () => {
       /import (type )?([^;]*?) from "@\/lib\/([\w-]+)"/g,
     )) {
       if (type) continue;
-      if (/^(release|feed|hackathons|version|release-files)$/.test(from!))
+      if (
+        /^(release|feed|hackathons|projects|version|release-files)$/.test(from!)
+      )
         bad.push(`${f}: ${from}`);
       if (from === "data")
         for (const n of names!.match(/\w+/g) ?? [])

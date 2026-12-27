@@ -3157,6 +3157,24 @@ html[data-view="all"] .px-full {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
+/* one with a page of its own (lib/project-pages.ts), and who made it where that isn't plain */
+.px-proj h3 a {
+  color: var(--px-ink);
+}
+.px-proj .by {
+  color: var(--px-ink-2);
+  font-size: 14px;
+}
+.px-proj .by a {
+  color: inherit;
+}
+@media (hover: hover) {
+  .px-proj :is(h3, .by) a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
 .px-proj .about p {
   display: -webkit-box;
   margin: 4px 0 0;
@@ -3212,7 +3230,7 @@ html[data-view="all"] .px-full {
   margin-top: auto;
 }
 /* the button plate a size down: 40px, and 44px on phones */
-.px-proj .open .px-chip {
+:is(.px-proj, .px-pj-intro) .open .px-chip {
   gap: 6px;
   box-sizing: border-box;
   margin: 2px;
@@ -3222,15 +3240,15 @@ html[data-view="all"] .px-full {
   box-shadow: var(--px-step);
   white-space: nowrap;
 }
-.px-proj .open .px-chip:active {
+:is(.px-proj, .px-pj-intro) .open .px-chip:active {
   scale: none;
   transform: translateY(1px);
 }
-:is(.px-m, .px-proj .open .px-chip):focus-visible {
+:is(.px-m, .open .px-chip):focus-visible {
   outline: 2px solid var(--px-blue);
   outline-offset: 4px;
 }
-.px-proj .open .px-spr[width="12"] {
+:is(.px-proj, .px-pj-intro) .open .px-spr[width="12"] {
   width: 12px;
   height: 12px;
 }
@@ -4406,7 +4424,7 @@ html[data-view="all"] .px-full {
   .px-stats .v em {
     font-size: 14px;
   }
-  .px-proj .open .px-chip {
+  :is(.px-proj, .px-pj-intro) .open .px-chip {
     min-height: 40px;
   }
   .px-snk > * {

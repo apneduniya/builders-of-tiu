@@ -27,6 +27,7 @@ export async function SiteFooter() {
             <Link href="/leetcode">LeetCode</Link>
             <Link href="/activity">Activity</Link>
             <Link href="/students">All students</Link>
+            <Link href="/projects">Projects</Link>
             <Link href="/hackathons">Hackathons</Link>
           </div>
           <div>
