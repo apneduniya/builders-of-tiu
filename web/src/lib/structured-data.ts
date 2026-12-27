@@ -1,4 +1,6 @@
 // What search engines read beside the page (schema.org). Only facts the page itself shows.
+import type { Hackathon } from "@pipeline/hackathons";
+import { inWords } from "./hackathon-text";
 import { SITE } from "./site";
 import type { Person } from "./types";
 
@@ -60,3 +62,32 @@ export const profileLd = (p: Person, updated: string) => ({
     ].filter(Boolean),
   },
 });
+
+/** A hackathon, once its days and its building are known: search engines ask for both, and a guess would be shown as fact. */
+export function hackathonLd(e: Hackathon, now: number) {
+  if (!e.starts || !e.ends || !e.venue) return null;
+  const when = (iso: string) => (e.allDay ? iso.slice(0, 10) : iso);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: e.name,
+    description: inWords(e, now),
+    url: `${SITE}/hackathons/${e.slug}/`,
+    image: `${SITE}/hackathons/${e.slug}/opengraph-image`,
+    startDate: when(e.starts),
+    endDate: when(e.ends),
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    location: {
+      "@type": "Place",
+      name: e.venue,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: e.address ?? e.venue,
+        addressLocality: e.city,
+        addressRegion: "West Bengal",
+        addressCountry: "IN",
+      },
+    },
+  };
+}

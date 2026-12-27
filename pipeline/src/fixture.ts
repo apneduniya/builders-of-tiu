@@ -160,7 +160,7 @@ export function fixture(count = 120, now = Date.now()) {
   return { snapshot, feed };
 }
 
-/** Three made-up hackathons: open near campus, closed to applications, and with the least an organiser fills in. */
+/** Made-up hackathons: open near campus, closed to applications, with the least an organiser fills in, without a date, and over. */
 function sampleHackathons(now: number): Hackathons {
   const at = (days: number) => new Date(now + days * 86_400_000).toISOString();
   return {
@@ -170,6 +170,8 @@ function sampleHackathons(now: number): Hackathons {
       { slug: "sample-hack", name: "Sample Hack 1.0", starts: at(20), ends: at(21), applyBy: at(8), venue: "Sample Building", city: "Salt Lake", team: [2, 4], nearby: true },
       { slug: "example-jam", name: "Example Jam", starts: at(24), ends: at(25), applyBy: at(-1), venue: "Example College", city: "Kalyani", team: [3, 3], nearby: false },
       { slug: "bare-hack", name: "Bare Hack", starts: at(60), ends: at(61), applyBy: null, venue: null, city: "Kolkata", team: null, nearby: false },
+      { slug: "undated-hack", name: "Undated Hack", starts: null, ends: null, applyBy: at(12), venue: "Example Institute", address: "Example Institute, Example Road, Durgapur, West Bengal", city: "Durgapur", team: [2, 4], nearby: false, firstOnline: true, source: "Unstop", url: "https://unstop.com/hackathons/undated-hack" },
+      { slug: "over-hack", name: "Over Hack", starts: at(-9), ends: at(-8), applyBy: at(-20), venue: "Sample Building", city: "Kolkata", team: [1, 4], nearby: false },
     ],
   };
 }

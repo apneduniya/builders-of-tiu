@@ -1,4 +1,5 @@
 import type { Hackathon } from "@pipeline/hackathons";
+import { pageOf, place } from "./hackathon-text";
 
 /** RFC 5545 UTC timestamp, e.g. 20270110T033000Z. */
 const stamp = (iso: string) =>
@@ -6,6 +7,13 @@ const stamp = (iso: string) =>
     .toISOString()
     .replace(/[-:]/g, "")
     .replace(/\.\d{3}Z$/, "Z");
+
+/** A whole day in India, e.g. 20270130. An all-day event ends on the day after its last (RFC 5545 section 3.6.1). */
+const wholeDay = (iso: string, after = 0) =>
+  new Date(Date.parse(iso) + 5.5 * 3_600_000 + after * 86_400_000)
+    .toISOString()
+    .slice(0, 10)
+    .replace(/-/g, "");
 
 /** Escape text values in VCALENDAR properties (RFC 5545 section 3.3.11). */
 const text = (value: string) =>
@@ -40,8 +48,9 @@ function fold(line: string): string {
 
 /** A downloadable calendar invite for one upcoming hackathon. Times are UTC instants, so India's offset is preserved. */
 export function icsFor(event: Hackathon, checkedAt?: string | null): string {
-  const place = event.venue ? `${event.venue}, ${event.city}` : event.city;
-  const url = `https://${event.slug}.devfolio.co/`;
+  const { starts, ends } = event;
+  if (!starts || !ends) throw new Error(`${event.slug} has no dates`);
+  const url = pageOf(event);
   return (
     [
       "BEGIN:VCALENDAR",
@@ -50,11 +59,15 @@ export function icsFor(event: Hackathon, checkedAt?: string | null): string {
       "CALSCALE:GREGORIAN",
       "BEGIN:VEVENT",
       `UID:${event.slug}@buildersof.tech`,
-      `DTSTAMP:${stamp(checkedAt ?? event.starts)}`,
-      `DTSTART:${stamp(event.starts)}`,
-      `DTEND:${stamp(event.ends)}`,
+      `DTSTAMP:${stamp(checkedAt ?? starts)}`,
+      ...(event.allDay
+        ? [
+            `DTSTART;VALUE=DATE:${wholeDay(starts)}`,
+            `DTEND;VALUE=DATE:${wholeDay(ends, 1)}`,
+          ]
+        : [`DTSTART:${stamp(starts)}`, `DTEND:${stamp(ends)}`]),
       `SUMMARY:${text(event.name)}`,
-      `LOCATION:${text(place)}`,
+      `LOCATION:${text(place(event))}`,
       `DESCRIPTION:${text(`Hackathon page: ${url}`)}`,
       `URL:${url}`,
       "END:VEVENT",

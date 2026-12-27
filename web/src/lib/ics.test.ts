@@ -49,3 +49,17 @@ test("hackathon calendar invite folds by bytes, never inside a letter, and a nam
     `\r\nSUMMARY:${name}\\nBEGIN:VALARM\r\nLOCATION:Salt Lake\r\n`,
   );
 });
+
+test("a hackathon whose hours aren't known fills its days, and one without dates has no file", () => {
+  const ics = icsFor({
+    ...hack,
+    allDay: true,
+    starts: "2027-01-30T00:00:00+05:30",
+    ends: "2027-01-31T23:59:00+05:30",
+    url: "https://unstop.com/hackathons/x-1",
+  });
+  expect(ics).toContain("\r\nDTSTART;VALUE=DATE:20270130\r\n");
+  expect(ics).toContain("\r\nDTEND;VALUE=DATE:20270201\r\n");
+  expect(ics).toContain("\r\nURL:https://unstop.com/hackathons/x-1\r\n");
+  expect(() => icsFor({ ...hack, starts: null, ends: null })).toThrow();
+});
