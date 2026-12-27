@@ -1,6 +1,7 @@
 import "server-only";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { stampsOf } from "./profile";
 import { NO_FEED, type Release } from "./release";
 import type { Snapshot } from "./types";
 
@@ -30,15 +31,18 @@ export async function fromFiles(): Promise<Release> {
     read<Release["feed"]>(
       process.env.ACTIVITY_PATH ?? join(dir(), "activity.json"),
     ) ?? NO_FEED;
+  const projects: Release["projects"] =
+    read(join(dir(), "projects.json")) ?? {};
   keptAt = at;
   kept = {
     version: `${snapshot.generatedAt}|${feed.generatedAt}`,
     snapshot,
     feed,
-    projects: read(join(dir(), "projects.json")) ?? {},
+    projects,
     hackathons: read(join(dir(), "hackathons.json")),
     repo: read(join(dir(), "repo.json")),
     removed: [],
+    pages: stampsOf({ snapshot, feed, projects }),
   };
   return kept;
 }

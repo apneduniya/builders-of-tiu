@@ -4,70 +4,86 @@ import { type Week, weekOf } from "@/features/board/week";
 import { claimIndexOf } from "./claim-index";
 import { bindings } from "./cloudflare";
 import { type Edit, withEdits } from "./edits";
-import { drawnFrom, ownerTag, release } from "./release";
-import type { BoardId, Person, Row, SearchEntry, Snapshot } from "./types";
+import { frameOf } from "./frame";
+import { type Profile, profilesOf } from "./profile";
+import {
+  drawnFrom,
+  FRAME,
+  latest,
+  ownerTag,
+  PROFILES,
+  RELEASE,
+  type Release,
+} from "./release";
+import { everyoneOn } from "./rows";
+import type { Drawn } from "./store";
+import type { BoardId, Row, SearchEntry, Snapshot } from "./types";
 
-/** The scores this page is drawn from (release.ts), with what owners have changed about themselves since (edits.ts). */
-export const snapshot = cache(async (): Promise<Snapshot> => {
-  const { snapshot: s } = await release();
+/** The live release, with what owners have changed about themselves since (edits.ts). */
+const edited = cache(async (): Promise<Release> => {
+  const r = await latest();
   const env = bindings();
-  if (!env) return s;
+  if (!env) return r;
   const { results } = await env.DB.prepare(
     "SELECT person_id, class_of, dept, linkedin, pins, pin_cards FROM claims",
   ).all<Edit>();
-  return { ...s, people: withEdits(s.people, results) };
+  return {
+    ...r,
+    snapshot: { ...r.snapshot, people: withEdits(r.snapshot.people, results) },
+  };
 });
+
+/** The scores a page is drawn from: it is drawn again with every release. */
+export async function snapshot(): Promise<Snapshot> {
+  await drawnFrom(RELEASE);
+  return (await edited()).snapshot;
+}
 
 /** When the board last changed: the time of its release. New code doesn't make it newer. */
 export const updatedAt = async () => Date.parse((await snapshot()).generatedAt);
 
 export const people = async () => (await snapshot()).people;
-/** One person, for pages about them: redrawn on its own when they change something. */
-export async function person(id: string) {
-  await drawnFrom(ownerTag(id));
-  return (await people()).find((p) => p.id === id) ?? null;
-}
 
-function toRow(p: Person, board: "gh" | "lc"): Row | null {
-  const b = p[board];
-  if (!b) return null;
-  return {
-    id: p.id,
-    name: p.name,
-    github: p.github,
-    leetcode: p.leetcode,
-    linkedin: p.linkedin,
-    website: p.website,
-    avatar: p.avatar,
-    claimed: p.claimed,
-    year: p.year,
-    dept: p.dept,
-    rank: b.rank,
-    score: b.score,
-    bq: b.bq,
-    level: b.level,
-    move: b.move,
-    // snapshots before 20 Dec 2026 say "N projects shipped with a live link" beside a larger Projects count
-    why: b.whyRow.replace(
-      /^(\d+) projects? shipped with a live link$/,
-      (_, n) =>
-        board === "gh" && p.gh!.stats.projects > Number(n)
-          ? `${n} of ${p.gh!.stats.projects} projects are live`
-          : `${n} live with a link`,
-    ),
-    parts: b.parts.map(({ key, label, points, max }) => ({
-      key,
-      label,
-      points,
-      max,
-    })),
-    a: board === "gh" ? p.gh!.stats.projects : p.lc!.solved.total,
-    b: board === "gh" ? p.gh!.stats.outsidePRs : p.lc!.rating,
-    activity:
-      board === "gh"
-        ? p.gh!.stats.daily
-        : [p.lc!.solved.easy, p.lc!.solved.medium, p.lc!.solved.hard],
-  };
+/**
+ * Everything one person's pages show (profile.ts), or null when nobody has that id. These pages stay as they are when a
+ * release changes nothing on them, and most releases change a handful. So nothing on them may come from anywhere else
+ * here: it would be left behind.
+ */
+export const profile = cache(
+  async (
+    id: string,
+  ): Promise<(Profile & { drawn: Drawn; at: string }) | null> => {
+    await Promise.all([drawnFrom(PROFILES), drawnFrom(ownerTag(id))]);
+    const r = await edited();
+    const it = profilesOf(r)(id);
+    return (
+      it && {
+        ...it,
+        /** when the release was made: what is shown was true then, and still is */
+        at: r.snapshot.generatedAt,
+        drawn: { version: r.version, id, stamp: r.pages?.[id] ?? "" },
+      }
+    );
+  },
+);
+
+/** One person, for pages that are about nothing else. */
+export const person = async (id: string) => (await profile(id))?.p ?? null;
+
+/** Someone who was taken off: their old links lead to the board (pipeline/src/removed.ts). */
+export const wasRemoved = async (path: string) =>
+  (await latest()).removed.includes(path);
+
+/** What stands around every page (frame.ts). */
+export const frame = cache(async () => {
+  await drawnFrom(FRAME);
+  return frameOf(await latest());
+});
+
+/** Which release a page that is drawn again with each one came from (components/site/drawn.tsx). */
+export async function drawnNow(): Promise<Drawn> {
+  await drawnFrom(RELEASE);
+  return { version: (await latest()).version };
 }
 
 /** The board: everyone who holds a rank, in order. */
@@ -75,16 +91,8 @@ export const rows = async (board: BoardId): Promise<Row[]> =>
   (await everyone(board)).filter((r) => r.rank != null);
 
 /** The board, then everyone resting (no rank), best score first. */
-export async function everyone(board: BoardId): Promise<Row[]> {
-  const key = board === "github" ? "gh" : "lc";
-  return (await people())
-    .flatMap((p) => toRow(p, key) ?? [])
-    .sort(
-      (a, b) =>
-        (a.rank ?? Number.POSITIVE_INFINITY) -
-          (b.rank ?? Number.POSITIVE_INFINITY) || b.score - a.score,
-    );
-}
+export const everyone = async (board: BoardId): Promise<Row[]> =>
+  everyoneOn(await people(), board);
 
 /** The snapshot's last 7 days across everyone on GitHub, and how many were active the week before. */
 export async function thisWeek(): Promise<Week> {

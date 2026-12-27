@@ -7,6 +7,7 @@ import { PixelMark } from "@/components/pixel/mark";
 import { PartIcon } from "@/components/pixel/part-icon";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
+import { PageDrawn } from "@/components/site/drawn";
 import { InlineScript } from "@/components/site/inline-script";
 import { JsonLd } from "@/components/site/json-ld";
 import { PersonTimeline } from "@/features/activity/person-timeline";
@@ -21,24 +22,19 @@ import { NextStep } from "@/features/profile/next-step";
 import { OwnerOnly } from "@/features/profile/owner-only";
 import { ProfilePhoto } from "@/features/profile/profile-photo";
 import { byPicture, ProjectCard } from "@/features/profile/project-card";
-import { raceOf } from "@/features/profile/race";
 import { RankChart } from "@/features/profile/rank-chart";
 import { ReadmeBadge } from "@/features/profile/readme-badge";
 import { ShareButton } from "@/features/profile/share-button";
 import { shades } from "@/features/profile/snake-path";
 import { VIEW_SCRIPT } from "@/features/profile/view";
 import { ViewSwitch } from "@/features/profile/view-switch";
-import { fastestWayUp } from "@/lib/advice";
 import { badgeLine, badgeSnippet } from "@/lib/badge";
 import { CLAIMS } from "@/lib/claims";
-import { person, rows, snapshot } from "@/lib/data";
+import { profile, wasRemoved } from "@/lib/data";
 import { facts } from "@/lib/facts";
-import { personFeed } from "@/lib/feed";
 import { displayName, nf, siteLabel } from "@/lib/format";
 import { inSearch } from "@/lib/in-search";
 import { LEVEL_NAME, nextLevel, topPct } from "@/lib/levels";
-import { bqGain, payoff } from "@/lib/payoff";
-import { release } from "@/lib/release";
 import { SITE } from "@/lib/site";
 import { profileLd } from "@/lib/structured-data";
 import type { BoardId, Part, Person } from "@/lib/types";
@@ -49,7 +45,7 @@ export const generateStaticParams = () => [];
 export async function generateMetadata({
   params,
 }: PageProps<"/u/[id]">): Promise<Metadata> {
-  const p = await person((await params).id);
+  const p = (await profile((await params).id))?.p;
   if (!p) return {};
   const ranks = [
     p.gh &&
@@ -90,28 +86,6 @@ const plain = (s: string) =>
   s
     .replace("pass the project filter", "count as projects")
     .replace("passes the project filter", "counts as a project");
-
-/** How far the next person is: "0.1 BQ behind" the one a place up or, at #1, "0.1 BQ ahead of" the runner-up. */
-async function gapLine(p: Person, board: BoardId) {
-  const b = p[board === "github" ? "gh" : "lc"];
-  if (!b?.rank) return null;
-  const first = b.rank === 1;
-  const who = (await rows(board)).find(
-    (r) => r.rank === (first ? 2 : b.rank! - 1),
-  );
-  if (!who) return null;
-  const pts = Math.round(Math.abs(who.score - b.score) * 10) / 10;
-  const bq = Math.round(Math.abs(who.bq - b.bq) * 10) / 10;
-  const side = first ? "ahead of" : "behind";
-  // lead with BQ, the number people see; points only when the BQ gap rounds to nothing
-  const text =
-    who.score === b.score
-      ? "Tied on points with"
-      : bq >= 0.1
-        ? `${bq} BQ ${side}`
-        : `${Math.max(pts, 0.1)} points ${side}`;
-  return { text, who };
-}
 
 function Parts({ parts }: { parts: Part[] }) {
   return (
@@ -214,13 +188,14 @@ function Calendar({ start, days }: { start: string; days: number[] }) {
 
 export default async function Profile({ params }: PageProps<"/u/[id]">) {
   const { id } = await params;
-  const p = await person(id);
-  if (!p) {
-    // someone who was taken off: their old links lead to the board (pipeline/src/removed.ts)
-    if ((await release()).removed.includes(`/u/${id}/`)) redirect("/");
+  const it = await profile(id);
+  if (!it) {
+    if (await wasRemoved(`/u/${id}/`)) redirect("/");
     notFound();
   }
-  const s = await snapshot();
+  const { p, of, gap, tip, pay, more, field, around, inYear, lcGap, lcTip } =
+    it;
+  const { race, recent } = it;
   const meta = [
     p.year ? `${p.year} year` : null,
     p.dept,
@@ -229,30 +204,14 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
     .filter(Boolean)
     .join(" · ");
   const g = p.gh;
-  const recent = await personFeed(p.id, 3);
   const did = facts(p);
   const joined =
     p.gh?.parts
       .find((x) => x.key === "tenure")
       ?.detail.match(/^account (.+) old$/)?.[1] ?? null;
   const l = p.lc;
-  const N = s.board.counts.rankedGithub;
-  const NL = s.board.counts.rankedLeetcode;
   const main = g ?? l;
-  const mainBoard: BoardId = g ? "github" : "leetcode";
-  const mainN = g ? N : NL;
-  const gap = main ? await gapLine(p, mainBoard) : null;
-  const tip = main ? fastestWayUp(main.parts) : null;
-  const field = main ? await rows(mainBoard) : [];
-  const pay =
-    main?.rank && tip
-      ? payoff(
-          { score: main.score, rank: main.rank },
-          tip,
-          field.filter((r) => r.id !== p.id).map((r) => r.score),
-        )
-      : null;
-  const more = main && tip && !pay ? bqGain(main, tip) : null;
+  const mainBoard: BoardId = it.board ?? "github";
   const gain = pay
     ? {
         what: pay.what,
@@ -267,20 +226,6 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
         note: "builder quotient",
       };
   const next = main ? nextLevel(main.bq) : null;
-  const lcGap = l && g ? await gapLine(p, "leetcode") : null;
-  const lcTip = l && g ? fastestWayUp(l.parts) : null;
-  const around = main?.rank
-    ? field.filter(
-        (r) => r.rank! >= main.rank! - 3 && r.rank! <= main.rank! + 3,
-      )
-    : [];
-  // a rank among one year only means something once a few of them are here
-  const sameYear = p.year ? field.filter((r) => r.year === p.year) : [];
-  const inYear =
-    main?.rank && sameYear.length >= 5
-      ? sameYear.findIndex((r) => r.id === p.id) + 1
-      : null;
-  const race = raceOf(p, s.people, N);
   const links: [string, string, React.ReactNode, string][] = [
     ...(p.github
       ? [
@@ -326,7 +271,8 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
 
   return (
     <>
-      <JsonLd data={profileLd(p, s.generatedAt)} />
+      <PageDrawn {...it.drawn} />
+      <JsonLd data={profileLd(p, it.at)} />
       <InlineScript code={VIEW_SCRIPT} />
       {/* without scripts there is no switch to press, so show everything */}
       <noscript>
@@ -377,11 +323,11 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             <ProfileActions id={p.id} claimed={p.claimed} />
             <ShareButton
               title={`${p.name} on Builders of TIU`}
-              text={`${p.name}${g?.rank ? ` is #${g.rank} of ${N} on GitHub` : ""}${p.elsewhere ? " on Builders of TIU" : " at TIU"}`}
+              text={`${p.name}${g?.rank ? ` is #${g.rank} of ${of.github} on GitHub` : ""}${p.elsewhere ? " on Builders of TIU" : " at TIU"}`}
             />
           </div>
         </div>
-        {main && <Glance p={p} of={mainN} board={mainBoard} />}
+        {main && <Glance p={p} of={of[mainBoard]} board={mainBoard} />}
         <div className="px-did">
           {did.length > 0 && (
             <ul>
@@ -427,13 +373,14 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
             </div>
             <ul className="px-projs">
               {/* the owner's own order stands */}
-              {(g.pinned ? g.repos : await byPicture(p.github!, g.repos)).map(
+              {(g.pinned ? g.repos : byPicture(g.repos, it.projects)).map(
                 (r) => (
                   <ProjectCard
                     key={r.name}
                     id={p.id}
                     owner={p.github!}
                     repo={r}
+                    project={it.projects[r.name] ?? null}
                   />
                 ),
               )}
@@ -471,16 +418,17 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
         {main && <BadgeSection p={p} />}
       </div>
       <section className="px-wrap px-full" aria-label="All stats">
-        {main?.rank && (
+        {main && field && (
           <div className="px-stand">
             <h2>
               Everyone on the board
               <small>Each square is a student</small>
             </h2>
             <FieldChart
-              rows={field}
+              field={field.squares}
+              of={field.of}
               board={mainBoard}
-              id={p.id}
+              person={{ ...p, bq: main.bq }}
               level={main.level}
               to={pay ?? undefined}
             />
@@ -502,7 +450,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                           {gap.text}{" "}
                           <Link href={`/u/${gap.who.id}`}>{gap.who.name}</Link>
                           {inYear &&
-                            `, and #${inYear} of ${sameYear.length} in ${p.year} year`}
+                            `, and #${inYear.place} of ${inYear.of} in ${p.year} year`}
                           .
                         </>
                       ) : (
@@ -599,7 +547,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                 <div className="px-sechead">
                   <h2 id="lc-title">
                     <PixelSprite name="leetcode" size={24} /> LeetCode
-                    {l.rank ? ` · #${l.rank} of ${NL}` : " · resting"}
+                    {l.rank ? ` · #${l.rank} of ${of.leetcode}` : " · resting"}
                   </h2>
                   <Link href="/leetcode">
                     LeetCode board
@@ -611,7 +559,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                   <span>
                     BQ <b>{l.bq.toFixed(1)}</b> · {l.score.toFixed(1)} of 100
                     points
-                    {l.rank ? ` · top ${topPct(l.rank, NL)}%` : ""}
+                    {l.rank ? ` · top ${topPct(l.rank, of.leetcode)}%` : ""}
                   </span>
                 </p>
                 <div className="px-fig">

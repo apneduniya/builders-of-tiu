@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageDrawn } from "@/components/site/drawn";
 import { ClaimedTick } from "@/features/claim/claimed-tick";
 import { CONNECT } from "@/features/claim/connect";
 import { aToZ } from "@/features/students/a-to-z";
 import { CLAIMS } from "@/lib/claims";
-import { people } from "@/lib/data";
+import { drawnNow, people } from "@/lib/data";
 import "@/features/students/students.css";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default async function Students() {
   const groups = aToZ(everyone);
   return (
     <>
+      <PageDrawn {...(await drawnNow())} />
       <section className="px-wrap px-hero solo">
         <div className="px-intro">
           <h1>TIU students, A to Z</h1>

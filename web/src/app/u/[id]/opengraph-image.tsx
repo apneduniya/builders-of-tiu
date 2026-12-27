@@ -7,7 +7,7 @@ import {
   shareImage,
   Wordmark,
 } from "@/features/og/card";
-import { everyone, person, snapshot } from "@/lib/data";
+import { profile } from "@/lib/data";
 import { bq1, displayName } from "@/lib/format";
 import { LEVEL_NAME } from "@/lib/levels";
 
@@ -25,19 +25,17 @@ export default async function Image({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const p = await person((await params).id);
-  const s = await snapshot();
-  if (!p) return new Response("not found", { status: 404 });
+  const it = await profile((await params).id);
+  if (!it) return new Response("not found", { status: 404 });
+  const { p } = it;
   const b = p.gh ?? p.lc;
-  const of = p.gh ? s.board.counts.rankedGithub : s.board.counts.rankedLeetcode;
+  const of = it.of[it.board ?? "github"];
   const [photo, bg] = await Promise.all([
     photoUrl(p.id, p.avatar),
     riverPng("stand"),
   ]);
   // the board's own line on what they stand out for
-  const why =
-    (await everyone(p.gh ? "github" : "leetcode")).find((r) => r.id === p.id)
-      ?.why ?? "Just getting started";
+  const why = it.why ?? "Just getting started";
   // people send this to friends, so it only says what they'd be glad to: a newcomer's has no score, rank or week count
   const fresh = !b || b.level === "newcomer";
   const line =

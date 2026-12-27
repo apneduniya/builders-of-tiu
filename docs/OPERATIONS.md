@@ -34,7 +34,7 @@ bun run worker:fixture && bun run e2e:claims      # the whole flow against a moc
 The watcher exports the claims to `data/private/claims.json`, finishes LeetCode checks the site couldn't reach LeetCode for, and releases when something changed (`data/private/claims-pending.json` stays until it is live). The build treats claims like hand overrides, so they never change a score.
 
 ## The watcher (ADR 0015)
-Keeps the site minutes behind GitHub and LeetCode (`pipeline/src/watch.ts`). It is the user service `tiu-leaderboard-watch`: it starts with the server and starts again if it stops.
+Keeps the site minutes behind GitHub and LeetCode (`pipeline/src/watch.ts`). It is the user service `tiu-leaderboard-watch`: it starts with the server and starts again if it stops. After a release it also opens the profiles that changed, and after a deploy all of them, so visitors get them ready-made (`web/scripts/ready.ts`; `ready:` lines in its log). To have every profile drawn again, delete `data/cache/pages-builders-of-tiu-data.json` and wait for the next release.
 ```sh
 systemctl --user status tiu-leaderboard-watch
 journalctl --user -u tiu-leaderboard-watch -f      # each line: who changed, whether it went live, how long it took

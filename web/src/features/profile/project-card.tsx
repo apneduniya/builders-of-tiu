@@ -1,9 +1,9 @@
+import type { Project } from "@pipeline/projects";
 import { stackOf } from "@pipeline/stack";
 import { PixelMark } from "@/components/pixel/mark";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { asset } from "@/lib/base";
 import { nf } from "@/lib/format";
-import { projectsOf } from "@/lib/projects";
 import type { Repo } from "@/lib/types";
 import { OwnerOnly } from "./owner-only";
 import { ProjectCover } from "./project-cover";
@@ -74,24 +74,25 @@ const liveLabel = (url: string) =>
     : "Live site";
 
 /** Projects with a picture first: they say the most. Otherwise the order they came in. */
-export async function byPicture(owner: string, repos: Repo[]) {
-  const project = await projectsOf(owner);
-  const has = (r: Repo) => Number(Boolean(project(r.name)?.shot));
+export function byPicture(repos: Repo[], projects: Record<string, Project>) {
+  const has = (r: Repo) => Number(Boolean(projects[r.name]?.shot));
   return [...repos].sort((a, b) => has(b) - has(a));
 }
 
 /** One project in the gallery: what it looks like, what it is, and where to open it. Only the buttons (and a video's picture) are links. */
-export async function ProjectCard({
+export function ProjectCard({
   id,
   owner,
   repo: r,
+  project: p,
 }: {
   /** whose profile this is on */
   id: string;
   owner: string;
   repo: Repo;
+  /** its picture, stack and links (pipeline/src/projects.ts); one we haven't looked at shows its language and GitHub */
+  project: Project | null;
 }) {
-  const p = (await projectsOf(owner))(r.name);
   const stack = p?.stack.length ? p.stack : stackOf({}, [], r.lang);
   const picture = p?.shot && (
     // biome-ignore lint/performance/noImgElement: static export, images are pre-sized WebP

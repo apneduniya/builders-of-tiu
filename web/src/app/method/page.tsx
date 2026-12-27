@@ -5,8 +5,9 @@ import { LevelEmblem } from "@/components/pixel/emblem";
 import { PartIcon } from "@/components/pixel/part-icon";
 import type { PartKey } from "@/components/pixel/parts-data";
 import { Contents } from "@/components/site/contents";
+import { PageDrawn } from "@/components/site/drawn";
 import SCORING from "@/generated/scoring";
-import { snapshot } from "@/lib/data";
+import { drawnNow, snapshot } from "@/lib/data";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import { REPO } from "@/lib/stars";
 
@@ -149,6 +150,7 @@ export default async function Method() {
   const { body, changelog } = scoring();
   return (
     <div className="px-wrap">
+      <PageDrawn {...(await drawnNow())} />
       <header className="px-mdt px-mhead">
         <h1>How ranking works</h1>
         <p>

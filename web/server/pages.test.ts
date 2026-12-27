@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { pagesFor, pinCards } from "./me";
-import { isInternal, sameKey } from "./pages";
+import { isInternal, outOfDate, sameKey } from "./pages";
 
 const K = "k".repeat(32);
 describe("redrawing", () => {
@@ -18,6 +18,24 @@ describe("redrawing", () => {
   test("the inside address is told apart", () => {
     expect(isInternal("/internal/revalidate/")).toBe(true);
     expect(isInternal("/u/internal/")).toBe(false);
+  });
+  test("a release leaves everyone's own page alone but the ones it names", () => {
+    expect(outOfDate({ profiles: ["alice", "bob-2"], frame: false })).toEqual([
+      "release",
+      "owner:alice",
+      "owner:bob-2",
+    ]);
+    expect(outOfDate({ profiles: [], frame: true })).toEqual([
+      "release",
+      "frame",
+    ]);
+  });
+  test("without the names, or with something else for them, all go", () => {
+    for (const profiles of [undefined, "alice", [1], ["a/../b"], ["owner:x y"]])
+      expect(outOfDate({ profiles })).toEqual(["release", "frame", "profiles"]);
+  });
+  test("a few can be drawn again on their own", () => {
+    expect(outOfDate({ again: ["alice"] })).toEqual(["owner:alice"]);
   });
   test("projects redraw their owner's page, the rest the boards too", () => {
     expect(pagesFor({ pins: "[]" }, "alice")).toEqual(["owner:alice"]);

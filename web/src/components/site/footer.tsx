@@ -2,19 +2,17 @@ import Link from "next/link";
 import { Heart } from "@/components/pixel/heart";
 import { PixelMark } from "@/components/pixel/mark";
 import { CLAIMS } from "@/lib/claims";
-import { people } from "@/lib/data";
+import { frame } from "@/lib/data";
+import { MAKER } from "@/lib/frame";
 import { REPO } from "@/lib/stars";
 import { Avatar } from "./avatar";
 import { WallView } from "./wall-view";
 
-const MAKER = "apneduniya";
-
 export async function SiteFooter() {
-  const all = await people();
-  const maker = all.find((p) => p.id === MAKER);
+  const { people, maker } = await frame();
   return (
     <footer className="px-foot">
-      <WallView n={all.length}>
+      <WallView n={people}>
         <nav aria-label="Footer" className="px-foot-in">
           <div>
             <Link href="/" className="px-brand">
@@ -48,9 +46,7 @@ export async function SiteFooter() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            {maker?.avatar && (
-              <Avatar id={MAKER} name={maker.name} has size={24} />
-            )}
+            {maker && <Avatar id={MAKER} name={maker} has size={24} />}
             <span>Adarsh Gupta</span>
           </a>
         </p>

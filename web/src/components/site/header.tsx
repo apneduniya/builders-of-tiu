@@ -3,7 +3,7 @@ import { PixelMark } from "@/components/pixel/mark";
 import { Account } from "@/features/claim/account";
 import { SearchCommand } from "@/features/search/search-command";
 import { CLAIMS } from "@/lib/claims";
-import { repoStars } from "@/lib/repo";
+import { frame } from "@/lib/data";
 import { starCount } from "@/lib/stars";
 import { InlineScript } from "./inline-script";
 import { MobileMenu } from "./mobile-menu";
@@ -16,7 +16,7 @@ const SIGNED_IN =
   'if(/(^|; *)bt_in=[^;]/.test(document.cookie))document.documentElement.setAttribute("data-in","")';
 
 export async function SiteHeader() {
-  const stars = await repoStars();
+  const { stars } = await frame();
   return (
     <header className="px-header relative z-40 bg-white">
       {CLAIMS && <InlineScript code={SIGNED_IN} />}

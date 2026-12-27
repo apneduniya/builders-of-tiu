@@ -1046,6 +1046,53 @@ for (const why of ["the connection is gone", "new code is live"] as const)
     }
   });
 
+for (const changes of [false, true])
+  test(`an open profile is drawn again only when a release changes it (${changes ? "changed" : "the same"})`, async ({
+    page,
+    request,
+  }) => {
+    const { pages } = (await (await request.get("pages.json")).json()) as {
+      pages: Record<string, string>;
+    };
+    const [id, code] = Object.entries(pages)[3]!;
+    await page.clock.install();
+    await page.goto(`u/${id}/`);
+    let asked = 0;
+    let refreshed = 0;
+    await publish(page);
+    await page.route("**/pages.json", (r) => {
+      asked++;
+      return r.fulfill({
+        json: {
+          version: "new",
+          pages: { ...pages, [id]: changes ? "0000000000" : code },
+        },
+      });
+    });
+    page.on("request", (r) => {
+      const h = r.headers();
+      if (
+        h.rsc &&
+        !h["next-router-prefetch"] &&
+        new URL(r.url()).pathname === `/u/${id}/`
+      )
+        refreshed++;
+    });
+    await expect
+      .poll(async () => {
+        await away(page, 120_000);
+        return asked;
+      })
+      .toBeGreaterThan(0);
+    for (let i = 0; i < 6; i++) {
+      await page.clock.fastForward(3_000);
+      await page.waitForTimeout(80);
+    }
+    expect(asked).toBe(1); // once for a release
+    if (changes) expect(refreshed).toBeGreaterThan(0);
+    else expect(refreshed).toBe(0);
+  });
+
 test("a browser never shows its old copy of a page without asking", async ({
   request,
 }) => {
@@ -1057,6 +1104,7 @@ test("a browser never shows its old copy of a page without asking", async ({
     ["feed.json", {}],
     ["rows/github/", {}],
     ["version.json", {}],
+    ["pages.json", {}],
   ] as const) {
     const res = await request.get(path, { headers });
     expect(res.status()).toBe(200);

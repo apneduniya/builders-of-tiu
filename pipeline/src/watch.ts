@@ -9,7 +9,7 @@
 //
 // And it works through whoever changed, a few at a time, the people who are waiting for it first: fetch.ts asks about them
 // again, build.ts ranks everyone, and web/scripts/release.ts puts the result live. Nothing is released when nothing on the
-// site would change. SIGUSR1 asks for a round now: someone was taken off by hand (docs/OPERATIONS.md).
+// site would change. Then web/scripts/ready.ts opens the profiles it did change, so no visitor waits for one to be drawn. SIGUSR1 asks for a round now: someone was taken off by hand (docs/OPERATIONS.md).
 import { createHash } from "node:crypto";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +23,7 @@ import type { Unsafe } from "./safe-links";
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
-const EVERY = { claims: 5 * SECOND, look: 2 * MINUTE, codes: 5 * MINUTE, stars: 10 * MINUTE, oldest: 3 * MINUTE, projects: 30 * MINUTE, day: 24 * HOUR };
+const EVERY = { claims: 5 * SECOND, ready: 2 * MINUTE, look: 2 * MINUTE, codes: 5 * MINUTE, stars: 10 * MINUTE, oldest: 3 * MINUTE, projects: 30 * MINUTE, day: 24 * HOUR };
 /** People fetched in one go: few, so someone who has just joined never waits behind many. */
 const BATCH = 6;
 /** A few usually take under a minute: after this they go one by one (line.ts). One huge account alone may take longer,
@@ -211,6 +211,15 @@ async function main() {
         picturing = null;
       });
   };
+  let readying: Promise<unknown> | null = null;
+  /** Has the profiles that changed drawn before anyone asks for them: a few after a release, everyone after a deploy. */
+  const ready = () => {
+    readying ??= step(["bun", "scripts/ready.ts", "--bucket", process.env.RELEASE_BUCKET!, "--site", process.env.RELEASE_SITE!], {}, WEB)
+      .then((out) => out.trim() && log(out.trim().split("\n").at(-1)!), (e) => log((e as Error).message))
+      .finally(() => {
+        readying = null;
+      });
+  };
   let failing = 0;
   /** something changed that the next round should show */
   let poked = false;
@@ -234,6 +243,7 @@ async function main() {
         s.at.day = Date.now();
         void newDay().then(() => (poked = true), (e) => log((e as Error).message));
       }
+      if (!readying && due("ready")) ready();
       if (!picturing && due("projects")) picture("--most", String(PROJECTS));
       const claims = await claimsMark();
       // the queue is otherwise empty, so this is the time for whoever was asked about longest ago
@@ -248,6 +258,7 @@ async function main() {
         const asked = await work(s, claims);
         // pictures of projects someone just picked follow with the next release
         if (asked) picture("--new");
+        ready();
       }
       failing = 0;
     } catch (e) {

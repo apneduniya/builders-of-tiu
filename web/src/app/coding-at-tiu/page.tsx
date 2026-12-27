@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PartIcon } from "@/components/pixel/part-icon";
+import { PageDrawn } from "@/components/site/drawn";
 import { JsonLd } from "@/components/site/json-ld";
 import { CONNECT } from "@/features/claim/connect";
 import { codingNumbers } from "@/features/guides/numbers";
 import { WinsList } from "@/features/guides/wins-list";
 import { CLAIMS } from "@/lib/claims";
-import { people, snapshot } from "@/lib/data";
+import { drawnNow, people, snapshot } from "@/lib/data";
 import { nf } from "@/lib/format";
 import { articleLd } from "@/lib/structured-data";
 import "@/features/guides/guides.css";
@@ -37,6 +38,7 @@ export default async function CodingAtTiu() {
   ];
   return (
     <>
+      <PageDrawn {...(await drawnNow())} />
       <JsonLd
         data={articleLd(TITLE, "/coding-at-tiu/", "2026-12-24", generatedAt)}
       />
