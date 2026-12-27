@@ -42,3 +42,6 @@
     width: calc(100% - 4px);
   }
 }
+.px-sec > p.px-bdg-also {
+  margin-top: 24px;
+}

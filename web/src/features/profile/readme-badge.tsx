@@ -15,7 +15,6 @@ export function ReadmeBadge({
   line: string;
   snippet: string;
 }) {
-  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   return (
     <div className="px-bdg">
       {/* biome-ignore lint/performance/noImgElement: a static file, already the right size */}
@@ -26,13 +25,29 @@ export function ReadmeBadge({
         height={60}
         loading="lazy"
       />
-      <code>{snippet}</code>
+      <CopyLine text={snippet} what="code" />
+    </div>
+  );
+}
+
+/** Something to paste elsewhere, on one line, and the button that copies it. */
+export function CopyLine({
+  text,
+  what,
+}: {
+  text: string;
+  what: "code" | "link";
+}) {
+  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
+  return (
+    <>
+      <code>{text}</code>
       <button
         type="button"
         className="px-btn"
         onClick={async () => {
           try {
-            await navigator.clipboard.writeText(snippet);
+            await navigator.clipboard.writeText(text);
             setCopied("ok");
           } catch {
             setCopied("failed");
@@ -49,10 +64,10 @@ export function ReadmeBadge({
           {copied === "ok"
             ? "Copied"
             : copied === "failed"
-              ? "Select the code to copy"
-              : "Copy code"}
+              ? `Select the ${what} to copy`
+              : `Copy ${what}`}
         </span>
       </button>
-    </div>
+    </>
   );
 }
