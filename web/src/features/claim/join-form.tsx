@@ -84,6 +84,10 @@ export function JoinForm() {
           <PixelSprite name="github" size={18} />
           Connect GitHub
         </a>
+        <p className="px-fine">
+          Builders of TIU is made by a TIU student. It isn&apos;t run by GitHub
+          or the university.
+        </p>
       </>
     );
 

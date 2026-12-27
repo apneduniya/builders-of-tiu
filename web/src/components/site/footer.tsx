@@ -55,7 +55,8 @@ export async function SiteFooter() {
           </a>
         </p>
         <p className="px-foot-note">
-          We record how the site is used to improve it.
+          Made by a TIU student. Not run by GitHub or the university. We record
+          how the site is used to improve it.
         </p>
       </WallView>
     </footer>

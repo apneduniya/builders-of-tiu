@@ -119,9 +119,10 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
             </button>
           </form>
           <p className="px-fine">
-            GitHub asks you to confirm next. After that, your visits here are
-            recorded with your GitHub name. You can unclaim later, which deletes
-            your details and email.
+            Builders of TIU is made by a TIU student. It isn&apos;t run by
+            GitHub or the university. GitHub asks you to confirm next. After
+            that, your visits here are recorded with your GitHub name. You can
+            unclaim later, which deletes your details and email.
           </p>
         </>
       )}
