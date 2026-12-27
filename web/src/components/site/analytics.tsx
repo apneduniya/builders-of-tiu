@@ -21,11 +21,12 @@ type PostHog = typeof import("posthog-js/dist/module.slim").default;
  * the code, then the start (pages and clicks count from here), and the recorder last (startRecording).
  */
 async function startPostHog(key: string): Promise<PostHog> {
-  // these two put themselves where posthog-js looks, so it never fetches a script from elsewhere
+  // the last two put themselves where posthog-js looks, so it never fetches a script from elsewhere
   const [{ default: posthog }, { parts }] = await Promise.all([
     import("posthog-js/dist/module.slim"),
     import("@/lib/posthog-parts"),
     import("posthog-js/dist/dead-clicks-autocapture"),
+    import("posthog-js/dist/web-vitals"),
   ]);
   await idle();
   posthog.init(key, {
@@ -39,6 +40,14 @@ async function startPostHog(key: string): Promise<PostHog> {
     autocapture: true,
     capture_heatmaps: true,
     capture_dead_clicks: true,
+    // how fast the page came, answered and held still; the browser kept what happened before we asked
+    // (which element it was takes a script twice the size, and the recording shows it)
+    capture_performance: { web_vitals: true, web_vitals_attribution: false },
+    capture_exceptions: {
+      capture_unhandled_errors: true,
+      capture_unhandled_rejections: true,
+      capture_console_errors: false,
+    },
     disable_session_recording: true, // until startRecording
     session_recording: {
       maskAllInputs: true,
@@ -76,6 +85,22 @@ async function startRecording(
 }
 const RECORD_ANYWAY_MS = 4000;
 
+/** Errors from before PostHog runs, a few at most: a page that breaks as it starts is the one we most need to hear of. */
+function earlyErrors() {
+  const seen: unknown[] = [];
+  const keep = (e: ErrorEvent | PromiseRejectionEvent) => {
+    const what = "reason" in e ? e.reason : e.error;
+    if (what && seen.length < 5) seen.push(what);
+  };
+  window.addEventListener("error", keep);
+  window.addEventListener("unhandledrejection", keep);
+  return () => {
+    window.removeEventListener("error", keep);
+    window.removeEventListener("unhandledrejection", keep);
+    return seen.splice(0);
+  };
+}
+
 /** Visits carry the GitHub name of whoever is signed in; signing out starts a new, nameless visitor. */
 function nameVisitor(posthog: PostHog, session: string | null) {
   const named = posthog.get_property("$user_id") as string | undefined;
@@ -103,11 +128,14 @@ export function Analytics() {
     let off = () => {};
     let gone = false;
     const touch = touched();
+    const early = earlyErrors();
     const t = setTimeout(() => {
       startPostHog(KEY)
         .then((posthog) => {
+          const errors = early();
           if (gone) return;
           nameVisitor(posthog, usePage.getState().session);
+          for (const e of errors) posthog.captureException(e);
           off = usePage.subscribe((s, was) => {
             if (s.session !== was.session) nameVisitor(posthog, s.session);
           });
@@ -118,6 +146,7 @@ export function Analytics() {
     return () => {
       gone = true;
       clearTimeout(t);
+      early();
       off();
     };
   }, []);

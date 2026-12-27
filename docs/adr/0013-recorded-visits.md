@@ -19,3 +19,10 @@ The site had just launched. PostHog's cookieless mode counted visits, but a brow
 
 ## Changed 25 Dec 2026: the recorder waits for a touch
 Starting everything 1.5 s after load froze a mid-range phone for up to two seconds, because the recorder first copies the whole page. PostHog now starts when the browser is idle, so pages and clicks count as before. The recorder starts at the first pause after someone scrolls, taps, types or moves the mouse, or by itself after about 6 s (`lib/quiet.ts`). The only visits without a replay are shorter than that with nobody touching the page: a still picture.
+
+## Changed 27 Dec 2026: errors and speed
+We heard about slow and broken pages only from people who wrote to us. Two things more are sent, through the same address and with the same visit:
+- **JavaScript errors** nobody caught: the message and where in our code. Up to five from before PostHog runs are kept and sent once it does. Queries and email addresses are taken out first (`lib/analytics.ts`). What is only printed to the console isn't sent.
+- **Web vitals**: how long until the page showed (FCP, LCP), how fast it answered a tap (INP) and how much it jumped (CLS). The browser remembers them, so PostHog can still start late and never be why a page is slow.
+
+Not chosen: turning these on in PostHog's settings. What is collected is decided here, in the code, where it can be read.

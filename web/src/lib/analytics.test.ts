@@ -39,3 +39,25 @@ test("every address in an event is cleaned, wherever it is", () => {
   expect(out.$set_once.$initial_current_url).toBe(clean);
   expect(out.properties.$snapshot_data[0]!.href).toBe(u);
 });
+
+test("an error keeps what went wrong, without queries or emails", () => {
+  const { $exception_list: list } = cleanEvent({
+    $exception_list: [
+      {
+        type: "TypeError",
+        value:
+          'Failed to fetch https://x.example/api/?code=1, got "a.b@mail.example"',
+        stacktrace: { frames: [{ filename: "https://x.example/a.js?v=2" }] },
+      },
+      { type: "Error" },
+    ],
+  });
+  expect(list).toEqual([
+    {
+      type: "TypeError",
+      value: 'Failed to fetch https://x.example/api/ got "[email]"',
+      stacktrace: { frames: [{ filename: "https://x.example/a.js" }] },
+    },
+    { type: "Error" },
+  ] as typeof list);
+});
