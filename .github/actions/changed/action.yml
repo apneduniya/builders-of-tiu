@@ -30,10 +30,10 @@ runs:
         fi
         files=$(git diff --name-only "$base" HEAD)
         echo "$files"
-        has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
+        has() { if grep -qE "$1" <<<"$files"; then echo true; else echo false; fi; }
         echo "code=$(has '^(web|pipeline)/|^\.github/(workflows|actions)/')" >> "$GITHUB_OUTPUT"
         # anything that can change what the browser sees; unit tests and the claim API have their own jobs
-        site=$(echo "$files" | grep -E '^(web/|pipeline/src/|\.github/(workflows|actions)/)' \
-          | grep -vE '\.test\.ts$|^web/(functions|server|migrations|e2e-claims|test/worker)/' | head -1)
+        site=$(grep -E '^(web/|pipeline/src/|\.github/(workflows|actions)/)' <<<"$files" \
+          | grep -vE '\.test\.ts$|^web/(functions|server|migrations|e2e-claims|test/worker)/' || true)
         echo "site=$([ -n "$site" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
         echo "claims=$(has '^web/(functions|server|migrations|e2e-claims|test/worker)/|^web/src/(features/claim|lib/claims)|^pipeline/src/claims|^web/(worker|open-next\.config)\.ts|^web/wrangler\.|^web/scripts/(worker-build|sheets)|^web/src/(lib/(release|edits|claim-index|cloudflare|first-paint|browser-copy|data|profile|frame|rows)|app/internal)|^web/playwright\.claims|^\.github/(workflows|actions)/')" >> "$GITHUB_OUTPUT"
