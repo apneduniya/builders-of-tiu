@@ -1,7 +1,127 @@
 /* /projects and a project's own page: the site's main column and rail, starting on one ink rule */
+/* the gallery, three across as on a profile: the picture, then three short lines that never wrap */
 .px-pj-all {
-  padding-top: 16px;
-  padding-bottom: 64px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 44px 20px;
+  margin: 0;
+  padding: 28px 0 64px;
+  list-style: none;
+}
+/* Activity's switches; there they reach over the rail, and this page has none */
+.px-fd-chips.px-pj-chips {
+  margin: 28px 0 0;
+}
+@media (max-width: 640px) {
+  /* one row to swipe, so the first project is on the first screen; the cut switch says there are more */
+  .px-fd-chips.px-pj-chips {
+    flex-wrap: nowrap;
+    margin-top: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .px-pj-chips .px-chip {
+    flex: none;
+  }
+}
+/* the switches (project-filter.tsx) hide what isn't for the chosen thing */
+.px-pj-all[data-filter="tools"] > :not([data-kind="tools"]),
+.px-pj-all[data-filter="health"] > :not([data-kind="health"]),
+.px-pj-all[data-filter="money"] > :not([data-kind="money"]),
+.px-pj-all[data-filter="daily"] > :not([data-kind="daily"]),
+.px-pj-all[data-filter="public"] > :not([data-kind="public"]),
+.px-pj-all[data-filter="study"] > :not([data-kind="study"]),
+.px-pj-all[data-filter="fun"] > :not([data-kind="fun"]) {
+  display: none;
+}
+.px-tile-pj {
+  position: relative;
+  min-width: 0;
+}
+.px-tile-pj .shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 5;
+  border: 1px solid rgba(17, 17, 20, 0.1);
+  border-radius: var(--px-r-l);
+  object-fit: cover;
+  transition: border-color var(--px-t-press) var(--px-ease-out);
+}
+.px-tile-pj h2 {
+  margin: 14px 0 0;
+  overflow: hidden;
+  font: 600 18px / 24px var(--px-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.px-tile-pj h2 a {
+  color: var(--px-ink);
+}
+/* the whole tile is the project's link; the maker's name stands above it */
+.px-tile-pj h2 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--px-r-l);
+}
+.px-tile-pj h2 a:focus-visible {
+  outline: none;
+}
+.px-tile-pj h2 a:focus-visible::after {
+  outline: 2px solid var(--px-blue);
+  outline-offset: 4px;
+}
+.px-tile-pj p {
+  margin: 2px 0 0;
+  color: var(--px-text);
+  font-size: 15px;
+  line-height: 22px;
+}
+.px-tile-pj .who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.px-tile-pj .who a {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--px-ink-2);
+  font-size: 14px;
+  line-height: 24px; /* tall enough to press */
+}
+.px-tile-pj .who a > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (hover: hover) {
+  .px-tile-pj:hover .shot {
+    border-color: var(--px-ink);
+  }
+  .px-tile-pj .who a:hover {
+    color: var(--px-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
+@media (max-width: 980px) {
+  .px-pj-all {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .px-pj-all {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding-top: 24px;
+  }
 }
 .px-pj-intro h1 {
   overflow-wrap: anywhere;

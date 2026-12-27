@@ -13,7 +13,7 @@ import { asset } from "@/lib/base";
 import { profile } from "@/lib/data";
 import { displayName, nf, plural } from "@/lib/format";
 import type { Crew } from "@/lib/profile";
-import { projectPage, projectSlug } from "@/lib/project-pages";
+import { projectIntro, projectPage, projectSlug } from "@/lib/project-pages";
 import { STACK } from "@/lib/stack-names";
 import { projectLd } from "@/lib/structured-data";
 import "@/features/projects/projects.css";
@@ -64,7 +64,7 @@ export default async function ProjectPage(props: Params) {
           {
             name: r.name,
             page,
-            what: r.description,
+            what: projectIntro(p.github!, r.name)?.does,
             shot: it.projects[r.name]!.shot,
           },
         ]
