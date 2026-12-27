@@ -10,9 +10,8 @@ wrangler() { node node_modules/wrangler/bin/wrangler.js "$@"; }
 here=(-c wrangler.live.jsonc --local --persist-to "$STATE")
 wrangler d1 migrations apply DB "${here[@]}" >/dev/null
 bun test/worker/seed.ts "$STATE/seed"
-for f in releases/fixture.json releases/fixture-2.json claim-index.json current.json; do
-  wrangler r2 object put "builders-of-tiu-preview-data/$f" --file "$STATE/seed/$f" "${here[@]}" >/dev/null
-done
+# all files in one go: each start of wrangler takes a second or more. Not beside the line above: they share a SQLite file
+wrangler r2 bulk put builders-of-tiu-preview-data --filename "$STATE/seed/files.json" "${here[@]}" >/dev/null
 # test-only secrets; the app key is a throwaway made for this run
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$STATE/app.pem" 2>/dev/null
 {
