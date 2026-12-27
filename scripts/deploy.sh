@@ -83,7 +83,7 @@ back() {
 }
 
 main() {
-  local have changed
+  local have changed site files
   exec 9>"$STATE.lock"
   flock -n 9 || exit 0 # one is running
   git -C "$ROOT" fetch -q origin main || { say "GitHub didn't answer"; exit 0; }
@@ -101,10 +101,14 @@ main() {
   # docs alone change nothing on the site, except the scoring rules, which /method shows
   changed=yes
   if [ -n "$have" ] && git -C "$ROOT" diff --quiet "$have" "$want" -- web pipeline docs/SCORING.md; then changed=; fi
-  [ -z "$changed" ] || publish
+  # tests, and what only the services run, change no page either: they need no build, no deploy and no page drawn again
+  site=$changed
+  if [ -n "$changed" ] && [ -n "$have" ] && files=$(git -C "$ROOT" diff --name-only --no-renames "$have" "$want" | bun "$ROOT/web/scripts/site-files.ts") && [ -z "$files" ]; then site=; fi
+  [ -z "$site" ] || publish
 
   # the site has it: now the code under the services
-  after="The new site is live, but the watcher still runs the old code."
+  after="The watcher still runs the old code."
+  [ -z "$site" ] || after="The new site is live, but the watcher still runs the old code."
   [ "$(git -C "$ROOT" branch --show-current)" = main ] || fail "$ROOT isn't on main"
   [ -z "$changed" ] || systemctl --user stop tiu-leaderboard-{watch,instant}.service
   if ! git -C "$ROOT" merge -q --ff-only "$want" || ! { [ -z "$changed" ] || packages "$ROOT"; }; then
@@ -114,7 +118,7 @@ main() {
   [ -z "$changed" ] || systemctl --user start tiu-leaderboard-{watch,instant}.service
   echo "$want" > "$STATE.live"
   rm -f "$STATE.failed"
-  say "live: $(git -C "$ROOT" log -1 --format=%h "$want")${changed:+, site and services}"
+  say "live: $(git -C "$ROOT" log -1 --format=%h "$want")${site:+, site}${changed:+, services}"
 }
 main "$@"
 exit
