@@ -37,6 +37,18 @@
   .px-pj-chips .px-chip {
     flex: none;
   }
+  /* asked for all of them: all in sight */
+  .px-fd-chips.px-pj-chips[data-open] {
+    flex-wrap: wrap;
+  }
+}
+/* the rest of the tags: no fill, since it isn't one of them */
+.px-pj-chips .more {
+  background: none;
+  box-shadow: none;
+}
+.px-pj-chips .more[aria-expanded="true"] svg {
+  transform: scaleY(-1);
 }
 /* a finger can't point, so on a phone the picture plays once as its switch is chosen */
 @media (hover: none) and (prefers-reduced-motion: no-preference) {

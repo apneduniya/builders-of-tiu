@@ -85,7 +85,7 @@ export function moreLike(page: string, all: Tile[], n = 3): Tile[] {
     .map((x) => x.t);
 }
 
-/** The tags these have: ours in their own order, then the ones people wrote, most used first. */
+/** The tags these have, most used first, and ours before people's own when as many use them. */
 export function tagsOf(all: Tile[]): (Tag & { n: number })[] {
   const by = new Map<string, Tag & { n: number }>();
   for (const { kind, tag } of all) {
@@ -94,6 +94,6 @@ export function tagsOf(all: Tile[]): (Tag & { n: number })[] {
   }
   const order: string[] = [...Object.keys(PROJECT_KINDS), "other"];
   return [...by.values()].sort(
-    (a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.n - a.n,
+    (a, b) => b.n - a.n || order.indexOf(a.kind) - order.indexOf(b.kind),
   );
 }
