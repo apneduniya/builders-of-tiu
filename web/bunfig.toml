@@ -1,0 +1,4 @@
+[test]
+# Next looks for AsyncLocalStorage once, when it is first loaded, and does without it from then on. Its own server loads this
+# file before any other for that reason. Without it, whether a test passes depends on which file ran before it.
+preload = ["next/dist/server/node-environment-baseline"]

@@ -24,7 +24,6 @@ const near = {
 };
 mock.module("server-only", () => ({}));
 Object.assign(globalThis, {
-  AsyncLocalStorage,
   __openNextAls: new AsyncLocalStorage(),
   nextVersion: "16.5.3",
   openNextConfig: {},
