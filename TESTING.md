@@ -22,10 +22,11 @@ The development VPS has 4 cores and 8 GB shared with T3 and the model proxy. **C
 
 ## In CI (`.github/workflows/ci.yml`, on every PR and push to main)
 
-1. **changes**: works out which jobs are needed for what changed since the last commit on `main` that passed. The other three then run side by side.
-2. **fast**: pipeline typecheck and tests, site typecheck, lint and unit tests. Runs for any code change.
-3. **e2e**: builds from the synthetic snapshot and serves it as the Worker would, each page carrying its own CSS (`web/test/site/serve.ts`, ADR 0016), then every browser test on desktop and the `@phone` tests on a phone, with axe. Skipped when only unit tests or the claim API changed.
-4. **claims**: builds the Worker and runs the whole claim flow against it (`wrangler dev`, with a local database, a local bucket and a mock GitHub), including that a saved change is on the public pages at once. Five machines share the tests, each with a Worker and a database of its own (`--shard`; a `describe.serial` block stays together, so keep blocks short and free of each other). Only when claim or Worker code changes.
+All jobs start at once. Each first works out whether its tests are needed for what changed since the last commit on `main` that passed (`.github/actions/changed`).
+
+1. **fast**: pipeline typecheck and tests, site typecheck, lint and unit tests. Runs for any code change.
+2. **e2e**: builds from the synthetic snapshot and serves it as the Worker would, each page carrying its own CSS (`web/test/site/serve.ts`, ADR 0016), then every browser test on desktop and the `@phone` tests on a phone, with axe. Skipped when only unit tests or the claim API changed.
+3. **claims**: builds the Worker and runs the whole claim flow against it (`wrangler dev`, with a local database, a local bucket and a mock GitHub), including that a saved change is on the public pages at once. Five machines share the tests, each with a Worker and a database of its own (`--shard`; a `describe.serial` block stays together, so keep blocks short and free of each other). Only when claim or Worker code changes.
 
 The public repo gets free runners, so two of them share the e2e tests (`--shard`). A newer push cancels the older run. A failed browser job uploads the Playwright report.
 
