@@ -3,8 +3,10 @@ import { beforeEach, expect, mock, spyOn, test } from "bun:test";
 
 type Asked = { path: string; done: () => void; fail: () => void };
 let asked: Asked[] = [];
-/** the lists stay unfinished until the test says so; everything else is drawn at once */
+/** these stay unfinished until the test says so; everything else is drawn at once */
 const LISTS = ["/rows/github/", "/search-index.json", "/claim-index.json"];
+const JOINING = ["/claim/join/", "/welcome/"];
+const LATER = [...LISTS, ...JOINING];
 mock.module("../.open-next/worker.js", () => ({
   default: {
     fetch: (req: Request) => {
@@ -12,7 +14,7 @@ mock.module("../.open-next/worker.js", () => ({
       return new Promise<Response>((resolve, reject) => {
         const done = () => resolve(new Response("drawn"));
         asked.push({ path, done, fail: () => reject(new Error("no")) });
-        if (!LISTS.includes(path)) done();
+        if (!LATER.includes(path)) done();
       });
     },
   },
@@ -69,18 +71,34 @@ test("a release answers without waiting for the lists, then draws them one at a 
   expect(paths()).toHaveLength(BEFORE.length + 1 + LISTS.length);
 });
 
-test("a list that fails changes neither the answer nor the lists after it", async () => {
+test("one that fails changes neither the answer nor what is drawn after it", async () => {
   const log = spyOn(console, "error").mockImplementation(() => {});
   const res = await goLive({ version: "v2" });
   expect(res.status).toBe(200);
-  for (const _ of LISTS) {
+  for (const _ of LATER) {
     await settle();
     asked.at(-1)!.fail();
   }
   await Promise.all(later); // rejects if one got out
-  expect(paths().slice(-3)).toEqual(LISTS);
-  expect(log).toHaveBeenCalledTimes(3);
+  expect(paths().slice(-LATER.length)).toEqual(LATER);
+  expect(log).toHaveBeenCalledTimes(LATER.length);
   log.mockRestore();
+});
+
+// as a visitor asks for them: with the slash, or what is kept is a redirect. {} is a deploy
+test.each([
+  {},
+  { version: "v2", profiles: [], frame: true },
+])("the two pages of joining come after the lists, one at a time: %j", async (body) => {
+  await goLive(body);
+  asked = asked.filter((a) => LATER.includes(a.path));
+  for (let i = 0; i < LATER.length; i++) {
+    await settle();
+    expect(paths()).toEqual(LATER.slice(0, i + 1));
+    asked.at(-1)!.done();
+  }
+  await Promise.all(later);
+  expect(paths()).toEqual(LATER);
 });
 
 test("a deploy draws them too, a few people's own pages don't", async () => {
