@@ -53,11 +53,30 @@ if (!arg.bucket || !arg.site || !token || !key)
     "needs --bucket, --site, CLOUDFLARE_API_TOKEN and RELEASE_KEY",
   );
 
+/** The network drops one now and then; a release shouldn't fail for it. */
+async function kept<T>(
+  what: string,
+  f: () => Promise<T>,
+  most = 4,
+): Promise<T> {
+  for (let tries = 1; ; tries++)
+    try {
+      return await f();
+    } catch (e) {
+      if (tries === most)
+        throw new Error(
+          `${what}: ${(e as { code?: string }).code ?? ""} ${(e as Error).message}`,
+        );
+      await Bun.sleep(300 * 2 ** tries);
+    }
+}
 async function cf<T>(path: string): Promise<T> {
-  const r = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(15_000),
-  });
+  const r = await kept(`cloudflare ${path.split("/")[1]}`, () =>
+    fetch(`https://api.cloudflare.com/client/v4${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(5_000),
+    }),
+  );
   const b = (await r.json()) as { success: boolean; result: T };
   if (!b.success)
     throw new Error(`cloudflare ${path.split("/")[1]}: ${r.status}`);
@@ -78,19 +97,6 @@ const s3 = new S3Client({
   bucket: arg.bucket,
 });
 
-/** The network drops one now and then; a release shouldn't fail for it. */
-async function kept<T>(what: string, f: () => Promise<T>): Promise<T> {
-  for (let tries = 1; ; tries++)
-    try {
-      return await f();
-    } catch (e) {
-      if (tries === 4)
-        throw new Error(
-          `${what}: ${(e as { code?: string }).code ?? ""} ${(e as Error).message}`,
-        );
-      await Bun.sleep(300 * 2 ** tries);
-    }
-}
 const put = (key: string, body: string | Buffer, type?: string) =>
   kept(`upload ${key}`, () => s3.write(key, body, type ? { type } : {}));
 const drop = (key: string) => kept(`delete ${key}`, () => s3.delete(key));
@@ -265,19 +271,25 @@ const changed = known
       (id) => pages[id] !== known.pages[id],
     )
   : null;
-const live = await fetch(new URL("/internal/release", arg.site), {
-  method: "POST",
-  headers: {
-    Authorization: `Bearer ${key}`,
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
-    version,
-    people,
-    ...(known && { profiles: changed, frame: frame !== known.frame }),
-  }),
-  signal: AbortSignal.timeout(30_000),
-});
+// going live twice is the same as once
+const live = await kept(
+  "going live",
+  () =>
+    fetch(new URL("/internal/release", arg.site), {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        version,
+        people,
+        ...(known && { profiles: changed, frame: frame !== known.frame }),
+      }),
+      signal: AbortSignal.timeout(30_000),
+    }),
+  2,
+);
 if (!live.ok)
   throw new Error(
     `the site refused the release: ${live.status} ${(await live.text()).slice(0, 200)}`,
