@@ -220,12 +220,15 @@ test("find yourself: search opens with / and goes to a profile @phone", async ({
 
 test("'This is me' (or the signed-in owner) pins the person on the board", async ({
   page,
+  request,
 }) => {
   await page.goto("./");
+  // someone nobody has claimed: the made-up students change places from day to day
   const firstRow = page
     .getByRole("list", { name: "ranked students" })
     .locator("> li[data-id]")
-    .nth(5)
+    .filter({ hasNot: page.locator(".px-tick") })
+    .nth(4)
     .getByRole("link")
     .first();
   const name = (await firstRow.locator("b").first().textContent())
@@ -259,7 +262,9 @@ test("'This is me' (or the signed-in owner) pins the person on the board", async
   const mine = page.locator(`[data-board-list] > li[data-name="${name}"]`);
   await expect(mine.locator(".px-you")).toBeVisible();
   const chip = page.getByRole("button", { name: "go to your row" });
-  await expect(chip).toContainText("#6");
+  const rows = await (await request.get("rows/github")).json();
+  const { rank } = rows.find((r: { name: string }) => r.name === name);
+  await expect(chip).toContainText(`#${rank}`);
   await chip.click();
   await expect(mine.locator(".px-nm")).toBeFocused();
   await expect(mine).toBeInViewport();

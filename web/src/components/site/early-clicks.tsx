@@ -9,9 +9,10 @@ type Early = {
 
 // Runs as the page is read, long before React on a slow phone. Links work by themselves; a button or switch does nothing
 // yet. Pressing a label also presses its input, which comes second and is the one kept.
-// React marks the document the moment it takes the page over. From then on it answers presses itself, also on parts it
-// hasn't reached yet, so those aren't kept: pressed a second time, a menu would open and close again.
-const KEEP = `(function(d){var b=null;function k(e){b=Object.keys(d).some(function(n){return n.indexOf("__reactContainer$")===0})?null:e.target.closest&&e.target.closest("button,input[type=radio]")}d.addEventListener("click",k,true);window.__early=function(){d.removeEventListener("click",k,true);return b}})(document)`;
+// React marks the document the moment it takes the page over. From then on it answers presses itself, and one it has
+// answered isn't kept: pressed a second time, a menu would open and close again. But a press on a part it can't reach yet
+// it stops on its way down, without a word, so a press only counts as answered once it comes back up.
+const KEEP = `(function(d){var b=null;function k(e){b=e.target.closest&&e.target.closest("button,input[type=radio]")}function a(){if(Object.keys(d).some(function(n){return n.indexOf("__reactContainer$")===0}))b=null}d.addEventListener("click",k,true);d.addEventListener("click",a);window.__early=function(){d.removeEventListener("click",k,true);d.removeEventListener("click",a);return b}})(document)`;
 
 /** A button or switch pressed before React has started is pressed for the visitor once it has. Only their last press counts. */
 export function EarlyClicks() {
