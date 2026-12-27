@@ -558,6 +558,60 @@ test("looping icons play on screen, one whole picture at a time, and stand still
   expect(seen.filter((now) => now.length !== 1)).toEqual([]);
 });
 
+// Safari begins an icon's pictures some time before the one they take turns with. No other browser does, so it is done here.
+test("icons keep one clock: whole when their parts begin apart, and together down the page", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const all = Element.prototype.getAnimations;
+    Element.prototype.getAnimations = function (options) {
+      const found = all.call(this, options);
+      if (this.matches(".px-loop"))
+        for (const a of found) {
+          const part = (a.effect as KeyframeEffect).target;
+          if (part?.matches(".px-ff") && a.playState === "running")
+            a.startTime = Number(document.timeline.currentTime) - 640;
+        }
+      return found;
+    };
+  });
+  await page.goto("./activity/");
+  const icons = page.locator("main .px-loop[data-anim='top']");
+  await expect(icons.first()).toHaveAttribute("data-on");
+  await page.waitForTimeout(700); // the next ones begin at another moment
+  await icons.nth(1).scrollIntoViewIfNeeded();
+  await expect(icons.nth(1)).toHaveAttribute("data-on");
+  await icons.first().evaluate((icon) => {
+    // both on screen for the comparison, wherever the rows are
+    const row = icon.closest("li") as HTMLElement;
+    row.style.cssText = "position:fixed;top:80px;left:0;z-index:99";
+  });
+  const seen = await icons.evaluateAll(
+    (all) =>
+      new Promise<string[]>((done) => {
+        const seen = new Set<string>();
+        const until = performance.now() + 3500;
+        const look = () => {
+          const [one, two] = all
+            .slice(0, 2)
+            .map((icon) =>
+              [...icon.querySelectorAll(".px-fb, .px-ff")]
+                .flatMap((p, i) =>
+                  getComputedStyle(p).visibility === "visible" ? [i] : [],
+                )
+                .join("+"),
+            );
+          seen.add(`${one} ${two}`);
+          if (performance.now() < until) requestAnimationFrame(look);
+          else done([...seen]);
+        };
+        look();
+      }),
+  );
+  expect(seen.length).toBeGreaterThan(4);
+  expect(seen.filter((s) => !/^(\d+) \1$/.test(s))).toEqual([]);
+});
+
 test("a press before the page's scripts have started still counts @phone", async ({
   page,
 }) => {
