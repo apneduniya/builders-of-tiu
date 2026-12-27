@@ -32,7 +32,14 @@ export function findLeetCodeUsernames(text: string): string[] {
 export function findLinkedIn(text: string): string[] {
   const out = new Set<string>();
   for (const m of text.matchAll(LI_RE)) {
-    const slug = decodeURIComponent(m[1]!).replace(/\/$/, "").toLowerCase();
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(m[1]!);
+    } catch {
+      // A malformed percent sequence (e.g. a stray `%` in a README) must not crash fetching the whole profile.
+      continue;
+    }
+    const slug = decoded.replace(/\/$/, "").toLowerCase();
     // README templates nobody filled in: linkedin.com/in/your-link, /in/your-username
     if (!/^(your|my)-?_?(link|linkedin|username|name|profile|id)$|^(username|yourusername)$/.test(slug)) out.add(slug);
   }
