@@ -475,7 +475,7 @@ test("a profile opens simple, and 'All stats' adds the rest, sticks and can be l
   // the choice is remembered on the next visit
   await page.goto(href!);
   await expect(points).toBeVisible();
-  // the switch says so once its script has started; a press on "Simple" before that is lost
+  // the page shows it an instant before the switch does, and a press on "Simple" in between can be lost
   await expect(how.getByLabel("All stats")).toBeChecked();
   await how.getByText("Simple").click();
   await expect(points).toBeHidden();
