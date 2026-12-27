@@ -9,6 +9,7 @@ import {
   test,
 } from "@playwright/test";
 import { claimIndexOf } from "../src/lib/claim-index";
+import { displayName } from "../src/lib/format";
 import type { Release } from "../src/lib/release";
 
 // The whole claim flow (docs/specs/claim-profile.md) against the real Worker, a fresh local database and bucket, and a mock
@@ -213,11 +214,25 @@ test.describe
       const before = (await (await request.get(`${MOCK}/__stats`)).json()) as {
         revoked: number;
       };
+      const lists: string[] = [];
+      page.on("request", (r) => {
+        const { pathname } = new URL(r.url());
+        if (pathname.endsWith("-index.json")) lists.push(pathname);
+      });
       await claim(page, ownerId);
       await expect(page).toHaveURL(/\/welcome\/$/);
       await expect(
         page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
+      // their name and photo come from the list the header asks for, and no other list is fetched
+      const me = index.people[ownerId]!;
+      await expect(page.locator(".px-wl .plq")).toHaveText(
+        displayName(me.name),
+      );
+      await expect(
+        page.locator(`.px-wl-photo img[src*="/avatars/${ownerId}-"]`),
+      ).toHaveCount(me.avatar ? 1 : 0);
+      expect(lists).toEqual(["/claim-index.json"]);
       // the river cuts the number into the brick
       await expect(page.locator(".px-wl .blk")).toHaveAttribute(
         "data-mark",
@@ -959,6 +974,7 @@ test.describe
         page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
       await expect(page.locator(".px-wl .plq")).toContainText(login);
+      await expect(page.getByText("You're on the board at TIU.")).toBeVisible();
       await expect(page.locator("[data-confetti]")).toBeAttached();
       await expect(page.locator("[data-confetti]")).toHaveCount(0);
       expect(await serious(page)).toEqual([]);
@@ -1114,6 +1130,13 @@ test.describe
       expect(
         (await page.context().cookies()).find((c) => c.name === "bt_in")?.value,
       ).toBe(otherId);
+      // without the list the page still comes, with their GitHub name
+      await page.route("**/claim-index.json", (r) => r.abort());
+      await page.goto("welcome/");
+      await expect(
+        page.getByRole("heading", { name: /You're builder no\. \d+/ }),
+      ).toBeVisible();
+      await expect(page.locator(".px-wl .plq")).toHaveText(other.login);
     });
 
     test("the welcome page without a session offers to connect", async ({
