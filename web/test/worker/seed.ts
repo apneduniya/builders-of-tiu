@@ -24,8 +24,12 @@ const release = (version: string, snapshot: Release["snapshot"]): Release => {
 const next = structuredClone(snapshot);
 next.people.at(-1)!.name = "Someone Renamed";
 mkdirSync(join(out, "releases"), { recursive: true });
-const write = (f: string, data: unknown) =>
-  writeFileSync(join(out, f), JSON.stringify(data));
+const files: { key: string; file: string }[] = [];
+const write = (key: string, data: unknown) => {
+  const file = join(out, key);
+  writeFileSync(file, JSON.stringify(data));
+  files.push({ key, file });
+};
 write("releases/fixture.json", release("fixture", snapshot));
 write("releases/fixture-2.json", release("fixture-2", next));
 write("claim-index.json", claimIndexOf(snapshot.people));
@@ -33,3 +37,5 @@ write("current.json", {
   version: "fixture",
   people: snapshot.people.length,
 });
+// what `wrangler r2 bulk put` puts in the bucket (serve.sh)
+writeFileSync(join(out, "files.json"), JSON.stringify(files));

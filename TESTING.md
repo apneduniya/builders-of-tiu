@@ -40,5 +40,7 @@ Data doesn't go through a deploy. The watcher (`pipeline/src/watch.ts`) releases
 - Tag a test `@smoke` if it guards something that breaks often and silently (build, styles, privacy). Keep the smoke set under a minute.
 - Tag it `@phone` only if phones behave differently there (menu, layout, touch). Everything else runs on desktop only.
 - Logic belongs in `bun test`, not the browser. A browser test should prove what only a browser can.
+- Don't wait in real time: wait for the thing itself, or move the clock (`page.clock`, a stubbed `setTimeout`). A sleep is slow when it's too long and flaky when it's too short.
+- When a feature goes, its tests go too. Don't add one that checks it's still gone.
 - Not worth it here: other browsers in CI, pixel snapshots, retries locally. Real phones are mostly Chrome on Android, and visual checks are done by looking.
 - Look in Safari's engine by hand (Playwright's `webkit`, on a Mac) after changing the icon loops, how pages are cached or how a tab catches up. Use a persistent profile and no `page.route`: a private one keeps no copies of pages, and routing turns them off in any browser, so reloads caused by an old copy never show.
