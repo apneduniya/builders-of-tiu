@@ -139,6 +139,8 @@ function Pick({ login, person }: { login: string; person: string }) {
   const added = mine.data?.projects ?? [];
   const chosen = other ? OTHER : (repo ?? "");
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  // GitHub may not show it any more, or under another name: what is on the site can come down all the same
+  const up = added.find((p) => !!repo && same(p.repo, repo));
 
   const find = () => {
     const name = typed.trim().match(REPO_LINK)?.[1];
@@ -258,24 +260,125 @@ function Pick({ login, person }: { login: string; person: string }) {
           (draft.isPending ? (
             <Waiting>Reading it on GitHub…</Waiting>
           ) : draft.isError ? (
-            <div className="px-pf-wait">
-              <p role="alert">{draft.error.message}</p>
-              {(draft.error as ApiError).status !== 404 &&
-                (draft.error as ApiError).status !== 409 && (
-                  <button
-                    type="button"
-                    className="px-btn"
-                    onClick={() => draft.refetch()}
-                  >
-                    Try again
-                  </button>
-                )}
-            </div>
+            <>
+              <div className="px-pf-wait">
+                <p role="alert">{draft.error.message}</p>
+                {(draft.error as ApiError).status !== 404 &&
+                  (draft.error as ApiError).status !== 409 && (
+                    <button
+                      type="button"
+                      className="px-btn"
+                      onClick={() => draft.refetch()}
+                    >
+                      Try again
+                    </button>
+                  )}
+              </div>
+              {up && <Unread key={up.repo} repo={up.repo} />}
+            </>
           ) : (
-            <Fill key={draft.data.repo} draft={draft.data} person={person} />
+            <Fill
+              key={draft.data.repo}
+              draft={draft.data}
+              up={up?.repo ?? draft.data.repo}
+              person={person}
+            />
           ))}
       </div>
     </>
+  );
+}
+
+/** `gone`: just before the page is left. */
+const useTakeDown = (
+  repo: string,
+  { gone, failed }: { gone?: () => void; failed: (e: Error) => void },
+) =>
+  useMutation({
+    mutationFn: () =>
+      call(`/api/me/projects?repo=${encodeURIComponent(repo)}`, {
+        method: "DELETE",
+      }),
+    onSuccess: () => {
+      gone?.();
+      location.assign(asset("/projects/"));
+    },
+    onError: failed,
+  });
+
+function TakeDown({
+  busy,
+  going,
+  error,
+  onYes,
+}: {
+  busy: boolean;
+  going: boolean;
+  error?: string;
+  onYes: () => void;
+}) {
+  const [leaving, setLeaving] = useState(false);
+  return (
+    <section className="px-sec px-pf-down" aria-label="Take it down">
+      <h2>Take it down</h2>
+      <p className="px-pf-note">
+        Its page and its place on Projects go. Your repository and your score
+        don't change, and you can add it again.
+      </p>
+      <div className="px-pf-row">
+        {leaving ? (
+          <>
+            <button
+              type="button"
+              className="px-btn px-pf-no"
+              aria-disabled={busy}
+              onClick={() => !busy && onYes()}
+            >
+              {going ? "Taking it down…" : "Yes, take it down"}
+            </button>
+            <button
+              type="button"
+              className="px-btn"
+              onClick={() => setLeaving(false)}
+            >
+              Keep it
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="px-btn"
+            onClick={() => setLeaving(true)}
+          >
+            Take it down
+          </button>
+        )}
+      </div>
+      {error && (
+        <p className="px-pf-bad" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** One of theirs that GitHub doesn't show us: deleted, private, or they are no longer among its contributors. */
+function Unread({ repo }: { repo: string }) {
+  const client = useQueryClient();
+  const remove = useTakeDown(repo, {
+    failed: (e) => {
+      if (e instanceof ApiError && e.status === 401)
+        client.setQueryData(meQuery.queryKey, null);
+    },
+  });
+  return (
+    <TakeDown
+      busy={remove.isPending}
+      going={remove.isPending}
+      error={remove.error?.message}
+      onYes={() => remove.mutate()}
+    />
   );
 }
 
@@ -336,14 +439,22 @@ function F({
   );
 }
 
-function Fill({ draft, person }: { draft: Draft; person: string }) {
+function Fill({
+  draft,
+  up,
+  person,
+}: {
+  draft: Draft;
+  /** its name on the site: an older one when the repository was renamed since */
+  up: string;
+  person: string;
+}) {
   const client = useQueryClient();
   const id = useId();
   const [first] = useState(() => valuesOf(draft));
   // what only the server can tell, until that field changes: the link doesn't open, someone has this repository
   const [refused, setRefused] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(0);
-  const [leaving, setLeaving] = useState(false);
   const files = useRef<HTMLInputElement>(null);
   const goTo = (field: string | undefined) => {
     const at = document.getElementById(`${id}-${field}`);
@@ -425,16 +536,11 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
     },
     onError: fail,
   });
-  const remove = useMutation({
-    mutationFn: () =>
-      call(`/api/me/projects?repo=${encodeURIComponent(draft.repo)}`, {
-        method: "DELETE",
-      }),
-    onSuccess: () => {
+  const remove = useTakeDown(up, {
+    gone: () => {
       saved.current = true;
-      location.assign(asset("/projects/"));
     },
-    onError: fail,
+    failed: fail,
   });
 
   // half a page of typing isn't lost to a stray click
@@ -829,42 +935,11 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
         </section>
       </aside>
       {draft.listed && (
-        <section className="px-sec px-pf-down" aria-label="Take it down">
-          <h2>Take it down</h2>
-          <p className="px-pf-note">
-            Its page and its place on Projects go. Your repository and your
-            score don't change, and you can add it again.
-          </p>
-          <div className="px-pf-row">
-            {leaving ? (
-              <>
-                <button
-                  type="button"
-                  className="px-btn px-pf-no"
-                  aria-disabled={busy}
-                  onClick={() => !busy && remove.mutate()}
-                >
-                  {remove.isPending ? "Taking it down…" : "Yes, take it down"}
-                </button>
-                <button
-                  type="button"
-                  className="px-btn"
-                  onClick={() => setLeaving(false)}
-                >
-                  Keep it
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="px-btn"
-                onClick={() => setLeaving(true)}
-              >
-                Take it down
-              </button>
-            )}
-          </div>
-        </section>
+        <TakeDown
+          busy={busy}
+          going={remove.isPending}
+          onYes={() => remove.mutate()}
+        />
       )}
     </form>
   );
