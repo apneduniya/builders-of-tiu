@@ -66,6 +66,14 @@ export async function theirs(
   };
 }
 
+/** What GitHub calls a repo now, in lower case: it knows one by its old names too. Null when it doesn't say. */
+export const nameNow = (env: Env, repo: string): Promise<string | null> =>
+  github(env, `/repos/${repo}`)
+    .then(async (r) =>
+      r.ok ? ((await r.json()) as GitHubRepo).full_name.toLowerCase() : null,
+    )
+    .catch(() => null);
+
 /** Its README as text; empty when there is none. */
 export async function readme(env: Env, full: string): Promise<string> {
   const res = await github(env, `/repos/${full}/readme`, "raw").catch(
