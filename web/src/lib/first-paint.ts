@@ -15,10 +15,17 @@ const HURRY =
   /<link rel="preload" (?:as="(?:script|image)"[^>]*|href="[^"]+" as="style")\/>/g;
 
 // Runs at the end of the page; js is [address, id]. A hidden tab is never drawn, so there it doesn't wait for a frame,
-// and nothing here waits for ever.
+// and nothing here waits for ever. A script the line loses is asked for again after 1, 2, 4... s, six times, and whenever the
+// browser is back online: React needs nearly all of them to start. Its tag stays until the next one takes its place, and
+// nobody else hears of the loss, so Next's own loader waits for ours instead of giving up after its second try.
 const START = `(function(d,js){var on;
 function ask(){if(on)return;on=1;
-js.forEach(function(j){var s=d.createElement("script");s.src=j[0];s.async=true;if(j[1])s.id=j[1];d.head.appendChild(s)})}
+js.forEach(function(j){add(j,0)})}
+function add(j,n,old){var s=d.createElement("script");s.src=j[0];s.async=true;if(j[1])s.id=j[1];
+s.onerror=function(e){e.stopImmediatePropagation();
+function again(e){clearTimeout(t);removeEventListener("online",again);add(j,e?0:n+1,s)}
+var t=n<6&&setTimeout(again,1000<<n);addEventListener("online",again)};
+old?old.replaceWith(s):d.head.appendChild(s)}
 function drawn(){d.fonts?d.fonts.ready.then(ask):ask()}
 if(d.hidden)ask();else try{new PerformanceObserver(function(l,o){if(l.getEntriesByName("first-contentful-paint").length){o.disconnect();drawn()}}).observe({type:"paint",buffered:true})}catch(e){requestAnimationFrame(function(){setTimeout(drawn)})}
 setTimeout(ask,2000)
