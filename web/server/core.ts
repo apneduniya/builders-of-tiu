@@ -336,17 +336,25 @@ export const signOutCookies = (req: Request) => [
   clearCookie(req, COOKIE.hint, { httpOnly: false }),
 ];
 
+/** What the session cookie says, if we signed it and it hasn't expired. They are signed in only if `v` is still their claim's. */
+export async function signedSession(
+  env: Env,
+  req: Request,
+): Promise<Session | null> {
+  if (!configured(env)) return null;
+  return verify<Session>(
+    env.SESSION_KEY!,
+    "session",
+    cookies(req)[COOKIE.session],
+  );
+}
+
 /** The signed-in owner's claim, or null (expired, tampered, unclaimed since, or signed out everywhere). */
 export async function currentClaim(
   env: Env,
   req: Request,
 ): Promise<ClaimRow | null> {
-  if (!configured(env)) return null;
-  const s = await verify<Session>(
-    env.SESSION_KEY!,
-    "session",
-    cookies(req)[COOKIE.session],
-  );
+  const s = await signedSession(env, req);
   if (!s) return null;
   const row = await env.DB.prepare("SELECT * FROM claims WHERE github_id = ?1")
     .bind(s.g)
