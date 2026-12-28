@@ -36,10 +36,11 @@ export function firstPaint(html: string, sheets: Sheets): string {
     .replace(HURRY, "")
     .replace(SCRIPT, "")
     .replace(SHEET, (link, href: string) =>
-      // the address stays for React, switched off: the browser doesn't fetch it, and React doesn't ask for it again
+      // the address stays for React, switched off: the browser doesn't fetch it, and React doesn't ask for it again.
+      // Chrome looks ahead for files to fetch and doesn't know "disabled" there, only a media that never fits
       sheets[href] === undefined
         ? link
-        : `<style>${sheets[href]}</style><link rel="stylesheet" href="${href}" data-precedence="next" disabled=""/>`,
+        : `<style>${sheets[href]}</style><link rel="stylesheet" href="${href}" data-precedence="next" media="not all" disabled=""/>`,
     );
 }
 
