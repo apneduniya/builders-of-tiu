@@ -43,9 +43,13 @@ export const onRequestPost = async (ctx: Ctx) => {
     return error("origin", 403, "Use the form on the site.");
   const pass = await passOf(ctx);
   if (!pass) return expired();
-  if (await limited(env, request, "join", 20, pass.g))
-    return error("busy", 429, "Too many tries. Try again in an hour.");
-  const profile = profileFor(await claimIndex(env), pass);
+  // asked together: neither needs the other
+  const [busy, index] = await Promise.all([
+    limited(env, request, "join", 20, pass.g),
+    claimIndex(env),
+  ]);
+  if (busy) return error("busy", 429, "Too many tries. Try again in an hour.");
+  const profile = profileFor(index, pass);
   if (!profile)
     return error(
       "taken",

@@ -14,8 +14,7 @@ import type { Me } from "@/features/claim/client";
 import { CONNECT } from "@/features/claim/connect";
 import { ShareButton } from "@/features/profile/share-button";
 import { displayName } from "@/lib/format";
-import { meQuery, searchQuery } from "@/lib/query";
-import type { SearchEntry } from "@/lib/types";
+import { claimIndexQuery, type IndexPerson, meQuery } from "@/lib/query";
 import { Cat } from "./cat";
 import { confetti } from "./confetti";
 import { useInstant } from "./instant";
@@ -32,7 +31,8 @@ const PATIENCE = 2500;
  */
 export function Welcome({ scene }: { scene: string }) {
   const { data: me, isPending, refetch } = useQuery(meQuery);
-  const index = useQuery(searchQuery);
+  // the header asks for this list too (account.tsx), so it is one request for both
+  const index = useQuery(claimIndexQuery);
   // the plain sky holds the place, so the scene arrives over it without a white flash
   if (isPending || (me && index.isPending))
     return (
@@ -64,11 +64,7 @@ export function Welcome({ scene }: { scene: string }) {
       </section>
     );
   return (
-    <Honour
-      me={me}
-      person={index.data?.find((p) => p.id === me.personId)}
-      scene={scene}
-    />
+    <Honour me={me} person={index.data?.people[me.personId]} scene={scene} />
   );
 }
 
@@ -78,7 +74,7 @@ function Honour({
   scene,
 }: {
   me: Me;
-  person?: SearchEntry;
+  person?: IndexPerson;
   scene: string;
 }) {
   const sky = useRef<HTMLElement>(null);

@@ -685,6 +685,40 @@ test("a press before the page's scripts have started still counts @phone", async
   await expect(points).toBeVisible();
 });
 
+test("a press on Simple in the instant the profile's switch starts still counts", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const href = await page
+    .locator("#board-list a[href*='/u/']")
+    .first()
+    .getAttribute("href");
+  await page.evaluate(() =>
+    localStorage.setItem("standings:profile-view", "all"),
+  );
+  await page.addInitScript(() => {
+    let set = 0;
+    new MutationObserver(() => {
+      // set before the first paint, then by the switch as it starts; the switch marks "All stats" only after that
+      if (++set === 2)
+        document
+          .querySelector<HTMLElement>(".px-view input[value=simple]")
+          ?.click();
+    }).observe(document, {
+      attributeFilter: ["data-view"],
+      subtree: true,
+    });
+  });
+  await page.goto(href!);
+  const how = page.getByRole("group", { name: "how much to show" });
+  const points = page.getByRole("heading", { name: "Where the points come" });
+  await expect(how.getByLabel("Simple")).toBeChecked();
+  await expect(points).toBeHidden();
+  // and the arrow keys work it too
+  await how.getByLabel("Simple").press("ArrowRight");
+  await expect(points).toBeVisible();
+});
+
 test("methodology renders the published scoring rules", async ({ page }) => {
   await page.goto("method/");
   await expect(
@@ -1624,7 +1658,12 @@ test("every kind of page has a share image of its own", async ({
 test("the river and the run share one hour, both ways", async ({ page }) => {
   type Shared = Window & { __skyHour?: number };
   const hour = () => page.evaluate(() => (window as Shared).__skyHour ?? -1);
-  await page.goto("./");
+  const html = await (await page.goto("./"))!.text();
+  // a file of its own, which the page's scripts ask for by name
+  const src = html.match(/\/river\/[0-9a-f]{12}\.js/)?.[0] ?? "";
+  const engine = await page.request.get(src);
+  expect(engine.status()).toBe(200);
+  expect(engine.headers()["content-type"]).toContain("javascript");
   const hero = page.locator(".px-sky");
   const run = page.locator(".px-run");
   await expect(hero).toHaveAttribute("data-drawn", "");

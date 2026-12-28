@@ -15,66 +15,43 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read # which commit on main passed last
 
 env:
   BUN_VERSION: 1.4.4
 
+# Every job starts at once and works out for itself whether its tests are needed (.github/actions/changed): waiting for one
+# job to tell the others cost about 10 s a run, and waiting for `fast`, which failed once in 155 runs, 46 s. The last step of
+# each job fails if its tests were needed and didn't run.
 jobs:
-  changes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    outputs:
-      code: ${{ steps.diff.outputs.code }}
-      site: ${{ steps.diff.outputs.site }}
-      claims: ${{ steps.diff.outputs.claims }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - id: diff
-        name: What changed
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then base="${{ github.event.pull_request.base.sha }}"
-          elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then base="${{ github.event.before }}"
-          else base=""; fi
-          if [ -z "$base" ] || ! git cat-file -e "$base" 2>/dev/null; then
-            echo "code=true" >> "$GITHUB_OUTPUT"; echo "site=true" >> "$GITHUB_OUTPUT"; echo "claims=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          files=$(git diff --name-only "$base" HEAD)
-          echo "$files"
-          has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
-          echo "code=$(has '^(web|pipeline)/|^\.github/workflows/')" >> "$GITHUB_OUTPUT"
-          # anything that can change what the browser sees; unit tests and the claim API have their own jobs
-          site=$(echo "$files" | grep -E '^(web/|pipeline/src/|\.github/workflows/)' \
-            | grep -vE '\.test\.ts$|^web/(functions|server|migrations|e2e-claims|test/worker)/' | head -1)
-          echo "site=$([ -n "$site" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "claims=$(has '^web/(functions|server|migrations|e2e-claims|test/worker)/|^web/src/(features/claim|lib/claims)|^pipeline/src/claims|^web/(worker|open-next\.config)\.ts|^web/wrangler\.|^web/scripts/(worker-build|sheets)|^web/src/(lib/(release|edits|claim-index|cloudflare|first-paint|browser-copy|data|profile|frame|rows)|app/internal)|^web/playwright\.claims|^\.github/workflows/')" >> "$GITHUB_OUTPUT"
-
   fast:
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - run: bun install --frozen-lockfile
-        working-directory: pipeline
-      - run: bun install --frozen-lockfile
-        working-directory: web
+          fetch-depth: 0
+      - id: changed
+        uses: ./.github/actions/changed
+      - if: steps.changed.outputs.code == 'true'
+        uses: ./.github/actions/setup
       - name: Pipeline typecheck and tests
+        id: pipeline
+        if: steps.changed.outputs.code == 'true'
         working-directory: pipeline
         run: bun run typecheck && bun test
       - name: Site typecheck, lint and unit tests
+        id: site
+        if: steps.changed.outputs.code == 'true'
         working-directory: web
         run: bun run check:fast
+      - name: Tested, or nothing to test
+        run: '[ "$NEEDED" = false ] || [ "$TESTS" = "success success" ]'
+        env:
+          NEEDED: ${{ steps.changed.outputs.code }}
+          TESTS: ${{ steps.pipeline.outcome }} ${{ steps.site.outcome }}
 
-  # e2e and claims don't wait for `fast`: it failed once in 155 runs, and waiting for it made every run 46 s longer
   e2e:
-    needs: changes
-    if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     name: e2e ${{ matrix.shard }}/${{ strategy.job-total }}
@@ -84,48 +61,34 @@ jobs:
         shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - run: bun install --frozen-lockfile
-        working-directory: pipeline
-      - run: bun install --frozen-lockfile
-        working-directory: web
-      # only `main` saves caches (after the build): a pull request's own copy is of use to its next push alone, and all of
-      # them together went over GitHub's 10 GB, which threw out the ones every branch reads
-      - name: Cache the Next.js build cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          fetch-depth: 0
+      - id: changed
+        uses: ./.github/actions/changed
+      - id: setup
+        if: steps.changed.outputs.site == 'true'
+        uses: ./.github/actions/setup
         with:
-          path: web/.next/cache
-          key: next-${{ hashFiles('web/bun.lock') }}-${{ github.sha }}
-          restore-keys: next-${{ hashFiles('web/bun.lock') }}-
-      - name: Cache Playwright's browser
-        id: pw
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-shell-${{ hashFiles('web/bun.lock') }}
-      # the runner has every library it needs; --with-deps would only add Japanese, Thai, Chinese and Cyrillic fonts
-      - name: Install the headless shell
-        working-directory: web
-        run: bunx playwright install --only-shell chromium
-        if: steps.pw.outputs.cache-hit != 'true'
+          build-cache: next
       - name: Build the site from synthetic data
+        if: steps.changed.outputs.site == 'true'
         working-directory: web
         run: bun run dist:fixture
       - name: Keep the build cache
-        if: github.event_name == 'push' && strategy.job-index == 0
+        if: steps.changed.outputs.site == 'true' && github.event_name == 'push' && strategy.job-index == 0
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: web/.next/cache
           key: next-${{ hashFiles('web/bun.lock') }}-${{ github.sha }}
       - name: Keep the browser
-        if: github.event_name == 'push' && strategy.job-index == 0 && steps.pw.outputs.cache-hit != 'true'
+        if: steps.changed.outputs.site == 'true' && github.event_name == 'push' && strategy.job-index == 0 && steps.setup.outputs.browser-cached != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: pw-shell-${{ hashFiles('web/bun.lock') }}
       - name: Browser tests (desktop + phone, axe)
+        id: tests
+        if: steps.changed.outputs.site == 'true'
         working-directory: web
         run: bun run e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -134,25 +97,25 @@ jobs:
           name: playwright-report-${{ matrix.shard }}
           path: web/playwright-report
           retention-days: 7
+      - name: Tested, or nothing to test
+        run: '[ "$NEEDED" = false ] || [ "$TESTS" = success ]'
+        env:
+          NEEDED: ${{ steps.changed.outputs.site }}
+          TESTS: ${{ steps.tests.outcome }}
 
-  # `main` asks for a check called `e2e`: this one, green when every part above is, or when `changes` says none is needed
+  # `main` asks for a check called `e2e`: this one, green when every part above is
   e2e-all:
     name: e2e
-    needs: [changes, e2e]
+    needs: e2e
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 2
     steps:
-      - run: |
-          echo "e2e: $RESULT, needed: $NEEDED"
-          [ "$RESULT" = success ] || { [ "$RESULT" = skipped ] && [ "$NEEDED" = false ]; }
+      - run: '[ "$RESULT" = success ]'
         env:
           RESULT: ${{ needs.e2e.result }}
-          NEEDED: ${{ needs.changes.outputs.site }}
 
   claims:
-    needs: changes
-    if: needs.changes.outputs.claims == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     name: claims ${{ matrix.shard }}/${{ strategy.job-total }}
@@ -162,40 +125,28 @@ jobs:
         shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - run: bun install --frozen-lockfile
-        working-directory: pipeline
-      - run: bun install --frozen-lockfile
-        working-directory: web
-      - name: Cache the Next.js build cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          fetch-depth: 0
+      - id: changed
+        uses: ./.github/actions/changed
+      - id: setup
+        if: steps.changed.outputs.claims == 'true'
+        uses: ./.github/actions/setup
         with:
-          path: web/.next/cache
-          key: next-claims-${{ hashFiles('web/bun.lock') }}-${{ github.sha }}
-          restore-keys: next-claims-${{ hashFiles('web/bun.lock') }}-
-      - name: Cache Playwright's browser
-        id: pw
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-shell-${{ hashFiles('web/bun.lock') }}
-      # the runner has every library it needs; --with-deps would only add Japanese, Thai, Chinese and Cyrillic fonts
-      - name: Install the headless shell
-        working-directory: web
-        run: bunx playwright install --only-shell chromium
-        if: steps.pw.outputs.cache-hit != 'true'
+          build-cache: next-claims
       - name: Build the Worker from synthetic data, with claims switched on
+        if: steps.changed.outputs.claims == 'true'
         working-directory: web
         run: bun run worker:fixture
       - name: Keep the build cache
-        if: github.event_name == 'push' && strategy.job-index == 0
+        if: steps.changed.outputs.claims == 'true' && github.event_name == 'push' && strategy.job-index == 0
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: web/.next/cache
           key: next-claims-${{ hashFiles('web/bun.lock') }}-${{ github.sha }}
       - name: Claim flow against the Worker, a local database and bucket, and a mock GitHub
+        id: tests
+        if: steps.changed.outputs.claims == 'true'
         working-directory: web
         run: bun run e2e:claims --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -204,18 +155,20 @@ jobs:
           name: playwright-report-claims-${{ matrix.shard }}
           path: web/playwright-report
           retention-days: 7
+      - name: Tested, or nothing to test
+        run: '[ "$NEEDED" = false ] || [ "$TESTS" = success ]'
+        env:
+          NEEDED: ${{ steps.changed.outputs.claims }}
+          TESTS: ${{ steps.tests.outcome }}
 
-  # `main` asks for a check called `claims`: this one, green when every part above is, or when `changes` says none is needed
+  # `main` asks for a check called `claims`: this one, green when every part above is
   claims-all:
     name: claims
-    needs: [changes, claims]
+    needs: claims
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 2
     steps:
-      - run: |
-          echo "claims: $RESULT, needed: $NEEDED"
-          [ "$RESULT" = success ] || { [ "$RESULT" = skipped ] && [ "$NEEDED" = false ]; }
+      - run: '[ "$RESULT" = success ]'
         env:
           RESULT: ${{ needs.claims.result }}
-          NEEDED: ${{ needs.changes.outputs.claims }}

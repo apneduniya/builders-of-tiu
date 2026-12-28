@@ -4,7 +4,7 @@ import { withRegionalCache } from "@opennextjs/cloudflare/overrides/incremental-
 import doQueue from "@opennextjs/cloudflare/overrides/queue/do-queue";
 import doShardedTagCache from "@opennextjs/cloudflare/overrides/tag-cache/do-sharded-tag-cache";
 import { pagesOnly } from "./server/page-cache";
-import { ownTagsOnly } from "./server/tag-cache";
+import { askedNearTheWorker, ownTagsOnly } from "./server/tag-cache";
 
 // Drawn pages are kept in R2; which are out of date is kept in Durable Objects, which also make sure one page is redrawn
 // once however many people ask for it (https://opennext.js.org/cloudflare/caching).
@@ -17,14 +17,16 @@ export default {
     queue: doQueue,
     // kept in each part of the world, so a visitor in Kolkata doesn't wait for an answer from Europe
     tagCache: ownTagsOnly(
-      doShardedTagCache({
-        baseShardSize: 2,
-        shardReplication: {
-          numberOfSoftReplicas: 1,
-          numberOfHardReplicas: 1,
-          regionalReplication: { defaultRegion: "apac" },
-        },
-      }),
+      askedNearTheWorker(
+        doShardedTagCache({
+          baseShardSize: 2,
+          shardReplication: {
+            numberOfSoftReplicas: 1,
+            numberOfHardReplicas: 1,
+            regionalReplication: { defaultRegion: "apac" },
+          },
+        }),
+      ),
     ),
     // answers from the cache without starting Next
     enableCacheInterception: true,
