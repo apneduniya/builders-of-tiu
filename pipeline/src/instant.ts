@@ -11,7 +11,7 @@ import { mkdirSync } from "node:fs";
 import sharp from "sharp";
 import YAML from "yaml";
 import { type AvatarSource, isIdenticon } from "./avatars";
-import { buildSnapshot, readClaims } from "./build";
+import { buildSnapshot, readClaims, readPeople } from "./build";
 import { applyClaims, type ClaimRow, type ClaimsFile, type JoinRow } from "./claims";
 import { fetchGitHub, joinedFile, type PersonRaw } from "./fetch";
 import { sql } from "./lib/d1";
@@ -131,7 +131,7 @@ async function welcome(w: Waiting) {
   const raw: PersonRaw = { key: w.login.toLowerCase(), sources: ["joined"], github, leetcode: [] };
   const join: JoinRow = { github_id: w.github_id, login: w.login, class_of: w.class_of, dept: w.dept, created_at: w.created_at, status: "joined", college: w.college };
   const placed = place(raw, w, join, {
-    people: await readJson<PersonRaw[]>(paths.people, []),
+    people: await readPeople(),
     claims: await readClaims(),
     manual: await readYaml<Manual>(paths.manual, {}),
     suppress: await readYaml<string[]>(paths.suppress, []),

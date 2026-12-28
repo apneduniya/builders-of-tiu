@@ -259,13 +259,37 @@ export function publicFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFi
   return out;
 }
 
+/**
+ * Everyone we have data for, each GitHub account once. Someone who changed their username is found again under the new one
+ * while their old entry stays: the newest fetch is who they are now, and how the old one was found still counts.
+ */
+export function onePerAccount(people: PersonRaw[]): PersonRaw[] {
+  const latest = new Map<string, PersonRaw>();
+  for (const p of people) {
+    const id = p.github?.user.id;
+    if (!id) continue;
+    const other = latest.get(id);
+    if (!other) {
+      latest.set(id, p);
+      continue;
+    }
+    const now = p.github!.fetchedAt > other.github!.fetchedAt ? p : other;
+    latest.set(id, { ...now, sources: [...new Set([...now.sources, ...p.sources, ...other.sources])] });
+  }
+  return people.flatMap((p) => {
+    const one = p.github ? latest.get(p.github.user.id)! : p;
+    return one.key === p.key ? one : [];
+  });
+}
+export const readPeople = async () => onePerAccount(await readJson<PersonRaw[]>(paths.people, []));
+
 /** Marks who has a photo. Nothing else in a snapshot depends on that, so nobody is scored a second time for it. */
 export function markPhotos(snapshot: Snapshot, avatars: Set<string>) {
   for (const p of snapshot.people) p.avatar = avatars.has(p.id);
 }
 
 async function main() {
-  const people = await readJson<PersonRaw[]>(paths.people, []);
+  const people = await readPeople();
   const claimsFile = await readClaims();
   const loginOf = new Map(people.filter((p) => p.github).map((p) => [p.github!.user.id, p.key]));
   const handSuppress = await readYaml<string[]>(paths.suppress, []);
