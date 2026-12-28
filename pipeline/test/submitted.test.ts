@@ -76,4 +76,4 @@ test("the pictures are of the address its maker gave, and Adarsh hears of each n
   expect(unseen(x!, { "Riya/Snip": { asked: x!.asked } } as never)).toBe(false);
   expect(projectMessage([], e)).toContain("*Snip* by riya");
   expect(projectMessage(e, e)).toBeNull();
-});
+}, 60_000); // it loads Playwright, which takes longer than the usual 5 s on a busy machine
