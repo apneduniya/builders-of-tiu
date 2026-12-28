@@ -3,7 +3,7 @@
 import type { PersonRaw } from "./fetch";
 import { pool } from "./lib/pool";
 import type { Asked, Pace } from "./pace";
-import { gql, lastRefused } from "./sources/github";
+import { gql } from "./sources/github";
 import { turn, UA as LEETCODE_UA } from "./sources/leetcode";
 
 export const AT_A_TIME = 50;
@@ -52,7 +52,6 @@ export function whoseTurn(ids: string[], marks: Record<string, string>, asked: M
   const mark = (id: string) => marks[id] ?? ""; // it starts with when they pushed (markOf)
   const byPush = [...new Set(ids)].sort((a, b) => (mark(a) < mark(b) ? 1 : mark(a) > mark(b) ? -1 : 0));
   const rest = byPush.slice(AT_A_TIME).sort((a, b) => (asked.get(a) ?? 0) - (asked.get(b) ?? 0));
-  // the recent ones last: a round that leaves with them alone would make the others wait for the next
   const some = [...rest.slice(0, Math.ceil(rest.length / looks / AT_A_TIME) * AT_A_TIME), ...byPush.slice(0, AT_A_TIME)];
   for (const id of some) asked.set(id, now);
   return some;
@@ -61,11 +60,12 @@ export function whoseTurn(ids: string[], marks: Record<string, string>, asked: M
 /** One question. Null when GitHub gave no answer. */
 async function ask(some: string[], tries: number, note?: (q: Asked) => void): Promise<Map<string, Mark> | null> {
   const t = Date.now();
-  const d = await gql<{ nodes: (Look | null)[] }>(LOOK, { ids: some }, tries).catch((e) => {
+  let refused = false;
+  const d = await gql<{ nodes: (Look | null)[] }>(LOOK, { ids: some }, tries, () => (refused = true)).catch((e) => {
     console.error(`look: ${(e as Error).message}`);
     return null;
   });
-  note?.({ ms: Date.now() - t, ok: !!d, refused: lastRefused() >= t });
+  note?.({ ms: Date.now() - t, ok: !!d, refused });
   return d && new Map((d.nodes ?? []).flatMap((n) => (n?.repositories && n.pullRequests && n.top ? [[n.id, markOf(n)] as const] : [])));
 }
 
@@ -79,22 +79,22 @@ export async function lookAtGitHub(ids: string[], note?: (q: Asked) => void): Pr
 }
 
 /**
- * The same for a small look, handed over 50 people at a time as GitHub answers. A question that fails is asked again at once in
- * two halves, so one account GitHub chokes on doesn't keep 49 others waiting. When GitHub refuses or has trouble, nothing more
- * is asked: the rest have their turn in the next look. Returns how many questions it took.
+ * The same for a small look: one question at a time, `every` ms from the start of one to the next, so GitHub never gets a burst
+ * (it allows 60 s of its own work a minute, and one question is about 5 of them). Each 50 people are handed over as GitHub
+ * answers. A question that fails is asked again in two halves, so one account GitHub chokes on doesn't keep 49 others waiting.
+ * When GitHub refuses or has trouble, nothing more is asked: the rest have their turn in the next look.
  */
-export async function lookInParts(ids: string[], seen: (some: Map<string, Mark>) => void, pace: Pace): Promise<number> {
-  const started = Date.now();
-  let asked = 0;
+export async function lookInParts(ids: string[], seen: (some: Map<string, Mark>) => void, pace: Pace, every: number): Promise<void> {
   const part = async (some: string[], again: boolean): Promise<void> => {
-    if (!pace.small || lastRefused() >= started) return;
-    asked++;
+    if (!pace.small) return;
+    const t = Date.now();
     const got = await ask(some, 1, (q) => pace.note(q));
     if (got) seen(got);
-    else if (again) for (const half of chunks(some, AT_A_TIME / 2)) await part(half, false);
+    if (!pace.small) return;
+    await new Promise((go) => setTimeout(go, Math.max(0, t + every - Date.now())));
+    if (!got && again) for (const half of chunks(some, AT_A_TIME / 2)) await part(half, false);
   };
-  await pool(chunks(ids), 3, (some) => part(some, true));
-  return asked;
+  for (const some of chunks(ids)) await part(some, true);
 }
 
 /** Whose GitHub is different from the last look. Someone seen for the first time counts if they pushed since we fetched them. */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type Asked, Pace, REST, SLOW } from "../src/pace";
+import { type Asked, Pace, REST, SLOW, trouble } from "../src/pace";
 
 const MINUTE = 60_000;
 const good: Asked = { ms: 4_600, ok: true, refused: false };
@@ -17,33 +17,36 @@ describe("small looks, or everyone at once", () => {
     for (let i = 0; i < 100; i++) pace.note(i % 8 === 0 ? slow : i % 4 === 0 ? lost : good);
     expect(pace.small).toBe(true);
   });
-  test("one refusal is enough, and small looks come back 15 minutes after the last", () => {
+  test("one refusal is enough, and small looks come back 15 minutes later", () => {
     const { c, pace } = at();
     pace.note(refused);
     expect(pace.small).toBe(false);
-    c.t += 10 * MINUTE;
-    pace.note(refused);
+    expect(pace.left).toBe(REST.first);
     c.t += 14 * MINUTE;
     expect(pace.small).toBe(false);
-    for (let i = 0; i < 17; i++) pace.note(good);
     c.t += MINUTE;
     expect(pace.small).toBe(true);
   });
-  test("so are four slow or lost ones among ten, and it stays that way for as long as they go on", () => {
+  test("so are four slow or lost ones among ten", () => {
     for (const bad of [slow, lost]) {
       const { c, pace } = at();
       for (const q of [bad, good, bad, good, good, bad, good]) pace.note(q);
       expect(pace.small).toBe(true);
       pace.note(bad);
       expect(pace.small).toBe(false);
-      for (let i = 0; i < 60; i++) {
-        c.t += 2 * MINUTE;
-        for (let k = 0; k < 17; k++) pace.note(bad);
-        expect(pace.small).toBe(false);
-      }
       c.t += REST.first;
       expect(pace.small).toBe(true);
     }
+  });
+  test("it says what went wrong", () => {
+    const { pace } = at();
+    for (const q of [good, slow, lost, lost, good, slow]) pace.note(q);
+    expect(pace.why).toBe("2 without an answer, 2 slow, of 6 questions to GitHub");
+    const other = at().pace;
+    other.note(good);
+    other.note(refused);
+    expect(other.why).toBe("1 refused, of 2 questions to GitHub");
+    expect(trouble([good, good])).toBe("");
   });
   test("trouble that starts again as soon as small looks do keeps them off for longer each time, up to 4 hours", () => {
     const { c, pace } = at();

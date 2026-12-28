@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { type Known, longestAgo, lookInParts, markOf, movedOnGitHub, movedOnLeetCode, whoseTurn } from "../src/changes";
-import { Pace } from "../src/pace";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { type Known, longestAgo, lookAtGitHub, lookInParts, markOf, movedOnGitHub, movedOnLeetCode, whoseTurn } from "../src/changes";
+import { type Asked, Pace, trouble } from "../src/pace";
 
 const look = (pushedAt: string | null, prs = 1, stars = [3]) =>
   markOf({ id: "U1", pullRequests: { totalCount: prs }, top: { nodes: stars.map((stargazerCount) => ({ stargazerCount })) }, repositories: { totalCount: 5, nodes: pushedAt ? [{ pushedAt }] : [] } });
@@ -105,27 +105,40 @@ describe("a small look at GitHub", () => {
       return (await answer(some, questions.length)) ?? Response.json({ data: { nodes: some.map(node) } });
     }) as unknown as typeof fetch;
     const got = new Set<string>();
-    const asked = await lookInParts(ids, (some) => some.forEach((_, id) => got.add(id)), pace);
-    return { got, asked, questions, pace };
+    await lookInParts(ids, (some) => some.forEach((_, id) => got.add(id)), pace, 7_000);
+    return { got, questions, pace };
   }
 
-  test("hands over each part as it comes", async () => {
-    let first = () => {};
-    const others = new Promise<void>((go) => (first = go));
-    let handed = 0;
+  test("one question at a time, evenly apart, and each part is handed over before the next is asked for", async () => {
     process.env.GITHUB_TOKEN = "x";
+    // a clock of its own: a question takes 4 s, and a wait as long as it says
+    let now = 0;
+    const clock = spyOn(Date, "now").mockImplementation(() => now);
+    globalThis.setTimeout = ((f: () => void, ms = 0) => ((now += ms), real.sleep(f, 0))) as unknown as typeof setTimeout;
+    const at: number[] = [];
+    let handed = 0;
+    let under = 0;
     globalThis.fetch = (async (_: string, init: RequestInit) => {
       const some = (JSON.parse(init.body as string) as { variables: { ids: string[] } }).variables.ids;
-      // the first part answers only once the others have been handed over
-      if (some[0] === "U0") await others;
+      expect([++under, handed]).toEqual([1, at.length]);
+      at.push(now);
+      await Bun.sleep(1);
+      now += 4_000;
+      under--;
       return Response.json({ data: { nodes: some.map(node) } });
     }) as unknown as typeof fetch;
-    await lookInParts(ids, () => ++handed === 8 && first(), new Pace(Date.now, false));
+    try {
+      await lookInParts(ids, () => handed++, new Pace(() => now, false), 7_000);
+    } finally {
+      clock.mockRestore();
+    }
+    expect(at).toEqual([0, 7, 14, 21, 28, 35, 42, 49, 56].map((x) => x * 1_000));
     expect(handed).toBe(9);
+    expect(now).toBe(63_000); // and the last one's share, so the next look doesn't follow at once
   });
   test("a question that fails is asked again in halves, so an account GitHub chokes on costs 25 people a turn, not 50", async () => {
-    const { got, asked, questions } = await look((some) => (some.includes("U3") ? new Response("", { status: 502 }) : undefined));
-    expect(asked).toBe(11);
+    const { got, questions } = await look((some) => (some.includes("U3") ? new Response("", { status: 502 }) : undefined));
+    expect(questions.length).toBe(11);
     expect(questions.map((q) => q.length).sort((a, b) => a - b).slice(0, 3)).toEqual([25, 25, 50]);
     expect(got.size).toBe(425);
     expect(got.has("U25")).toBe(true);
@@ -133,14 +146,27 @@ describe("a small look at GitHub", () => {
   test("a refusal ends it: nothing is asked again, and nothing more", async () => {
     for (const no of [() => new Response("", { status: 403 }), () => new Response("", { status: 429, headers: { "retry-after": "60" } }), () => Response.json({ errors: [{ message: "slow down", type: "RATE_LIMITED" }] })]) {
       const { questions, got, pace } = await look((_, n) => (n === 2 ? no() : undefined));
-      expect(questions.length).toBeLessThanOrEqual(4); // those already on their way
-      expect(got.size).toBe((questions.length - 1) * 50);
+      expect(questions.length).toBe(2);
+      expect(got.size).toBe(50);
       expect(pace.small).toBe(false);
     }
   });
   test("when GitHub answers nothing, it stops after a few instead of asking twice as much", async () => {
     const { questions, pace } = await look(() => new Response("", { status: 502 }));
-    expect(questions.length).toBeLessThanOrEqual(6);
+    expect(questions.length).toBe(4);
     expect(pace.small).toBe(false);
+  });
+  test("a look at everyone says which question was refused, not which ones were on their way then", async () => {
+    process.env.GITHUB_TOKEN = "x";
+    globalThis.setTimeout = ((f: () => void) => real.sleep(f, 0)) as unknown as typeof setTimeout;
+    let n = 0;
+    globalThis.fetch = (async (_: string, init: RequestInit) => {
+      const some = (JSON.parse(init.body as string) as { variables: { ids: string[] } }).variables.ids;
+      return ++n === 2 ? new Response("", { status: 403 }) : Response.json({ data: { nodes: some.map(node) } });
+    }) as unknown as typeof fetch;
+    const asked: Asked[] = [];
+    const got = await lookAtGitHub(ids, (q) => asked.push(q));
+    expect(got.size).toBe(450); // asked again after the wait
+    expect(trouble(asked)).toBe("1 refused, of 9 questions to GitHub");
   });
 });
