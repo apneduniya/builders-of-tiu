@@ -21,8 +21,9 @@ import { claimIndexOf } from "../src/lib/claim-index";
 import { frameOf } from "../src/lib/frame";
 import { stampOf, stampsOf } from "../src/lib/profile";
 import type { Release } from "../src/lib/release";
+import { sharedStampsOf } from "../src/lib/shared-pages";
 import * as bucket from "./bucket";
-import { type Kept, keptFile } from "./kept";
+import { type Kept, keptFile, sharedNews } from "./kept";
 
 const { values: arg } = parseArgs({
   options: {
@@ -244,6 +245,13 @@ const { snapshot } = body;
 // what everyone's own page shows, as a code each: the ones that are the same as in the live release stay as they are
 const pages = stampsOf(body);
 const frame = stampOf(frameOf(body));
+// the same for a few shared pages. If it fails the release goes out without, and they are drawn again as if all had changed
+let shared: Record<string, string> | undefined;
+try {
+  shared = sharedStampsOf(body);
+} catch (e) {
+  console.error(`shared pages not compared: ${(e as Error).message}`);
+}
 const hidden = new Set(
   Object.entries(everything.projects).flatMap(([k, p]) =>
     p.shot && !body.projects[k]?.shot ? [`projects/${p.shot}`] : [],
@@ -278,7 +286,7 @@ const t = Date.now();
 await Promise.all([
   put(
     `releases/${version}.json`,
-    JSON.stringify({ version, ...body, pages }),
+    JSON.stringify({ version, ...body, pages: { ...pages, ...shared } }),
     "application/json",
   ),
   put(
@@ -312,6 +320,7 @@ const changed = known
       (id) => pages[id] !== known.pages[id],
     )
   : null;
+const news = sharedNews(shared, frame, known);
 // going live twice is the same as once
 const live = await kept(
   "going live",
@@ -326,6 +335,7 @@ const live = await kept(
         version,
         people,
         ...(known && { profiles: changed, frame: frame !== known.frame }),
+        ...(news.pages && { pages: news.pages }),
       }),
       signal: AbortSignal.timeout(30_000),
     }),
@@ -342,6 +352,8 @@ writeFileSync(
   JSON.stringify({
     version,
     pages,
+    shared,
+    late: news.late,
     frame,
     all: known ? known.all : version,
   } satisfies Kept),
@@ -369,7 +381,7 @@ try {
   console.error(`old releases not deleted: ${(e as Error).message}`);
 }
 console.log(
-  `live: ${version} · ${people} people · ${changed ? `${changed.length} profiles` : "all profiles"} · ${pics.sent} pictures sent, ${pics.gone} deleted · upload ${uploaded - t} ms · switch ${switched - uploaded} ms · all ${Date.now() - started} ms`,
+  `live: ${version} · ${people} people · ${changed ? `${changed.length} profiles` : "all profiles"} · ${news.pages ? `${news.pages.length} shared pages` : "all shared pages"} · ${pics.sent} pictures sent, ${pics.gone} deleted · upload ${uploaded - t} ms · switch ${switched - uploaded} ms · all ${Date.now() - started} ms`,
 );
 // a list that never came would keep this open for minutes, and the watcher waits for it
 process.exit();

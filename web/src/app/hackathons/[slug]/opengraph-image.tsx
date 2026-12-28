@@ -5,8 +5,8 @@ import {
   shareImage,
   Words,
 } from "@/features/og/card";
+import { hackathon } from "@/lib/data";
 import { days, place, year } from "@/lib/hackathon-text";
-import { hackathons } from "@/lib/hackathons";
 
 export const alt = "When and where the hackathon is";
 export const size = { width: 1200, height: 630 };
@@ -22,9 +22,7 @@ export default async function Image({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const { slug } = await params;
-  const { events, past } = await hackathons();
-  const e = [...events, ...past].find((x) => x.slug === slug);
+  const e = (await hackathon((await params).slug)).shown?.e;
   if (!e) return new Response("not found", { status: 404 });
   return shareImage(
     <Scene bg={await riverPng("stand")}>

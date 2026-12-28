@@ -4,7 +4,6 @@ import { PixelSprite, type SpriteName } from "@/components/pixel/sprite";
 import { SpriteIcon } from "@/components/site/sprite";
 import { asset } from "@/lib/base";
 import {
-  closed,
   day,
   dayMonth,
   days,
@@ -13,9 +12,10 @@ import {
   team,
 } from "@/lib/hackathon-text";
 import type { Hackathon } from "@/lib/hackathons";
+import type { Listed } from "@/lib/shared-pages";
 
 /** One hackathon in a list: when, what and where, then what decides whether to go. Its name opens its own page. */
-export function EventRow({ e, now }: { e: Hackathon; now: number }) {
+export function EventRow({ e, closed }: Listed) {
   const when = days(e);
   const size = team(e);
   return (
@@ -43,7 +43,7 @@ export function EventRow({ e, now }: { e: Hackathon; now: number }) {
         <ul className="px-hk-tags" aria-label="Details">
           {e.applyBy && (
             <Tag icon="clock">
-              {closed(e, now)
+              {closed
                 ? "Applications closed"
                 : `Apply by ${dayMonth(e.applyBy)}`}
             </Tag>

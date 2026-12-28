@@ -70,8 +70,9 @@ export const pushRecent = (id: string) =>
 export const dropRecent = (id: string) =>
   useDevice.setState((s) => ({ recent: s.recent.filter((x) => x !== id) }));
 
-/** Which release a page was drawn from. A person's own page is kept while nothing on it changes, so its release can be an
- *  old one; what counts there is `stamp`, the code of what it shows (lib/profile.ts). */
+/** Which release a page was drawn from. A person's own page is kept while nothing on it changes, and so are a few shared ones,
+ *  so its release can be an old one; what counts there is `stamp`, the code of what it shows (lib/profile.ts,
+ *  lib/shared-pages.ts). `id` is the person, or the shared page's address. */
 export type Drawn = { version: string; id?: string; stamp?: string };
 
 /** What the page is doing right now; gone on reload. */

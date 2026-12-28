@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { withIntros } from "@pipeline/submitted";
 import { stampsOf } from "./profile";
 import { NO_FEED, type Release } from "./release";
+import { sharedStampsOf } from "./shared-pages";
 import type { Snapshot } from "./types";
 
 // Off Cloudflare, a release is read straight from the pipeline's files. turbopackIgnore: they are data, not part of the
@@ -37,17 +38,23 @@ export async function fromFiles(): Promise<Release> {
     read(join(dir(), "picks.json")) ?? {},
   );
   const added: Release["added"] = read(join(dir(), "submitted.json")) ?? [];
+  const hackathons: Release["hackathons"] = read(
+    join(dir(), "hackathons.json"),
+  );
   keptAt = at;
   kept = {
     version: `${snapshot.generatedAt}|${feed.generatedAt}`,
     snapshot,
     feed,
     projects,
-    hackathons: read(join(dir(), "hackathons.json")),
+    hackathons,
     repo: read(join(dir(), "repo.json")),
     added,
     removed: [],
-    pages: stampsOf({ snapshot, feed, projects, added }),
+    pages: {
+      ...stampsOf({ snapshot, feed, projects, added }),
+      ...sharedStampsOf({ snapshot, hackathons }),
+    },
   };
   return kept;
 }
