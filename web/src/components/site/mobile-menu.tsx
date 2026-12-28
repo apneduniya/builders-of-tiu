@@ -32,6 +32,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { href: "/activity", label: "Activity", mark: { pixel: "zap" } },
       { href: "/projects", label: "Projects", mark: { pixel: "folder" } },
+      { href: "/hackathons", label: "Hackathons", mark: { pixel: "calendar" } },
       { href: "/method", label: "How ranking works", mark: { pixel: "book" } },
     ],
   },
@@ -39,7 +40,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
 
 /**
  * The phone menu: under 640px the header keeps the logo, search and profile, and every page link lives here.
- * A list under the header, not a drawer: six links don't need a second screen.
+ * A list under the header, not a drawer: seven links don't need a second screen.
  */
 export function MobileMenu({ stars }: { stars: string | null }) {
   const { open, setOpen, button, panel, panelId } =
@@ -73,7 +74,12 @@ export function MobileMenu({ stars }: { stars: string | null }) {
                 key={it.href}
                 href={it.href}
                 className="px-mm-a"
-                aria-current={path === it.href ? "page" : undefined}
+                aria-current={
+                  path === it.href ||
+                  (it.href === "/hackathons" && path.startsWith("/hackathons/"))
+                    ? "page"
+                    : undefined
+                }
                 onClick={() => setOpen(false)}
               >
                 <span className="px-mm-mk" aria-hidden>
