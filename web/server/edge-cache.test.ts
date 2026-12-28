@@ -553,6 +553,12 @@ async function site({ on = true, again = true, step = "3" } = {}) {
 }
 type Site = Awaited<ReturnType<typeof site>>;
 
+/** What was thrown away, each time. Without "shared", which #174 adds to every release: more tags than needed do no harm. */
+const thrown = (calls: [{ tags?: string[]; purgeEverything?: boolean }][]) =>
+  calls.map(([o]) =>
+    o.tags ? o.tags.filter((t) => t !== "shared").sort() : o,
+  );
+
 /** Lets everything that was started finish. */
 const wait = async (s: Site, ms: number) => s.clock.until(s.clock.now + ms);
 async function now<T>(s: Site, p: Promise<T>, ms = 4_000): Promise<T> {
@@ -565,12 +571,10 @@ describe("throwing copies away", () => {
     const s = await site();
     const purge = spyOn(s.edge, "purge");
     await now(s, s.release(["p1"]));
-    expect(purge.mock.calls).toEqual([[{ tags: ["release", "owner:p1"] }]]);
+    expect(thrown(purge.mock.calls)).toEqual([["owner:p1", "release"]]);
     await wait(s, AGAIN);
     expect(purge).toHaveBeenCalledTimes(2);
-    expect(new Set(purge.mock.calls[1]![0].tags)).toEqual(
-      new Set(["release", "owner:p1"]),
-    );
+    expect(thrown(purge.mock.calls)[1]).toEqual(["owner:p1", "release"]);
     await wait(s, HOUR);
     expect(purge).toHaveBeenCalledTimes(2);
     // nothing is owed any more
@@ -606,9 +610,9 @@ describe("throwing copies away", () => {
         }),
       );
     await now(s, post({}));
-    expect(purge.mock.calls[0]![0]).toEqual({
-      tags: ["release", "frame", "profiles"],
-    });
+    expect(thrown(purge.mock.calls)).toEqual([
+      ["frame", "profiles", "release"],
+    ]);
     await wait(s, AGAIN);
     purge.mockClear();
     const many = Array.from({ length: 101 }, (_, i) => `q${i}`);
@@ -668,7 +672,7 @@ describe("throwing copies away", () => {
       expect(o.tags!.some((t) => t.startsWith("owner:"))).toBe(false);
     purge.mockClear();
     await now(s, s.release(["p1"]));
-    expect(purge.mock.calls).toEqual([[{ tags: ["release"] }]]);
+    expect(thrown(purge.mock.calls)).toEqual([["release"]]);
   });
 
   test("someone who leaves: their page is asked for anew by whoever comes next, near and far", async () => {
