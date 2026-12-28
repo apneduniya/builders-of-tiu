@@ -40,17 +40,31 @@ export const markOf = (n: Look): Mark => {
   return { pushed, mark: [pushed, n.pullRequests.totalCount, n.repositories.totalCount, ...n.top.nodes.map((r) => r.stargazerCount)].join(" ") };
 };
 
-/** Everyone's latest push, merged PRs, repos and top stars, by GitHub id. People in a query that failed are left out. */
-export async function lookAtGitHub(ids: string[]): Promise<Map<string, Mark>> {
-  const out = new Map<string, Mark>();
+/**
+ * Whom to ask GitHub about now, when everyone's turn has to come within `looks` looks: the `AT_A_TIME` who pushed last, who are
+ * most likely to push again, and of the rest those asked about longest ago. In whole questions, since a full one takes no longer.
+ * `asked` is when each was last asked about. It is written here, whatever comes back: people in a question that fails every time
+ * must not take the turns of others.
+ */
+export function whoseTurn(ids: string[], marks: Record<string, string>, asked: Map<string, number>, looks: number, now = Date.now()): string[] {
+  const pushed = (id: string) => marks[id]?.split(" ")[0] ?? "";
+  const byPush = [...new Set(ids)].sort((a, b) => (pushed(a) < pushed(b) ? 1 : pushed(a) > pushed(b) ? -1 : 0));
+  const rest = byPush.slice(AT_A_TIME).sort((a, b) => (asked.get(a) ?? 0) - (asked.get(b) ?? 0));
+  const some = [...byPush.slice(0, AT_A_TIME), ...rest.slice(0, Math.ceil(rest.length / looks / AT_A_TIME) * AT_A_TIME)];
+  for (const id of some) asked.set(id, now);
+  return some;
+}
+
+/** Their latest push, merged PRs, repos and top stars, by GitHub id, handed over 50 people at a time as GitHub answers. People in
+ *  a query that failed are left out. */
+export async function lookAtGitHub(ids: string[], seen: (some: Map<string, Mark>) => void): Promise<void> {
   await pool(chunks(ids), 3, async (some) => {
     const d = await gql<{ nodes: (Look | null)[] }>(LOOK, { ids: some }, 2).catch((e) => {
       console.error(`look: ${(e as Error).message}`);
       return null;
     });
-    for (const n of d?.nodes ?? []) if (n?.repositories && n.pullRequests && n.top) out.set(n.id, markOf(n));
+    seen(new Map((d?.nodes ?? []).flatMap((n) => (n?.repositories && n.pullRequests && n.top ? [[n.id, markOf(n)] as const] : []))));
   });
-  return out;
 }
 
 /** Whose GitHub is different from the last look. Someone seen for the first time counts if they pushed since we fetched them. */

@@ -1,5 +1,5 @@
-import { describe, expect, test } from "bun:test";
-import { type Known, longestAgo, markOf, movedOnGitHub, movedOnLeetCode } from "../src/changes";
+import { afterEach, describe, expect, test } from "bun:test";
+import { type Known, longestAgo, lookAtGitHub, markOf, movedOnGitHub, movedOnLeetCode, whoseTurn } from "../src/changes";
 
 const look = (pushedAt: string | null, prs = 1, stars = [3]) =>
   markOf({ id: "U1", pullRequests: { totalCount: prs }, top: { nodes: stars.map((stargazerCount) => ({ stargazerCount })) }, repositories: { totalCount: 5, nodes: pushedAt ? [{ pushedAt }] : [] } });
@@ -33,5 +33,80 @@ describe("who did something", () => {
     const all = [at("new", "2026-12-25T11:30:00Z"), at("old", "2026-12-24T00:00:00Z"), at("never", null), at("older", "2026-12-20T00:00:00Z")];
     expect(longestAgo(all, 2, 3_600_000, now)).toEqual(["never", "older"]);
     expect(longestAgo(all, 9, 3_600_000, now)).toEqual(["never", "older", "old"]);
+  });
+});
+
+describe("whose turn it is", () => {
+  const ids = Array.from({ length: 832 }, (_, i) => `U${i}`);
+  const day = (n: number) => new Date(Date.parse("2026-01-01") + n * 86_400_000).toISOString();
+  const marks = Object.fromEntries(ids.map((id, i) => [id, `${day(i % 300)} 1 5 3`]));
+
+  test("everyone within two looks, the 50 who pushed last in both, and one question more than asking everyone at once", () => {
+    const asked = new Map<string, number>();
+    const [a, b] = [whoseTurn(ids, marks, asked, 2, 1), whoseTurn(ids, marks, asked, 2, 2)];
+    expect(new Set([...a, ...b]).size).toBe(832);
+    expect(a.slice(0, 50)).toEqual(b.slice(0, 50));
+    expect(a.slice(0, 50).every((id) => ids.every((x) => a.includes(x) || marks[x]! <= marks[id]!))).toBe(true);
+    expect(Math.ceil(a.length / 50) + Math.ceil(b.length / 50)).toBe(Math.ceil(832 / 50) + 1);
+    expect(new Set(a).size).toBe(a.length);
+  });
+
+  test("nobody misses a turn while others push, join or leave", () => {
+    const asked = new Map<string, number>();
+    const now = { ...marks };
+    let here = [...ids];
+    const seen = new Map(here.map((id) => [id, 0]));
+    for (let look = 1; look <= 200; look++) {
+      for (const id of whoseTurn(here, now, asked, 2, look)) seen.set(id, look);
+      if (look > 1) expect(here.filter((id) => look - (seen.get(id) ?? look) > 1)).toEqual([]);
+      for (let k = 0; k < 9; k++) now[here[(look * 131 + k * 17) % here.length]!] = `${day(400 + look)} 1 5 3`;
+      if (look % 10 === 0) here = [...here.slice(1), `new${look}`];
+    }
+  });
+
+  test("people GitHub never answers for don't take the turns of others", () => {
+    const asked = new Map<string, number>();
+    whoseTurn(ids, marks, asked, 2, 1); // no answer for anyone: no marks, but it was their turn
+    whoseTurn(ids, marks, asked, 2, 2);
+    expect(asked.size).toBe(832);
+  });
+
+  test("a handful of people, or nobody yet", () => {
+    expect(whoseTurn(["U1", "U2"], {}, new Map(), 2)).toEqual(["U1", "U2"]);
+    expect(whoseTurn([], {}, new Map(), 2)).toEqual([]);
+  });
+});
+
+describe("a look at GitHub", () => {
+  const real = globalThis.fetch;
+  const token = process.env.GITHUB_TOKEN;
+  afterEach(() => {
+    globalThis.fetch = real;
+    if (token === undefined) delete process.env.GITHUB_TOKEN;
+    else process.env.GITHUB_TOKEN = token;
+  });
+  const node = (id: string) => ({ id, pullRequests: { totalCount: 1 }, top: { nodes: [] }, repositories: { totalCount: 1, nodes: [{ pushedAt: "2026-12-25T10:00:00Z" }] } });
+
+  test("hands over each part as it comes, and one that fails takes nobody else with it", async () => {
+    process.env.GITHUB_TOKEN = "x";
+    const ids = Array.from({ length: 200 }, (_, i) => `U${i}`);
+    let answerLast = () => {};
+    const last = new Promise<void>((go) => (answerLast = go));
+    globalThis.fetch = (async (_: string, init: RequestInit) => {
+      const some = (JSON.parse(init.body as string) as { variables: { ids: string[] } }).variables.ids;
+      if (some[0] === "U50") return Response.json({ errors: [{ message: "something went wrong" }] });
+      if (some[0] === "U100") await last;
+      return Response.json({ data: { nodes: some.map((id) => (id === "U3" ? null : node(id))) } });
+    }) as unknown as typeof fetch;
+    const got = new Set<string>();
+    const look = lookAtGitHub(ids, (some) => {
+      for (const id of some.keys()) got.add(id);
+      // the slow part answers only once the others have been handed over
+      if (got.size === 99) answerLast();
+    });
+    await look;
+    expect(got.size).toBe(149);
+    expect(got.has("U3")).toBe(false);
+    expect(got.has("U50")).toBe(false);
   });
 });
