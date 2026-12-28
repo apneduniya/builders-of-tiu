@@ -4617,27 +4617,29 @@ html[data-view="all"] .px-full {
     display: none;
   }
 }
-/* five links, search, the star and Connect GitHub on one line */
-@media (min-width: 961px) and (max-width: 1080px) {
-  .px-nav > a.l {
-    --pad: 6px;
-    font-size: 14px;
-  }
-  /* the links are closer here: the count stands above the next one's first letter */
-  .px-nav > a.l > .px-news {
-    bottom: calc(50% + 9px);
-  }
-  .px-hrail {
-    margin-left: 10px;
-  }
-}
-@media (min-width: 801px) and (max-width: 960px) {
+/* five links, search, the star and Connect GitHub on one line, with about 10px to spare: Linux and Windows set the same
+   words a few pixels wider than a Mac */
+@media (min-width: 801px) and (max-width: 1120px) {
   .px-nav > a.l {
     --pad: 7px;
   }
   /* the links are closer here: the count stands above the next one's first letter */
   .px-nav > a.l > .px-news {
     bottom: calc(50% + 9px);
+  }
+}
+@media (min-width: 961px) and (max-width: 1080px) {
+  .px-nav > a.l {
+    --pad: 5px;
+    font-size: 14px;
+  }
+  .px-hrail {
+    margin-left: 10px;
+  }
+}
+@media (min-width: 1081px) and (max-width: 1120px) {
+  .px-nav > a.l {
+    --pad: 11px;
   }
 }
 /* under the star's width the rail is only as wide as its buttons; up to 800px the links are in the menu */
