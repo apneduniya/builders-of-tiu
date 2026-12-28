@@ -60,7 +60,7 @@ function placed(node: string, at: { rank: number; bq: number }) {
     "--persist-to",
     ".wrangler/e2e-claims",
     "--command",
-    `INSERT INTO instant VALUES ('${node}', '2026-12-24', '${data}')`,
+    `INSERT INTO instant (github_id, at, data) VALUES ('${node}', '2026-12-24', '${data}')`,
   ]);
 }
 

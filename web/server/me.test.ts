@@ -107,7 +107,9 @@ const besideRows = (db: Database) => {
   db.run(
     "INSERT INTO lc_challenges VALUES ('G1', 'alice_lc', 'C0DE', 9999999999, 1)",
   );
-  db.run(`INSERT INTO instant VALUES ('G1', 'now', '{"rank":7}')`);
+  db.run(
+    `INSERT INTO instant (github_id, at, data) VALUES ('G1', 'now', '{"rank":7}')`,
+  );
 };
 
 const realFetch = globalThis.fetch;
@@ -142,9 +144,13 @@ describe("what it answers", () => {
       "INSERT INTO lc_challenges VALUES ('G1', 'alice_lc', 'C0DE', ?, 1)",
       [soon],
     );
-    db.run(`INSERT INTO instant VALUES ('G1', 'now', '{"rank":7}')`);
+    db.run(
+      `INSERT INTO instant (github_id, at, data) VALUES ('G1', 'now', '{"rank":7}')`,
+    );
     // someone else's rows stay theirs
-    db.run("INSERT INTO instant VALUES ('G2', 'now', NULL)");
+    db.run(
+      "INSERT INTO instant (github_id, at, data) VALUES ('G2', 'now', NULL)",
+    );
     const { me } = await ask();
     expect(me).toEqual({
       ...ALICE,
