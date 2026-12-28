@@ -20,6 +20,9 @@ The site had just launched. PostHog's cookieless mode counted visits, but a brow
 ## Changed 25 Dec 2026: the recorder waits for a touch
 Starting everything 1.5 s after load froze a mid-range phone for up to two seconds, because the recorder first copies the whole page. PostHog now starts when the browser is idle, so pages and clicks count as before. The recorder starts at the first pause after someone scrolls, taps, types or moves the mouse, or by itself after about 6 s (`lib/quiet.ts`). The only visits without a replay are shorter than that with nobody touching the page: a still picture.
 
+## Changed 29 Dec 2026: the long list isn't in the replay
+The recorder copies everything that is added to a page. *Show all* on the board adds hundreds of rows, about 21,000 pieces, and copying them made that press up to four times as slow on a phone. The rows after the first 50 are now an empty box in the replay (`blockSelector` in `components/site/analytics.tsx`). Everything else is recorded as before, and clicks on those rows still count.
+
 ## Changed 27 Dec 2026: errors and speed
 We heard about slow and broken pages only from people who wrote to us. Two things more are sent, through the same address and with the same visit:
 - **JavaScript errors** nobody caught: the message and where in our code. Up to five from before PostHog runs are kept and sent once it does. Queries and email addresses are taken out first (`lib/analytics.ts`). What is only printed to the console isn't sent.
