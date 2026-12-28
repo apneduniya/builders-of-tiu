@@ -2,7 +2,7 @@
 import { join } from "node:path";
 import type { Candidate } from "./discover";
 import { findLeetCodeUsernames, findLinkedIn } from "./link";
-import { readClaims } from "./build";
+import { onePerAccount, readClaims } from "./build";
 import { joinedRows } from "./claims";
 import { readPins } from "./claims-shared";
 import { paths, readJson, writeJson } from "./lib/paths";
@@ -49,6 +49,20 @@ const FULL_MS = 24 * 3_600_000;
 const fresh = (iso?: string) => !ALL && !!iso && Date.now() - Date.parse(iso) < FRESH_MS;
 
 const keyOf = (c: Candidate) => (c.github ? c.github.toLowerCase() : `lc:${c.leetcode![0]!.toLowerCase()}`);
+
+/**
+ * People we have whom no source names any more: they took TIU out of their bio, or GitHub's search left them out. They stay on
+ * the board until a fetch says otherwise, so they are asked about like everyone else. Not an old name of someone we also have.
+ */
+export function stillHere(people: PersonRaw[], named: Set<string>): Candidate[] {
+  return onePerAccount(people)
+    .filter((p) => !named.has(p.key) && (p.github || p.key.startsWith("lc:")))
+    .map((p) => ({
+      ...(p.github ? { github: p.github.user.login } : {}),
+      leetcode: p.github ? p.leetcode.filter((l) => l.foundIn === "seed").map((l) => l.username) : [p.key.slice(3)],
+      sources: p.sources,
+    }));
+}
 
 /** The last fetch, if a new one can build on it. */
 function lastFetch(g: PersonRaw["github"], now = Date.now()): LastFetch | undefined {
@@ -150,6 +164,7 @@ async function main() {
   // joined on the site since the last discover: the watcher fetches them before the daily search lists them as candidates
   const known = new Set(all.map(keyOf));
   for (const j of joinedRows(claimsFile)) if (!known.has(j.login.toLowerCase())) all.push({ github: j.login, sources: ["joined"] });
+  all.push(...stillHere([...prev.values()], new Set(all.map(keyOf))));
   // ONLY=key1,key2 refreshes just those people; everyone else is carried over as cached
   const only = process.env.ONLY ? new Set(process.env.ONLY.split(",").map((k) => k.trim().toLowerCase()).filter(Boolean)) : null;
   const cands = only ? all.filter((c) => only.has(keyOf(c))) : all;
