@@ -2,10 +2,11 @@
 // for 50 people per query (17 points of our 5,000 an hour for all of them), LeetCode for 50 per request.
 import type { PersonRaw } from "./fetch";
 import { pool } from "./lib/pool";
-import { gql } from "./sources/github";
+import type { Asked, Pace } from "./pace";
+import { gql, lastRefused } from "./sources/github";
 import { turn, UA as LEETCODE_UA } from "./sources/leetcode";
 
-const AT_A_TIME = 50;
+export const AT_A_TIME = 50;
 const chunks = <T>(xs: T[], n = AT_A_TIME) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, (i + 1) * n));
 
 /** What we keep in mind about someone between two looks. */
@@ -55,16 +56,43 @@ export function whoseTurn(ids: string[], marks: Record<string, string>, asked: M
   return some;
 }
 
-/** Their latest push, merged PRs, repos and top stars, by GitHub id, handed over 50 people at a time as GitHub answers. People in
- *  a query that failed are left out. */
-export async function lookAtGitHub(ids: string[], seen: (some: Map<string, Mark>) => void): Promise<void> {
-  await pool(chunks(ids), 3, async (some) => {
-    const d = await gql<{ nodes: (Look | null)[] }>(LOOK, { ids: some }, 2).catch((e) => {
-      console.error(`look: ${(e as Error).message}`);
-      return null;
-    });
-    seen(new Map((d?.nodes ?? []).flatMap((n) => (n?.repositories && n.pullRequests && n.top ? [[n.id, markOf(n)] as const] : []))));
+/** One question. Null when GitHub gave no answer. */
+async function ask(some: string[], tries: number, note?: (q: Asked) => void): Promise<Map<string, Mark> | null> {
+  const t = Date.now();
+  const d = await gql<{ nodes: (Look | null)[] }>(LOOK, { ids: some }, tries).catch((e) => {
+    console.error(`look: ${(e as Error).message}`);
+    return null;
   });
+  note?.({ ms: Date.now() - t, ok: !!d, refused: lastRefused() >= t });
+  return d && new Map((d.nodes ?? []).flatMap((n) => (n?.repositories && n.pullRequests && n.top ? [[n.id, markOf(n)] as const] : [])));
+}
+
+/** Everyone's latest push, merged PRs, repos and top stars, by GitHub id. People in a query that failed are left out. */
+export async function lookAtGitHub(ids: string[], note?: (q: Asked) => void): Promise<Map<string, Mark>> {
+  const out = new Map<string, Mark>();
+  await pool(chunks(ids), 3, async (some) => {
+    for (const [id, m] of (await ask(some, 2, note)) ?? []) out.set(id, m);
+  });
+  return out;
+}
+
+/**
+ * The same for a small look, handed over 50 people at a time as GitHub answers. A question that fails is asked again at once in
+ * two halves, so one account GitHub chokes on doesn't keep 49 others waiting. When GitHub refuses or has trouble, nothing more
+ * is asked: the rest have their turn in the next look. Returns how many questions it took.
+ */
+export async function lookInParts(ids: string[], seen: (some: Map<string, Mark>) => void, pace: Pace): Promise<number> {
+  const started = Date.now();
+  let asked = 0;
+  const part = async (some: string[], again: boolean): Promise<void> => {
+    if (!pace.small || lastRefused() >= started) return;
+    asked++;
+    const got = await ask(some, 1, (q) => pace.note(q));
+    if (got) seen(got);
+    else if (again) for (const half of chunks(some, AT_A_TIME / 2)) await part(half, false);
+  };
+  await pool(chunks(ids), 3, (some) => part(some, true));
+  return asked;
 }
 
 /** Whose GitHub is different from the last look. Someone seen for the first time counts if they pushed since we fetched them. */

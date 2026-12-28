@@ -37,6 +37,9 @@ The watcher exports the claims to `data/private/claims.json`, finishes LeetCode 
 
 ## The watcher (ADR 0015)
 Keeps the site minutes behind GitHub and LeetCode (`pipeline/src/watch.ts`). It is the user service `tiu-leaderboard-watch`: it starts with the server and starts again if it stops. After a release it also opens the profiles that changed, and after a deploy all of them (the ones people open first, the rest after 15 minutes), so visitors get them ready-made (`web/scripts/ready.ts`; `ready:` lines in its log). To have every profile drawn again, delete `data/cache/pages-builders-of-tiu-data.json` and wait for the next release.
+
+It asks GitHub who pushed in small looks, about 70 seconds apart (ADR 0015). When GitHub refuses or is slow it goes back to one look at everyone every 2 minutes for at least 15 minutes, by itself, and says so in its log (`looking at everyone at once for a while`, then `small looks again`). **To turn small looks off**, no deploy needed: put `SMALL_LOOKS=off` in the file its `EnvironmentFile` names and run `systemctl --user restart tiu-leaderboard-watch`. Its log then says `looking at everyone at once`. Take the line out and restart to turn them on again.
+
 ```sh
 systemctl --user status tiu-leaderboard-watch
 journalctl --user -u tiu-leaderboard-watch -f      # each line: who changed, whether it went live, how long it took
