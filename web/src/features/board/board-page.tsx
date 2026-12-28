@@ -89,14 +89,7 @@ const solvedOf = (list: Row[]) => {
   return solved;
 };
 
-export async function BoardPage({
-  board,
-  hero,
-}: {
-  board: BoardId;
-  /** Replaces the default hero (used by the hero prototypes at /proto/hero). */
-  hero?: ReactNode;
-}) {
+export async function BoardPage({ board }: { board: BoardId }) {
   const s = await snapshot();
   const lists = {
     github: await everyone("github"),
@@ -120,56 +113,54 @@ export async function BoardPage({
   return (
     <>
       <PageDrawn {...(await drawnNow())} />
-      {hero ?? (
-        <HeroBand
-          status={
-            <>
-              <i aria-hidden />
-              {/* one span after the square, so the flex gap sits only between square and text and the dot keeps
+      <HeroBand
+        status={
+          <>
+            <i aria-hidden />
+            {/* one span after the square, so the flex gap sits only between square and text and the dot keeps
                   its spaces */}
-              <span>
-                <Updated at={await updatedAt()} />
-                {board === "github" && (
-                  <span className="long">
-                    {" · "}
-                    <Num>{s.board.totals.activeThisWeek}</Num> pushed code this
-                    week
-                  </span>
-                )}
-              </span>
-            </>
-          }
-          title={c.title}
-          lede={
-            <ByShow
-              active={c.lede(data.length, "active")}
-              everyone={c.lede(all.length, "everyone")}
-            />
-          }
-          after={
-            <>
-              {CLAIMS && c.claim && (
-                <>
-                  <p className="px-claimlink" data-claim-card>
-                    At TIU? <a href={CONNECT}>Connect GitHub</a> {c.claim}
-                  </p>
-                  {/* phones: a button instead, in the update line's place */}
-                  <p className="px-join" data-claim-card>
-                    <a href={CONNECT} className="px-btn dark">
-                      <PixelMark name="github" size={18} />
-                      {c.join}
-                    </a>
-                  </p>
-                </>
+            <span>
+              <Updated at={await updatedAt()} />
+              {board === "github" && (
+                <span className="long">
+                  {" · "}
+                  <Num>{s.board.totals.activeThisWeek}</Num> pushed code this
+                  week
+                </span>
               )}
-              <MovedUp board={board} />
-            </>
-          }
-          top={data.slice(0, 3)}
-          label={c.podium}
-          board={board}
-        />
-      )}
+            </span>
+          </>
+        }
+        title={c.title}
+        lede={
+          <ByShow
+            active={c.lede(data.length, "active")}
+            everyone={c.lede(all.length, "everyone")}
+          />
+        }
+        after={
+          <>
+            {CLAIMS && c.claim && (
+              <>
+                <p className="px-claimlink" data-claim-card>
+                  At TIU? <a href={CONNECT}>Connect GitHub</a> {c.claim}
+                </p>
+                {/* phones: a button instead, in the update line's place */}
+                <p className="px-join" data-claim-card>
+                  <a href={CONNECT} className="px-btn dark">
+                    <PixelMark name="github" size={18} />
+                    {c.join}
+                  </a>
+                </p>
+              </>
+            )}
+            <MovedUp board={board} />
+          </>
+        }
+        top={data.slice(0, 3)}
+        label={c.podium}
+        board={board}
+      />
       <section className="px-wrap" aria-labelledby="board-title">
         <h2 id="board-title" className="px-sr">
           {`${board} board`}
@@ -194,19 +185,6 @@ export async function BoardPage({
                 />
               </Suspense>
             </div>
-            {/* Hidden for now. Restore to show the "Ranked by BQ" note.
-            <p className="px-bqnote">
-                Ranked by{" "}
-                <a href="/method#bq-builder-quotient">
-                  BQ, the builder quotient
-                </a>
-                <span className="long">
-                  : a score out of 10, built from the parts on each profile.
-                </span>
-                <span className="short">, out of 10.</span>
-              </p>
-            )}
-            */}
             <Suspense>
               <RestingNote board={board} />
             </Suspense>

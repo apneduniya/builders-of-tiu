@@ -1,5 +1,5 @@
 import "server-only";
-import type { D1Database, Fetcher, R2Bucket } from "@cloudflare/workers-types";
+import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 /** What the pages need from Cloudflare (wrangler.live.jsonc). */
@@ -8,7 +8,6 @@ export type Bindings = {
   DATA: R2Bucket;
   /** claims, joins and visits */
   DB: D1Database;
-  ASSETS: Fetcher;
 };
 
 /** The bindings when this runs on Cloudflare; null in `next dev`, `next build` and the tests, which read files. */

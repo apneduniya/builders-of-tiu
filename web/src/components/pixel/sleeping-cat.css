@@ -5,13 +5,10 @@
   bottom: calc(100% + 1px); /* on the parent's 1px rule, not over it */
   z-index: 2;
   width: 128px;
-  margin: 0;
   pointer-events: none; /* the tail hangs over the card: never in the way of a link or a selection */
 }
 .px-cat svg {
-  display: block;
   width: 100%;
-  height: auto;
   margin-bottom: calc(var(--under) * -4px);
   overflow: visible;
 }
@@ -116,10 +113,7 @@
   left: 0;
 }
 .px-cat-body {
-  padding: 0;
-  border: 0;
   border-radius: 8px;
-  background: none;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -138,19 +132,14 @@
   bottom: -32px;
   left: calc(50% - 88px);
   width: 176px;
-  max-width: none;
   height: 168px;
   image-rendering: pixelated;
   pointer-events: none;
-}
-.px-cat-body canvas[hidden] {
-  display: none;
 }
 /* what it says: corners stepped by one cell, edge in the cat's own outline */
 .px-cat-says {
   width: max-content;
   max-width: 220px;
-  margin: 0;
   padding: 4px 8px;
   background: #fff;
   box-shadow:

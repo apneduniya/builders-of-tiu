@@ -2,11 +2,6 @@
    Rows after Layers' compact list: a 36px photo beside two lines (name with the date at the right, then what they
    did), then the links to the work. Hairlines between rows, an ink rule over each day, no boxes, no motion. */
 
-.px-fd {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .px-rcard > .px-fd {
   margin-top: 10px;
 }
@@ -23,13 +18,7 @@
 }
 /* the photo is centred on the name and action lines together (43px) */
 .px-fd-av {
-  display: block;
   margin-top: 3px;
-}
-.px-fd-av .px-av {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
 }
 /* name, and the date on the same baseline at the right (side card) */
 .px-fd-top {
@@ -47,13 +36,9 @@
   min-width: 0;
 }
 .px-fd-nm {
-  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.px-fd-body {
-  min-width: 0;
 }
 .px-fd-line {
   margin: 4px 0 0; /* the emblems on the two lines never touch */
@@ -63,9 +48,7 @@
   overflow-wrap: anywhere;
 }
 .px-fd-who {
-  color: var(--px-ink);
   font-weight: 550;
-  text-decoration: none;
 }
 .px-fd-obj {
   color: var(--px-ink);
@@ -103,7 +86,6 @@
   min-height: 24px; /* WCAG 2.2 target size */
   color: var(--px-ink-2);
   font-size: 13px;
-  text-decoration: none;
 }
 .px-fd-mk {
   display: grid;
@@ -162,9 +144,6 @@
   overflow: hidden;
   overflow-wrap: normal;
 }
-.px-fd.compact .px-fd-text {
-  -webkit-line-clamp: 1;
-}
 
 .px-fd-date {
   flex: none;
@@ -185,8 +164,6 @@
 }
 .px-fd-chips {
   min-width: 0;
-  padding: 0;
-  border: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -195,7 +172,6 @@
 /* pick one of many: the board's switch (pixel.css, .px-tabs) with its segments apart, so they can wrap. The pick is
    solid ink, the rest flat wash. */
 .px-fd-chips .px-chip {
-  box-sizing: border-box;
   height: 40px;
   min-height: 0;
   margin: 2px;
@@ -239,7 +215,6 @@
   margin-top: 4px;
 }
 .px-fd-day h3 {
-  margin: 0;
   padding-top: 11px;
   color: var(--px-ink-2);
   font: 500 13px / 1.45 var(--px-sans);
@@ -261,7 +236,6 @@
   overflow-anchor: none;
 }
 .px-fd-empty {
-  margin: 0;
   padding: 14px 0;
   border-top: 1px solid var(--px-ink);
   color: var(--px-ink-2);
@@ -289,9 +263,6 @@
 }
 .px-fd-row:not([data-new]) .px-news + .px-fd-share {
   margin-left: auto;
-}
-.px-fd-chips [data-fresh][hidden] {
-  display: none;
 }
 .px-fd-chips [data-fresh] i {
   width: 8px;
@@ -378,11 +349,6 @@
   }
 }
 
-/* two short paragraphs in one rail card */
-.px-fd-page .px-rcard > p + p:not(.px-more-l) {
-  margin-top: 8px;
-}
-
 /* the second thing on the top line (the date, or Share) sits at the right edge; Share follows the date */
 .px-fd-top > :nth-child(2) {
   margin-left: auto;
@@ -399,9 +365,7 @@
   height: 24px;
   margin: -2px 0;
   padding: 0 6px;
-  border: 0;
   border-radius: 6px;
-  background: none;
   color: var(--px-ink-3);
   font: 500 12.5px var(--px-sans);
   cursor: pointer;
@@ -429,12 +393,8 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  color: var(--px-ink);
-  text-decoration: none;
 }
 .px-ev-who .px-av {
-  width: 48px;
-  height: 48px;
   border-radius: 12px;
 }
 .px-ev-who b {
@@ -524,7 +484,6 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--px-ink);
 }
 
 /* fingers: the name takes taps a little beyond its letters, without reaching the links under it */

@@ -29,7 +29,6 @@ type Brick = {
   limeSh: string;
   light: number; // how lit the medal plaques are at this hour
   glow: number; // how brightly the places shine after dark (0 by day)
-  shadow: number; // how much the plinth darkens the steps beside it
 };
 
 // day from the builder emblem (#E8896A, #C9573A, #9C3F27, #5A2416); the others shift with the sky like the ghat does
@@ -46,7 +45,6 @@ const BRICK: Record<Phase, Brick> = {
     lime: "#f2ebdc",
     limeLit: "#fbf7ee",
     limeSh: "#d3c6ad",
-    shadow: 0.8,
   },
   dawn: {
     glow: 0,
@@ -60,7 +58,6 @@ const BRICK: Record<Phase, Brick> = {
     lime: "#f6e6d6",
     limeLit: "#fdf3e8",
     limeSh: "#d9c1ad",
-    shadow: 0.8,
   },
   dusk: {
     glow: 0,
@@ -74,7 +71,6 @@ const BRICK: Record<Phase, Brick> = {
     lime: "#d8b8a6",
     limeLit: "#e8cbb6",
     limeSh: "#b09080",
-    shadow: 0.78,
   },
   night: {
     glow: 1,
@@ -88,7 +84,6 @@ const BRICK: Record<Phase, Brick> = {
     lime: "#8d8ca6",
     limeLit: "#a09fb8",
     limeSh: "#6c6b86",
-    shadow: 0.72,
   },
 };
 
@@ -142,8 +137,6 @@ const medalOf = (p: Plinth) => (p.mark ? 1 : p.place);
 
 type Put = {
   set(x: number, y: number, c: string): void;
-  get(x: number, y: number): [number, number, number, number];
-  dim(x: number, y: number, k: number): void;
   /** light of colour c falling on (x, y) with strength k in 0..1: brightens what is there, or shows as haze over clear
    * space. Optional: a host without it gets the lit numbers and no haze. */
   glow?(x: number, y: number, c: [number, number, number], k: number): void;
@@ -166,14 +159,6 @@ export function drawPlinths(
   phase: Phase,
 ) {
   const B = BRICK[phase];
-  // a short shadow along the tread to the right of each footing, drawn first so a neighbour covers it
-  for (const p of plinths) {
-    const foot = p.y + p.h;
-    for (let i = 1; i < 4; i++) {
-      px.dim(p.x + p.w + i, foot - 1, B.shadow);
-      if (i < 3) px.dim(p.x + p.w + i, foot - 2, B.shadow + 0.08);
-    }
-  }
   const plates = plinths.map((p) => plinth(px, p, pal, B));
   // after dark, a soft haze of each place's light around its plaque, drawn last so it also falls on a neighbour, and
   // painted into this keyframe so it fades with the scene's light like the numbers do
@@ -245,9 +230,8 @@ function plinth(px: Put, p: Plinth, _pal: Pal, B: Brick): Plate | null {
       if (jx >= x && jx < x + w && yb + 2 < fy) px.set(jx, yb + 2, B.joint);
     }
   }
-  // right edge in the clay's darkest tone, a line of shade under the coping
+  // right edge in the clay's darkest tone
   for (let j = top; j < fy; j++) px.set(x + w - 1, j, B.deep);
-  for (let i = 0; i < w; i++) px.dim(x + i, top, 0.78);
 
   // coping: lime plaster a cell proud on each side
   rect(x - 1, y, w + 2, 2, B.lime);

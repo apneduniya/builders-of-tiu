@@ -5,7 +5,6 @@ export type RepoFacts = {
   /** owner/name, as GitHub spells it */
   full: string;
   name: string;
-  description: string | null;
   homepage: string | null;
   stars: number;
   lang: string | null;
@@ -13,7 +12,6 @@ export type RepoFacts = {
 type GitHubRepo = {
   full_name: string;
   name: string;
-  description: string | null;
   homepage: string | null;
   stargazers_count: number;
   language: string | null;
@@ -62,7 +60,6 @@ export async function theirs(
   return {
     full: r.full_name,
     name: r.name,
-    description: r.description,
     homepage: r.homepage || null,
     stars: r.stargazers_count,
     lang: r.language,

@@ -355,7 +355,6 @@ export function buildScene(g: Geo, seed = 7) {
             (y === n - 1 ? 0.7 : 1)
           );
         }),
-        w,
         x: cr() * (W + 80),
         y: Math.round(mist + cr() * (hz * 0.66 - mist)),
         /** share of the cat's speed, and its own drift in cells a second */
@@ -398,7 +397,6 @@ export function buildScene(g: Geo, seed = 7) {
     R,
     BANK_W,
     BANK_H,
-    GROUND_W,
   };
 }
 export type Scene = ReturnType<typeof buildScene>;

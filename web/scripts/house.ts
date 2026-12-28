@@ -39,7 +39,7 @@ for (const f of git("ls-files", "-o", "--exclude-standard", "web/src")
 const code = added.filter(
   (l) =>
     !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l.text) &&
-    !/\.test\.|opengraph|components\/detent/.test(l.file),
+    !/\.test\.|opengraph/.test(l.file),
 );
 const broken: string[] = [];
 const ask: string[] = [];
@@ -153,7 +153,7 @@ for (const f of new Set(
 const places = (pattern: string) =>
   git("grep", "-lE", pattern, "--", "web/src/*.tsx")
     .split("\n")
-    .filter((f) => f && !/opengraph|\.test\.|\/detent\//.test(f));
+    .filter((f) => f && !/opengraph|\.test\./.test(f));
 const names = places(
   "href=\\{`/u/\\$\\{[a-z.]+\\}`\\}|px-fd-who|<Hi text=\\{p\\.name",
 );

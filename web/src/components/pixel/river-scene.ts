@@ -352,11 +352,6 @@ export function buildScene(g: Geo, seed: number) {
           px[i + 2] = v[2];
           px[i + 3] = 255;
         },
-        get: (sx, sy) => {
-          const i = (sy * W + sx) * 4;
-          return [px[i], px[i + 1], px[i + 2], px[i + 3]];
-        },
-        dim: () => {},
         // the places' light after dark: brightens the brick (screen), and lies over clear space as a soft haze
         glow: (sx, sy, c, k) => {
           if (sx < 0 || sy < 0 || sx >= W || sy >= H || k <= 0) return;
@@ -385,7 +380,6 @@ export function buildScene(g: Geo, seed: number) {
     shade,
     lights,
     gx,
-    sh,
     tex,
     rows,
     edge,

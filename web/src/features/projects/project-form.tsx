@@ -236,7 +236,7 @@ function Pick({ login, person }: { login: string; person: string }) {
           {!repo && !other && added.length > 0 && (
             <div className="px-pf-f">
               <p className="px-pf-l">Yours on the site</p>
-              <ul className="px-pf-mine">
+              <ul className="px-pf-row">
                 {added.map((p) => (
                   <li key={p.repo}>
                     <button

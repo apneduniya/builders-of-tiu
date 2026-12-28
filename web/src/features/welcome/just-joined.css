@@ -17,8 +17,6 @@ html[data-profile] .px-lost {
 .px-jj-parts {
   max-width: 820px;
   margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
 }
 .px-jj-parts li {
   display: grid;

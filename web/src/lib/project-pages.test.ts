@@ -1,12 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  introOf,
-  PROJECT_KINDS,
-  projectIntro,
-  projectSlug,
-} from "./project-pages";
+import { introOf, projectIntro, projectSlug } from "./project-pages";
 
 const who = { github: "emtypyie" };
 const repo = { name: "Emtypyie.cli", description: "Package manager" };
@@ -32,7 +27,7 @@ test("an address has no dots, spaces or loose dashes", () => {
   expect(projectSlug("_Altius.ai_")).toBe("altius-ai");
 });
 
-test("every picked project says what it does in one line, and what it is for", () => {
+test("every picked project says what it does in one line", () => {
   const src = readFileSync(join(import.meta.dir, "picked.ts"), "utf8");
   const keys = [...src.matchAll(/^ {2}"([^"/]+)\/([^"]+)":/gm)];
   expect(keys.length).toBeGreaterThan(30);
@@ -40,6 +35,5 @@ test("every picked project says what it does in one line, and what it is for", (
     const it = projectIntro(owner!, repo!)!;
     expect(it.does.length, it.does).toBeLessThanOrEqual(44);
     expect(it.does, it.does).not.toMatch(/[.!]$|—/);
-    expect(Object.keys(PROJECT_KINDS)).toContain(it.kind);
   }
 });

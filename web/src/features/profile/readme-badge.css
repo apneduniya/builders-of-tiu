@@ -2,7 +2,6 @@
    outline means a button), all 60px tall on one row. The strip and the plate draw 2px outside their boxes. */
 .px-bdg {
   display: flex;
-  align-items: stretch;
   gap: 12px;
   margin-top: 16px;
 }

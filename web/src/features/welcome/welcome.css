@@ -60,7 +60,6 @@ body:has(.px-wl) .px-foot-by {
   display: block;
   min-height: 28px;
   margin-top: 14px;
-  color: inherit;
   font: 500 19px / 28px var(--px-sans);
   text-wrap: balance;
 }
@@ -131,17 +130,11 @@ body:has(.px-wl) .px-foot-by {
 .px-wl-photo {
   position: relative;
   display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
 }
 .px-wl-photo .px-pav {
-  display: block;
   width: 148px;
   height: 148px;
   margin: 0;
-  border-radius: 0;
 }
 .px-wl-photo .tick {
   position: absolute;
@@ -169,7 +162,6 @@ body:has(.px-wl) .px-foot-by {
   text-align: center;
 }
 .px-wl-none h1 {
-  margin: 0;
   font: 600 clamp(36px, 6vw, 56px) / 1 var(--px-display);
   letter-spacing: -0.035em;
 }
