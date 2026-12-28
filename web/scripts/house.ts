@@ -48,8 +48,26 @@ const kin: string[] = [];
 const say = (to: string[], l: Line, why: string) =>
   to.push(`${l.file}:${l.n}  ${why}\n    ${l.text.trim().slice(0, 140)}`);
 
+/** colours by name that are not greys, for a palette carried over from somewhere else */
+const COLOUR =
+  /(?<!href="|&|\w)#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b|(?<=[:"'(,]\s*)(?:purple|violet|indigo|magenta|orange|teal|cyan|pink|crimson|gold)(?=\s*[;"'),])/gi;
+const seen = new Set<string>();
+
 for (const l of code) {
   const t = l.text;
+  if (/^web\/src\/.*\.(css|tsx?)$/.test(l.file))
+    for (const [c] of t.matchAll(COLOUR)) {
+      const known =
+        seen.has(c.toLowerCase()) ||
+        git("grep", "-liwF", "-e", c, base, "--", "web/src/*.css");
+      seen.add(c.toLowerCase());
+      if (!known)
+        say(
+          ask,
+          l,
+          `${c} is not one of our colours: use a --px-* token, also in a 1:1 copy, unless the request named this colour`,
+        );
+    }
   if (
     /rounded-full|border-radius:\s*(50%|9{3,}px|100%)|<(circle|ellipse)\b/.test(
       t,
