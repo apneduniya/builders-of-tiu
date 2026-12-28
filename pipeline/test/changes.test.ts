@@ -46,8 +46,8 @@ describe("whose turn it is", () => {
     const asked = new Map<string, number>();
     const [a, b] = [whoseTurn(ids, marks, asked, 2, 1), whoseTurn(ids, marks, asked, 2, 2)];
     expect(new Set([...a, ...b]).size).toBe(832);
-    expect(a.slice(0, 50)).toEqual(b.slice(0, 50));
-    expect(a.slice(0, 50).every((id) => ids.every((x) => a.includes(x) || marks[x]!.slice(0, 24) <= marks[id]!.slice(0, 24)))).toBe(true);
+    expect(a.slice(-50)).toEqual(b.slice(-50));
+    expect(a.slice(-50).every((id) => ids.every((x) => a.includes(x) || marks[x]!.slice(0, 24) <= marks[id]!.slice(0, 24)))).toBe(true);
     expect(Math.ceil(a.length / 50) + Math.ceil(b.length / 50)).toBe(Math.ceil(832 / 50) + 1);
     expect(new Set(a).size).toBe(a.length);
   });

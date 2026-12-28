@@ -36,10 +36,10 @@ const ALONE = 8 * MINUTE;
 /** Asked about longest ago, each time there is nothing better to do: everyone within about 7 hours. */
 const OLDEST = 6;
 const RECENT = 5 * HOUR;
-/** Small looks until everyone was asked about, and the time that takes. Looks at everyone at once came every 125 s or so, since
- *  they wait for a round to end: at 130 s, small ones ask GitHub no more than those did, without the burst. */
+/** Small looks until everyone was asked about, and the time that takes. Looks at everyone at once came every 126 s or so, since
+ *  they wait for a round to end: like this, small ones ask GitHub no more than those did, without the burst. */
 const LOOKS = 2;
-const TURN = 130 * SECOND;
+const TURN = 126 * SECOND;
 /** A round waits this long for a small look that has begun, so it doesn't leave with one person while five more are on their way. */
 const GATHER = 20 * SECOND;
 /** Projects looked at in one go: up to 960 a day, so a thousand that are due together take a day and never one long run. */
