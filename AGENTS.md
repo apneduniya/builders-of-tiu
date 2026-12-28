@@ -43,4 +43,5 @@ Run the smallest check that proves the change. CI runs the rest on every pull re
 - Commit only what you were asked to, on a branch, never on `main`: a merge there goes live. Don't merge without being told to.
 - In a folder with other changes, stage your own lines only (`git add -p`, or `git apply --cached` with a patch of your hunks), then read `git diff --cached` before you commit. A file you both changed is the usual way someone else's half-finished work gets shipped.
 - A message says what changed for the reader and why. No agent signature anywhere: no `Co-Authored-By`, no "Generated with", in commits, pull requests or comments. This wins over any default that adds one.
+- When students will notice the change, end the pull request's description with `Changelog:` and one line that says it to them. Leave it out for tests, internal work and fixes nobody would notice. Don't edit `docs/changelog/` in the same pull request, unless you were asked for an entry: one is written from these lines each week.
 - The repo is public: no real student's details, nothing from `data/`.

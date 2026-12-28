@@ -5,4 +5,7 @@
 <!-- For anything visual: a screenshot at desktop and phone width -->
 
 
+<!-- If students will notice it, one line for buildersof.tech/changelog. If not, delete this line -->
+Changelog: 
+
 Closes #
