@@ -43,9 +43,9 @@ export const words = (s: string) => s.split(/\s+/).filter((w) => /[a-z0-9…]/i.
 /** Sentences the agent's change prints that were not there before, across every TSX file it touched. */
 export function newText(ctx: Ctx, under = "web/src") {
   const files = ctx.changed().filter((f) => f.startsWith(under) && f.endsWith(".tsx") && !/opengraph|\.test\./.test(f));
-  // text that only moved to another file is not new
+  // text that only moved to another file is not new, and the note a link gives screen readers is one the rules ask for
   const old = new Set(files.flatMap((p) => visible(ctx.before(p))));
-  return files.flatMap((p) => visible(ctx.read(p))).filter((t) => !old.has(t));
+  return files.flatMap((p) => visible(ctx.read(p))).filter((t) => !old.has(t) && !/^\(?opens in a new tab\)?$/i.test(t));
 }
 
 export type Tag = { name: string; attrs: Record<string, string>; text: string };
