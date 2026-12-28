@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assertNoPII, buildSnapshot, dataTime, markPhotos } from "../src/build";
+import { assertNoPII, buildSnapshot, dataTime, markPhotos, onePerAccount } from "../src/build";
 import type { PersonRaw } from "../src/fetch";
 import type { History } from "../src/history";
 import { findLeetCodeUsernames, findLinkedIn, linkGitHubLeetCode, portfolioUrl, classFromText, tiuFromText } from "../src/link";
@@ -188,6 +188,24 @@ describe("snapshot", () => {
   test("manual confirmation publishes, suppress list removes", () => {
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("bob", null)], { confirm_tiu: ["bob"] }, ["alice"], NOW).snapshot;
     expect(s.people.map((p) => p.github)).toEqual(["bob"]);
+  });
+  describe("someone who changed their GitHub username", () => {
+    const entry = (login: string, fetchedAt: string, sources: string[], id = "U_same"): PersonRaw => {
+      const r = raw(login, null);
+      return { ...r, sources, github: { ...r.github!, user: { ...r.github!.user, id }, fetchedAt } };
+    };
+    const before = entry("old-name", "2026-12-01T00:00:00Z", ["confirmed:list"]);
+    const after = entry("new-name", "2026-12-20T00:00:00Z", ["search"]);
+    const other = entry("carol", "2026-12-10T00:00:00Z", ["confirmed:list"], "U_carol");
+    test.each([["old entry first", [before, other, after]], ["new entry first", [after, other, before]]])("is listed once, by the new one (%s)", (_, people) => {
+      const s = buildSnapshot(onePerAccount(people), {}, [], NOW).snapshot;
+      expect(s.people.map((p) => p.github).sort()).toEqual(["carol", "new-name"]);
+      expect(s.board.counts.rankedGithub).toBe(2);
+    });
+    test("everyone else stays as they were", () => {
+      const [dan, eve] = ["lc:dan", "lc:eve"].map((key): PersonRaw => ({ key, sources: ["test"], leetcode: [] }));
+      expect(onePerAccount([dan!, other, eve!])).toEqual([dan!, other, eve!]);
+    });
   });
   test("X links never reach the snapshot; LinkedIn does", () => {
     const s = buildSnapshot([raw("alice", "Techno India University")], {}, [], NOW).snapshot;
