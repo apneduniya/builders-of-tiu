@@ -9,9 +9,8 @@
 // It never takes the publish lock and never writes a file a sync writes. The user systemd service tiu-leaderboard-instant.
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
-import YAML from "yaml";
 import { type AvatarSource, isIdenticon } from "./avatars";
-import { buildSnapshot, readClaims, readPeople } from "./build";
+import { accountsOf, buildSnapshot, readClaims, readPeople, readRemovals } from "./build";
 import { applyClaims, type ClaimRow, type ClaimsFile, type JoinRow } from "./claims";
 import { fetchGitHub, joinedFile, type PersonRaw } from "./fetch";
 import { sql } from "./lib/d1";
@@ -82,11 +81,6 @@ export function place(raw: PersonRaw, claim: ClaimRow, join: JoinRow, now: { peo
   return person ? { person, of: snapshot.board.counts.rankedGithub, photo: avatarSources.find((s) => s.id === person.id) } : null;
 }
 
-const readYaml = async <T>(file: string, fallback: T): Promise<T> => {
-  const f = Bun.file(file);
-  return (await f.exists()) ? ((YAML.parse(await f.text()) as T | null) ?? fallback) : fallback;
-};
-
 async function photoOf(source: AvatarSource | undefined): Promise<string | null> {
   const url = source?.urls.find((u) => u.startsWith("https://avatars.githubusercontent.com/"));
   if (!url) return null;
@@ -130,12 +124,9 @@ async function welcome(w: Waiting) {
   await writeJson(file, github);
   const raw: PersonRaw = { key: w.login.toLowerCase(), sources: ["joined"], github, leetcode: [] };
   const join: JoinRow = { github_id: w.github_id, login: w.login, class_of: w.class_of, dept: w.dept, created_at: w.created_at, status: "joined", college: w.college };
-  const placed = place(raw, w, join, {
-    people: await readPeople(),
-    claims: await readClaims(),
-    manual: await readYaml<Manual>(paths.manual, {}),
-    suppress: await readYaml<string[]>(paths.suppress, []),
-  });
+  const [people, claims] = [await readPeople(), await readClaims()];
+  const { lists } = await readRemovals(accountsOf([...people, raw], claims));
+  const placed = place(raw, w, join, { people, claims, ...lists });
   const data = placed && instantOf(placed.person, placed.of, await photoOf(placed.photo));
   if (data?.website && !(await safeSite(data.website))) data.website = null;
   await save(w.github_id, data);
@@ -151,10 +142,10 @@ export const refused = (login: string, manual: Manual, suppress: string[]) =>
 
 async function takeOff() {
   if (!unpublished.size) return;
-  const manual = await readYaml<Manual>(paths.manual, {});
-  const suppress = await readYaml<string[]>(paths.suppress, []);
-  for (const c of await sql<{ github_id: string; login: string }>("SELECT i.github_id, c.login FROM instant i JOIN claims c ON c.github_id = i.github_id WHERE i.data IS NOT NULL"))
-    if (refused(c.login, manual, suppress)) {
+  const shown = await sql<{ github_id: string; login: string }>("SELECT i.github_id, c.login FROM instant i JOIN claims c ON c.github_id = i.github_id WHERE i.data IS NOT NULL");
+  const { lists } = await readRemovals(shown.map((c) => ({ login: c.login, id: c.github_id })));
+  for (const c of shown)
+    if (refused(c.login, lists.manual, lists.suppress)) {
       await save(c.github_id, null);
       unpublished.delete(c.github_id);
       log(`${c.login}: taken off`);

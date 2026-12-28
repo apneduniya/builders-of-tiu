@@ -29,7 +29,7 @@ Affiliation (is this person at TIU):
 
 Private candidate lists (git-ignored, in `data/private/`) only **suggest** usernames to check, unless Adarsh has checked an entry and marked it confirmed (`tiu: true` in the seed file). Nothing from a private list is ever published: the public row comes from the person's own GitHub and LeetCode.
 
-The suppress list (`data/private/suppress.yaml`) is checked last and always wins.
+The suppress list (`data/private/suppress.yaml`) is checked last and always wins. A name on it, or in `reject_tiu`, stands for the GitHub account: the build remembers whose it is (`removed-accounts.json`), so a new username changes nothing.
 
 ## Consequences
 - Good: every public row can be explained, and mistakes are traceable to one claim.
