@@ -230,6 +230,10 @@ describe("share archive", () => {
     expect(archiveFeed(fresh([]), prev, [person([], [pr()])], listed, now)).toHaveLength(1);
     expect(archiveFeed(fresh([]), prev, [person([], [pr({ isPrivate: true })])], listed, now)).toHaveLength(0);
   });
+  test("one written before a stricter rule for private details is dropped, and doesn't stop the build", () => {
+    const prev = fresh([old({ text: "Call me on +919876543210" }), old({ id: "x2", text: "Tracks trains" })]);
+    expect(archiveFeed(fresh([]), prev, [person([repo()], [])], listed, now).map((e) => e.id)).toEqual(["x2"]);
+  });
   test("leaves the 30-day window to the fresh feed, and forgets after a year", () => {
     const inWindow = old({ id: "w", date: "2026-12-10" }); // dropped from today's feed = no longer true
     const ancient = old({ id: "a", date: "2025-11-01" });
