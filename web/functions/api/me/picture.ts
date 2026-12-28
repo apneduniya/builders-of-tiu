@@ -1,11 +1,11 @@
 // POST /api/me/picture: one picture of a project, already made small by the page. Kept in the data bucket (server/pictures.ts).
 import {
   type Ctx,
-  currentClaim,
+  claimWithin,
   error,
   json,
-  limited,
   sameOrigin,
+  signedSession,
 } from "../../../server/core";
 import { bytes, pictureOf } from "../../../server/projects";
 
@@ -14,9 +14,10 @@ const MOST_BYTES = 1_500_000;
 export const onRequestPost = async ({ request, env }: Ctx) => {
   if (!sameOrigin(request))
     return error("origin", 403, "Use the form on the site.");
-  const c = await currentClaim(env, request);
+  const s = await signedSession(env, request);
+  const { c, busy } = await claimWithin(env, s, "picture", 40);
   if (!c) return error("signed-out", 401, "Sign in again to add pictures.");
-  if (await limited(env, request, "picture", 40, c.github_id))
+  if (busy)
     return error("busy", 429, "Too many pictures. Try again in an hour.");
   const file = await bytes(request, MOST_BYTES);
   if (!file) return error("large", 413, "That picture is too large.");
