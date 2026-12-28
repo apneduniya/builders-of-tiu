@@ -438,6 +438,50 @@ test("the 'You' chip: draws the rest of the board to reach a far row, and opens 
   ).toHaveAttribute("href", new RegExp(`/u/${far.id}/?$`));
 });
 
+test("a press on the filters draws no row again; Everyone draws only who it adds", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: /^Show all/ }).click();
+  const rows = page.locator("#board-more .px-row");
+  await expect(rows.first()).toBeVisible();
+  // React leaves new props on an element each time it draws it
+  type Kept = Element & { was?: unknown };
+  const drawn = (mark: boolean) =>
+    rows.evaluateAll((all: Kept[], mark) => {
+      const n = { again: 0, same: 0, added: 0 };
+      for (const e of all) {
+        const key = Object.keys(e).find((k) => k.startsWith("__reactProps$"));
+        const props = (e as unknown as Record<string, unknown>)[key as string];
+        if (!props) throw new Error("React keeps its props elsewhere now");
+        if (mark) e.was = props;
+        n[!e.was ? "added" : e.was === props ? "same" : "again"]++;
+      }
+      return n;
+    }, mark);
+  const { same } = await drawn(true);
+  expect(same).toBeGreaterThan(20);
+
+  const level = page.locator("#board-filter input[value=strong]");
+  for (const on of [true, false]) {
+    await level.evaluate((e: HTMLInputElement) => e.click());
+    // the second drawing comes with the URL
+    await expect(page).toHaveURL(on ? /level=strong/ : /^[^?]*$/);
+    await expect(level).toBeChecked({ checked: on });
+    expect(await drawn(false)).toEqual({ again: 0, same, added: 0 });
+  }
+
+  await page
+    .getByRole("group", { name: "who to show" })
+    .getByText("Everyone")
+    .click();
+  await expect(page).toHaveURL(/show=everyone/);
+  await expect(page.locator("#board-more [data-resting]")).not.toHaveCount(0);
+  const { added, ...old } = await drawn(false);
+  expect(old).toEqual({ again: 0, same });
+  expect(added).toBeGreaterThan(50);
+});
+
 test("Active is the default; Everyone adds the resting, without a rank, and lives in the URL @smoke @phone", async ({
   page,
 }) => {
