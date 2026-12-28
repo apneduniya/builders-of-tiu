@@ -48,8 +48,7 @@ export function JustJoined() {
     if (known) document.documentElement.toggleAttribute("data-profile", show);
     return () => document.documentElement.removeAttribute("data-profile");
   }, [known, show]);
-  // their own address always: what was worked out may be cleared before this tab has seen it (pipeline/src/instant.ts)
-  usePublished(!!instant || work.waiting || mine);
+  usePublished(!!instant || work.waiting);
   // the 404's own title is right only once we know nobody is here
   const title = instant
     ? `${displayName(instant.name)} · Builders of TIU`

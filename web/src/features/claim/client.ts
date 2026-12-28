@@ -47,17 +47,6 @@ export type Me = {
   } | null;
 };
 
-/**
- * What was worked out for someone is cleared once a release has them (pipeline/src/instant.ts). A tab from before that
- * release doesn't have them in its lists yet, so what it knew of them stays until it catches up.
- */
-export const keepInstant = (me: Me, before: Me | null | undefined): Me =>
-  me.instant === null &&
-  before?.personId === me.personId &&
-  before.instant !== "waiting"
-    ? { ...me, instant: before.instant }
-    : me;
-
 /** What the API says when it refuses: one message, and for a form, what is wrong with each field. */
 type Said = {
   message?: string;

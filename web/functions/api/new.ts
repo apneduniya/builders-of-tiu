@@ -6,12 +6,12 @@ import { type Ctx, claimIndex, json } from "../../server/core";
 export const onRequestGet = async ({ env }: Ctx) => {
   // Both at once, and the database from whichever copy is nearest: it lives in Europe and most visitors are in India. A copy
   // is a moment behind, which nobody can tell from joining a moment later.
-  // Each has a photo of about 5 KB in it, so the instant-join service clears whoever is published: what is left is new. The
-  // newest first, so people it hasn't cleared yet never push them out.
+  // Each has a photo of about 5 KB in it, so whoever the instant-join service knows is published isn't read at all. The newest
+  // first, so people it hasn't marked yet never push them out.
   const asking = env.DB.withSession("first-unconstrained")
     .prepare(
       `SELECT i.github_id, i.data, c.person_id, c.login, c.number FROM instant i JOIN claims c ON c.github_id = i.github_id
-     WHERE i.data IS NOT NULL AND c.hidden = 0 ORDER BY c.claimed_at DESC LIMIT 200`,
+     WHERE i.data IS NOT NULL AND i.published_at IS NULL AND c.hidden = 0 ORDER BY c.claimed_at DESC LIMIT 200`,
     )
     .all<{
       github_id: string;

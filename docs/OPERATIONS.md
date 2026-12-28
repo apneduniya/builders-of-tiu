@@ -44,6 +44,11 @@ systemctl --user kill --kill-whom=main -s SIGUSR1 tiu-leaderboard-watch   # a ro
 ```
 Which site it feeds is in the file its `EnvironmentFile` names: `RELEASE_SITE`, `RELEASE_BUCKET`, `SITE_DB_ID`, `RELEASE_KEY` (the Worker's secret of the same name) and `PICTURES_DIR`. `QUIET=1` stops its WhatsApp messages: right for the preview, to be left out for the live site.
 
+**Someone who joined fell out of a release by mistake?** The next release usually has them again. Until then this shows them on the board as someone new, with the score from when they joined:
+```sh
+cd web && bunx wrangler d1 execute builders-of-tiu --remote -c wrangler.site.jsonc --command "UPDATE instant SET published_at = NULL WHERE github_id = (SELECT github_id FROM claims WHERE login = 'their GitHub name')"
+```
+
 ## Links Google warns about
 - Before every release the watcher asks Google Safe Browsing about every outside link (`pipeline/src/safe-links.ts`, key `SAFE_BROWSING_API_KEY` in `~/.secrets/agent.env`). A flagged link and the picture of that site stay off the site until Google clears it. Scores don't change.
 - To leave out a site by hand, add its host name to the list in `data/private/unsafe-links.yaml` and send the watcher `SIGUSR1`.

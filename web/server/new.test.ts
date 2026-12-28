@@ -15,19 +15,21 @@ function site() {
     db.run(readFileSync(join(MIGRATIONS, f), "utf8"));
   /** the release's claim index: GitHub id -> profile */
   const byNode: Record<string, string> = {};
-  /** joined in this order; without `data` there is nothing to show of them */
-  const joins = (n: number, data: object | null = {}) => {
+  /** joined in this order */
+  const joins = (n: number, data: object = {}) => {
     const id = `U_${n}`;
     db.run(
       "INSERT INTO claims (github_id, person_id, login, claimed_at, consent_version, adult_confirmed_at, updated_at, number) VALUES (?1, ?2, ?3, ?4, 'c', '', '', ?5)",
       [id, `p${n}`, `P${n}`, new Date(n * 60_000).toISOString(), n],
     );
-    db.run("INSERT INTO instant VALUES (?1, '', ?2)", [
+    db.run("INSERT INTO instant (github_id, at, data) VALUES (?1, '', ?2)", [
       id,
-      data && JSON.stringify({ name: `Person ${n}`, photo: PHOTO, ...data }),
+      JSON.stringify({ name: `Person ${n}`, photo: PHOTO, ...data }),
     ]);
     return id;
   };
+  /** what the instant-join service does once the live site has everyone so far (pipeline/src/instant.ts) */
+  const published = () => db.run("UPDATE instant SET published_at = 'then'");
   const seen = { asked: 0, rows: 0, from: [] as unknown[], down: false };
   const ask = async (index: object | null = { byNode, people: {} }) => {
     Object.assign(seen, { asked: 0, rows: 0, from: [] });
@@ -53,7 +55,7 @@ function site() {
     const people = (await res.json()) as { id: string }[];
     return { res, people, ids: people.map((p) => p.id) };
   };
-  return { db, byNode, joins, seen, ask };
+  return { db, byNode, joins, published, seen, ask };
 }
 
 describe("who is new", () => {
@@ -85,9 +87,21 @@ describe("who is new", () => {
   });
 
   test("not someone taken off the board after a release had them", async () => {
-    const { joins, ask } = site();
-    joins(1, null); // the instant-join service clears them once they are on the site
+    const { joins, published, ask } = site();
+    joins(1);
+    published();
     expect((await ask()).ids).toEqual([]);
+  });
+
+  test("someone who unclaims and joins again", async () => {
+    const { db, joins, published, ask } = site();
+    const id = joins(1);
+    published();
+    // as functions/api/me/unclaim.ts does
+    for (const t of ["claims", "instant"])
+      db.run(`DELETE FROM ${t} WHERE github_id = ?`, [id]);
+    joins(1);
+    expect((await ask()).ids).toEqual(["p1"]);
   });
 
   test("not someone who hid their profile", async () => {
@@ -99,10 +113,10 @@ describe("who is new", () => {
   });
 });
 
-test("one question, and once the published are cleared it brings only who is new", async () => {
-  const { db, byNode, joins, seen, ask } = site();
+test("one question, which brings only who isn't known to be published", async () => {
+  const { byNode, joins, published, seen, ask } = site();
   for (let n = 1; n <= 40; n++) byNode[joins(n)] = `p${n}`;
-  db.run("UPDATE instant SET data = NULL");
+  published();
   expect((await ask()).ids).toEqual([]);
   expect(seen).toMatchObject({ asked: 1, rows: 0 });
   joins(41);

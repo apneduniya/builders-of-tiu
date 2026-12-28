@@ -1,5 +1,5 @@
 import { QueryClient, queryOptions } from "@tanstack/react-query";
-import { api, call, keepInstant, type Me } from "@/features/claim/client";
+import { api, call, type Me } from "@/features/claim/client";
 import { asset } from "./base";
 import type { FeedItem } from "./feed";
 import type { NewPerson } from "./new-people";
@@ -127,11 +127,11 @@ export const claimIndexQuery = queryOptions({
 /** The signed-in owner's settings; null when signed out. */
 export const meQuery = queryOptions({
   queryKey: ["me"],
-  queryFn: async ({ client, queryKey, signal }) => {
+  queryFn: async ({ signal }) => {
     const r = await api<Me>("/api/me", { signal });
     if (r.status === 401) return null;
     if (!r.ok) throw new Error(`me: ${r.status}`);
-    return keepInstant(r.data, client.getQueryData<Me | null>(queryKey));
+    return r.data as Me;
   },
   staleTime: 0,
   refetchOnWindowFocus: "always",

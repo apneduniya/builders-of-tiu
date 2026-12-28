@@ -3,7 +3,7 @@ import { Database, type SQLQueryBindings } from "bun:sqlite";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { published, resume, takeOff } from "../src/instant";
+import { published, resume } from "../src/instant";
 
 const MIGRATIONS = join(import.meta.dir, "../../web/migrations");
 const real = globalThis.fetch;
@@ -35,26 +35,27 @@ afterEach(async () => {
   globalThis.fetch = real;
 });
 
-const joins = (id: string, data: object | null = { name: id }) => {
+const joins = (id: string) => {
   db.run("INSERT INTO claims (github_id, person_id, login, claimed_at, consent_version, adult_confirmed_at, updated_at) VALUES (?1, ?1, ?1, '', 'c', '', '')", [id]);
-  db.run("INSERT INTO instant VALUES (?1, 'then', ?2)", [id, data && JSON.stringify(data)]);
+  db.run("INSERT INTO instant (github_id, at, data) VALUES (?1, 'then', '{}')", [id]);
 };
-const rows = () => db.query<{ id: string; there: number }, []>("SELECT github_id AS id, data IS NOT NULL AS there FROM instant ORDER BY id").all();
+/** everyone in the table, and who is marked as on the site; what was worked out for them always stays */
+const rows = () => db.query<{ id: string; there: number }, []>("SELECT github_id AS id, published_at IS NOT NULL AS there FROM instant WHERE data = '{}' ORDER BY id").all();
 
-test("whoever is on the site is cleared, and their row stays so nobody works them out again", async () => {
+test("whoever is on the site is marked, and keeps what was worked out for them", async () => {
   for (const id of ["a", "b", "new"]) joins(id);
-  await resume(); // the rows from before this was cleared, after a restart
+  await resume(); // a restart: the rows from before anyone was marked
   live = { a: "a", b: "b", someone: "else" };
   await published();
-  expect(rows()).toEqual([{ id: "a", there: 0 }, { id: "b", there: 0 }, { id: "new", there: 1 }]);
+  expect(rows()).toEqual([{ id: "a", there: 1 }, { id: "b", there: 1 }, { id: "new", there: 0 }]);
   // the one who isn't there yet is still waited for
   live.new = "new";
   await published();
-  expect(rows().at(-1)).toEqual({ id: "new", there: 0 });
-  // and then there is nothing left to ask
+  expect(rows().at(-1)).toEqual({ id: "new", there: 1 });
+  // and then there is nothing left to ask, after another restart too
+  await resume();
   asked = [];
   await published();
-  await takeOff();
   expect(asked).toEqual([]);
 });
 
@@ -64,10 +65,10 @@ test("a database that doesn't answer is asked again next time", async () => {
   live = { a: "a" };
   down = /^UPDATE/;
   await expect(published()).rejects.toThrow("timed out");
-  expect(rows()).toEqual([{ id: "a", there: 1 }]);
+  expect(rows()).toEqual([{ id: "a", there: 0 }]);
   down = null;
   await published();
-  expect(rows()).toEqual([{ id: "a", there: 0 }]);
+  expect(rows()).toEqual([{ id: "a", there: 1 }]);
 });
 
 test("someone who unclaimed meanwhile isn't brought back", async () => {
