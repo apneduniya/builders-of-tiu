@@ -94,6 +94,8 @@ VPS hourly job ── wrangler d1 export (claims) ──► pipeline build ─�
 | `join_requests` | `github_id` PK, `login`, `class_of`, `dept`, `created_at`, `status` | Reviewed by hand. |
 | `rate` | `key`, `window`, `count` | Simple per-IP and per-account limits (e.g. 10 sign-ins and 20 writes an hour). |
 
+`person_id` is the page they had when they claimed, and stays: their pictures are stored under it. Where their page is now comes from `github_id` (`pageOf` in `web/server/core.ts`), because it moves when they change their GitHub username.
+
 - **Stored:** the verified primary email, for Adarsh only (ADR 0013; claims before 24 Dec 2026 have none). No name from GitHub, no IP addresses.
 - **Unclaim deletes** the `claims` row, any challenge and any join request.
 

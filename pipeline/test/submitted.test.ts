@@ -57,16 +57,19 @@ test("links: https to a real host only", () => {
 });
 
 test("rows: shown, taken down, or unreadable", () => {
-  const row = { repo: "riya/snip", person_id: "riya", added_at: "2026-12-27", off: 0, data: JSON.stringify({ ...good, full: "Riya/Snip", stars: 3, lang: "Go" }) };
+  const row = { repo: "riya/snip", github_id: "U_riya", person_id: "riya", added_at: "2026-12-27", off: 0, data: JSON.stringify({ ...good, full: "Riya/Snip", stars: 3, lang: "Go" }) };
   expect(readEntry(row)[0]).toMatchObject({ repo: "Riya/Snip", person: "riya", stars: 3, lang: "Go", name: "Snip" });
   expect(readEntry({ ...row, off: 1 }).map(isOff)).toEqual([true]);
+  // its maker has another username now
+  for (const off of [0, 1]) expect(readEntry({ ...row, off }, { U_riya: "riya-new", U_x: "riya" })[0]!.person).toBe("riya-new");
+  expect(readEntry(row, { U_x: "x" })[0]!.person).toBe("riya");
   expect(readEntry({ ...row, data: "{" })).toEqual([]);
 });
 
 test("the pictures are of the address its maker gave, and Adarsh hears of each new one", async () => {
   const { toLookAt, unseen } = await import("../src/projects");
   const { projectMessage } = await import("../src/claims-sync");
-  const row = { repo: "riya/snip", person_id: "riya", added_at: "2026-12-27", off: 0, data: JSON.stringify({ ...good, full: "Riya/Snip" }) };
+  const row = { repo: "riya/snip", github_id: "U_riya", person_id: "riya", added_at: "2026-12-27", off: 0, data: JSON.stringify({ ...good, full: "Riya/Snip" }) };
   const e = readEntry(row);
   const people = [{ github: "Riya", gh: { repos: [{ name: "Snip", homepage: "https://old.example.com", lang: "Go" }] } }] as never;
   const [x] = toLookAt(people, e);

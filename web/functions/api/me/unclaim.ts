@@ -5,6 +5,7 @@ import {
   currentClaim,
   error,
   json,
+  pageOf,
   sameOrigin,
   signOutCookies,
 } from "../../../server/core";
@@ -45,6 +46,6 @@ export const onRequestPost = async ({
       return env.DATA.delete(keys.filter((k) => mine.test(k)));
     }),
   );
-  await redraw([`owner:${c.person_id}`, "release", "profiles"]);
+  await redraw([`owner:${await pageOf(env, c)}`, "release", "profiles"]);
   return json({ ok: true }, 200, signOutCookies(request));
 };

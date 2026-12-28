@@ -29,8 +29,10 @@ export const view = (
   } | null,
   /** the instant-join service's row; null while it hasn't got to them */
   instant: { data: string | null } | null = null,
+  /** where their page is now (core.ts pageOf) */
+  page = c.person_id,
 ) => ({
-  personId: c.person_id,
+  personId: page,
   login: c.login,
   number: c.number,
   claimedAt: c.claimed_at,

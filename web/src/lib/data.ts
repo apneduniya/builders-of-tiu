@@ -30,16 +30,17 @@ const edited = cache(async (): Promise<Release> => {
   if (!env) return r;
   const [{ results }, own] = await Promise.all([
     env.DB.prepare(
-      "SELECT person_id, class_of, dept, linkedin, pins, pin_cards FROM claims",
+      "SELECT github_id, class_of, dept, linkedin, pins, pin_cards FROM claims",
     ).all<Edit>(),
     env.DB.prepare(
-      "SELECT repo, person_id, data, off, added_at FROM projects ORDER BY added_at, repo",
+      "SELECT repo, github_id, person_id, data, off, added_at FROM projects ORDER BY added_at, repo",
     ).all<ProjectRow>(),
   ]);
+  const { byNode } = claimIndexOf(r.snapshot.people);
   return {
     ...r,
     // all of them: one taken down since the release is gone at once too
-    added: own.results.flatMap(readEntry),
+    added: own.results.flatMap((row) => readEntry(row, byNode)),
     snapshot: { ...r.snapshot, people: withEdits(r.snapshot.people, results) },
   };
 });

@@ -87,17 +87,21 @@ export function cleanProject(v: unknown): Checked {
 }
 
 /** What the database holds for one project (web/migrations/0010). */
-export type ProjectRow = { repo: string; person_id: string; data: string | null; off: number; added_at: string };
+export type ProjectRow = { repo: string; github_id: string; person_id: string; data: string | null; off: number; added_at: string };
 
-/** A row as the pages and the pipeline use it; one that can't be read is left out. */
-export function readEntry(r: ProjectRow): Entry[] {
+/**
+ * A row as the pages and the pipeline use it; one that can't be read is left out. `byNode` has everyone's page by GitHub id:
+ * the page in the row is the one its maker had when they added it, and it moves when they change their username.
+ */
+export function readEntry(r: ProjectRow, byNode: Record<string, string> = {}): Entry[] {
+  const person = byNode[r.github_id] ?? r.person_id;
   let d: (Partial<Submitted> & { full?: unknown }) | null = null;
   try {
     d = r.data ? JSON.parse(r.data) : null;
   } catch {}
   const repo = typeof d?.full === "string" && REPO.test(d.full) ? d.full : r.repo;
-  if (r.off) return [{ repo, person: r.person_id, off: true }];
+  if (r.off) return [{ repo, person, off: true }];
   const said = cleanProject(d);
   if (!said.ok) return [];
-  return [{ ...said.value, repo, person: r.person_id, stars: Number(d?.stars) || 0, lang: typeof d?.lang === "string" ? d.lang : null, added: r.added_at }];
+  return [{ ...said.value, repo, person, stars: Number(d?.stars) || 0, lang: typeof d?.lang === "string" ? d.lang : null, added: r.added_at }];
 }
