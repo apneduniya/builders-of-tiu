@@ -1993,6 +1993,8 @@ for (const path of [
   "hackathons/sample-hack/",
   "projects/",
   "coding-at-tiu/",
+  "changelog/",
+  "changelog/faster-on-phones/",
 ]) {
   test(`no serious accessibility violations on ${path}${path === "./" ? " @smoke @phone" : ""}`, async ({
     page,
@@ -2034,6 +2036,8 @@ test("every kind of page has a share image of its own", async ({
     "hackathons/sample-hack/",
     "projects/",
     "coding-at-tiu/",
+    "changelog/",
+    "changelog/faster-on-phones/",
     "me/",
     "claim/join/",
     "claim/result/",
@@ -2049,7 +2053,7 @@ test("every kind of page has a share image of its own", async ({
     expect(png.subarray(1, 4).toString(), path).toBe("PNG");
     seen.add(png.toString("base64"));
   }
-  expect(seen.size).toBe(14);
+  expect(seen.size).toBe(16);
 });
 
 test("the river and the run share one hour, both ways", async ({ page }) => {
