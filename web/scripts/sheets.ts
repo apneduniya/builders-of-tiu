@@ -139,7 +139,7 @@ if (import.meta.main) {
 
   writeFileSync(
     join(next, "sheets.mjs"),
-    `// made by scripts/sheets.ts\nexport default ${JSON.stringify(sheets)};\n`,
+    `// made by scripts/sheets.ts\nexport default ${JSON.stringify(sheets)};\n// this build's name, for the Worker (src/lib/code.ts)\nexport const code = ${JSON.stringify(process.env.NEXT_PUBLIC_CODE ?? "")};\n`,
   );
   console.log(
     `sheets: ${Object.keys(sheets).length} for pages to carry, ${Math.round(after / 1024)} KB of ${Math.round(before / 1024)} KB; checked on ${drawn.length} of ${pages.length} pages`,

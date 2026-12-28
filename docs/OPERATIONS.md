@@ -18,6 +18,13 @@ When the new site doesn't answer properly, the version before it comes back by i
 
 Each deploy leaves its own copy of every page in the bucket `builders-of-tiu-cache`, about 475 MB. Once the live check has passed, `web/scripts/old-builds.ts` deletes the copies of builds that are not live, were not live just before, and have had no new file for 24 hours. If it isn't sure which those are it deletes nothing, and whatever goes wrong there, the deploy stands. You can still go back further than that: the pages are drawn again, so first visits are slow for a while. To see what would go, without deleting anything: `cd web && bun scripts/old-builds.ts --bucket builders-of-tiu-cache --site https://buildersof.tech` (needs `CLOUDFLARE_API_TOKEN`).
 
+A browser that already has an answer gets a short "nothing changed" (304) instead of the whole of it (ADR 0015). If that ever goes wrong (someone keeps seeing an old page, or `sent without comparing` fills the Worker's log), turn it off. Everything is sent whole again within a minute or so, without a deploy, and it stays off through later ones until the secret is deleted:
+```sh
+cd web
+echo 1 | bunx wrangler secret put SEND_WHOLE -c wrangler.site.jsonc   # off
+bunx wrangler secret delete SEND_WHOLE -c wrangler.site.jsonc         # on again
+```
+
 `scripts/switch.sh pages` is for an emergency on Cloudflare's side: the old static site answers, as it was on 26 December 2026.
 
 ## Claimed profiles
@@ -43,6 +50,11 @@ journalctl --user -u tiu-leaderboard-watch -f      # each line: who changed, whe
 systemctl --user kill --kill-whom=main -s SIGUSR1 tiu-leaderboard-watch   # a round now, after a change by hand in data/private
 ```
 Which site it feeds is in the file its `EnvironmentFile` names: `RELEASE_SITE`, `RELEASE_BUCKET`, `SITE_DB_ID`, `RELEASE_KEY` (the Worker's secret of the same name) and `PICTURES_DIR`. `QUIET=1` stops its WhatsApp messages: right for the preview, to be left out for the live site.
+
+**Someone who joined fell out of a release by mistake?** The next release usually has them again. Until then this shows them on the board as someone new, with the score from when they joined:
+```sh
+cd web && bunx wrangler d1 execute builders-of-tiu --remote -c wrangler.site.jsonc --command "UPDATE instant SET published_at = NULL WHERE github_id = (SELECT github_id FROM claims WHERE login = 'their GitHub name')"
+```
 
 ### Short fetches
 After a push the watcher reads only the repos that moved again and keeps the rest (ADR 0015). It looks after that itself (`pipeline/src/short.ts`), so nothing here has to be watched or done:

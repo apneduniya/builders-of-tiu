@@ -1104,6 +1104,12 @@ body:has(.px-sky[data-dark]) .px-header {
 .px-lb > li {
   position: relative;
 }
+/* Not list-item: when a filter hides rows, Chrome looks for the next numbered one after each, through all those hidden
+   before it. That took a second for 600 rows. A row has no marker, and to a screen reader it stays a list item.
+   :where(), so that a filter's display: none wins wherever it stands. */
+.px-lb > li:where([data-id]) {
+  display: block;
+}
 /* Everyone, 600 rows and more: only those near the screen are laid out, or a phone stands still for a second as they come */
 #board-more > li[data-id] {
   content-visibility: auto;
@@ -5074,6 +5080,8 @@ html[data-view="all"] .px-full {
 html[data-loops="held"] .px-loop:not([data-on]) .px-fb {
   animation: none;
 }
+/* Safari keeps an animation that is already running going under display: none, so it is switched off too */
 html[data-loops="held"] .px-loop:not([data-on]) .px-ff {
   display: none;
+  animation: none;
 }

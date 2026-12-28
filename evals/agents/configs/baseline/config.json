@@ -1,0 +1,15 @@
+{
+  "about": "What agents on the Mac get today: the user's own memory files and skills, and the repo as it was at each commit",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "permissionMode": "auto",
+  "userMemory": [
+    "$CLAUDE_CONFIG_DIR/CLAUDE.md",
+    "~/.agents/AGENTS.md",
+    "~/CLAUDE.md"
+  ],
+  "userSkills": [
+    "$CLAUDE_CONFIG_DIR/skills/*"
+  ],
+  "overlay": []
+}
