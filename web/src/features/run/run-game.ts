@@ -67,6 +67,8 @@ type Leaving = {
 };
 
 const DT = 1 / 120;
+/** ms from one picture of the sleeping scene to the next, at least: 15 a second on a 60 Hz screen */
+const REST = 64;
 /** seconds for one day and night while running; it starts from the hour the hero shows (sky-hour.ts) */
 const TURN = 84;
 
@@ -127,6 +129,7 @@ export function createRun(
   let state: RunState = "idle";
   const input: Input = { jump: false, held: false, duck: false };
   let raf = 0;
+  let nap = 0;
   let last = 0;
   let acc = 0;
   let clock = 0;
@@ -707,7 +710,7 @@ export function createRun(
     raf = 0;
     const gap = now - last;
     // the sleeping scene needs far fewer frames than the run
-    if (state === "play" || state === "over" || gap >= 64) {
+    if (state === "play" || state === "over" || gap >= REST) {
       last = now;
       advance(Math.min(gap / 1000, 0.1));
       draw();
@@ -715,10 +718,17 @@ export function createRun(
     wake();
   };
   const wake = () => {
-    if (!raf && moving()) raf = requestAnimationFrame(frame);
+    clearTimeout(nap);
+    nap = 0;
+    if (raf || !moving()) return;
+    // asleep, it naps until just before the frame that draws: every frame asked for costs the browser a round of its own,
+    // even when nothing is drawn
+    const left = state === "idle" ? REST - 8 - (performance.now() - last) : 0;
+    if (left > 1) nap = window.setTimeout(wake, left);
+    else raf = requestAnimationFrame(frame);
   };
   const kick = () => {
-    if (!raf) last = performance.now();
+    if (!raf && !nap) last = performance.now();
     wake();
   };
 
@@ -826,6 +836,7 @@ export function createRun(
     },
     destroy() {
       slideWall(null, 0);
+      clearTimeout(nap);
       cancelAnimationFrame(raf);
       raf = -1;
       ro.disconnect();

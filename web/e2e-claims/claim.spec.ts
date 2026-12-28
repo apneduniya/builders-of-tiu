@@ -60,7 +60,7 @@ function placed(node: string, at: { rank: number; bq: number }) {
     "--persist-to",
     ".wrangler/e2e-claims",
     "--command",
-    `INSERT INTO instant VALUES ('${node}', '2026-12-24', '${data}')`,
+    `INSERT INTO instant (github_id, at, data) VALUES ('${node}', '2026-12-24', '${data}')`,
   ]);
 }
 
@@ -323,8 +323,23 @@ test.describe
     test("everyone sees a saved change on the next load, with no publish in between", async ({
       page,
       browser,
+      request,
     }) => {
       const about = page.locator("#about");
+      // someone comes back to the page, and to its data (RSC), with the copy from before each change
+      const url = `u/${ownerId}/`;
+      const back = await (await browser.newContext()).newPage();
+      await back.goto(url);
+      const had = { "0": '"none"', "1": '"none"' };
+      const sent = async (RSC: "0" | "1") => {
+        const res = await request.get(url, {
+          headers: { RSC, "if-none-match": had[RSC] },
+        });
+        expect(res.status(), `RSC ${RSC}`).toBe(200);
+        had[RSC] = res.headers().etag!;
+        return res.text();
+      };
+      for (const rsc of ["0", "1"] as const) await sent(rsc);
       // each is drawn and kept before the next change, so an old page would be caught
       for (const dept of ["ECE", "CSE"]) {
         await about.getByLabel("Department").selectOption(dept);
@@ -336,10 +351,22 @@ test.describe
             ),
           )
           .toBe(dept);
+        for (const rsc of ["0", "1"] as const)
+          expect(await sent(rsc)).toContain(dept);
+        await back.goto(url);
+        await expect(
+          back.locator("main").getByText(dept).first(),
+        ).toBeVisible();
+        // what is only theirs is always sent
+        const me = await page.request.get("api/me", {
+          headers: { "if-none-match": "*" },
+        });
+        expect(me.status()).toBe(200);
         await asVisitor(browser, ownerId, (p) =>
           expect(p.locator("main").getByText(dept).first()).toBeVisible(),
         );
       }
+      await back.context().close();
     });
 
     test("Undo puts the last pick back, on the server too", async ({
@@ -1194,6 +1221,58 @@ test.describe("what only the pipeline may do", () => {
     expect(await isNew(same)).toBe(true);
     expect((await release(request, KEY, "fixture")).status()).toBe(200);
     for (const p of [renamed, same]) expect(await isNew(p), p).toBe(false);
+  });
+
+  test("what a browser already has isn't sent again, until it changes", async ({
+    request,
+  }) => {
+    const named = { profiles: [people.at(-1)!.id], frame: false };
+    expect((await release(request, KEY, "fixture")).status()).toBe(200);
+    const get = (path: string, has = "", more = {}) =>
+      request.get(path, {
+        headers: { ...(has && { "if-none-match": has }), ...more },
+      });
+    const same = `u/${otherId}/`;
+    const renamed = `u/${people.at(-1)!.id}/`;
+    const rsc = { RSC: "1" };
+    const changing = [renamed, "version.json", "search-index.json"];
+    const tags: Record<string, string> = {};
+    for (const path of [same, "activity.xml", ...changing]) {
+      tags[path] = (await get(path)).headers().etag!;
+      // drawn just now or kept, it has one name
+      const kept = await get(path);
+      expect(kept.headers().etag, path).toBe(tags[path]);
+      const again = await get(path, `W/${tags[path]}`);
+      expect([again.status(), (await again.body()).length], path).toEqual([
+        304, 0,
+      ]);
+      for (const h of ["etag", "vary", "cache-control", "x-frame-options"])
+        expect(again.headers()[h], `${path} ${h}`).toBe(kept.headers()[h]);
+    }
+    // kept for an hour without asking, like a README badge
+    const feed = await get("activity.xml");
+    expect(feed.headers()["cache-control"]).toBe("public, max-age=3600");
+    // a page and its data share an address, not a name
+    const data = await get(same, tags[same], rsc);
+    expect(data.status()).toBe(200);
+    expect((await get(same, data.headers().etag)).status()).toBe(200);
+    expect((await get(same, data.headers().etag, rsc)).status()).toBe(304);
+    // what isn't there, what has moved and what is private never "haven't changed"
+    expect((await get("no-such-page/", "*")).status()).toBe(404);
+    const moved = await request.get(same.slice(0, -1), {
+      headers: { "if-none-match": "*" },
+      maxRedirects: 0,
+    });
+    expect(moved.status()).toBe(308);
+    expect((await get("api/me", "*")).status()).not.toBe(304);
+
+    expect((await release(request, KEY, "fixture-2", named)).status()).toBe(
+      200,
+    );
+    for (const path of changing)
+      expect((await get(path, tags[path])).status(), path).toBe(200);
+    expect((await get(same, tags[same])).status()).toBe(304);
+    expect((await release(request, KEY, "fixture")).status()).toBe(200);
   });
 
   test("nobody outside can have pages drawn again", async ({ request }) => {

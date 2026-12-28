@@ -8,7 +8,7 @@ import {
   parseAsStringLiteral,
   useQueryState,
 } from "nuqs";
-import { type ReactNode, Suspense, useEffect, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { AnchorPopover } from "@/components/site/anchor-popover";
@@ -223,12 +223,15 @@ export function BoardToolbar({
   const total = totals[f.show];
   const active = f.levels.length + f.years.length + f.depts.length;
   const rows = useRows(board, active > 0);
-  const shown =
-    active && rows.data
-      ? listFor(rows.data, f.show).filter((r) =>
-          matches(r, f.levels, f.years, f.depts),
-        ).length
-      : null;
+  const shown = useMemo(
+    () =>
+      active && rows.data
+        ? listFor(rows.data, f.show).filter((r) =>
+            matches(r, f.levels, f.years, f.depts),
+          ).length
+        : null,
+    [active, rows.data, f.show, f.levels, f.years, f.depts],
+  );
 
   const hide = [
     f.levels.length && `[data-board-list] > li:not(${sel("level", f.levels)})`,
@@ -420,7 +423,7 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
     isFetching,
     refetch,
   } = useRows(board, (want && !none) || fresh);
-  const list = all && listFor(all, f.show);
+  const list = useMemo(() => all && listFor(all, f.show), [all, f.show]);
   // until the rows are here, the HTML ones stay
   const start = everyone || (fresh && list) ? 0 : FIRST;
   const count = list && !everyone ? list.length : total;
@@ -436,6 +439,24 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
   }, [goal, open, all]);
   // leaving the board before the rows came: don't jump on the next one
   useEffect(() => () => usePage.setState({ goal: null }), []);
+
+  // Kept between renders: a press renders this twice (nuqs answers at once, then Next's router says the URL changed), and
+  // filters hide rows with CSS, so neither has anything to draw again.
+  const last = want ? undefined : FIRST;
+  const rows = useMemo(
+    () =>
+      list &&
+      (want || fresh) &&
+      rowsWithBands(
+        list.slice(start, last),
+        board,
+        start,
+        countLevels(list),
+        list[start - 1]?.level ?? null,
+        list.length,
+      ),
+    [list, board, start, last, want, fresh],
+  );
 
   if (none) return null;
   const rest = !want && count > FIRST && (
@@ -453,7 +474,7 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
       </button>
     </div>
   );
-  if ((want || fresh) && list)
+  if (rows)
     return (
       <>
         {start === 0 && <style>{"#board-list{display:none}"}</style>}
@@ -470,14 +491,7 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
           }
           className="px-lb"
         >
-          {rowsWithBands(
-            list.slice(start, want ? undefined : FIRST),
-            board,
-            start,
-            countLevels(list),
-            list[start - 1]?.level ?? null,
-            list.length,
-          )}
+          {rows}
         </ol>
         {rest}
       </>

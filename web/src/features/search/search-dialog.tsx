@@ -1,9 +1,20 @@
 "use client";
 
-import { Command, useCommandState } from "cmdk";
+import { Command } from "cmdk";
 import { useRouter } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  memo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { flushSync } from "react-dom";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Avatar } from "@/components/site/avatar";
 import { NameMarks } from "@/components/site/name-marks";
@@ -12,9 +23,12 @@ import { useSearchIndex } from "@/hooks/use-people";
 import { asset } from "@/lib/base";
 import { dropRecent, pushRecent, useDevice, usePage } from "@/lib/store";
 import type { SearchEntry } from "@/lib/types";
+import { match, terms } from "./match";
 
-const terms = (q: string) =>
-  q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+/** How many people are drawn after each key (a phone shows about 14), and added each time the end of them comes near. */
+const FIRST = 40;
+const MORE = 80;
+const START = { from: 0, to: FIRST };
 
 /** Marks where the query's words occur, so a match through a username isn't a mystery. */
 function Hi({ text, q }: { text: string; q: string[] }): ReactNode {
@@ -38,20 +52,56 @@ function Hi({ text, q }: { text: string; q: string[] }): ReactNode {
   return out;
 }
 
-function Count({ total }: { total: number }) {
-  const n = useCommandState((s) => s.filtered.count);
-  return (
-    <span aria-live="polite">
-      {n} of {total}
-    </span>
-  );
+/**
+ * Empty room, as tall as the people above or below who aren't drawn, so the scrollbar is right. Well before it is on the
+ * screen it asks for the next ones, enough to reach where the list is: a dragged scrollbar can land far inside it.
+ */
+function Room({
+  people,
+  above,
+  onNear,
+}: {
+  people: number;
+  above?: boolean;
+  onNear: (people: number) => void;
+}) {
+  const room = useRef<HTMLDivElement>(null);
+  // before paint, so the rows on the screen never move. It starts over with each batch (onNear is new then): an observer
+  // only speaks up on a change, and the room can still be near
+  useLayoutEffect(() => {
+    const el = room.current;
+    const list = el?.closest(".px-pal-list");
+    const row = list?.querySelector(".px-pal-row");
+    if (!el || !list || !row) return;
+    const { height } = row.getBoundingClientRect(); // every row is as tall as the next
+    el.style.height = `${people * height}px`;
+    const near = new IntersectionObserver(
+      (seen) => {
+        // a slow phone hands over several at once: the last one is how things are now
+        const e = seen.at(-1);
+        if (!e?.isIntersecting || !e.rootBounds) return;
+        const reach = above
+          ? e.boundingClientRect.bottom - e.rootBounds.top
+          : e.rootBounds.bottom - e.boundingClientRect.top;
+        onNear(Math.ceil(reach / height));
+      },
+      { root: list, rootMargin: "1200px" },
+    );
+    near.observe(el);
+    return () => near.disconnect();
+  }, [people, above, onNear]);
+  // never what the browser holds still when rows take its place: it would carry the list along to the far end
+  return <div ref={room} aria-hidden style={{ overflowAnchor: "none" }} />;
 }
 
-function Row({
+/** Kept between renders (memo), so adding people to the end draws only the new ones. */
+const Row = memo(function Row({
   p,
   q,
   you,
   group,
+  nth,
+  of,
   onPick,
   onRemove,
 }: {
@@ -59,7 +109,10 @@ function Row({
   q: string[];
   you: boolean;
   group: string;
-  onPick: (id: string) => void;
+  /** Place in the whole list and its length, for screen readers: not every row is on the page. */
+  nth: number;
+  of: number;
+  onPick: (p: SearchEntry) => void;
   /** Recent rows only: forget this person from the recent list. */
   onRemove?: (id: string) => void;
 }) {
@@ -67,8 +120,9 @@ function Row({
   return (
     <Command.Item
       value={`${group}:${p.id}`}
-      keywords={[p.name, p.github ?? "", p.leetcode ?? ""]}
-      onSelect={() => onPick(p.id)}
+      onSelect={() => onPick(p)}
+      aria-posinset={nth}
+      aria-setsize={of}
       className="px-pal-row"
       data-you={you || undefined}
       data-recent={onRemove ? true : undefined}
@@ -123,7 +177,7 @@ function Row({
       )}
     </Command.Item>
   );
-}
+});
 
 export default function SearchDialog({
   open,
@@ -135,38 +189,60 @@ export default function SearchDialog({
   // asked again on opening if the last try failed
   const { data: index, isError: failed } = useSearchIndex(open);
   const [query, setQuery] = useState("");
+  /** the part of the list that is drawn */
+  const [drawn, setDrawn] = useState(START);
   const recent = useDevice((s) => s.recent);
   const me = useMe();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
 
+  // Every key starts the list over: the first few people, from the top. cmdk selects the first one, but on the way it
+  // scrolls to whoever was selected before the key, so the new list is drawn at once and the scroll to the top comes last.
+  const search = (text: string) => {
+    flushSync(() => {
+      setQuery(text);
+      setDrawn(START);
+    });
+    list.current?.scrollTo(0, 0);
+  };
   useEffect(() => {
-    if (!open) return;
+    if (open) return;
     setQuery("");
+    setDrawn(START);
   }, [open]);
 
-  const pick = (id: string) => {
-    pushRecent(id);
-    setOpen(false);
-    // a newer build is live (components/site/freshness.tsx): load the page from it
-    // and so does someone who joined since this build: their page isn't a file yet
-    if (usePage.getState().outdated || byId.get(id)?.photo !== undefined)
-      window.location.assign(asset(`/u/${id}/`));
-    else router.push(`/u/${id}`);
-  };
+  const pick = useCallback(
+    ({ id, photo }: SearchEntry) => {
+      pushRecent(id);
+      setOpen(false);
+      // a newer build is live (components/site/freshness.tsx): load the page from it
+      // and so does someone who joined since this build: their page isn't a file yet
+      if (usePage.getState().outdated || photo !== undefined)
+        window.location.assign(asset(`/u/${id}/`));
+      else router.push(`/u/${id}`);
+    },
+    [router, setOpen],
+  );
   const forget = (id: string) => {
     dropRecent(id);
     // The button that had focus is gone; hand focus back to the field.
     input.current?.focus();
   };
 
-  const q = terms(query);
+  const q = useMemo(() => terms(query), [query]);
+  const found = useMemo(() => match(index ?? [], q), [index, q]);
   const byId = new Map((index ?? []).map((p) => [p.id, p]));
   const mine = me ? byId.get(me) : undefined;
   const recents = recent
     .filter((id) => id !== me)
     .map((id) => byId.get(id))
     .filter((p): p is SearchEntry => !!p);
+  // You and Recent stand above everyone until something is typed
+  const above = q.length ? 0 : (mine ? 1 : 0) + recents.length;
+  const of = above + found.length;
+  /** the last people at least, should a new list be much shorter while the end of the old one is showing */
+  const from = Math.min(drawn.from, Math.max(0, found.length - FIRST));
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
@@ -181,15 +257,23 @@ export default function SearchDialog({
           </DialogPrimitive.Title>
           <Command
             label="Find a student"
-            filter={(_, search, keywords) => {
-              const v = (keywords ?? []).join(" ").toLowerCase();
-              const t = terms(search);
-              if (!t.every((w) => v.includes(w))) return 0;
-              return (keywords ?? []).some((k) =>
-                k.toLowerCase().startsWith(t[0] ?? ""),
-              )
-                ? 1
-                : 0.6;
+            // match.ts finds and sorts; cmdk would need everyone on the page for that
+            shouldFilter={false}
+            onKeyDown={(e) => {
+              // cmdk goes to the first or last row on the page, so the first or last people have to be there
+              const { key, metaKey } = e; // ⌘↑ and ⌘↓ on a Mac
+              const n = found.length;
+              if (key === "Home" || (key === "ArrowUp" && metaKey)) {
+                if (from > 0) {
+                  flushSync(() => setDrawn(START));
+                  list.current?.scrollTo(0, 0);
+                }
+              } else if (key === "End" || (key === "ArrowDown" && metaKey)) {
+                if (drawn.to < n)
+                  flushSync(() =>
+                    setDrawn({ from: Math.max(0, n - FIRST), to: n }),
+                  );
+              }
             }}
           >
             <div className="px-pal-in">
@@ -197,7 +281,7 @@ export default function SearchDialog({
               <Command.Input
                 ref={input}
                 value={query}
-                onValueChange={setQuery}
+                onValueChange={search}
                 // Safari's password autofill keys off words like "username" in the
                 // placeholder (and ignores autocomplete=off); the wording and these
                 // hints keep it and other managers away. cmdk fixes type="text".
@@ -220,7 +304,7 @@ export default function SearchDialog({
                 Cancel
               </DialogPrimitive.Close>
             </div>
-            <Command.List className="px-pal-list">
+            <Command.List ref={list} className="px-pal-list">
               {!index ? (
                 <output className="px-pal-note">
                   {failed
@@ -237,49 +321,88 @@ export default function SearchDialog({
                   </Command.Empty>
                   {!q.length && mine && (
                     <Command.Group heading="You">
-                      <Row p={mine} q={q} you group="me" onPick={pick} />
+                      <Row
+                        p={mine}
+                        q={q}
+                        you
+                        group="me"
+                        nth={1}
+                        of={of}
+                        onPick={pick}
+                      />
                     </Command.Group>
                   )}
                   {!q.length && recents.length > 0 && (
                     <Command.Group heading="Recent">
-                      {recents.map((p) => (
+                      {recents.map((p, i) => (
                         <Row
                           key={p.id}
                           p={p}
                           q={q}
                           you={false}
                           group="recent"
+                          nth={above - recents.length + i + 1}
+                          of={of}
                           onPick={pick}
                           onRemove={forget}
                         />
                       ))}
                     </Command.Group>
                   )}
-                  <Command.Group
-                    heading={
-                      <span className="px-pal-h">
-                        <span>
-                          {q.length ? "People" : "Everyone, by GitHub rank"}
+                  {found.length > 0 && (
+                    <Command.Group
+                      heading={
+                        <span className="px-pal-h">
+                          <span>
+                            {q.length ? "People" : "Everyone, by GitHub rank"}
+                          </span>
+                          {q.length ? (
+                            <span aria-live="polite">
+                              {found.length} of {index.length}
+                            </span>
+                          ) : (
+                            <span>{index.length}</span>
+                          )}
                         </span>
-                        {q.length ? (
-                          <Count total={index.length} />
-                        ) : (
-                          <span>{index.length}</span>
-                        )}
-                      </span>
-                    }
-                  >
-                    {index.map((p) => (
-                      <Row
-                        key={p.id}
-                        p={p}
-                        q={q}
-                        you={p.id === me}
-                        group="all"
-                        onPick={pick}
-                      />
-                    ))}
-                  </Command.Group>
+                      }
+                    >
+                      {from > 0 && (
+                        <Room
+                          above
+                          people={from}
+                          onNear={(n) =>
+                            setDrawn(({ from, to }) => ({
+                              from: Math.max(0, from - n - MORE),
+                              to,
+                            }))
+                          }
+                        />
+                      )}
+                      {found.slice(from, drawn.to).map((p, i) => (
+                        <Row
+                          key={p.id}
+                          p={p}
+                          q={q}
+                          you={p.id === me}
+                          group="all"
+                          nth={above + from + i + 1}
+                          of={of}
+                          onPick={pick}
+                        />
+                      ))}
+                      {drawn.to < found.length && (
+                        <Room
+                          people={found.length - drawn.to}
+                          onNear={(n) =>
+                            setDrawn(({ from, to }) => ({
+                              from,
+                              to: to + n + MORE,
+                            }))
+                          }
+                        />
+                      )}
+                    </Command.Group>
+                  )}
                 </>
               )}
             </Command.List>
