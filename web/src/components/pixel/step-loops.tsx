@@ -4,12 +4,11 @@
 // pictures, not of the screen's refresh.
 //
 // An icon is only its first picture until it comes on screen (.px-loop in pixel.css). Then its CSS animation begins: a strip
-// of its pictures that moves one along at each step (loop-icon.tsx). Chrome moves a painted strip without the page's main
-// thread, so there it runs on, and ends when the icon leaves the screen. Safari works out styles on every refresh for
-// as long as such an animation runs, so there, and wherever we can't tell, this takes it over: paused, then moved along only
-// when its next picture is due, and only while on screen. So it does everywhere with the loops that show and hide their
-// parts, like the cat. The CSS stays the one source of what loops and when, so new loops need nothing here, and without
-// this script they simply run as CSS.
+// of its pictures that moves one along at each step (loop-icon.tsx). This takes it over: paused, then moved along only when
+// its next picture is due, and only while on screen. The CSS stays the one source of what loops and when, so new loops need
+// nothing here, and without this script they simply run as CSS.
+// Chrome could move a strip by itself, for even less, but while any animation runs it holds every touch until the screen's
+// next refresh: about 10 ms, against a rest between pictures here.
 import { useEffect } from "react";
 import { InlineScript } from "@/components/site/inline-script";
 import { due, type Steps } from "./step-clock";
@@ -22,9 +21,6 @@ declare global {
     __loops?: number;
   }
 }
-
-/** Chrome and the browsers made from it: the only ones that move a strip in steps off the main thread */
-const movesItself = () => "userAgentData" in navigator;
 
 type Loop = Steps & { animation: Animation; shown: string | null };
 
@@ -80,6 +76,8 @@ export function StepLoops() {
       if (document.hidden) return;
       const now = performance.now();
       let next = Infinity;
+      // read all of them, then move those that are due: asked in between, the browser works out the styles again for each
+      const moves: [Loop, number][] = [];
       for (const home of onScreen)
         for (const loop of homes.get(home) ?? []) {
           // its element is gone or hidden, or motion was turned off: the browser has dropped it
@@ -91,10 +89,11 @@ export function StepLoops() {
           const { look, wait, time } = due(loop, now + 8);
           if (look !== null && look !== loop.shown) {
             loop.shown = look;
-            loop.animation.currentTime = time;
+            moves.push([loop, time]);
           }
           next = Math.min(next, wait);
         }
+      for (const [{ animation }, time] of moves) animation.currentTime = time;
       if (next < Infinity) timer = window.setTimeout(tick, Math.max(8, next));
     };
     const wake = () => {
@@ -125,31 +124,6 @@ export function StepLoops() {
       tick();
     };
 
-    // The strips Chrome moves. Every round of a CSS animation ends in an event, which wakes the page's main thread since React
-    // listens for them all; an animation begun here has none. So it takes the steps over from the CSS one.
-    const alone = movesItself();
-    const running = new Map<Element, Animation>();
-    const stop = (icon: Element) => {
-      running.get(icon)?.cancel();
-      running.delete(icon);
-    };
-    const letRun = (css: Animation) => {
-      const { effect } = css;
-      if (!(css instanceof CSSAnimation && effect instanceof KeyframeEffect))
-        return;
-      const icon = effect.target?.closest(".px-loop");
-      if (!icon) return;
-      stop(icon);
-      const loop = effect.target?.animate(
-        effect.getKeyframes() as unknown as Keyframe[],
-        effect.getTiming(),
-      );
-      if (!loop) return;
-      loop.startTime = 0; // on the page's clock, as in stepped()
-      running.set(icon, loop);
-      css.cancel();
-    };
-
     // icons whose loops begin now: all of them first, then their animations, so the browser works out the styles once
     const begun = new Set<Element>();
     let beginning = 0;
@@ -158,20 +132,15 @@ export function StepLoops() {
       beginning ||= window.setTimeout(() => {
         beginning = 0;
         for (const icon of begun) icon.setAttribute("data-on", "");
-        const loops = [...begun].flatMap((i) =>
-          i.getAnimations({ subtree: true }),
-        );
+        take([...begun].flatMap((i) => i.getAnimations({ subtree: true })));
         begun.clear();
-        if (alone) for (const loop of loops) letRun(loop);
-        else take(loops);
       });
     };
-    // the CSS one would end by itself; when motion is wanted again, the CSS begins new ones
+    // turning motion off ends them; when it is wanted again, the CSS begins new ones
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onCalm = () => {
-      if (calm.matches) for (const icon of running.keys()) stop(icon);
-      else
-        for (const icon of onScreen) if (icon.matches(".px-loop")) begin(icon);
+      for (const icon of document.querySelectorAll(".px-loop[data-on]"))
+        begin(icon);
     };
     calm.addEventListener("change", onCalm);
 
@@ -183,11 +152,9 @@ export function StepLoops() {
             if (e.target.matches(".px-loop")) begin(e.target);
           } else {
             onScreen.delete(e.target);
-            if (alone && e.target.matches(".px-loop")) {
-              begun.delete(e.target);
-              stop(e.target);
-              e.target.removeAttribute("data-on");
-            }
+            begun.delete(e.target);
+            // out of sight it is only its first picture again, with nothing kept for it
+            e.target.removeAttribute("data-on");
           }
         wake();
       },
@@ -233,10 +200,6 @@ export function StepLoops() {
       document.removeEventListener("animationstart", onStart);
       document.removeEventListener("visibilitychange", wake);
       calm.removeEventListener("change", onCalm);
-      for (const icon of running.keys()) {
-        stop(icon);
-        icon.removeAttribute("data-on");
-      }
       for (const a of document.getAnimations())
         if (taken.has(a) && a.playState === "paused") a.play();
     };

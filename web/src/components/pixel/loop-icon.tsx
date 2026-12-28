@@ -11,7 +11,7 @@ const GAP = 2;
 
 /**
  * An icon that never stops moving: its pictures side by side in one strip, seen through a box one picture wide, and the
- * strip steps along (anim-loop.css). Moving a drawing that is already painted costs the page nothing; showing and hiding
+ * strip steps along (anim-loop.css). Moving a drawing that is already painted costs the page next to nothing; showing and hiding
  * its parts made the browser paint and layer the page again at every step.
  *
  * The first picture is the still icon. The others aren't laid out until the icon comes on screen (step-loops.tsx).
