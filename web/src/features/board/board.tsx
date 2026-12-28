@@ -16,7 +16,6 @@ import { Avatar } from "@/components/site/avatar";
 import { CountTo } from "@/components/site/count-to";
 import { InPlace } from "@/components/site/in-place";
 import { SlideThumb } from "@/components/site/slide-thumb";
-import { useMe } from "@/hooks/use-me";
 import { useNewPeople, useRows } from "@/hooks/use-people";
 import { FIRST } from "@/lib/board";
 import { LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
@@ -25,6 +24,7 @@ import { usePage } from "@/lib/store";
 import type { BoardId, Level, Row } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { rowsWithBands } from "./board-row";
+import { useMyPlace } from "./use-my-place";
 
 // The first 50 rows are server-rendered HTML. Filters and "you" act on them through CSS and data
 // attributes; the rest of the board is fetched as one static JSON file only when someone filters or asks for it.
@@ -155,10 +155,17 @@ function YouChip({
   years: string[];
   depts: string[];
 }) {
-  const me = useMe();
-  const { data: all } = useRows(board, !!me);
-  const row = me ? all?.find((r) => r.id === me) : null;
+  const row = useMyPlace(board);
   if (!row) return null;
+  // beyond the first 50 its level comes with everyone's rows, which any filter fetches
+  const inFilter =
+    !row.level ||
+    matches(
+      { level: row.level, year: row.year ?? null, dept: row.dept ?? null },
+      levels,
+      years,
+      depts,
+    );
   const id = CSS.escape(row.id);
   const face = (
     <>
@@ -178,8 +185,7 @@ function YouChip({
   return (
     <>
       <style>{`[data-board-list] > li[data-id="${id}"] .px-row{--px-day0:#fff;background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}.px-sky-text .px-kick{--kick:inline-flex}.px-hrail > .px-connect{--connect:inline-flex}`}</style>
-      {(row.rank || show === "everyone") &&
-      matches(row, levels, years, depts) ? (
+      {(row.rank || show === "everyone") && inFilter ? (
         <button
           type="button"
           className="px-chip px-youchip"

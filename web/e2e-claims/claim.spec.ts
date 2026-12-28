@@ -236,7 +236,7 @@ test.describe
       await expect(
         page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
-      // their name and photo come from the list the header asks for, and no other list is fetched
+      // their name and photo come from what the header asks about them, and no list of everyone is fetched
       const me = index.people[ownerId]!;
       await expect(page.locator(".px-wl .plq")).toHaveText(
         displayName(me.name),
@@ -244,7 +244,7 @@ test.describe
       await expect(
         page.locator(`.px-wl-photo img[src*="/avatars/${ownerId}-"]`),
       ).toHaveCount(me.avatar ? 1 : 0);
-      expect(lists).toEqual(["/claim-index.json"]);
+      expect(lists).toEqual([]);
       // the river cuts the number into the brick
       await expect(page.locator(".px-wl .blk")).toHaveAttribute(
         "data-mark",
@@ -1276,8 +1276,8 @@ test.describe
       expect(
         (await page.context().cookies()).find((c) => c.name === "bt_in")?.value,
       ).toBe(otherId);
-      // without the list the page still comes, with their GitHub name
-      await page.route("**/claim-index.json", (r) => r.abort());
+      // without that answer the page still comes, with their GitHub name
+      await page.route("**/api/person?*", (r) => r.abort());
       await page.goto("welcome/");
       await expect(
         page.getByRole("heading", { name: /You're builder no\. \d+/ }),

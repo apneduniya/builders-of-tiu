@@ -17,7 +17,8 @@ The site is files on a CDN (0001, 0003), published daily and within the hour of 
 
 - **Built files must agree with the page, not merely be new.** Rows and the search list don't refetch by themselves, because rows from a newer publish would disagree with the HTML around them. `/rows/*` is checked on every load, like the pages.
 - **A newer publish replaces everything together.** Every page carries its data version, and `components/site/freshness.tsx` compares it with `/version.json` on return to the tab, and every 5 minutes while visible. On return it reloads if nothing would be lost; otherwise the next link is a full load.
-- **Stale-while-revalidate where old data is harmless:** the owner's settings, the settings page's public counts, and photos (`stale-while-revalidate` header).
+- **One person is asked for by id, not looked up in a list of everyone** (28 Dec 2026). The header, `/me/`, `/welcome/` and your own chip on the board ask `/api/person?id=…`, about 200 bytes. The Worker reads it from the `claim-index.json` every release already uploads, so nothing is drawn, stored or put out of date per person. If your row is on the page, the board reads it there. A "This is me" pick stays on the device: further down than the page's rows, it still fetches everyone.
+- **Stale-while-revalidate where old data is harmless:** the owner's settings, what the site lists about them, and photos (`stale-while-revalidate` header).
 - **No Redis.** Nothing is computed per request. Revisit if a slow query or outside API is ever hit at request time.
 
 ## Consequences

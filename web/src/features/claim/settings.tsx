@@ -9,6 +9,7 @@ import { PartIcon } from "@/components/pixel/part-icon";
 import { SceneCard } from "@/components/pixel/scene-card";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Notices, notify } from "@/components/site/notice";
+import type { IndexPerson } from "@/lib/claim-index";
 import {
   APP_INSTALL_URL,
   classOptions,
@@ -16,7 +17,7 @@ import {
   yearFromClass,
 } from "@/lib/claims";
 import { siteLabel } from "@/lib/format";
-import { claimIndexQuery, type IndexPerson, meQuery } from "@/lib/query";
+import { meQuery, personQuery } from "@/lib/query";
 import { syncSession } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { ApiError, call, type Me } from "./client";
@@ -33,8 +34,11 @@ export function Settings() {
   const client = useQueryClient();
   const router = useRouter();
   const { data: me, isPending, isFetching, refetch } = useQuery(meQuery);
-  // only the name, photo and counts: settings still open when this file can't load
-  const index = useQuery(claimIndexQuery);
+  // only the name, photo and counts: settings still open when this can't load. The header has asked already (account.tsx)
+  const listed = useQuery({
+    ...personQuery(me?.personId ?? ""),
+    enabled: !!me,
+  });
   // signed out here, in another tab, or because the session ran out: the server cleared the cookie, so read it again
   useEffect(() => {
     if (me === null) syncSession();
@@ -47,7 +51,7 @@ export function Settings() {
     router.refresh();
   };
 
-  if (isPending || (me && index.isPending))
+  if (isPending || (me && listed.isPending))
     return (
       <Center>
         <LoaderCircle
@@ -99,13 +103,7 @@ export function Settings() {
         </form>
       </SceneCard>
     );
-  return (
-    <Ready
-      me={me}
-      person={index.data?.people[me.personId] ?? null}
-      onChange={onChange}
-    />
-  );
+  return <Ready me={me} person={listed.data ?? null} onChange={onChange} />;
 }
 
 function Center({ children }: { children: React.ReactNode }) {

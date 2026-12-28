@@ -18,6 +18,7 @@ import * as repos from "./functions/api/me/repos";
 import * as unclaim from "./functions/api/me/unclaim";
 import * as fresh from "./functions/api/new";
 import * as posthog from "./functions/api/p/[[path]]";
+import * as person from "./functions/api/person";
 import * as visit from "./functions/api/visit";
 import { type Ctx, type Env, error } from "./server/core";
 import { listen, tell } from "./server/live";
@@ -60,6 +61,7 @@ const API: Record<string, Module> = {
   "/api/me/repos": repos,
   "/api/me/unclaim": unclaim,
   "/api/new": fresh,
+  "/api/person": person,
   "/api/visit": visit,
 };
 const apiFor = (path: string): Module | undefined =>

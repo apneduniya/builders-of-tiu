@@ -13,8 +13,9 @@ import { ClaimedTick } from "@/features/claim/claimed-tick";
 import type { Me } from "@/features/claim/client";
 import { CONNECT } from "@/features/claim/connect";
 import { ShareButton } from "@/features/profile/share-button";
+import type { IndexPerson } from "@/lib/claim-index";
 import { displayName } from "@/lib/format";
-import { claimIndexQuery, type IndexPerson, meQuery } from "@/lib/query";
+import { meQuery, personQuery } from "@/lib/query";
 import { Cat } from "./cat";
 import { confetti } from "./confetti";
 import { useInstant } from "./instant";
@@ -31,10 +32,13 @@ const PATIENCE = 2500;
  */
 export function Welcome({ scene }: { scene: string }) {
   const { data: me, isPending, refetch } = useQuery(meQuery);
-  // the header asks for this list too (account.tsx), so it is one request for both
-  const index = useQuery(claimIndexQuery);
+  // the header asks for this too (account.tsx), so it is one request for both
+  const listed = useQuery({
+    ...personQuery(me?.personId ?? ""),
+    enabled: !!me,
+  });
   // the plain sky holds the place, so the scene arrives over it without a white flash
-  if (isPending || (me && index.isPending))
+  if (isPending || (me && listed.isPending))
     return (
       <section className="px-sky px-wl" data-ledge>
         <output className="px-sr">Getting your spot ready</output>
@@ -63,9 +67,7 @@ export function Welcome({ scene }: { scene: string }) {
         )}
       </section>
     );
-  return (
-    <Honour me={me} person={index.data?.people[me.personId]} scene={scene} />
-  );
+  return <Honour me={me} person={listed.data} scene={scene} />;
 }
 
 function Honour({
@@ -74,7 +76,7 @@ function Honour({
   scene,
 }: {
   me: Me;
-  person?: IndexPerson;
+  person?: IndexPerson | null;
   scene: string;
 }) {
   const sky = useRef<HTMLElement>(null);
