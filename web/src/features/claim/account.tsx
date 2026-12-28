@@ -9,7 +9,7 @@ import { Avatar } from "@/components/site/avatar";
 import { useDisclosure } from "@/hooks/use-disclosure";
 import { useSessionId } from "@/hooks/use-session";
 import { asset } from "@/lib/base";
-import { claimIndexQuery, meQuery } from "@/lib/query";
+import { meQuery, personQuery } from "@/lib/query";
 import { CONNECT } from "./connect";
 import { useLogOut } from "./use-log-out";
 import "./account.css";
@@ -29,12 +29,12 @@ export function Account() {
 function AccountMenu({ id }: { id: string }) {
   const { open, setOpen, button, panel, panelId } =
     useDisclosure<HTMLDivElement>();
-  const index = useQuery(claimIndexQuery);
-  const person = index.data?.people[id];
-  // someone who joined minutes ago isn't in the published list yet: their own settings know their GitHub name
+  const listed = useQuery(personQuery(id));
+  const person = listed.data;
+  // someone who joined minutes ago isn't on the published site yet: their own settings know their GitHub name
   const own = useQuery({
     ...meQuery,
-    enabled: index.isError || (index.isSuccess && !person),
+    enabled: listed.isError || (listed.isSuccess && !person),
   });
   const mine = own.data?.instant;
   const instant = person || mine === "waiting" ? null : mine;
@@ -52,7 +52,7 @@ function AccountMenu({ id }: { id: string }) {
       </b>
       {(person || instant) && login && <small>@{login}</small>}
     </>
-  ) : index.isPending || own.isFetching ? (
+  ) : listed.isPending || own.isFetching ? (
     // the two lines' own places, so nothing moves when they arrive
     <span className="wait" aria-hidden />
   ) : (
@@ -83,7 +83,7 @@ function AccountMenu({ id }: { id: string }) {
             View profile
           </a>
         )}
-        {(person || !index.isSuccess) && (
+        {(person || !listed.isSuccess) && (
           <Link href={`/u/${id}`} className="it" onClick={() => setOpen(false)}>
             <PixelSprite name="user" size={18} />
             View profile

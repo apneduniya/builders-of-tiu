@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
-import { type NewPerson, searchWithNew, withNew } from "./new-people";
+import {
+  type NewPerson,
+  placeWithNew,
+  searchWithNew,
+  withNew,
+} from "./new-people";
 import type { Row, SearchEntry } from "./types";
 
 const row = (id: string, rank: number | null, score: number) =>
@@ -57,4 +62,25 @@ test("search agrees with the board", () => {
     ["rest", null],
     ["new", 2],
   ]);
+});
+
+test("one person's place is the same as in everyone's rows", () => {
+  const several = [
+    person("low", 4, 60),
+    person("second", 2, 82),
+    person("first", 2, 88),
+    person("idle", null, 50),
+  ];
+  for (const news of [[], several]) {
+    const all = withNew(board, news);
+    for (const id of [...board, ...news].map((p) => p.id)) {
+      const one = placeWithNew(
+        board.find((r) => r.id === id) ?? null,
+        id,
+        news,
+      );
+      expect(one, id).toEqual(all.find((r) => r.id === id)!);
+    }
+  }
+  expect(placeWithNew(null, "nobody", several)).toBeNull();
 });

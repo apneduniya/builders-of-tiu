@@ -7,6 +7,7 @@ import { useLive } from "@/hooks/use-live";
 import { CODE } from "@/lib/code";
 import { askPage, handOver } from "@/lib/page-data";
 import {
+  anyPerson,
   askLive,
   claimIndexQuery,
   feedKeysQuery,
@@ -76,7 +77,7 @@ export function Freshness() {
     const shown = (e: PageTransitionEvent) => {
       if (!e.persisted) return;
       returned();
-      for (const q of [versionQuery, meQuery, claimIndexQuery])
+      for (const q of [versionQuery, meQuery, anyPerson, claimIndexQuery])
         void client.invalidateQueries({ queryKey: q.queryKey });
     };
     document.addEventListener("visibilitychange", returned);
@@ -102,6 +103,7 @@ export function Freshness() {
       searchQuery,
       feedKeysQuery,
       feedQuery,
+      anyPerson,
       claimIndexQuery,
       newQuery,
     ])

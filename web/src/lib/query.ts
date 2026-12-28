@@ -1,6 +1,7 @@
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { api, call, type Me } from "@/features/claim/client";
 import { asset } from "./base";
+import type { IndexPerson } from "./claim-index";
 import type { FeedItem } from "./feed";
 import type { NewPerson } from "./new-people";
 import type { BoardId, Row, SearchEntry } from "./types";
@@ -103,19 +104,22 @@ export const pagesQuery = (live: string) =>
     gcTime: 60_000,
   });
 
-export type IndexPerson = {
-  name: string;
-  github: string | null;
-  leetcode: string | null;
-  website: string | null;
-  avatar: boolean;
-  rank: number | null;
-  claimed: boolean;
-  privateWeeks: number;
-  verifiedWeeks: number;
-};
+/** What the site lists about one person, for whoever is signed in: their name in the header, the public half of the settings
+ *  page and their chip on the board. It changes with a release, which settings tells people to wait for. null for someone the
+ *  published site doesn't have yet. The id goes in the address, so never ask it for a "This is me" pick: that stays on the
+ *  device (store.ts). */
+export const personQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["person", id],
+    queryFn: () =>
+      file<IndexPerson | null>(`/api/person?id=${encodeURIComponent(id)}`),
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: true,
+  });
+/** Whoever that was asked about (freshness.tsx). */
+export const anyPerson = { queryKey: ["person"] };
 
-/** The public half of the settings page. It changes with a release, which settings tells people to wait for. */
+/** Everyone, for the page that finds someone who isn't signed in yet (join-form.tsx). */
 export const claimIndexQuery = queryOptions({
   queryKey: ["claim-index"],
   queryFn: () =>

@@ -2168,6 +2168,72 @@ test("header controls are one size at every width, signed in or out", async ({
   }
 });
 
+test("signed in, one small answer says who you are and your place; a pick is never sent", async ({
+  page,
+  context,
+}) => {
+  await page.goto("./");
+  test.skip(
+    (await page.locator(".px-hrail > .px-connect").count()) === 0,
+    "built with claims off",
+  );
+  const rows: { id: string; name: string; rank: number }[] = await (
+    await page.request.get("./rows/github")
+  ).json();
+  const [near, far, other] = [rows[9]!, rows[59]!, rows[60]!];
+  let asked: string[] = [];
+  page.on("request", (r) => {
+    const { pathname, search } = new URL(r.url());
+    if (/^\/(rows|claim-index|api\/person)/.test(pathname))
+      asked.push(pathname.replace(/\/$/, "") + search);
+  });
+  const signIn = (id: string) =>
+    context.addCookies([
+      { name: "bt_in", value: id, url: new URL(page.url()).origin },
+    ]);
+  const chip = page.locator(".px-youchip");
+  const name = page.locator(".px-hrail .px-me .who b");
+  // `next start` sends an address without its slash on to the one with it, so one ask can be two requests there
+  const once = () => [...new Set(asked)];
+
+  for (const who of [near, far]) {
+    asked = [];
+    await signIn(who.id);
+    await page.goto("./");
+    await expect(name).toHaveText(who.name);
+    await expect(chip).toContainText(`#${who.rank}`);
+    await page.waitForLoadState("networkidle");
+    expect(once()).toEqual([`/api/person?id=${who.id}`]);
+  }
+
+  // another account in another tab: its name is never the one before it
+  await page.route("**/api/person**", (r) => r.abort());
+  await signIn(other.id);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.locator(".px-hrail .px-me")).not.toContainText(far.name);
+  await page.unroute("**/api/person**");
+
+  // when that can't be had, everyone's rows still say where you are
+  await page.route("**/api/person**", (r) => r.abort());
+  await page.goto("./");
+  await expect(chip).toContainText(`#${other.rank}`);
+  await page.unroute("**/api/person**");
+
+  // "This is me", without connecting: on the page nothing is asked, and further down only what everyone can ask for
+  await context.clearCookies();
+  for (const [who, asks] of [
+    [near, []],
+    [far, ["/rows/github"]],
+  ] as const) {
+    await page.evaluate((v) => localStorage.setItem("standings:me", v), who.id);
+    asked = [];
+    await page.goto("./");
+    await expect(chip).toContainText(`#${who.rank}`);
+    await page.waitForLoadState("networkidle");
+    expect(once()).toEqual([...asks]);
+  }
+});
+
 test("signed in, the header shows who you are and opens their profile, its settings and Log out @phone", async ({
   page,
 }) => {
