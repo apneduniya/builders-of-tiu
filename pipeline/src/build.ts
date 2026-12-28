@@ -17,6 +17,7 @@ import { type Account, removedAccounts, removedPaths, withRenames } from "./remo
 import { captureState, readStates, type StateDay, stateDir, writeState } from "./feed-state";
 import { bq, githubScore, leetcodeScore, levelKey, SCORING_VERSION } from "./score";
 import { githubStats, topRepos, why } from "./stats";
+import type { Entry } from "./submitted";
 
 export type { Manual } from "./manual";
 import type { Manual } from "./manual";
@@ -321,7 +322,11 @@ async function main() {
   const hdir = historyDir(paths.root);
   const history = await readHistory(hdir);
   const last = await readJson<Snapshot | null>(paths.snapshot, null);
-  await rename(hdir, history, renamedIds(last?.people ?? [], new Map(people.flatMap((p) => (p.github ? [[p.github.user.id, pageId(p.github.user.login)]] : [])))));
+  const renamed = renamedIds(last?.people ?? [], new Map(people.flatMap((p) => (p.github ? [[p.github.user.id, pageId(p.github.user.login)]] : []))));
+  await rename(hdir, history, renamed);
+  // the projects they added go along too; claims-sync.ts writes this list, but only when something on the site changes
+  const added = await readJson<Entry[]>(paths.submitted, []);
+  if (added.some((e) => renamed.has(e.person))) await writeJson(paths.submitted, added.map((e) => ({ ...e, person: renamed.get(e.person) ?? e.person })));
   const now = Date.now();
   // this finds who is listed; avatars are synced for exactly those people, then marked in it
   const { snapshot, ranks, avatarSources } = buildSnapshot(people, manual, suppress, now, history, new Set(), claimed);

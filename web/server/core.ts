@@ -272,6 +272,16 @@ export async function claimIndex(env: Env): Promise<ClaimIndex> {
   return o.json<ClaimIndex>();
 }
 
+/**
+ * Where someone's page is now. `person_id` is where it was when they claimed, and stays: their pictures are kept under it.
+ * The page moves when they change their GitHub username. Not listed yet, or no answer: the one they claimed.
+ */
+export const pageOf = async (
+  env: Env,
+  c: Pick<ClaimRow, "github_id" | "person_id">,
+): Promise<string> =>
+  (await claimIndex(env).catch(() => null))?.byNode[c.github_id] ?? c.person_id;
+
 // ---------- session ----------
 export type Session = { g: string; p: string; v: number };
 export type ClaimRow = {
@@ -307,6 +317,7 @@ export async function sessionCookies(
   env: Env,
   req: Request,
   row: Pick<ClaimRow, "github_id" | "person_id" | "v">,
+  page = row.person_id,
 ): Promise<string[]> {
   const token = await sign(
     env.SESSION_KEY!,
@@ -317,11 +328,18 @@ export async function sessionCookies(
   return [
     setCookie(req, COOKIE.session, token, SESSION_DAYS * DAY),
     // readable by the page: which profile is "you" (a public id, never a secret)
-    setCookie(req, COOKIE.hint, row.person_id, SESSION_DAYS * DAY, {
-      httpOnly: false,
-    }),
+    hintCookie(req, page),
   ];
 }
+
+const hintCookie = (req: Request, page: string) =>
+  setCookie(req, COOKIE.hint, page, SESSION_DAYS * DAY, { httpOnly: false });
+
+/** For a browser that signed in before their page moved. */
+export const movedHint = (req: Request, page: string) => {
+  const hint = cookies(req)[COOKIE.hint];
+  return hint && hint !== page ? [hintCookie(req, page)] : [];
+};
 
 export const signOutCookies = (req: Request) => [
   clearCookie(req, COOKIE.session),

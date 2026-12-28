@@ -10,7 +10,8 @@ import type { Person, Repo } from "./types";
 
 /** What the database knows of someone who claimed their profile, and a release may not have yet. */
 export type Edit = {
-  person_id: string;
+  /** the GitHub account: a page moves when its owner changes their username, this doesn't */
+  github_id: string;
   class_of: number | null;
   dept: string | null;
   linkedin: string | null;
@@ -47,9 +48,9 @@ export function withEdits(
   edits: Edit[],
   now = Date.now(),
 ): Person[] {
-  const of = new Map(edits.map((e) => [e.person_id, e]));
+  const of = new Map(edits.map((e) => [e.github_id, e]));
   return people.map((p) => {
-    const e = of.get(p.id);
+    const e = p.ghId ? of.get(p.ghId) : undefined;
     if (!e) return p.claimed ? { ...p, claimed: false } : p; // unclaimed since
     const dept = (DEPARTMENTS as readonly string[]).includes(e.dept ?? "");
     const repos = p.gh ? pinned(p.gh.repos, e) : [];

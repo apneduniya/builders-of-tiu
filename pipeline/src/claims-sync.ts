@@ -10,6 +10,7 @@ import { sql } from "./lib/d1";
 import { paths, readJson, writeJson } from "./lib/paths";
 import { type ProjectRow, readEntry } from "./project-schema";
 import { type Entry, isOff } from "./submitted";
+import type { Snapshot } from "./schema";
 import { fetchLeetCodeSummary } from "./sources/leetcode";
 
 // What the site stored is checked again before LeetCode is asked about it
@@ -49,7 +50,11 @@ export async function exportClaims(): Promise<ClaimsFile> {
 const digest = (f: ClaimsFile) => createHash("sha256").update(JSON.stringify({ c: f.claims, j: f.joins })).digest("hex");
 
 /** What people added to /projects, for the release, the pictures and the link check. */
-const exportProjects = async (): Promise<Entry[]> => (await sql<ProjectRow>("SELECT repo, person_id, data, off, added_at FROM projects ORDER BY added_at, repo")).flatMap(readEntry);
+const exportProjects = async (): Promise<Entry[]> => {
+  const listed = (await readJson<Snapshot | null>(paths.snapshot, null))?.people ?? [];
+  const byNode = Object.fromEntries(listed.flatMap((p) => (p.ghId ? [[p.ghId, p.id]] : [])));
+  return (await sql<ProjectRow>("SELECT repo, github_id, person_id, data, off, added_at FROM projects ORDER BY added_at, repo")).flatMap((r) => readEntry(r, byNode));
+};
 
 /** New ones go up without a check, so Adarsh hears of each (ADR 0018). */
 export function projectMessage(prev: Entry[], now: Entry[]): string | null {

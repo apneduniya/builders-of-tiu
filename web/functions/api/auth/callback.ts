@@ -10,6 +10,7 @@ import {
   configured,
   cookies,
   limited,
+  pageOf,
   redirect,
   sessionCookies,
   setCookie,
@@ -83,16 +84,17 @@ export const onRequestGet = async ({
       await env.DB.prepare("UPDATE claims SET login = ?1 WHERE github_id = ?2")
         .bind(who.login, who.node_id)
         .run();
-    if (st.u && st.u !== existing.person_id) {
+    const page = await pageOf(env, existing);
+    if (st.u && st.u !== page) {
       return redirect(
         request,
-        `/claim/result/?r=mismatch&as=${encodeURIComponent(who.login)}&own=${existing.person_id}`,
-        [clearOa, ...(await sessionCookies(env, request, existing))],
+        `/claim/result/?r=mismatch&as=${encodeURIComponent(who.login)}&own=${page}`,
+        [clearOa, ...(await sessionCookies(env, request, existing, page))],
       );
     }
     return redirect(request, st.add ? "/projects/new/" : "/me/", [
       clearOa,
-      ...(await sessionCookies(env, request, existing)),
+      ...(await sessionCookies(env, request, existing, page)),
     ]);
   }
 

@@ -3,11 +3,14 @@ import {
   body,
   type ClaimRow,
   type Ctx,
+  claimIndex,
   currentClaim,
   type Env,
   error,
   json,
   limited,
+  movedHint,
+  pageOf,
   sameOrigin,
   signedSession,
   signOutCookies,
@@ -32,19 +35,28 @@ const beside = (env: Env, id: string) => [
   env.DB.prepare("SELECT data FROM instant WHERE github_id = ?1").bind(id),
 ];
 
-const answer = (c: ClaimRow, [ch, instant]: D1Result[]) =>
+const answer = (
+  request: Request,
+  c: ClaimRow,
+  page: string,
+  [ch, instant]: D1Result[],
+) =>
   json(
     view(
       c,
       (ch?.results[0] as Challenge) ?? null,
       (instant?.results[0] as Instant) ?? null,
+      page,
     ),
+    200,
+    movedHint(request, page),
   );
 
 export const onRequestGet = async (ctx: Ctx) => {
   const { env, request } = ctx;
   const s = await signedSession(env, request);
   // the signed cookie says whose rows to ask for; nothing of them is used unless the session still stands
+  const index = s && claimIndex(env).catch(() => null);
   const [claim, ...rest] = s
     ? await env.DB.batch([
         env.DB.prepare("SELECT * FROM claims WHERE github_id = ?1").bind(s.g),
@@ -61,7 +73,8 @@ export const onRequestGet = async (ctx: Ctx) => {
         ? signOutCookies(request)
         : [],
     );
-  return answer(c, rest);
+  const page = (await index)?.byNode[c.github_id] ?? c.person_id;
+  return answer(request, c, page, rest);
 };
 
 export const onRequestPatch = async (ctx: Ctx) => {
@@ -103,8 +116,14 @@ export const onRequestPatch = async (ctx: Ctx) => {
     vals.push(cards && JSON.stringify(cards));
   }
   if (!sets.length)
-    return answer(c, await env.DB.batch(beside(env, c.github_id)));
+    return answer(
+      request,
+      c,
+      await pageOf(env, c),
+      await env.DB.batch(beside(env, c.github_id)),
+    );
   vals.push(new Date().toISOString(), c.github_id);
+  const moved = pageOf(env, c);
   const [saved, ...rest] = await env.DB.batch([
     env.DB.prepare(
       `UPDATE claims SET ${sets.join(", ")}, updated_at = ?${vals.length - 1} WHERE github_id = ?${vals.length} RETURNING *`,
@@ -115,6 +134,7 @@ export const onRequestPatch = async (ctx: Ctx) => {
   // they unclaimed in another tab meanwhile, so nothing was saved
   if (!fresh)
     return error("signed-out", 401, "Sign in again to change your settings.");
-  await ctx.redraw(pagesFor(p, c.person_id));
-  return answer(fresh, rest);
+  const page = await moved;
+  await ctx.redraw(pagesFor(p, page));
+  return answer(request, fresh, page, rest);
 };

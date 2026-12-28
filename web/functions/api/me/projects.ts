@@ -26,6 +26,7 @@ import {
   error,
   json,
   limited,
+  pageOf,
   sameOrigin,
 } from "../../../server/core";
 import {
@@ -92,7 +93,7 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
   if (!c) return error("signed-out", 401, "Sign in to add a project.");
   const repo = new URL(request.url).searchParams.get("repo");
   if (!repo) {
-    const mine: Entry[] = (await rowsOf(env, c)).flatMap(readEntry);
+    const mine: Entry[] = (await rowsOf(env, c)).flatMap((r) => readEntry(r));
     return json({ projects: mine.filter((e) => !isOff(e)) });
   }
   if (!REPO.test(repo)) return bad("repo", "That isn't a GitHub repository.");
@@ -225,7 +226,8 @@ export const onRequestPost = async ({
     )
     .first();
   if (!kept) return bad("repo", TAKEN, 409);
-  await redraw([`owner:${c.person_id}`, "release"]);
+  const at = await pageOf(env, c);
+  await redraw([`owner:${at}`, "release"]);
   waitUntil(tidy(env, c).catch((e) => console.error("tidy", e)));
   // two of theirs can share a name, and which comes first is the page's business (lib/listings.ts): the gallery, then
   const name = full.split("/")[1]!;
@@ -239,7 +241,7 @@ export const onRequestPost = async ({
     );
   const page = twin
     ? "/projects/"
-    : `/u/${c.person_id}/p/${projectSlug(name) || "project"}/`;
+    : `/u/${at}/p/${projectSlug(name) || "project"}/`;
   return json({ ok: true, page });
 };
 
@@ -267,7 +269,7 @@ export const onRequestDelete = async ({
     .bind(repo.toLowerCase(), c.github_id, c.person_id, now)
     .run();
   // other people's project pages may lead to it
-  await redraw([`owner:${c.person_id}`, "release", "profiles"]);
+  await redraw([`owner:${await pageOf(env, c)}`, "release", "profiles"]);
   waitUntil(tidy(env, c).catch((e) => console.error("tidy", e)));
   return json({ ok: true });
 };
@@ -276,7 +278,7 @@ export const onRequestDelete = async ({
 async function tidy(env: Env, c: ClaimRow) {
   const used = new Set(
     (await rowsOf(env, c))
-      .flatMap(readEntry)
+      .flatMap((r) => readEntry(r))
       .flatMap((e) => (isOff(e) ? [] : e.shots.map((s) => `uploads/${s}`))),
   );
   const { objects } = await env.DATA.list({

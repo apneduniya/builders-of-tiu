@@ -14,6 +14,7 @@ const repo = (name: string, stars = 1): Repo => ({
 });
 const alice = {
   id: "alice",
+  ghId: "U_alice",
   claimed: true,
   year: "2nd",
   dept: "IT",
@@ -21,7 +22,7 @@ const alice = {
   gh: { score: 50, rank: 3, repos: [repo("a"), repo("b")] },
 } as unknown as Person;
 const edit = (e: Partial<Edit> = {}): Edit => ({
-  person_id: "alice",
+  github_id: "U_alice",
   class_of: null,
   dept: null,
   linkedin: null,
@@ -67,9 +68,21 @@ describe("what an owner changed since the release", () => {
     const p = after({ dept: "CSE", pins: '["a"]' });
     expect([p.gh!.score, p.gh!.rank]).toEqual([50, 3]);
   });
+  test("they stay with the GitHub account when its username changes hands", () => {
+    const moved = { ...alice, id: "alice-new" } as Person;
+    const taker = { ...alice, ghId: "U_other", claimed: false } as Person;
+    const [a, b] = withEdits([moved, taker], [edit({ dept: "CSE" })], NOW);
+    expect([a!.claimed, a!.dept]).toEqual([true, "CSE"]);
+    expect([b!.claimed, b!.dept]).toEqual([false, "IT"]);
+  });
   test("claiming and unclaiming", () => {
-    const bob = { ...alice, id: "bob", claimed: false } as Person;
-    const [a, b] = withEdits([alice, bob], [edit({ person_id: "bob" })], NOW);
+    const bob = {
+      ...alice,
+      id: "bob",
+      ghId: "U_bob",
+      claimed: false,
+    } as Person;
+    const [a, b] = withEdits([alice, bob], [edit({ github_id: "U_bob" })], NOW);
     expect([a!.claimed, b!.claimed]).toEqual([false, true]);
   });
   test("anything unreadable changes nothing", () => {
