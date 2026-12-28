@@ -25,7 +25,7 @@ Trust boundaries: (a) external APIs → pipeline, (b) private store → public s
 | Fake TIU claim | Fine to list (it's their public claim). Disputes are handled by hand and go on the suppress list | accepted |
 | Wrong identity link | Publish high confidence and above only (ADR 0002) | build |
 | Gamed stats | Published filters in SCORING.md; flag anomalies for review | build |
-| PII leaking into the snapshot | Snapshot built from an **allow-list** of fields (name as shown on GitHub/LeetCode, usernames, LinkedIn URL from their own profile, scores, levels). Tested with a check that fails the build on email, phone or DOB patterns | build |
+| PII leaking into the snapshot | Snapshot built from an **allow-list** of fields (name as shown on GitHub/LeetCode, usernames, LinkedIn URL from their own profile, scores, levels). What looks private in someone's name, links or repos is left out, and with a username that does, the person is, so one profile can't stop everyone's update. A last check still fails the build on email, phone or DOB patterns | build |
 | X / Instagram links | Not in the allow-list | build |
 | Injected HTML from bios and READMEs | Render as text only; no `dangerouslySetInnerHTML`; links only to github.com, leetcode.com and linkedin.com | build |
 | LeetCode block or ToS | Throttle (1 request per 2 s), cache 24 h, run GitHub-only if it fails, honour any block. LeetCode has no official API; this uses the public GraphQL the site itself uses | accepted risk |

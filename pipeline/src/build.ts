@@ -95,6 +95,7 @@ export function buildSnapshot(
   const raws: Raw[] = [];
   const fetched: (string | undefined)[] = [];
   const avatarSources: AvatarSource[] = [];
+  let leftOut = 0;
   for (const p of people) {
     const { tiu, lc } = decide(p, manual);
     if (!tiu || !atLeast(tiu.confidence, "high")) continue;
@@ -116,23 +117,19 @@ export function buildSnapshot(
       (lcUser?.linkedinUrl && /linkedin\.com\/in\//.test(lcUser.linkedinUrl) ? lcUser.linkedinUrl : null);
     const claim = u ? claimed.get(u.id) : undefined;
     const id = (u?.login ?? `lc-${lcUser!.username}`).toLowerCase().replace(/[^a-z0-9-]/g, "-");
-    avatarSources.push({
-      id,
-      urls: [u ? `https://avatars.githubusercontent.com/${u.login}?s=512` : null, lcUser?.profile.userAvatar ?? null].filter(Boolean) as string[],
-    });
     const n = (k: string) => lcData?.user.submitStatsGlobal.acSubmissionNum.find((x) => x.difficulty === k)?.count ?? 0;
     const lcDays = new Set((lcData?.recentAcTimestamps ?? []).filter((t) => now - t * 1000 < 30 * 86_400_000).map((t) => new Date(t * 1000).toISOString().slice(0, 10)));
     const shown = u && topRepos(u, 3, now, manual.pins?.[p.key], p.github!.pinned);
     const row: Person = {
       id,
-      name: (u?.name || lcUser?.profile.realName || u?.login || lcUser?.username || "").trim(),
+      name: [u?.name, lcUser?.profile.realName, u?.login, lcUser?.username].map((s) => safe(s?.trim())).find(Boolean) ?? "",
       github: u?.login ?? null,
       ghId: u?.id ?? null,
       claimed: !!claim,
       ...(claim?.elsewhere ? { elsewhere: true as const } : {}),
       leetcode: lcUser?.username ?? null,
-      linkedin: claim?.linkedin ?? li ?? null,
-      website: portfolioUrl(u?.websiteUrl),
+      linkedin: safe(claim?.linkedin) ?? safe(li),
+      website: safe(portfolioUrl(u?.websiteUrl)),
       avatar: avatars.has(id),
       year: manual.year?.[p.key] ?? null,
       dept: manual.dept?.[p.key] ?? null,
@@ -142,7 +139,7 @@ export function buildSnapshot(
             score: gh.total, bq: bq(gh.total), level: levelKey(gh.total), rank: null, parts: gh.parts, flags: gh.flags,
             move: emptyMove, history: [], why: why(gh.parts), whyRow: why(gh.parts, ["outside", "projects"]),
             stats: githubStats(u, p.github!.prs, now),
-            repos: shown!.repos.map(safeText),
+            repos: shown!.repos.map(safeText).filter((r) => !piiIn(r)),
             ...(shown!.pinned ? { pinned: true as const } : {}),
           }
         : null,
@@ -158,8 +155,19 @@ export function buildSnapshot(
           }
         : null,
     };
+    // what is left is a username, and nobody can be listed without theirs
+    if (piiIn(row)) {
+      leftOut++;
+      continue;
+    }
+    avatarSources.push({
+      id,
+      urls: [u ? `https://avatars.githubusercontent.com/${u.login}?s=512` : null, lcUser?.profile.userAvatar ?? null].filter(Boolean) as string[],
+    });
     raws.push({ p, row, ghRaw: gh, lcRaw: lcs, created: u ? Date.parse(u.createdAt) : now, active: { gh: !!p.github && githubActive(p.github, now), lc: !!lcData && leetcodeActive(lcData, now) } });
   }
+
+  if (leftOut) console.log(`snapshot: left out ${leftOut} whose username looks like a phone number or an email address`);
 
   // Ranks per board, among people active on it (active.ts); the rest are resting, with no rank. Ties: the board's tiebreak part, then the older account.
   const partOf = (b: { parts: { key: string; points: number }[] } | null, key: string) => b?.parts.find((x) => x.key === key)?.points ?? 0;
@@ -232,9 +240,13 @@ export function assertNoPII(value: unknown, file = "public snapshot") {
   if (hit) throw new Error(`${file} contains a ${hit}`);
 }
 
-/** A repo's own words are its owner's to write, and an email address in them would stop the build for everyone: leave them out. */
+/**
+ * What people write about themselves and their repos is theirs to write, and an email address in it would stop the build for
+ * everyone: leave that part out.
+ */
+const safe = (s: string | null | undefined): string | null => (s && !piiIn(s) ? s : null);
 function safeText<T extends { description: string | null; homepage: string | null }>(r: T): T {
-  return { ...r, description: piiIn(r.description) ? null : r.description, homepage: piiIn(r.homepage) ? null : r.homepage };
+  return { ...r, description: safe(r.description), homepage: safe(r.homepage) };
 }
 
 /** The activity feed, minus any single event that looks like it carries private data (titles are other people's text). */

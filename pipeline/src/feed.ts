@@ -7,6 +7,7 @@ import type { ClaimsFile } from "./claims";
 import type { PersonRaw } from "./fetch";
 import type { Snapshot } from "./schema";
 import { changes, type StateDay } from "./feed-state";
+import { piiIn } from "./pii";
 import { isAcceptedByOthers, isMeaningfulPR, isProject } from "./score";
 
 export const FEED_DAYS = 30;
@@ -270,7 +271,8 @@ export function stillPublic(e: FeedEvent, people: PersonRaw[], snap: Snapshot): 
 
 /**
  * The year of events behind the 30-day feed, for share links: last run's feed and archive, minus anything still
- * inside the window (the fresh feed decides those), anything older than a year, and anything no longer public.
+ * inside the window (the fresh feed decides those), anything older than a year, anything no longer public, and
+ * anything that looks like private data by today's rules, which may be stricter than when it was written.
  */
 export function archiveFeed(fresh: Feed, prev: Feed | null, people: PersonRaw[], snap: Snapshot, now = Date.now()): FeedEvent[] {
   const windowStart = istDay(new Date(now - FEED_DAYS * DAY).toISOString());
@@ -279,7 +281,7 @@ export function archiveFeed(fresh: Feed, prev: Feed | null, people: PersonRaw[],
   const out = new Map<string, FeedEvent>();
   for (const e of [...(prev?.events ?? []), ...(prev?.archive ?? [])]) {
     if (current.has(e.id) || out.has(e.id) || e.date >= windowStart || e.date < oldest) continue;
-    if (stillPublic(e, people, snap)) out.set(e.id, e);
+    if (!piiIn(e) && stillPublic(e, people, snap)) out.set(e.id, e);
   }
   return [...out.values()].sort((a, b) => b.date.localeCompare(a.date));
 }

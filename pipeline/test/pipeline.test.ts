@@ -191,6 +191,40 @@ describe("snapshot", () => {
     expect(() => assertNoPII({ ...base, people: [{ ...base.people[0]!, name: "alice@gmail.com" }] })).toThrow();
     expect(() => assertNoPII({ ...base, people: [{ ...base.people[0]!, name: "Alice 9876543210" }] })).toThrow();
   });
+  describe("one person's private-looking details don't stop everyone's update", () => {
+    const listed = (change: (u: PersonRaw["github"] & {}) => void, login = "alice") => {
+      const r = raw(login, "Techno India University");
+      change(r.github!);
+      return buildSnapshot([r, raw("carol", "TIU Kolkata")], {}, [], NOW);
+    };
+    test.each(["Alice 9876543210", "alice@example.com", "Alice +91 98765 43210"])("in a name (%s): shown by username", (name) => {
+      const { people } = listed((g) => (g.user.name = name)).snapshot;
+      expect(people.find((p) => p.id === "alice")!.name).toBe("alice");
+      expect(people).toHaveLength(2);
+    });
+    test("in a LinkedIn address or a website: left out", () => {
+      const { people } = listed((g) => {
+        g.user.socialAccounts.nodes = [{ provider: "LINKEDIN", url: "https://www.linkedin.com/in/alice-9876543210" }];
+        g.user.websiteUrl = "https://alice.dev/9876543210";
+      }).snapshot;
+      expect(people.find((p) => p.id === "alice")).toMatchObject({ linkedin: null, website: null });
+    });
+    test("in a repo's name: that repo is left out", () => {
+      const { people } = listed((g) => (g.user.repositories.nodes = [repo({ name: "9876543210" }), repo({ name: "notes" })])).snapshot;
+      expect(people.find((p) => p.id === "alice")!.gh!.repos.map((r) => r.name)).toEqual(["notes"]);
+    });
+    test("in a username, which can't be left out: that person is, with their photo", () => {
+      const { snapshot, ranks, avatarSources } = listed(() => {}, "alice-9876543210");
+      expect(snapshot.people.map((p) => p.id)).toEqual(["carol"]);
+      expect(snapshot.people[0]!.gh!.rank).toBe(1);
+      expect(Object.keys(ranks)).toEqual(["carol"]);
+      expect(avatarSources.map((a) => a.id)).toEqual(["carol"]);
+    });
+    test("a file host as a website is fine", () => {
+      const { people } = listed((g) => (g.user.websiteUrl = "https://www.dropbox.com/scl/fi/abc/resume.pdf")).snapshot;
+      expect(people.find((p) => p.id === "alice")!.website).toBe("https://www.dropbox.com/scl/fi/abc/resume.pdf");
+    });
+  });
   test("ranks are assigned per board", () => {
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("carol", "TIU Kolkata")], {}, [], NOW).snapshot;
     expect(s.people.map((p) => p.gh?.rank).sort()).toEqual([1, 2]);
