@@ -216,6 +216,9 @@ test.describe
       };
       const lists: string[] = [];
       page.on("request", (r) => {
+        // the page they claimed from can still be starting as the sign-in cookie comes, and ask before it is left. Only here:
+        // the mock answers at once, where GitHub has a page of its own in between
+        if (new URL(r.frame().url()).pathname !== "/welcome/") return;
         const { pathname } = new URL(r.url());
         if (pathname.endsWith("-index.json")) lists.push(pathname);
       });
