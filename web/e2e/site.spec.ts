@@ -1,5 +1,13 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import {
+  expect,
+  type Page,
+  type Request,
+  type Route,
+  test,
+} from "@playwright/test";
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -1169,6 +1177,238 @@ const leaveMark = (page: Page) =>
 const kept = (page: Page) =>
   page.evaluate(() => (window as unknown as { kept?: boolean }).kept === true);
 
+/** The page asking for itself, not a link to it being made ready. */
+const forItself = (r: Request, path: string) => {
+  const h = r.headers();
+  return (
+    !!h.rsc && !h["next-router-prefetch"] && new URL(r.url()).pathname === path
+  );
+};
+/** Makes a release live that differs in nothing but its version, and says when the board has caught up with it. `answer` has
+ *  every ask of the board for itself; `give` answers it with the new page. */
+const releaseOnBoard = async (
+  page: Page,
+  answer: (r: Route, give: () => Promise<void>) => unknown,
+) => {
+  const { version } = (await (
+    await page.request.get("version.json")
+  ).json()) as { version: string };
+  const next = `${version.slice(0, -1)}Y`;
+  let heard = false;
+  let given = false;
+  await page.route("**/version.json", (r) => {
+    heard = true;
+    return r.fulfill({ json: { version: next } });
+  });
+  await page.route(
+    (u) => u.pathname === "/",
+    async (r) => {
+      if (!forItself(r.request(), "/")) return r.continue();
+      await answer(r, async () => {
+        const res = await r.fetch();
+        const body = (await res.text()).replaceAll(version, next);
+        given = true;
+        await r.fulfill({ response: res, body });
+      });
+    },
+  );
+  let lists = 0; // fetched again once the page is the new one
+  page.on("request", (r) => {
+    if (given && r.url().endsWith("/feed-keys.json")) lists++;
+  });
+  // the tab listens once React is up, which can be after the load event
+  await expect
+    .poll(async () => {
+      if (!heard) await away(page, 120_000);
+      return heard;
+    })
+    .toBe(true);
+  return () => lists > 0;
+};
+
+test("an open board downloads a release once, however long its answer takes", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("./");
+  await leaveMark(page);
+  let asked = 0;
+  page.on("request", (r) => {
+    if (forItself(r, "/")) asked++;
+  });
+  let arrive = () => {};
+  const arrived = new Promise<void>((ok) => {
+    arrive = ok;
+  });
+  const caughtUp = await releaseOnBoard(page, (_, give) => arrived.then(give));
+  // Time for the tab to ask again, but not to give up on an answer (30 s). A request of our own comes back after any it made
+  const wait = async () => {
+    for (let i = 0; i < 3; i++) {
+      await page.clock.fastForward(8_000);
+      await page.evaluate(() => fetch("version.json").then((r) => r.text()));
+    }
+  };
+  await expect
+    .poll(async () => {
+      await page.clock.fastForward(2_000);
+      return asked;
+    })
+    .toBeGreaterThan(0);
+  await wait();
+  expect(asked).toBe(1); // still on its way
+  expect(caughtUp()).toBe(false);
+  arrive();
+  await expect.poll(caughtUp).toBe(true);
+  await wait();
+  expect(asked).toBe(1);
+  expect(await kept(page)).toBe(true);
+});
+
+// Next would load the whole page again, or take it away when the answer stops halfway (lib/page-data.ts)
+for (const why of [
+  "is refused",
+  "fails",
+  "stops halfway",
+  "never comes",
+] as const)
+  test(`the board stays when its new data ${why}, and catches up later`, async ({
+    page,
+  }) => {
+    const half = createServer((_, res) => {
+      res.writeHead(200, { "content-type": "text/x-component" });
+      res.write('0:{"half":', () => setTimeout(() => res.destroy(), 100));
+    });
+    await new Promise<void>((ok) => half.listen(0, "127.0.0.1", ok));
+    const { port } = half.address() as AddressInfo;
+    await page.clock.install();
+    await page.goto("./");
+    await leaveMark(page);
+    let broken = 0;
+    let works = false;
+    const caughtUp = await releaseOnBoard(page, (r, give) => {
+      if (works) return give();
+      broken++;
+      if (why === "is refused") return r.abort();
+      if (why === "fails") return r.fulfill({ status: 500, body: "down" });
+      if (why === "never comes") return;
+      return r.continue({ url: `http://127.0.0.1:${port}/` });
+    });
+    const rows = page.locator("#board-list > li[data-id]");
+    await expect
+      .poll(async () => {
+        await page.clock.fastForward(10_000);
+        return broken;
+      })
+      .toBeGreaterThan(1);
+    expect(await kept(page)).toBe(true);
+    await expect(rows).toHaveCount(50);
+    expect(caughtUp()).toBe(false);
+
+    works = true;
+    await expect
+      .poll(async () => {
+        await page.clock.fastForward(10_000);
+        return caughtUp();
+      })
+      .toBe(true);
+    expect(await kept(page)).toBe(true);
+    await expect(rows).toHaveCount(50);
+    half.close();
+  });
+
+// After a few misses the next try is 40 seconds away; nobody should have to wait for that
+for (const why of ["the line is back", "someone looks again"] as const)
+  test(`a board that kept missing its new data asks at once when ${why}`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto("./");
+    let works = false;
+    let broken = 0;
+    const caughtUp = await releaseOnBoard(page, (r, give) => {
+      if (works) return give();
+      broken++;
+      return r.abort();
+    });
+    await expect
+      .poll(async () => {
+        await page.clock.fastForward(10_000);
+        return broken;
+      })
+      .toBe(4);
+    works = true;
+    await page.clock.fastForward(3_000);
+    await page.evaluate(() => fetch("version.json").then((r) => r.text()));
+    expect(caughtUp()).toBe(false); // it was waiting
+    if (why === "the line is back")
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    else await away(page, 0);
+    await page.clock.fastForward(1_500);
+    await expect.poll(caughtUp).toBe(true);
+  });
+
+// Someone picks a profile that is slow to come, and then a release comes in. Next keeps the refresh until the profile is there,
+// and refreshes that one instead: nobody ever asks for what the board had ready (lib/page-data.ts)
+test("a board left while its new data came leaves nothing behind", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("./");
+  // the page writes down what happens to fetch: a second is soon over on a busy machine
+  await page.evaluate(() => {
+    const was = window.fetch;
+    let now = was;
+    const seen = { replaced: false, asItWas: () => now === was };
+    Object.defineProperty(window, "fetch", {
+      get: () => now,
+      set: (f) => {
+        seen.replaced ||= f !== was;
+        now = f;
+      },
+    });
+    Object.assign(window, { seen });
+  });
+  type Seen = { seen: { replaced: boolean; asItWas: () => boolean } };
+  const replaced = () =>
+    page.evaluate(() => (window as unknown as Seen).seen.replaced);
+  const asItWas = () =>
+    page.evaluate(() => (window as unknown as Seen).seen.asItWas());
+  let show = () => {};
+  const shown = new Promise<void>((ok) => {
+    show = ok;
+  });
+  let leaving = false;
+  await page.route("**/u/**", async (r) => {
+    leaving = true;
+    await shown;
+    await r.continue();
+  });
+  await page.getByRole("button", { name: /Find a student/ }).click();
+  await page.getByRole("dialog").getByRole("option").first().click();
+  await expect.poll(() => leaving).toBe(true);
+  await leaveMark(page);
+
+  let given = false;
+  await releaseOnBoard(page, async (_, give) => {
+    await give();
+    given = true;
+  });
+  await expect
+    .poll(async () => {
+      if (!given) await page.clock.fastForward(2_000);
+      return given;
+    })
+    .toBe(true);
+  await expect.poll(replaced).toBe(true); // ready for Next, which is busy
+  await page.clock.fastForward(1_000);
+  expect(await asItWas()).toBe(true);
+  show();
+  await page.waitForURL("**/u/**");
+  await expect(page.locator("main h1")).toBeVisible();
+  expect(await kept(page)).toBe(true); // Next went there, not the browser
+  expect(await asItWas()).toBe(true);
+});
+
 test("a tab catches up with a new release without a reload, and gives up politely", async ({
   page,
 }) => {
@@ -1176,21 +1416,32 @@ test("a tab catches up with a new release without a reload, and gives up politel
   await page.goto("method/");
   await leaveMark(page);
   let asked = 0;
+  let open = 0;
   page.on("request", (r) => {
-    const h = r.headers();
-    // the page asking for itself, not a link to it being made ready
-    if (
-      h.rsc &&
-      !h["next-router-prefetch"] &&
-      new URL(r.url()).pathname === "/method/"
-    )
-      asked++;
+    if (!forItself(r, "/method/")) return;
+    asked++;
+    open++;
   });
+  for (const over of ["requestfinished", "requestfailed"] as const)
+    page.on(over as "requestfinished", (r) => {
+      if (forItself(r, "/method/")) open--;
+    });
   await away(page, 120_000); // nothing new: left alone
   await page.waitForTimeout(500);
   expect(asked).toBe(0);
   await publish(page);
-  await away(page, 120_000);
+  // on a busy machine its first look can still be on its way, and then it doesn't look again
+  let heard = false;
+  page.on("response", async (r) => {
+    if (r.url().endsWith("/version.json"))
+      heard ||= (await r.json().catch(() => ({}))).version === "new";
+  });
+  await expect
+    .poll(async () => {
+      if (!heard) await away(page, 120_000);
+      return heard;
+    })
+    .toBe(true);
   await expect
     .poll(async () => {
       await page.clock.fastForward(2_000);
@@ -1201,6 +1452,8 @@ test("a tab catches up with a new release without a reload, and gives up politel
   for (let i = 0; i < 12; i++) {
     await page.clock.fastForward(10_000);
     await page.waitForTimeout(50);
+    // the clock would run past the 30 s an answer gets, and one given up is asked for again
+    await expect.poll(() => open).toBe(0);
   }
   expect(asked).toBeLessThanOrEqual(4);
   expect(await kept(page)).toBe(true);
@@ -1290,13 +1543,7 @@ for (const changes of [false, true])
       });
     });
     page.on("request", (r) => {
-      const h = r.headers();
-      if (
-        h.rsc &&
-        !h["next-router-prefetch"] &&
-        new URL(r.url()).pathname === `/u/${id}/`
-      )
-        refreshed++;
+      if (forItself(r, `/u/${id}/`)) refreshed++;
     });
     await expect
       .poll(async () => {
