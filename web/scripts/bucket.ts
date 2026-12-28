@@ -1,6 +1,7 @@
 // The bucket the releases are in, with a time limit on every question. Bun's S3Client can't be told to stop, and when R2 takes
 // a request and never answers it waits six minutes. fetch signs and sends the same request, and a signal ends it for good:
-// the connection is closed, so nothing of it is left to keep the process alive or to arrive after what is sent next.
+// the connection is closed, so nothing more is sent and nothing keeps the process alive. R2 may still store an upload it had
+// all of, which is why a try only ever repeats the same bytes.
 import type { S3Options } from "bun";
 
 /** For a question with a short answer. */
