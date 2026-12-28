@@ -24,7 +24,7 @@ import type { Unsafe } from "./safe-links";
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
-const EVERY = { claims: 5 * SECOND, ready: 2 * MINUTE, look: MINUTE, solved: 2 * MINUTE, codes: 5 * MINUTE, stars: 10 * MINUTE, oldest: 3 * MINUTE, projects: 30 * MINUTE, day: 24 * HOUR };
+const EVERY = { claims: 5 * SECOND, ready: 2 * MINUTE, look: 2 * MINUTE, codes: 5 * MINUTE, stars: 10 * MINUTE, oldest: 3 * MINUTE, projects: 30 * MINUTE, day: 24 * HOUR };
 /** People fetched in one go: few, so someone who has just joined never waits behind many. */
 const BATCH = 6;
 /** A few usually take under a minute: after this they go one by one (line.ts). One huge account alone may take longer,
@@ -34,7 +34,7 @@ const ALONE = 8 * MINUTE;
 /** Asked about longest ago, each time there is nothing better to do: everyone within about 7 hours. */
 const OLDEST = 6;
 const RECENT = 5 * HOUR;
-/** Looks until everyone was asked about. GitHub locks us out after a burst, so each look asks about a part. */
+/** Looks at GitHub until everyone was asked about, spread over EVERY.look: it locks us out after a burst. */
 const LOOKS = 2;
 /** Projects looked at in one go: up to 960 a day, so a thousand that are due together take a day and never one long run. */
 const PROJECTS = 20;
@@ -113,7 +113,7 @@ async function keepLooking(s: State) {
   for (;;) {
     const t = Date.now();
     await look(s, asked).catch((e) => log(`look: ${(e as Error).message}`));
-    await Bun.sleep(Math.max(EVERY.claims, t + EVERY.look - Date.now()));
+    await Bun.sleep(Math.max(EVERY.claims, t + EVERY.look / LOOKS - Date.now()));
   }
 }
 
@@ -215,7 +215,7 @@ async function main() {
   const s: State = { marks: {}, claims: "", live: "", at: {}, ...(await readJson<Partial<State>>(STATE, {})) };
   const last: Partial<Record<keyof typeof EVERY, number>> = { day: s.at.day };
   const due = (k: keyof typeof EVERY) => Date.now() - (last[k] ?? 0) >= EVERY[k] && !!(last[k] = Date.now());
-  let solving = false;
+  let looking = false;
   let picturing: Promise<unknown> | null = null;
   /** Looks at projects beside the work, since pages of other sites can be slow. One run at a time: each writes the whole list. */
   const picture = (...which: string[]) => {
@@ -246,12 +246,12 @@ async function main() {
   log("watching");
   for (;;) {
     try {
-      if (!solving && due("solved")) {
-        solving = true;
+      if (!looking && due("look")) {
+        looking = true;
         void lookSolved()
           .catch((e) => log(`look: ${(e as Error).message}`))
           .finally(() => {
-            solving = false;
+            looking = false;
           });
       }
       // both beside the work: they can take minutes, and someone may join meanwhile
