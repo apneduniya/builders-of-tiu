@@ -29,6 +29,7 @@ test("read again only when its address or words change", () => {
   const c = { live: "https://a.example.com", description: "An app", about: null };
   expect(markOf({ ...c })).toBe(markOf(c));
   expect(markOf({ ...c, live: "https://b.example.com" })).not.toBe(markOf(c));
+  expect(markOf({ ...c, description: "Another app" })).not.toBe(markOf(c));
   expect(markOf({ ...c, about: "More." })).not.toBe(markOf(c));
 });
 

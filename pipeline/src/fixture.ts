@@ -158,7 +158,9 @@ export function fixture(count = 120, now = Date.now()) {
   // one person has a photo (drawn below), everyone else the identicon
   const photo = first.people[0]!.id;
   const { snapshot } = buildSnapshot(people, manual, [], now, history, new Set([photo]), claimed);
-  const feed = publicFeed(people, snapshot, null, now);
+  // three of them claimed theirs today
+  const claims = [...claimed.keys()].slice(0, 3).map((github_id, i) => ({ github_id, person_id: "", login: "", class_of: null, dept: null, linkedin: null, leetcode: null, leetcode_verified_at: null, hidden: 0, claimed_at: iso(i * 60_000) }));
+  const feed = publicFeed(people, snapshot, { exportedAt: iso(0), claims, joins: [] }, now);
   return { snapshot, feed };
 }
 

@@ -43,7 +43,8 @@ test("a tag of their own, unless it is one of ours by another name", () => {
   expect(tag("campus LIFE")).toEqual(["other", "campus LIFE", "x-campus-life"]);
   expect(tag("developer tools")).toEqual(["code", null, "code"]);
   expect(tag("E-commerce")).toEqual(["shop", null, "shop"]);
-  for (const t of [undefined, "", "x", '"] {}', "<b>", "constructor!", "call 9876543210", "x".repeat(21)]) expect(tag(t)).toBe("tag");
+  expect(tag("constructor")).toEqual(["other", "constructor", "x-constructor"]); // a word every object knows
+  for (const t of [undefined, "", "x", '"] {}', "<b>", "call 9876543210", "x".repeat(21)]) expect(tag(t)).toBe("tag");
   // left over from before they chose one of ours
   expect(cleanProject({ ...good, tag: "Campus life" })).toMatchObject({ value: { kind: "tools", tag: null } });
 });
@@ -70,7 +71,7 @@ test("the pictures are of the address its maker gave, and Adarsh hears of each n
   const people = [{ github: "Riya", gh: { repos: [{ name: "Snip", homepage: "https://old.example.com", lang: "Go" }] } }] as never;
   const [x] = toLookAt(people, e);
   expect(x).toMatchObject({ key: "Riya/Snip", asked: "https://getsnip.pages.dev/", r: { homepage: "https://getsnip.pages.dev/", lang: "Go" } });
-  expect(toLookAt(people, readEntry({ ...row, off: 1 }))[0]!.asked).toBeUndefined();
+  expect(toLookAt(people, readEntry({ ...row, off: 1 }))[0]!.r.homepage).toBe("https://old.example.com");
   const old = { "Riya/Snip": { checkedAt: 1 } } as never;
   expect(unseen(x!, old)).toBe(true);
   expect(unseen(x!, { "Riya/Snip": { asked: x!.asked } } as never)).toBe(false);

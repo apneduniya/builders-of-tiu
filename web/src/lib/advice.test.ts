@@ -9,14 +9,14 @@ const part = (key: string, points: number, max: number, detail = "") => ({
   detail,
 });
 
-test("picks the reachable part with the most room, never tenure", () => {
+test("picks the part with the most reachable room, never tenure", () => {
   const tip = fastestWayUp([
     part("tenure", 0, 4),
-    part("outside", 4, 24),
+    part("outside", 14, 24),
     part("impact", 0, 16),
   ]);
   expect(tip?.part.key).toBe("outside");
-  expect(tip?.gain).toBe(20);
+  expect(tip?.gain).toBe(10);
 });
 
 test("private-heavy consistency gets the right advice", () => {

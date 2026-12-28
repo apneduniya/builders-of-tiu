@@ -137,14 +137,16 @@ describe("GitHub and LeetCode", () => {
     );
     expect(u.origin).toBe("https://github.com");
     expect(u.searchParams.get("scope")).toBe("user:email");
+    expect(u.searchParams.get("code_challenge")).toBe("ch");
     expect(u.searchParams.get("code_challenge_method")).toBe("S256");
     expect(u.searchParams.get("state")).toBe("st");
   });
   test("one-time codes look right and differ", () => {
-    const a = code();
-    expect(a).toMatch(/^tiu-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-    expect(a).not.toMatch(/[01OI]/);
-    expect(code()).not.toBe(a);
+    // many: one code seldom holds a given letter
+    const all = Array.from({ length: 300 }, code);
+    for (const c of all)
+      expect(c).toMatch(/^tiu-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    expect(new Set(all).size).toBe(300);
   });
   test("LeetCode usernames", () => {
     expect(LC_HANDLE.test("alice_99")).toBe(true);

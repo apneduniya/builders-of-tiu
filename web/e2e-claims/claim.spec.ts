@@ -105,6 +105,15 @@ async function claim(page: Page, id: string) {
   await page.getByLabel("I'm 18 or older").check();
   await page.getByRole("button", { name: "Continue with GitHub" }).click();
 }
+/** Someone who isn't on the board yet signs in and fills in the join form. */
+async function join(page: Page) {
+  await page.goto("api/auth/start?mode=signin");
+  await page.getByLabel("Graduating in").selectOption("2028");
+  await page.getByLabel("Department").selectOption("CSE");
+  await page.getByLabel("I study at Techno India University").check();
+  await page.getByLabel("I'm 18 or older").check();
+  await page.getByRole("button", { name: "Join the board" }).click();
+}
 /** Signed in as the owner on /me/, claiming first if an earlier test unclaimed. */
 async function signInOwner(page: Page, request: APIRequestContext) {
   await nextSignIn(request, owner);
@@ -824,6 +833,7 @@ test.describe
     test("only a project you worked on can be added, and only once", async ({
       page,
       request,
+      browser,
     }) => {
       await signInOwner(page, request);
       await page.goto("projects/new/");
@@ -879,6 +889,16 @@ test.describe
         ).status(),
       ).toBe(415);
       expect((await send(said, request)).status()).toBe(401);
+      // someone else who worked on it comes second
+      const context = await browser.newContext();
+      const second = await context.newPage();
+      await nextSignIn(request, { node_id: "U_second", login: "second-dev" });
+      await join(second);
+      await expect(second).toHaveURL(/\/welcome\/$/);
+      const late = await send(said, second.request);
+      expect(late.status()).toBe(409);
+      expect((await late.json()).message).toContain("added this one already");
+      await context.close();
       // left up on purpose: leaving the site takes it along (the unclaim test)
       expect(await (await request.get("projects/")).text()).toContain("Shared");
     });
@@ -886,14 +906,13 @@ test.describe
     test("the project form on a phone, signed out and signed in @phone", async ({
       page,
       request,
-    }, info) => {
+    }) => {
       await page.context().clearCookies();
       await page.goto("projects/new/");
       await expect(
         page.getByRole("button", { name: "Connect GitHub" }).last(),
       ).toBeVisible();
       expect(await serious(page)).toEqual([]);
-      if (info.project.name !== "desktop") return;
       await nextSignIn(request, owner);
       await page
         .locator("main")
@@ -1145,12 +1164,7 @@ test.describe
         }).observe(document, { childList: true, subtree: true });
       });
       await nextSignIn(request, { node_id: "U_calm", login: "calm-dev" });
-      await page.goto("api/auth/start?mode=signin");
-      await page.getByLabel("Graduating in").selectOption("2028");
-      await page.getByLabel("Department").selectOption("CSE");
-      await page.getByLabel("I study at Techno India University").check();
-      await page.getByLabel("I'm 18 or older").check();
-      await page.getByRole("button", { name: "Join the board" }).click();
+      await join(page);
       await expect(
         page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
@@ -1163,12 +1177,7 @@ test.describe
       request,
     }) => {
       await nextSignIn(request, { node_id: "U_squatter", login: other.login });
-      await page.goto("api/auth/start?mode=signin");
-      await page.getByLabel("Graduating in").selectOption("2028");
-      await page.getByLabel("Department").selectOption("CSE");
-      await page.getByLabel("I study at Techno India University").check();
-      await page.getByLabel("I'm 18 or older").check();
-      await page.getByRole("button", { name: "Join the board" }).click();
+      await join(page);
       await expect(
         page.getByText("is on the board under another GitHub account"),
       ).toBeVisible();

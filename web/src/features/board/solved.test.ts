@@ -13,6 +13,8 @@ test("squares follow the split, fill the rail's width and start at the floor", (
   const p = pile([2346, 3141, 621]);
   expect(p.squares).toEqual([235, 314, 62]);
   expect(p.width).toBe(300);
+  const xs = p.paths.flatMap((d) => d.match(/(?<=M)\d+/g) ?? []).map(Number);
+  expect(Math.max(...xs) + 6).toBe(p.width);
   expect(p.paths[0]).toStartWith(`M0 ${p.height - 6}h6`);
   expect(p.paths.map((d) => d.split("M").length - 1)).toEqual(p.squares);
 });

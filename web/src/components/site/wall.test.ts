@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { courseFor, layWall, paintWall } from "./wall";
+import { layWall, paintWall } from "./wall";
 
 // phone, tablet, laptop, wide: the footer's size in cells
 const SIZES = [
@@ -14,8 +14,7 @@ const SIZES = [
 test("exactly one brick per student, covering the wall edge to edge", () => {
   for (const [w, h] of SIZES)
     for (const n of [120, 306, 307, 308, 325, 640]) {
-      const { uy, bricks } = layWall(n, w, h);
-      expect(uy).toBe(courseFor(n, w, h));
+      const { bricks } = layWall(n, w, h);
       expect(bricks.length).toBe(n);
       expect(bricks.every((b) => b.w >= 2)).toBe(true);
       const across = new Map<number, number>();

@@ -61,6 +61,7 @@ describe("when a commit counts", () => {
     const l = log([push("2026-12-27", "mine"), push("2026-05-05", "daily", { by: "bot" }), push("2026-05-04", "daily0", { by: "bot" })]);
     expect(at("2026-05-04", 1, ["mine", "daily"], l)).toBe("2026-05-04");
     expect(at("2026-05-04", 0, ["mine"], l)).toBe("2026-12-27");
+    expect(at("2026-05-04", null, [], l)).toBe("2026-12-27"); // its place isn't known
   });
   test("where GitHub's log doesn't reach, the written date stands", () => {
     expect(at("2026-05-04", 0, ["a"], null)).toBe("2026-05-04");
@@ -114,8 +115,8 @@ describe("when a commit counts", () => {
 
 describe("what a false date could also have filled", () => {
   test("the contribution graph's weeks: only days with something else on them", () => {
-    const cal = [{ date: "2026-01-21", contributionCount: 1 }, { date: "2026-01-22", contributionCount: 3 }, { date: "2026-01-23", contributionCount: 0 }];
-    const repos = [{ days: [], excluded: {}, passRate: 1, late: ["2026-01-21", "2026-01-22"] }];
+    const cal = [{ date: "2026-01-21", contributionCount: 2 }, { date: "2026-01-22", contributionCount: 3 }, { date: "2026-01-23", contributionCount: 0 }];
+    const repos = [{ days: [], excluded: {}, passRate: 1, late: ["2026-01-21", "2026-01-21", "2026-01-22"] }];
     expect(provenDays(cal, repos)).toEqual(["2026-01-22"]);
     expect(provenDays(cal)).toEqual(["2026-01-21", "2026-01-22"]);
   });

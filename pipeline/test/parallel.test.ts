@@ -28,6 +28,7 @@ test("pool stops and reports the first error", async () => {
     await Bun.sleep(1);
     if (x === 3) throw new Error("no");
   })).rejects.toThrow("no");
+  await Bun.sleep(60); // long enough for a worker that didn't stop to run on
   expect(ran).toBeLessThan(10);
 });
 
@@ -48,6 +49,7 @@ test("a gate lets n through at a time, and a failure gives its place back", asyn
   );
   expect(most).toBe(4);
   expect(all.filter((r) => r.status === "fulfilled")).toHaveLength(24);
+  expect(await through(async () => 1)).toBe(1);
 });
 
 test("LeetCode calls made side by side still go one gap apart", async () => {

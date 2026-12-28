@@ -51,7 +51,7 @@ export function compared({ active, before }: Week): string {
 }
 
 /** Whole-pixel squares in a 34px column. More to a line as days get busier, so the card keeps its height. */
-export function squares(busiest: number) {
+function squares(busiest: number) {
   if (busiest <= 36) return { per: 3, cell: 10, step: 12 };
   if (busiest <= 64) return { per: 4, cell: 7, step: 9 };
   return { per: 5, cell: 6, step: 7 };

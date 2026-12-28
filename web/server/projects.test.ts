@@ -29,6 +29,7 @@ test("a picture is known by what is in it, with its size", async () => {
   });
   expect(pictureOf(alpha)).toEqual({ type: "webp", width: 640, height: 400 });
   // cut short, another kind, or only dressed as one
+  for (const at of [0, 2]) expect(pictureOf(jpg.with(at, 0))).toBeNull();
   expect(pictureOf(jpg.subarray(0, 12))).toBeNull();
   expect(pictureOf(await blank(10, 10).png().toBuffer())).toBeNull();
   for (const s of [
