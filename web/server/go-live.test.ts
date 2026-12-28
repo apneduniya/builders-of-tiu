@@ -6,7 +6,10 @@ let asked: Asked[] = [];
 /** these stay unfinished until the test says so; everything else is drawn at once */
 const LISTS = ["/rows/github/", "/search-index.json", "/claim-index.json"];
 const JOINING = ["/claim/join/", "/welcome/"];
-const LATER = [...LISTS, ...JOINING];
+const LINKED = ["/activity/", "/projects/", "/students/"];
+/** a release that leaves the frame as it was, and one that doesn't */
+const RELEASED = [...LISTS, ...LINKED];
+const LATER = [...LISTS, ...JOINING, ...LINKED];
 mock.module("../.open-next/worker.js", () => ({
   default: {
     fetch: (req: Request) => {
@@ -58,17 +61,21 @@ const goLive = (body: object) =>
 
 const BEFORE = ["/internal/revalidate/", "/", "/leetcode/"];
 
-test("a release answers without waiting for the lists, then draws them one at a time", async () => {
+test("a release answers without waiting for the lists and the other pages, then draws them one at a time", async () => {
   const res = await goLive({ version: "v2", profiles: [], frame: false });
-  // answered, with not one list finished
+  // answered and the tabs told, with not one of them finished
   expect(await res.json()).toEqual({ live: "v2", tabs: 3 });
-  for (let i = 0; i < LISTS.length; i++) {
+  for (let i = 0; i < RELEASED.length; i++) {
     await settle();
-    expect(paths()).toEqual([...BEFORE, "tabs told", ...LISTS.slice(0, i + 1)]);
+    expect(paths()).toEqual([
+      ...BEFORE,
+      "tabs told",
+      ...RELEASED.slice(0, i + 1),
+    ]);
     asked.at(-1)!.done();
   }
   await Promise.all(later);
-  expect(paths()).toHaveLength(BEFORE.length + 1 + LISTS.length);
+  expect(paths()).toHaveLength(BEFORE.length + 1 + RELEASED.length);
 });
 
 test("one that fails changes neither the answer nor what is drawn after it", async () => {
@@ -89,7 +96,7 @@ test("one that fails changes neither the answer nor what is drawn after it", asy
 test.each([
   {},
   { version: "v2", profiles: [], frame: true },
-])("the two pages of joining come after the lists, one at a time: %j", async (body) => {
+])("the two pages of joining come after the lists and before the other pages, one at a time: %j", async (body) => {
   await goLive(body);
   asked = asked.filter((a) => LATER.includes(a.path));
   for (let i = 0; i < LATER.length; i++) {
