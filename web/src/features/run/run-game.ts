@@ -71,6 +71,8 @@ const DT = 1 / 120;
 const REST = 64;
 /** seconds for one day and night while running; it starts from the hour the hero shows (sky-hour.ts) */
 const TURN = 84;
+/** ms a new size has to hold before the scene is built for it */
+const SETTLE = 150;
 
 /** how each hour's light falls on things near the cat */
 const TINT: Record<Phase, { rgb: string; k: number } | undefined> = {
@@ -136,6 +138,9 @@ export function createRun(
   let hour = START;
   let hurtAt = 0;
   let onScreen = false;
+  /** the band may have a new size that the scene isn't built for yet */
+  let stale = false;
+  let settling = 0;
   let dark = false;
   let shown = "";
   let flecks: Fleck[] = [];
@@ -700,17 +705,18 @@ export function createRun(
       }
     }
   };
+  /** in play, and while the cat is hurt */
+  const lively = () =>
+    state === "play" || (state === "over" && clock - hurtAt < 0.8);
   const moving = () =>
     onScreen &&
     !document.hidden &&
-    (state === "play" ||
-      (state === "over" && clock - hurtAt < 0.8) ||
-      (state !== "pause" && !still.matches));
+    (lively() || (state !== "pause" && !still.matches));
   const frame = (now: number) => {
     raf = 0;
     const gap = now - last;
-    // the sleeping scene needs far fewer frames than the run
-    if (state === "play" || state === "over" || gap >= REST) {
+    // the sleeping scene, and the one a crash leaves behind, need far fewer frames than the run
+    if (lively() || gap >= REST) {
       last = now;
       advance(Math.min(gap / 1000, 0.1));
       draw();
@@ -721,9 +727,9 @@ export function createRun(
     clearTimeout(nap);
     nap = 0;
     if (raf || !moving()) return;
-    // asleep, it naps until just before the frame that draws: every frame asked for costs the browser a round of its own,
+    // at rest, it naps until just before the frame that draws: every frame asked for costs the browser a round of its own,
     // even when nothing is drawn
-    const left = state === "idle" ? REST - 8 - (performance.now() - last) : 0;
+    const left = lively() ? 0 : REST - 8 - (performance.now() - last);
     if (left > 1) nap = window.setTimeout(wake, left);
     else raf = requestAnimationFrame(frame);
   };
@@ -750,7 +756,8 @@ export function createRun(
       gy: Math.round(num("--run-ground", 468) / P),
       mist: Math.round(num("--run-mist", 56) / P),
     };
-    const text = host.querySelector("[data-run-edge]");
+    // the words or, in play, the score: whichever is showing
+    const text = host.querySelector("[data-run-edge]:not([hidden])");
     const left = text
       ? text.getBoundingClientRect().left - host.getBoundingClientRect().left
       : 24;
@@ -778,11 +785,27 @@ export function createRun(
     host.dataset.drawn = "";
   };
 
+  const settle = () => {
+    // off screen it waits until the band is back
+    if (!stale || !onScreen) return;
+    clearTimeout(settling);
+    stale = false;
+    layout();
+  };
+
   layout();
-  const ro = new ResizeObserver(layout);
+  // building the scene is slow, and a window being dragged has a new size every frame. Until it holds still the old picture
+  // stays, and any part of the band it doesn't reach shows the plain colours behind it (run.css)
+  const ro = new ResizeObserver(() => {
+    if (!S) return layout();
+    stale = true;
+    clearTimeout(settling);
+    settling = window.setTimeout(settle, SETTLE);
+  });
   ro.observe(host);
   const io = new IntersectionObserver(([e]) => {
     onScreen = e.isIntersecting;
+    settle();
     // a paused or still scene draws no frames of its own, and the hour may have moved on
     if (onScreen) draw();
     kick();
@@ -840,6 +863,7 @@ export function createRun(
       cancelAnimationFrame(raf);
       raf = -1;
       ro.disconnect();
+      clearTimeout(settling);
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);
       still.removeEventListener("change", onVis);

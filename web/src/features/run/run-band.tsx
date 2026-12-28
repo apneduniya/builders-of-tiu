@@ -377,7 +377,7 @@ export function RunBand() {
               </span>
             </div>
           </div>
-          <div className="px-run-hud" hidden={view !== "play"}>
+          <div className="px-run-hud" data-run-edge hidden={view !== "play"}>
             <div className="px-run-score" ref={score}>
               {/* the same size and place as the result's title, so the day stays put when a run ends */}
               <p className="day">
