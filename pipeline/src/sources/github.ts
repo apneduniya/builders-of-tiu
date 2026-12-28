@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { type CommitMeta, classifyRepo, extraDays, type RepoActivity, type Stargazer, validStarRate } from "../activity";
 import { paths, readJson, writeJson } from "../lib/paths";
 import { gate } from "../lib/pool";
-import { countsAt, LATE_DAYS, type Push, type PushLog } from "../pushes";
+import { countsFrom, LATE_DAYS, type Push, type PushLog } from "../pushes";
 
 const UA = "tiu-leaderboard (https://boogles.dev)";
 let token: string | null = null;
@@ -443,14 +443,14 @@ export async function fetchActivity(user: GitHubUser, now = Date.now()): Promise
           const log = await logs.of({ ...r.repository, nameWithOwner: repo, main: branch?.name }, [...contribDays, ...nodes.flatMap((n) => [n.committedDate, n.authoredDate])], now);
           const a = classifyRepo(nodes, { isProfile, repoCreatedAt: r.repository.createdAt, log });
           // further back than the sample: only the days are known, and how many commits each has
-          const shas = nodes.map((n) => n.oid ?? "");
+          const countsAt = countsFrom(nodes.map((n) => n.oid ?? ""), log);
           const extra = extraDays(contribDays.map((d) => d.slice(0, 10)), a, oldest, isProfile);
           const late = [...(a.late ?? [])];
           const days = new Set(a.days);
           for (const n of r.contributions.nodes) {
             const day = n.occurredAt.slice(0, 10);
             if (!extra.includes(day)) continue;
-            const at = countsAt(n.occurredAt, null, shas, log);
+            const at = countsAt(n.occurredAt, null);
             days.add(at.slice(0, 10));
             if (at !== n.occurredAt) late.push(...Array<string>(n.commitCount).fill(day));
           }
