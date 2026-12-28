@@ -21,72 +21,101 @@ export const pagesOnly = (cache: Cache): Cache => ({
   delete: (key) => cache.delete(key),
 });
 
-/** The page this visit found out of date in storage too. The shortcut in front and Next are built apart and share only this. */
-const OLD = Symbol.for("builders-of-tiu.old-in-storage");
+/**
+ * What this visit knows of a page: from when the copy nearby is, or that storage only has an old one. The shortcut in front
+ * and Next are built apart and share nothing but this.
+ */
+const SEEN = Symbol.for("builders-of-tiu.seen-pages");
+const ONLY_OLD = Number.POSITIVE_INFINITY;
 const visit = () =>
   getCloudflareContext() as unknown as {
     env: { NEWEST_PAGE?: string };
-    [OLD]?: string;
+    [SEEN]?: Map<string, number>;
   };
+const seen = () => {
+  const here = visit();
+  here[SEEN] ??= new Map();
+  return here[SEEN];
+};
 
 /**
  * Pages in storage, with a copy near the visitor. After a release that copy is the old page, even when the new one is
  * already drawn and stored. The adapter throws the copy away and leaves the rest to Next, which has to start before it finds
- * the new page. This looks in storage at once, so a page that is ready is answered without Next. One that isn't is noted for
- * this visit, so Next draws it without reading the old one again. The tags decide, here and once more in the adapter.
+ * the new page. This looks in storage at once, so a page that is ready is answered without Next.
  *
- * The Worker secret NEWEST_PAGE=off turns it off, and so does anything that goes wrong here (docs/OPERATIONS.md).
+ * One that isn't ready is noted for this visit, so Next draws it without reading the old one again. Next's own look would
+ * also have found a page someone finished in the meantime, so a finished page is put nearby at once, not after it is stored.
+ *
+ * The tags decide, here and once more in the adapter. An error is the adapter's to handle, as before: Next answers. The Worker
+ * secret NEWEST_PAGE=off turns all of it off (docs/OPERATIONS.md).
  */
 export function newestPage(storage: Cache, tagCache: TagCache): Cache {
-  // under the copy nearby: a page that someone here finished in the meantime is still found
-  const once: Cache = {
-    name: storage.name,
-    get: async (key, type) =>
-      visit()[OLD] === key ? null : storage.get(key, type),
-    set: (key, value, type) => storage.set(key, value, type),
-    delete: (key) => storage.delete(key),
+  const on = () => {
+    try {
+      return visit().env.NEWEST_PAGE !== "off";
+    } catch {
+      return false;
+    }
   };
-  const cache = withRegionalCache(once, { mode: "long-lived" });
-
-  type Page = { value?: object; lastModified?: number } | null;
-  const isOld = async (page: Page) => {
-    const { meta } = (page?.value ?? {}) as {
+  const isOld = async (page: { value?: object; lastModified?: number }) => {
+    const { meta } = (page.value ?? {}) as {
       meta?: { headers?: Record<string, unknown> };
     };
     const tags = meta?.headers?.["x-next-cache-tags"];
     return (
       typeof tags === "string" &&
-      (await tagCache.hasBeenRevalidated(tags.split(","), page?.lastModified))
+      (await tagCache.hasBeenRevalidated(tags.split(","), page.lastModified))
     );
   };
 
+  const cache = withRegionalCache(
+    {
+      name: storage.name,
+      async get(key, type) {
+        if (!on()) return storage.get(key, type);
+        const known = seen().get(key);
+        if (known === ONLY_OLD) return null;
+        const page = await storage.get(key, type);
+        if (!page) return page;
+        // the copy nearby was good and is being refreshed: storage may not have that page yet
+        if (known !== undefined)
+          return (page.lastModified ?? 0) < known ? null : page;
+        if (!(await isOld(page))) return page;
+        seen().set(key, ONLY_OLD);
+        return null;
+      },
+      async set(key, value, type) {
+        if (!on()) await storage.set(key, value, type);
+      },
+      delete: (key) => storage.delete(key),
+    },
+    { mode: "long-lived" },
+  );
+
   return {
     name: cache.name,
-    get: async (key, type) => {
-      const first = await cache.get(key, type);
-      try {
-        if (visit().env.NEWEST_PAGE === "off") return first;
-        if (!(await isOld(first))) return first;
-        let page = first;
-        // only the copy nearby says this
-        if (first?.shouldBypassTagCache !== undefined) {
-          // the adapter's own way to take the copy away, so the next look goes to storage
-          await first.onTagCacheResult?.({
-            hasBeenRevalidated: true,
-            isStaleFromTag: false,
-          });
-          page = await cache.get(key, type);
-          if (!page || !(await isOld(page))) return page;
-        }
-        visit()[OLD] = key;
+    async get(key, type) {
+      const page = await cache.get(key, type);
+      // only the copy nearby says this
+      if (page?.shouldBypassTagCache === undefined) return page;
+      if (!on()) return page;
+      if (!(await isOld(page))) {
+        seen().set(key, page.lastModified ?? 0);
         return page;
-      } catch (e) {
-        // the adapter checks what it gets, so an old page still isn't handed out
-        console.error("newest page not looked for", key, e);
-        return first;
       }
+      // the adapter's own way to take the copy away, so the next look goes to storage
+      await page.onTagCacheResult?.({
+        hasBeenRevalidated: true,
+        isStaleFromTag: false,
+      });
+      return cache.get(key, type);
     },
-    set: (key, value, type) => cache.set(key, value, type),
+    async set(key, value, type) {
+      await Promise.all([
+        cache.set(key, value, type),
+        on() && storage.set(key, value, type),
+      ]);
+    },
     delete: (key) => cache.delete(key),
   };
 }

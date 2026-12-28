@@ -48,6 +48,8 @@ mock.module("@opennextjs/aws/adapters/config/index.js", () => ({
 
 let asked: string[] = [];
 let bucketIs: "up" | "down" | "empty" = "up";
+/** what a write to the bucket waits for */
+let writing: Promise<void> | null = null;
 /** something that happens while the bucket is being read */
 let meanwhile: (() => Promise<void>) | null = null;
 const files = new Map<string, { text: string; uploaded: Date }>();
@@ -63,6 +65,7 @@ const bucket = {
   },
   async put(key: string, text: string) {
     asked.push("r2 put");
+    await writing;
     files.set(key, { text, uploaded: new Date() });
   },
 };
@@ -264,7 +267,7 @@ beforeEach(async () => {
   Object.assign(all, { incrementalCache: site(), tagCache: tags });
   setSystemTime(new Date("2026-12-28T00:00:00Z"));
   [bucketIs, tagsAreUp, meanwhile, place] = ["up", true, null, "here"];
-  [between, stuck] = [null, false];
+  [between, stuck, writing] = [null, false, null];
   delete env.NEWEST_PAGE;
   headers = {};
   later = [];
@@ -377,6 +380,28 @@ describe("someone else finishes the page between the look in front and Next's", 
     expect(await from("here")).toMatchObject({ by: "Next", shown: "two" });
   });
 
+  test("here, and it is still being stored: theirs is used, by everyone", async () => {
+    await change("two");
+    let stored = () => {};
+    writing = new Promise((done) => {
+      stored = done;
+    });
+    let first: ReturnType<typeof ask> | undefined;
+    between = async () => {
+      first = from("here");
+      while (!asked.includes("r2 put"))
+        await new Promise((go) => setTimeout(go));
+    };
+    expect(await from("here")).toMatchObject({ by: "Next", shown: "two" });
+    // each answer refreshes the copy nearby from storage, which still has the old page
+    for (let i = 0; i < 3; i++)
+      expect(await from("here")).toMatchObject({ by: "cache", shown: "two" });
+    expect(asked).not.toContain("r2 put");
+    stored();
+    expect(await first).toMatchObject({ by: "drawn", shown: "two" });
+    expect(await from("there")).toMatchObject({ by: "cache", shown: "two" });
+  });
+
   test("somewhere else: it is drawn once more, and right", async () => {
     await change("two");
     between = async () => {
@@ -450,6 +475,18 @@ describe("as it was without this", () => {
     ]);
     expect(withIt).toEqual(without);
     expect(withIt).toMatchObject([{ by: "Next" }, { by: "cache" }]);
+  });
+
+  test("the question about the tags throws, on every visit", async () => {
+    const [without, withIt] = await both(async () => {
+      const broken = spyOn(tags, "hasBeenRevalidated");
+      broken.mockRejectedValue(new Error("broken"));
+      const answer = [await told(), await told()];
+      broken.mockRestore();
+      return answer;
+    });
+    expect(withIt).toEqual(without);
+    expect(withIt).toMatchObject([{ shown: "two" }, { shown: "two" }]);
   });
 
   test("the old copy can't be thrown away", async () => {
