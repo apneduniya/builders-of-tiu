@@ -230,10 +230,15 @@ test("on a phone, search's code is already there when you tap @phone", async ({
   page.on("request", (r) => {
     if (r.resourceType() === "script") scripts.push(r.url());
   });
+  // fetched once the page is idle, at the latest 4 s after it loaded; the palette's own code has its field's name in it
+  const code = page.waitForResponse(
+    async (r) =>
+      r.request().resourceType() === "script" &&
+      (await r.text()).includes("student-search"),
+    { timeout: 8_000 },
+  );
   await page.goto("./");
-  await page.waitForLoadState("networkidle");
-  // fetched once the page is idle, at the latest 4 s after it loaded
-  await page.waitForTimeout(4_500);
+  await code;
   await page.waitForLoadState("networkidle");
   const before = scripts.length;
   const dialog = page.getByRole("dialog");
@@ -470,6 +475,8 @@ test("a profile opens simple, and 'All stats' adds the rest, sticks and can be l
   // the choice is remembered on the next visit
   await page.goto(href!);
   await expect(points).toBeVisible();
+  // the page shows it an instant before the switch does, and a press on "Simple" in between can be lost
+  await expect(how.getByLabel("All stats")).toBeChecked();
   await how.getByText("Simple").click();
   await expect(points).toBeHidden();
   await expect(page).not.toHaveURL(/view=/);
@@ -675,6 +682,40 @@ test("a press before the page's scripts have started still counts @phone", async
     .click();
   await expect(points).toBeHidden();
   start();
+  await expect(points).toBeVisible();
+});
+
+test("a press on Simple in the instant the profile's switch starts still counts", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const href = await page
+    .locator("#board-list a[href*='/u/']")
+    .first()
+    .getAttribute("href");
+  await page.evaluate(() =>
+    localStorage.setItem("standings:profile-view", "all"),
+  );
+  await page.addInitScript(() => {
+    let set = 0;
+    new MutationObserver(() => {
+      // set before the first paint, then by the switch as it starts; the switch marks "All stats" only after that
+      if (++set === 2)
+        document
+          .querySelector<HTMLElement>(".px-view input[value=simple]")
+          ?.click();
+    }).observe(document, {
+      attributeFilter: ["data-view"],
+      subtree: true,
+    });
+  });
+  await page.goto(href!);
+  const how = page.getByRole("group", { name: "how much to show" });
+  const points = page.getByRole("heading", { name: "Where the points come" });
+  await expect(how.getByLabel("Simple")).toBeChecked();
+  await expect(points).toBeHidden();
+  // and the arrow keys work it too
+  await how.getByLabel("Simple").press("ArrowRight");
   await expect(points).toBeVisible();
 });
 
@@ -1617,7 +1658,12 @@ test("every kind of page has a share image of its own", async ({
 test("the river and the run share one hour, both ways", async ({ page }) => {
   type Shared = Window & { __skyHour?: number };
   const hour = () => page.evaluate(() => (window as Shared).__skyHour ?? -1);
-  await page.goto("./");
+  const html = await (await page.goto("./"))!.text();
+  // a file of its own, which the page's scripts ask for by name
+  const src = html.match(/\/river\/[0-9a-f]{12}\.js/)?.[0] ?? "";
+  const engine = await page.request.get(src);
+  expect(engine.status()).toBe(200);
+  expect(engine.headers()["content-type"]).toContain("javascript");
   const hero = page.locator(".px-sky");
   const run = page.locator(".px-run");
   await expect(hero).toHaveAttribute("data-drawn", "");
@@ -1644,8 +1690,8 @@ test("the river and the run share one hour, both ways", async ({ page }) => {
 test("the cat wakes when poked, and finds its way back to bed after being dropped", async ({
   page,
 }) => {
-  test.slow(); // it takes its time
   const errors = errorsOf(page);
+  await page.clock.install();
   await page.goto("./");
   const cat = page.getByRole("button", { name: "Wake the cat" });
   const asleep = cat.locator("canvas[hidden]");
@@ -1662,7 +1708,8 @@ test("the cat wakes when poked, and finds its way back to bed after being droppe
   await expect(cat).toHaveAttribute("data-held", "");
   await page.mouse.up();
   await expect(says).toHaveText("That hurt.", { timeout: 20_000 });
-  await expect(asleep).toBeAttached({ timeout: 45_000 });
+  await page.clock.runFor(30_000); // the walk home, without waiting for it
+  await expect(asleep).toBeAttached();
   expect(errors).toEqual([]);
 });
 

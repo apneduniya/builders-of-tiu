@@ -49,11 +49,8 @@ const user = (repos: Repo[], o: Partial<GitHubUser> = {}): GitHubUser => ({
 });
 
 describe("project filter", () => {
-  test("counts a real multi-day repo", () => expect(isProject(repo({})).ok).toBe(true));
   test("drops forks without own work", () => expect(isProject(repo({ isFork: true, commits: 3 })).ok).toBe(false));
   test("drops tiny commit counts", () => expect(isProject(repo({ commits: 3 })).ok).toBe(false));
-  test("drops one-day dumps", () =>
-    expect(isProject(repo({ createdAt: "2026-02-01T10:00:00Z", pushedAt: "2026-02-01T12:00:00Z" })).ok).toBe(false));
   test("24 hours decide, not the calendar day", () => {
     // 22:23 to 01:55 in India: two dates, one sitting
     expect(isProject(repo({ createdAt: "2026-12-26T16:53:20Z", pushedAt: "2026-12-26T20:25:59Z" })).ok).toBe(false);

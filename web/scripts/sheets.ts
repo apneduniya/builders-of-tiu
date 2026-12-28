@@ -96,7 +96,7 @@ if (import.meta.main) {
     ...new Bun.Glob(pattern).scanSync({ cwd: next }),
   ];
   const words = nothing();
-  // the code that draws pages, the code in the browser, and the hero's own scripts (in the pages' code as text)
+  // the code that draws pages, the code in the browser, and the hero's boot code (in the pages' code as text)
   for (const f of [...files("server/**/*.js"), ...files("static/**/*.js")])
     wordsOf(read(f), words);
   const pages = files("server/app/**/*.html").map(read);

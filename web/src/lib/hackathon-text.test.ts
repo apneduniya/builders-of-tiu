@@ -31,6 +31,7 @@ test("says when, where and by when, and never guesses a date", () => {
 test("over once it ends, or once applications close on one without a date", () => {
   expect(over(hack, NOW)).toBe(false);
   expect(over(hack, Date.parse("2027-03-08"))).toBe(true);
+  expect(over(undated, NOW)).toBe(false);
   expect(over(undated, Date.parse("2027-02-12"))).toBe(true);
 });
 

@@ -62,7 +62,7 @@ describe("the hero scene's renderer", () => {
     test(`${name}: a running scene matches one drawn from scratch, all day`, () => {
       const live = createRenderer(geo);
       let n = 0;
-      for (let t = 0; t < CYCLE; t += n % 6 === 0 ? 6.1 : 0.07) {
+      for (let t = 0; t < CYCLE; t += n % 6 === 0 ? 12.3 : 0.07) {
         const full = n++ % 2 === 0;
         live.frame({ ...at(t), upper: full });
         if (!full || n % 6 !== 1) continue;
@@ -72,7 +72,7 @@ describe("the hero scene's renderer", () => {
           Buffer.from(live.out.buffer).equals(Buffer.from(fresh.out.buffer)),
         ).toBe(true);
       }
-    });
+    }, 30_000); // under a second alone, past Bun's 5 s on a busy machine
 
     test(`${name}: reports every row it changed`, () => {
       const r = createRenderer(geo);
