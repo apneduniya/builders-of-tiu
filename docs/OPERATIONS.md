@@ -25,6 +25,11 @@ echo 1 | bunx wrangler secret put SEND_WHOLE -c wrangler.site.jsonc   # off
 bunx wrangler secret delete SEND_WHOLE -c wrangler.site.jsonc         # on again
 ```
 
+If pages look out of date or fail after a release, the look in storage before Next starts (`newestPage`, ADR 0015) can be turned off without a deploy, and stays off through later ones. Pages are then right but slower after a release. `delete` in place of `put` turns it on again:
+```sh
+cd web && echo off | bunx wrangler secret put NEWEST_PAGE -c wrangler.site.jsonc
+```
+
 `scripts/switch.sh pages` is for an emergency on Cloudflare's side: the old static site answers, as it was on 26 December 2026.
 
 ## Claimed profiles
