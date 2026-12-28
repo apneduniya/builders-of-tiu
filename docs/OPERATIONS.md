@@ -18,6 +18,11 @@ When the new site doesn't answer properly, the version before it comes back by i
 
 Each deploy leaves its own copy of every page in the bucket `builders-of-tiu-cache`, about 475 MB. Once the live check has passed, `web/scripts/old-builds.ts` deletes the copies of builds that are not live, were not live just before, and have had no new file for 24 hours. If it isn't sure which those are it deletes nothing, and whatever goes wrong there, the deploy stands. You can still go back further than that: the pages are drawn again, so first visits are slow for a while. To see what would go, without deleting anything: `cd web && bun scripts/old-builds.ts --bucket builders-of-tiu-cache --site https://buildersof.tech` (needs `CLOUDFLARE_API_TOKEN`).
 
+If pages look out of date or fail after a release, the look in storage before Next starts (`newestPage`, ADR 0015) can be turned off without a deploy, and stays off through later ones. Pages are then right but slower after a release. `delete` in place of `put` turns it on again:
+```sh
+cd web && echo off | bunx wrangler secret put NEWEST_PAGE -c wrangler.site.jsonc
+```
+
 `scripts/switch.sh pages` is for an emergency on Cloudflare's side: the old static site answers, as it was on 26 December 2026.
 
 ## Claimed profiles

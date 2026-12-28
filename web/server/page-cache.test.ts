@@ -81,8 +81,12 @@ const nearby = {
   },
   put: async (url: string, res: Response) =>
     void kept[place].set(url, await res.text()),
-  delete: async (url: string) => kept[place].delete(url),
+  async delete(url: string) {
+    if (stuck) throw new Error("the copy can't be thrown away");
+    return kept[place].delete(url);
+  },
 };
+let stuck = false;
 
 const rows = new Map<string, unknown>();
 let tagsAreUp = true;
@@ -108,19 +112,24 @@ const objects = {
 
 // what the adapter finds around it on Cloudflare; put back afterwards, since all test files share it
 let later: Promise<unknown>[] = [];
+const env: Record<string, unknown> = {
+  NEXT_INC_CACHE_R2_BUCKET: bucket,
+  NEXT_TAG_CACHE_DO_SHARDED: objects,
+};
+/** What the Worker sets up for one visit; the shortcut in front and Next both see it. */
+const visit = () => ({
+  env,
+  ctx: { waitUntil: (p: Promise<unknown>) => void later.push(p) },
+  cf: { continent: "AS" },
+});
+const visits = new AsyncLocalStorage<ReturnType<typeof visit>>();
+const CONTEXT = Symbol.for("__cloudflare-context__");
 const around: Record<string | symbol, unknown> = {
   nextVersion: "16.5.3",
   openNextConfig: { dangerous: {} },
   __openNextAls: new AsyncLocalStorage(),
   caches: { open: async () => nearby },
-  [Symbol.for("__cloudflare-context__")]: {
-    env: {
-      NEXT_INC_CACHE_R2_BUCKET: bucket,
-      NEXT_TAG_CACHE_DO_SHARDED: objects,
-    },
-    ctx: { waitUntil: (p: Promise<unknown>) => void later.push(p) },
-    cf: { continent: "AS" },
-  },
+  [CONTEXT]: null,
   incrementalCache: null,
   tagCache: null,
 };
@@ -134,6 +143,8 @@ let tags: Tags;
 let plain: () => Pages;
 let ask: () => Promise<{ by: string; shown: string; asked: string[] }>;
 let headers: Record<string, string> = {};
+/** something that happens after the look in front, before Next looks */
+let between: (() => Promise<unknown>) | null = null;
 /** what the page shows when it is drawn */
 let now = "";
 
@@ -143,6 +154,10 @@ const quiet = spyOn(console, "error");
 beforeAll(async () => {
   quiet.mockImplementation(() => {});
   Object.assign(all, around);
+  Object.defineProperty(all, CONTEXT, {
+    get: () => visits.getStore() ?? visit(),
+    configurable: true,
+  });
   // a config of its own: the one other tests use was set up without these around it
   const fresh = "../open-next.config?page-cache";
   const { default: config } = await import(fresh);
@@ -171,7 +186,8 @@ beforeAll(async () => {
   const own = { isISRRevalidation: false, waitUntil: undefined };
 
   /** One visit, as the Worker answers it: from the cache, or by Next, which keeps notes of its own for the request. */
-  ask = async () => {
+  ask = () => visits.run(visit(), one);
+  const one = async () => {
     asked = [];
     const event = {
       type: "core",
@@ -188,6 +204,9 @@ beforeAll(async () => {
     if ("statusCode" in front)
       answer.shown = await new Response(front.body as never).text();
     else {
+      const meantime = between;
+      between = null;
+      await meantime?.();
       const found = await request(own, () =>
         next.get(key, { kind: "APP_PAGE" }),
       );
@@ -234,18 +253,22 @@ const from = async (where: typeof place) => {
   return ask();
 };
 
-beforeEach(async () => {
+/** Both places have the first page, and nothing else has happened. */
+async function start() {
   for (const m of [files, rows, kept.here, kept.there]) m.clear();
+  now = "one";
+  for (const where of ["there", "here", "here"] as const) await from(where);
+}
+
+beforeEach(async () => {
   Object.assign(all, { incrementalCache: site(), tagCache: tags });
   setSystemTime(new Date("2026-12-28T00:00:00Z"));
   [bucketIs, tagsAreUp, meanwhile, place] = ["up", true, null, "here"];
+  [between, stuck] = [null, false];
+  delete env.NEWEST_PAGE;
   headers = {};
   later = [];
-  // both places have the first page
-  now = "one";
-  await from("there");
-  await from("here");
-  await from("here");
+  await start();
 });
 
 const count = (list: string[]) =>
@@ -297,6 +320,13 @@ describe("an old page is never handed out", () => {
     expect(await from("here")).toMatchObject({ by: "drawn", shown: "three" });
   });
 
+  test("a change between the look in front and Next's", async () => {
+    await change("two");
+    between = () => change("three");
+    expect(await from("here")).toMatchObject({ by: "drawn", shown: "three" });
+    expect(await from("here")).toMatchObject({ by: "cache", shown: "three" });
+  });
+
   test.each(["down", "empty"] as const)("storage is %s", async (state) => {
     await change("two");
     await from("there");
@@ -311,8 +341,8 @@ test.each([
   ["a new copy nearby", [1, 2], [1, 2]],
   ["an old copy nearby, the page is ready", [1, 4], [1, 2]],
   ["no copy nearby, the page is ready", [1, 2], [1, 2]],
-  ["an old copy nearby, the page has to be drawn", [1, 4], [2, 4]],
-  ["no copy nearby, the page has to be drawn", [2, 4], [2, 4]],
+  ["an old copy nearby, the page has to be drawn", [1, 4], [1, 2]],
+  ["no copy nearby, the page has to be drawn", [2, 4], [1, 2]],
 ])("%s: what a visit asks", async (kind, without, withIt) => {
   for (const [cache, expected] of [
     [plain, without],
@@ -340,13 +370,95 @@ test("asking often never adds up", async () => {
   }
 });
 
-test("without an answer about the tags it does what it did before", async () => {
-  tagsAreUp = false;
-  const answers = [];
-  for (const cache of [plain, site]) {
-    all.incrementalCache = cache();
-    const { by, shown } = await from("here");
-    answers.push({ by, shown });
+describe("someone else finishes the page between the look in front and Next's", () => {
+  test("here: theirs is used", async () => {
+    await change("two");
+    between = () => from("here");
+    expect(await from("here")).toMatchObject({ by: "Next", shown: "two" });
+  });
+
+  test("somewhere else: it is drawn once more, and right", async () => {
+    await change("two");
+    between = async () => {
+      await from("there");
+      place = "here";
+    };
+    expect(await from("here")).toMatchObject({ by: "drawn", shown: "two" });
+    expect(await from("there")).toMatchObject({ by: "cache", shown: "two" });
+  });
+});
+
+test("another page the same visit needs is still read from storage", async () => {
+  await change("two");
+  await visits.run(visit(), () => site().set("/other", { type: "redirect" }));
+  kept.here.clear();
+  let other: unknown;
+  between = async () => {
+    other = await site().get("/other");
+  };
+  expect(await from("here")).toMatchObject({ by: "drawn", shown: "two" });
+  expect(other).toMatchObject({ value: { type: "redirect" } });
+});
+
+describe("as it was without this", () => {
+  /** What visits get without it, and with it. */
+  async function both(visitsNow: () => Promise<unknown>) {
+    const answers = [];
+    for (const cache of [plain, site]) {
+      all.incrementalCache = cache();
+      await start();
+      await change("two");
+      await from("there");
+      answers.push(await visitsNow());
+    }
+    return answers;
   }
-  expect(answers[1]).toEqual(answers[0]!);
+  const told = async () => {
+    const { by, shown, asked } = await from("here");
+    return { by, shown, asked: count(asked) };
+  };
+
+  test("no answer about the tags: the same page, and nothing is waited for longer", async () => {
+    const [without, withIt] = await both(async () => {
+      tagsAreUp = false;
+      const answer = await told();
+      tagsAreUp = true;
+      return answer;
+    });
+    expect(withIt).toEqual(without);
+    expect(withIt).toMatchObject({ asked: [1, 4] });
+  });
+
+  test("turned off with NEWEST_PAGE", async () => {
+    env.NEWEST_PAGE = "off";
+    const [without, withIt] = await both(told);
+    expect(withIt).toEqual(without);
+    expect(withIt).toEqual({ by: "Next", shown: "two", asked: [1, 4] });
+  });
+
+  test("something in it breaks, on every visit", async () => {
+    Object.defineProperty(env, "NEWEST_PAGE", {
+      get() {
+        throw new Error("broken");
+      },
+      configurable: true,
+    });
+    // twice, so the page is also kept and not drawn for everyone
+    const [without, withIt] = await both(async () => [
+      await told(),
+      await told(),
+    ]);
+    expect(withIt).toEqual(without);
+    expect(withIt).toMatchObject([{ by: "Next" }, { by: "cache" }]);
+  });
+
+  test("the old copy can't be thrown away", async () => {
+    await change("two");
+    stuck = true;
+    // drawn each time, as before: never the old page
+    for (const cache of [plain, site]) {
+      all.incrementalCache = cache();
+      expect((await from("here")).shown).toBe("two");
+    }
+  });
 });
