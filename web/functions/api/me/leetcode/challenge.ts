@@ -2,21 +2,21 @@
 import {
   body,
   type Ctx,
-  currentClaim,
+  claimWithin,
   error,
   json,
-  limited,
   sameOrigin,
+  signedSession,
 } from "../../../../server/core";
 import { code, LC_HANDLE } from "../../../../server/upstream";
 
 export const onRequestPost = async ({ request, env }: Ctx) => {
   if (!sameOrigin(request))
     return error("origin", 403, "Use the form on the site.");
-  const c = await currentClaim(env, request);
+  const s = await signedSession(env, request);
+  const { c, busy } = await claimWithin(env, s, "lc", 10);
   if (!c) return error("signed-out", 401, "Sign in again to link LeetCode.");
-  if (await limited(env, request, "lc", 10, c.github_id))
-    return error("busy", 429, "Too many tries. Try again in an hour.");
+  if (busy) return error("busy", 429, "Too many tries. Try again in an hour.");
   const b = await body<{ handle?: string }>(request);
   const handle = (b?.handle ?? "")
     .trim()

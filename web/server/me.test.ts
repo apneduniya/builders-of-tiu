@@ -128,10 +128,10 @@ describe("trips to the database, one after another", () => {
     const { ask } = await owner();
     expect((await ask()).trips).toBe(1);
   });
-  test("saving waits for three, and so does having nothing to save", async () => {
+  test("saving waits for one, and so does having nothing to save", async () => {
     const { ask } = await owner();
-    expect((await ask({ dept: "IT" })).trips).toBe(3);
-    expect((await ask({})).trips).toBe(3);
+    expect((await ask({ dept: "IT" })).trips).toBe(1);
+    expect((await ask({})).trips).toBe(1);
   });
 });
 
@@ -171,8 +171,8 @@ describe("what it answers", () => {
     expect(status).toBe(200);
     expect(me).toEqual({ ...ALICE, classOf: 2028, dept: null });
     expect((await ask()).me).toEqual(me);
-    // written by then (session, rate, write), and not yet answered
-    expect(redrawn).toEqual([{ tags: ["owner:alice", "release"], after: 3 }]);
+    // written by then, and not yet answered
+    expect(redrawn).toEqual([{ tags: ["owner:alice", "release"], after: 1 }]);
     expect(
       db.query("SELECT updated_at > '2026-12-01' AS moved FROM claims").get(),
     ).toEqual({ moved: 1 });
@@ -222,9 +222,9 @@ describe("what it answers", () => {
       trips: 0,
     });
     expect(await said(bad, nobody)).toEqual({ status: 401, trips: 0 });
-    expect(await said(bad)).toEqual({ status: 400, trips: 2 });
+    expect(await said(bad)).toEqual({ status: 400, trips: 1 });
     db.run("UPDATE rate SET count = 60");
-    expect(await said(bad)).toEqual({ status: 429, trips: 2 });
+    expect(await said(bad)).toEqual({ status: 429, trips: 1 });
     expect(redrawn).toEqual([]);
   });
 
@@ -267,13 +267,13 @@ describe("what it answers", () => {
 test("unclaiming in another tab during a save is an error, not a crash", async () => {
   const { db, ask, redrawn } = await owner();
   besideRows(db);
-  // gone after the session check, just before the write
+  // gone between the session check and the write
   db.run(
     "CREATE TRIGGER gone AFTER INSERT ON rate BEGIN DELETE FROM claims; END",
   );
   expect(await ask({ dept: "IT" })).toEqual({
     status: 401,
-    trips: 3,
+    trips: 1,
     me: {
       error: "signed-out",
       message: "Sign in again to change your settings.",

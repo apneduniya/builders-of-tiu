@@ -21,13 +21,14 @@ import {
   body,
   type ClaimRow,
   type Ctx,
-  currentClaim,
+  claimWith,
+  claimWithin,
   type Env,
   error,
   json,
-  limited,
   pageOf,
   sameOrigin,
+  signedSession,
 } from "../../../server/core";
 import {
   dangerous,
@@ -43,18 +44,19 @@ type Row = ProjectRow & { github_id: string };
 /** How many one person can have here. */
 const MOST_PROJECTS = 12;
 
-const rowsOf = async (env: Env, c: ClaimRow) =>
-  (
-    await env.DB.prepare(
-      "SELECT * FROM projects WHERE github_id = ?1 ORDER BY added_at DESC",
-    )
-      .bind(c.github_id)
-      .all<Row>()
-  ).results;
+// asked for in the same trip as the session (server/core.ts), except by tidy
+const rowsOf = (env: Env, id: string) =>
+  env.DB.prepare(
+    "SELECT * FROM projects WHERE github_id = ?1 ORDER BY added_at DESC",
+  ).bind(id);
 const rowFor = (env: Env, repo: string) =>
-  env.DB.prepare("SELECT * FROM projects WHERE repo = ?1")
-    .bind(repo.toLowerCase())
-    .first<Row>();
+  env.DB.prepare("SELECT * FROM projects WHERE repo = ?1").bind(
+    repo.toLowerCase(),
+  );
+const collegeOf = (env: Env, id: string) =>
+  env.DB.prepare("SELECT college FROM join_requests WHERE github_id = ?1").bind(
+    id,
+  );
 
 /** One of theirs that was added under a name the repository had before. */
 async function renamed(env: Env, mine: Row[], repo: string) {
@@ -69,17 +71,9 @@ async function renamed(env: Env, mine: Row[], repo: string) {
 }
 
 /** Joined from another college: they are on the board, but /projects says TIU. */
-async function elsewhere(env: Env, c: ClaimRow) {
-  const row = await env.DB.prepare(
-    "SELECT college FROM join_requests WHERE github_id = ?1",
-  )
-    .bind(c.github_id)
-    .first<{ college: string | null }>();
-  return (
-    !!row?.college &&
-    !/^(tiu|techno india university)(?![a-z0-9])/i.test(row.college.trim())
-  );
-}
+const elsewhere = (college: string | null | undefined) =>
+  !!college &&
+  !/^(tiu|techno india university)(?![a-z0-9])/i.test(college.trim());
 
 /** What the site says of a repo it put up itself: by hand, or by the pipeline (pick.ts). */
 async function introOf(env: Env, repo: string): Promise<Intro | null> {
@@ -102,19 +96,28 @@ const bad = (field: string, message: string, status = 400) =>
   json({ error: "invalid", field, message }, status);
 
 export const onRequestGet = async ({ request, env }: Ctx) => {
-  const c = await currentClaim(env, request);
-  if (!c) return error("signed-out", 401, "Sign in to add a project.");
+  const signedOut = () => error("signed-out", 401, "Sign in to add a project.");
+  const s = await signedSession(env, request);
+  if (!s) return signedOut();
   const repo = new URL(request.url).searchParams.get("repo");
-  if (!repo) {
-    const mine: Entry[] = (await rowsOf(env, c)).flatMap((r) => readEntry(r));
+  if (!repo || !REPO.test(repo)) {
+    const { c, rest } = await claimWith(env, s, [rowsOf(env, s.g)]);
+    if (!c) return signedOut();
+    if (repo) return bad("repo", "That isn't a GitHub repository.");
+    const mine: Entry[] = (rest[0]!.results as Row[]).flatMap((r) =>
+      readEntry(r),
+    );
     return json({ projects: mine.filter((e) => !isOff(e)) });
   }
-  if (!REPO.test(repo)) return bad("repo", "That isn't a GitHub repository.");
-  if (await limited(env, request, "draft", 120, c.github_id))
-    return error("busy", 429, "Too many tries. Try again in an hour.");
+  const { c, busy, rest } = await claimWithin(env, s, "draft", 120, () => [
+    rowFor(env, repo),
+    rowsOf(env, s.g),
+  ]);
+  if (!c) return signedOut();
+  if (busy) return error("busy", 429, "Too many tries. Try again in an hour.");
   const row =
-    (await rowFor(env, repo)) ??
-    (await renamed(env, await rowsOf(env, c), repo));
+    (rest[0]?.results[0] as Row | undefined) ??
+    (await renamed(env, (rest[1]?.results ?? []) as Row[], repo));
   if (row && (row.github_id !== c.github_id || row.off === 2))
     return bad("repo", row.off === 2 ? "This one can't be added." : TAKEN, 409);
   if (!row && (await pickedFrom(env, repo, c))) return bad("repo", TAKEN, 409);
@@ -171,15 +174,24 @@ export const onRequestPost = async ({
 }: Ctx) => {
   if (!sameOrigin(request))
     return error("origin", 403, "Use the form on the site.");
-  const c = await currentClaim(env, request);
-  if (!c) return error("signed-out", 401, "Sign in again to save this.");
-  if (await limited(env, request, "project", 40, c.github_id))
-    return error("busy", 429, "Too many changes. Try again in an hour.");
-  if (await elsewhere(env, c))
-    return error("elsewhere", 403, "This page is for TIU students' projects.");
+  const signedOut = () =>
+    error("signed-out", 401, "Sign in again to save this.");
+  const s = await signedSession(env, request);
+  if (!s) return signedOut();
   const o = await body<{ repo?: unknown }>(request, 8_000);
-  if (typeof o?.repo !== "string" || !REPO.test(o.repo))
-    return bad("repo", "Pick a repository.");
+  const repo = typeof o?.repo === "string" && REPO.test(o.repo) ? o.repo : null;
+  const { c, busy, rest } = await claimWithin(env, s, "project", 40, () => [
+    collegeOf(env, s.g),
+    rowsOf(env, s.g),
+    ...(repo ? [rowFor(env, repo)] : []),
+  ]);
+  if (!c) return signedOut();
+  if (busy)
+    return error("busy", 429, "Too many changes. Try again in an hour.");
+  const [joined, own, same] = rest;
+  if (elsewhere((joined?.results[0] as { college?: string })?.college))
+    return error("elsewhere", 403, "This page is for TIU students' projects.");
+  if (!repo) return bad("repo", "Pick a repository.");
   const said = cleanProject(o);
   if (!said.ok) {
     const [field, message] = Object.entries(said.errors)[0]!;
@@ -189,16 +201,16 @@ export const onRequestPost = async ({
   if (p.shots.some((s) => !s.startsWith(`${c.person_id}-`)))
     return bad("shots", "Add the pictures again.");
 
-  const all = await rowsOf(env, c);
+  const all = (own?.results ?? []) as Row[];
   const before =
-    (await rowFor(env, o.repo)) ?? (await renamed(env, all, o.repo));
+    (same?.results[0] as Row | undefined) ?? (await renamed(env, all, repo));
   if (before && (before.github_id !== c.github_id || before.off === 2))
     return bad(
       "repo",
       before.off === 2 ? "This one can't be added." : TAKEN,
       409,
     );
-  if (!before && (await pickedFrom(env, o.repo, c)))
+  if (!before && (await pickedFrom(env, repo, c)))
     return bad("repo", TAKEN, 409);
   const mine = all.filter((r) => !r.off);
   if (!before && mine.length >= MOST_PROJECTS)
@@ -212,7 +224,7 @@ export const onRequestPost = async ({
   const host = new URL(request.url).hostname;
   const reach = sameLink ? Promise.resolve(p.live) : opens(env, p.live, host);
   const [facts, open, unsafe, there] = await Promise.all([
-    theirs(env, c.login, o.repo).catch(() => null),
+    theirs(env, c.login, repo).catch(() => null),
     reach,
     // where it leads as well as what they typed: a short link can hide either
     reach.then((end) => dangerous(env, [...new Set([p.live, end ?? p.live])])),
@@ -235,8 +247,9 @@ export const onRequestPost = async ({
   // renamed since: it goes on under its new name, in the same place
   const old = before && before.repo !== full.toLowerCase() ? before.repo : null;
   // only its first owner can write a row, however close together two people press Publish
+  // and only while they are still signed in: the checks above take seconds, enough to unclaim in another tab
   const write = env.DB.prepare(
-    "INSERT INTO projects (repo, github_id, person_id, data, off, added_at, updated_at) VALUES (?1, ?2, ?3, ?4, 0, ?6, ?5) ON CONFLICT(repo) DO UPDATE SET data = ?4, person_id = ?3, off = 0, updated_at = ?5 WHERE github_id = ?2 AND off != 2 RETURNING repo",
+    "INSERT INTO projects (repo, github_id, person_id, data, off, added_at, updated_at) SELECT ?1, ?2, ?3, ?4, 0, ?6, ?5 FROM claims WHERE github_id = ?2 AND v = ?7 ON CONFLICT(repo) DO UPDATE SET data = ?4, person_id = ?3, off = 0, updated_at = ?5 WHERE github_id = ?2 AND off != 2 RETURNING repo",
   ).bind(
     full.toLowerCase(),
     c.github_id,
@@ -244,13 +257,19 @@ export const onRequestPost = async ({
     JSON.stringify({ ...p, full, stars, lang }),
     now,
     old ? before!.added_at : now,
+    s.v,
   );
   // the old row goes only when the new one is theirs: a teammate may have added it under the new name
   const drop = env.DB.prepare(
-    "DELETE FROM projects WHERE repo = ?1 AND github_id = ?2 AND off != 2 AND EXISTS (SELECT 1 FROM projects WHERE repo = ?3 AND github_id = ?2 AND off = 0)",
-  ).bind(old, c.github_id, full.toLowerCase());
-  const [kept] = await env.DB.batch(old ? [write, drop] : [write]);
-  if (!kept?.results.length) return bad("repo", TAKEN, 409);
+    "DELETE FROM projects WHERE repo = ?1 AND github_id = ?2 AND off != 2 AND EXISTS (SELECT 1 FROM projects WHERE repo = ?3 AND github_id = ?2 AND off = 0) AND EXISTS (SELECT 1 FROM claims WHERE github_id = ?2 AND v = ?4)",
+  ).bind(old, c.github_id, full.toLowerCase(), s.v);
+  const { c: still, rest: wrote } = await claimWith(
+    env,
+    s,
+    old ? [write, drop] : [write],
+  );
+  if (!still) return signedOut();
+  if (!wrote[0]?.results.length) return bad("repo", TAKEN, 409);
   const at = await pageOf(env, c);
   // other people's project pages may lead to its old address
   await redraw([`owner:${at}`, "release", ...(old ? ["profiles"] : [])]);
@@ -280,12 +299,15 @@ export const onRequestDelete = async ({
 }: Ctx) => {
   if (!sameOrigin(request))
     return error("origin", 403, "Use the button on the site.");
-  const c = await currentClaim(env, request);
-  if (!c) return error("signed-out", 401, "Sign in again to take this down.");
+  const s = await signedSession(env, request);
   const repo = new URL(request.url).searchParams.get("repo") ?? "";
+  const { c, rest } = s
+    ? await claimWith(env, s, [rowFor(env, repo)])
+    : { c: null, rest: [] };
+  if (!c) return error("signed-out", 401, "Sign in again to take this down.");
   if (!REPO.test(repo)) return bad("repo", "Pick a repository.");
   const now = new Date().toISOString();
-  const row = await rowFor(env, repo);
+  const row = rest[0]?.results[0] as Row | undefined;
   if (row && row.github_id !== c.github_id) return bad("repo", TAKEN, 409);
   // one we had picked has no row until its owner says something about it
   if (!row && repo.split("/")[0]!.toLowerCase() !== c.login.toLowerCase())
@@ -304,7 +326,7 @@ export const onRequestDelete = async ({
 /** Deletes their pictures that no project uses, an hour after they were sent: a form may still be open. */
 async function tidy(env: Env, c: ClaimRow) {
   const used = new Set(
-    (await rowsOf(env, c))
+    (await rowsOf(env, c.github_id).all<Row>()).results
       .flatMap((r) => readEntry(r))
       .flatMap((e) => (isOff(e) ? [] : e.shots.map((s) => `uploads/${s}`))),
   );
