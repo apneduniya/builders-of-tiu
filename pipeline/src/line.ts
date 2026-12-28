@@ -63,3 +63,8 @@ export class Line {
     if (this.single) this.single--;
   }
 }
+
+/** What the look saw of those GitHub was asked about since. Someone who pushed and then changed a setting only got the setting
+ *  (fetch.ts): their push isn't ticked off, so the next look finds it again. The maps are key -> when they were last fetched. */
+export const seen = (batch: [string, Task][], before: Map<string, string | null>, after: Map<string, string | null>) =>
+  batch.flatMap(([k, t]) => (t.mark && after.get(k) && after.get(k) !== before.get(k) ? [t.mark] : []));

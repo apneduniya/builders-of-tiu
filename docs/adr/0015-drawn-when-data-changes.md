@@ -30,7 +30,7 @@ The site was files (`output: "export"`). Any change, even one student ticking on
 |---|---|---|
 | Picked projects, year, department, LinkedIn, blue tick, unclaiming | At once, for everyone | Read from D1, page redrawn on save |
 | Joining the board | Seconds | Instant-join service, then a release |
-| Linking or removing LeetCode, verified private work | Seconds to a minute: the score changes | The watcher sees the row change, scores that person, releases |
+| Linking or removing LeetCode, verified private work | Seconds to a minute: the score changes | The watcher sees the row change, scores that person, releases. GitHub is asked only about someone who just joined and for picked repos we don't have: the rest of what we have from it is used whatever its age, and refreshed in its own turn |
 | Taking someone off | Seconds | A release |
 | Score, rank, level, podium, "around you", the field drawing | Minutes, and an open tab should move | The watcher, then a live push |
 | Activity feed, "Lately at TIU", "Recently", the new-events count | Minutes, and an open tab should move | The same |
