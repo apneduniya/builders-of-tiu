@@ -8,7 +8,7 @@ import { atLeast, best, linkedInUrl, linkGitHubLeetCode, portfolioUrl, classFrom
 import { paths, readJson, writeJson } from "./lib/paths";
 import { piiIn } from "./pii";
 import { type AvatarSource, syncAvatars } from "./avatars";
-import { amongRanked, type DayRanks, type History, historyDir, movement, rankSeries, readHistory, scrub, writeDay } from "./history";
+import { amongRanked, type DayRanks, type History, historyDir, movement, rankSeries, readHistory, rename, renamedIds, scrub, writeDay } from "./history";
 import { LEVELS, type Level, type Person, Snapshot as SnapshotSchema, type Snapshot } from "./schema";
 import { join } from "node:path";
 import { syncFavicons } from "./favicons";
@@ -79,6 +79,9 @@ export function dataTime(fetched: (string | undefined)[], now: number): string {
   return new Date(times[Math.floor(times.length * 0.05)] ?? now).toISOString();
 }
 
+/** The id a page has: a GitHub username, or `lc-` and a LeetCode one. */
+const pageId = (name: string) => name.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+
 const emptyMove = { d7: null, d30: null, d365: null, isNew: false };
 
 export function buildSnapshot(
@@ -116,7 +119,7 @@ export function buildSnapshot(
       (p.github?.readmeLinks.linkedin[0] ? linkedInUrl(p.github.readmeLinks.linkedin[0]) : null) ??
       (lcUser?.linkedinUrl && /linkedin\.com\/in\//.test(lcUser.linkedinUrl) ? lcUser.linkedinUrl : null);
     const claim = u ? claimed.get(u.id) : undefined;
-    const id = (u?.login ?? `lc-${lcUser!.username}`).toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    const id = pageId(u?.login ?? `lc-${lcUser!.username}`);
     const n = (k: string) => lcData?.user.submitStatsGlobal.acSubmissionNum.find((x) => x.difficulty === k)?.count ?? 0;
     const lcDays = new Set((lcData?.recentAcTimestamps ?? []).filter((t) => now - t * 1000 < 30 * 86_400_000).map((t) => new Date(t * 1000).toISOString().slice(0, 10)));
     const shown = u && topRepos(u, 3, now, manual.pins?.[p.key], p.github!.pinned);
@@ -317,6 +320,8 @@ async function main() {
   }
   const hdir = historyDir(paths.root);
   const history = await readHistory(hdir);
+  const last = await readJson<Snapshot | null>(paths.snapshot, null);
+  await rename(hdir, history, renamedIds(last?.people ?? [], new Map(people.flatMap((p) => (p.github ? [[p.github.user.id, pageId(p.github.user.login)]] : [])))));
   const now = Date.now();
   // this finds who is listed; avatars are synced for exactly those people, then marked in it
   const { snapshot, ranks, avatarSources } = buildSnapshot(people, manual, suppress, now, history, new Set(), claimed);
