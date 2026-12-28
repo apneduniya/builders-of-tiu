@@ -120,11 +120,12 @@ export function Freshness() {
     let asked = 0; // for that release
     let missed = 0;
     let gone = false;
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined; // none while an ask is on its way
     const later = (ms: number) => {
       timer = setTimeout(ask, ms);
     };
     const ask = async () => {
+      timer = undefined;
       if (document.hidden || busy(path) || still.current) return later(LATER);
       const live = await askLive().catch(() => null);
       if (gone) return;
@@ -140,13 +141,24 @@ export function Freshness() {
       const page = await askPage().catch(() => null);
       if (gone) return;
       if (!page) return later(LATER * 2 ** Math.min(missed++, 4));
-      if (busy(path)) return later(LATER); // something was opened while it came
+      missed = 0;
+      // something was opened while it came, or Back is already on its way to another page
+      if (busy(path) || page.path !== location.pathname) return later(LATER);
       handOver(page);
       draw(() => router.refresh());
       const wait = AGAIN[asked++];
       if (wait) later(wait);
     };
     later(Math.random() * FIRST);
+    // the line is back, or someone looks again: the wait after a miss can be over
+    const again = () => {
+      if (!missed || !timer || document.hidden) return;
+      missed = 0;
+      clearTimeout(timer);
+      later(Math.random() * FIRST);
+    };
+    window.addEventListener("online", again);
+    document.addEventListener("visibilitychange", again);
     // Before React's router sees the click, so the browser follows the link itself and loads the new release.
     const follow = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.("a[href]");
@@ -159,6 +171,8 @@ export function Freshness() {
     return () => {
       gone = true;
       clearTimeout(timer);
+      window.removeEventListener("online", again);
+      document.removeEventListener("visibilitychange", again);
       window.removeEventListener("click", follow, true);
     };
   }, [client, outdated, path, router]);

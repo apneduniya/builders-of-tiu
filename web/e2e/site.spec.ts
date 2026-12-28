@@ -1161,6 +1161,99 @@ for (const why of [
     half.close();
   });
 
+// After a few misses the next try is 40 seconds away; nobody should have to wait for that
+for (const why of ["the line is back", "someone looks again"] as const)
+  test(`a board that kept missing its new data asks at once when ${why}`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto("./");
+    let works = false;
+    let broken = 0;
+    const caughtUp = await releaseOnBoard(page, (r, give) => {
+      if (works) return give();
+      broken++;
+      return r.abort();
+    });
+    await expect
+      .poll(async () => {
+        await page.clock.fastForward(10_000);
+        return broken;
+      })
+      .toBe(4);
+    works = true;
+    await page.clock.fastForward(3_000);
+    await page.evaluate(() => fetch("version.json").then((r) => r.text()));
+    expect(caughtUp()).toBe(false); // it was waiting
+    if (why === "the line is back")
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    else await away(page, 0);
+    await page.clock.fastForward(1_500);
+    await expect.poll(caughtUp).toBe(true);
+  });
+
+// Someone picks a profile that is slow to come, and then a release comes in. Next keeps the refresh until the profile is there,
+// and refreshes that one instead: nobody ever asks for what the board had ready (lib/page-data.ts)
+test("a board left while its new data came leaves nothing behind", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("./");
+  // the page writes down what happens to fetch: a second is soon over on a busy machine
+  await page.evaluate(() => {
+    const was = window.fetch;
+    let now = was;
+    const seen = { replaced: false, asItWas: () => now === was };
+    Object.defineProperty(window, "fetch", {
+      get: () => now,
+      set: (f) => {
+        seen.replaced ||= f !== was;
+        now = f;
+      },
+    });
+    Object.assign(window, { seen });
+  });
+  type Seen = { seen: { replaced: boolean; asItWas: () => boolean } };
+  const replaced = () =>
+    page.evaluate(() => (window as unknown as Seen).seen.replaced);
+  const asItWas = () =>
+    page.evaluate(() => (window as unknown as Seen).seen.asItWas());
+  let show = () => {};
+  const shown = new Promise<void>((ok) => {
+    show = ok;
+  });
+  let leaving = false;
+  await page.route("**/u/**", async (r) => {
+    leaving = true;
+    await shown;
+    await r.continue();
+  });
+  await page.getByRole("button", { name: /Find a student/ }).click();
+  await page.getByRole("dialog").getByRole("option").first().click();
+  await expect.poll(() => leaving).toBe(true);
+  await leaveMark(page);
+
+  let given = false;
+  await releaseOnBoard(page, async (_, give) => {
+    await give();
+    given = true;
+  });
+  await expect
+    .poll(async () => {
+      if (!given) await page.clock.fastForward(2_000);
+      return given;
+    })
+    .toBe(true);
+  await expect.poll(replaced).toBe(true); // ready for Next, which is busy
+  await page.clock.fastForward(1_000);
+  expect(await asItWas()).toBe(true);
+  show();
+  await page.waitForURL("**/u/**");
+  await expect(page.locator("main h1")).toBeVisible();
+  expect(await kept(page)).toBe(true); // Next went there, not the browser
+  expect(await asItWas()).toBe(true);
+});
+
 test("a tab catches up with a new release without a reload, and gives up politely", async ({
   page,
 }) => {
@@ -1168,14 +1261,32 @@ test("a tab catches up with a new release without a reload, and gives up politel
   await page.goto("method/");
   await leaveMark(page);
   let asked = 0;
+  let open = 0;
   page.on("request", (r) => {
-    if (forItself(r, "/method/")) asked++;
+    if (!forItself(r, "/method/")) return;
+    asked++;
+    open++;
   });
+  for (const over of ["requestfinished", "requestfailed"] as const)
+    page.on(over as "requestfinished", (r) => {
+      if (forItself(r, "/method/")) open--;
+    });
   await away(page, 120_000); // nothing new: left alone
   await page.waitForTimeout(500);
   expect(asked).toBe(0);
   await publish(page);
-  await away(page, 120_000);
+  // on a busy machine its first look can still be on its way, and then it doesn't look again
+  let heard = false;
+  page.on("response", async (r) => {
+    if (r.url().endsWith("/version.json"))
+      heard ||= (await r.json().catch(() => ({}))).version === "new";
+  });
+  await expect
+    .poll(async () => {
+      if (!heard) await away(page, 120_000);
+      return heard;
+    })
+    .toBe(true);
   await expect
     .poll(async () => {
       await page.clock.fastForward(2_000);
@@ -1186,6 +1297,8 @@ test("a tab catches up with a new release without a reload, and gives up politel
   for (let i = 0; i < 12; i++) {
     await page.clock.fastForward(10_000);
     await page.waitForTimeout(50);
+    // the clock would run past the 30 s an answer gets, and one given up is asked for again
+    await expect.poll(() => open).toBe(0);
   }
   expect(asked).toBeLessThanOrEqual(4);
   expect(await kept(page)).toBe(true);

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { askPage, handOver } from "./page-data";
 
 const g = globalThis as unknown as Record<string, unknown>;
@@ -7,60 +7,104 @@ const RSC = { "content-type": "text/x-component" };
 /** what went to the network, and what it says */
 let sent: string[] = [];
 let answer: () => Response | Promise<Response>;
+const network = async (input: RequestInfo | URL) => {
+  sent.push(String(input));
+  return answer();
+};
 
 beforeEach(() => {
+  jest.useFakeTimers();
   sent = [];
   answer = () => new Response("0:the page", { headers: RSC });
   g.window = globalThis;
   g.location = new URL("https://site.test/leetcode/?show=everyone");
-  g.fetch = async (input: RequestInfo | URL) => {
-    sent.push(String(input));
-    return answer();
-  };
+  g.fetch = network;
 });
 afterEach(() => {
+  jest.runAllTimers(); // no stand-in goes over to the next test
+  jest.useRealTimers();
   Object.assign(g, was);
 });
 
-/** Next's own requests: the page again, and a link being made ready. */
-const refresh = (path = "/leetcode/") =>
-  fetch(new URL(`${path}?show=everyone&_rsc=x`, "https://site.test"), {
-    headers: { rsc: "1", "next-router-state-tree": "tree" },
-  });
-const link = () =>
-  fetch(new URL("https://site.test/leetcode/?_rsc=y"), {
-    headers: {
-      rsc: "1",
-      "next-router-prefetch": "1",
-      "next-router-segment-prefetch": "/_tree",
-    },
-  });
+// what Next 16.5 sends, as a browser showed it
+const WHOLE =
+  '["",{"children":["__PAGE__",{},null,null,512]},null,"refetch",528]';
+const LINK =
+  '["",{"children":["__PAGE__",{},null,"refetch",512]},null,null,528]';
+const next = (tree: string, headers = {}) => ({
+  headers: {
+    rsc: "1",
+    "next-router-state-tree": encodeURIComponent(tree),
+    ...headers,
+  },
+});
+const at = (path: string) => new URL(`${path}_rsc=x`, "https://site.test");
+/** Next refreshing the page */
+const refresh = async () =>
+  (await fetch(at("/leetcode/?show=everyone&"), next(WHOLE))).text();
 
 test("the page is downloaded once: Next gets what the tab already has", async () => {
   handOver(await askPage());
   expect(sent).toEqual(["/leetcode/?_rsc"]);
-  expect(await (await refresh()).text()).toBe("0:the page");
+  expect(await refresh()).toBe("0:the page");
   expect(sent).toHaveLength(1);
+  expect(g.fetch).toBe(network);
   await refresh(); // the next one is a new question
   expect(sent).toHaveLength(2);
 });
 
-test("only the page's own refresh is answered; everything else goes out as before", async () => {
+test("only a refresh of this page is answered; everything else goes out as before", async () => {
   handOver(await askPage());
-  await link();
-  await refresh("/activity/");
-  await fetch("/feed-keys.json");
-  expect(sent).toHaveLength(4);
-  expect(await (await refresh()).text()).toBe("0:the page");
-  expect(sent).toHaveLength(4);
+  answer = () => new Response("0:network", { headers: RSC });
+  const here = at("/leetcode/?");
+  const others: [string, URL | string, RequestInit?][] = [
+    ["a link to this page", here, next(LINK)],
+    ["a link made ready", here, next(WHOLE, { "next-router-prefetch": "1" })],
+    ["a header we don't know", here, next(WHOLE, { "next-url": "/" })],
+    ["no tree", here, { headers: { rsc: "1" } }],
+    ["a tree that can't be read", here, next("[")],
+    ["another page", at("/activity/?"), next(WHOLE)],
+    ["another site", new URL("https://else.test/leetcode/"), next(WHOLE)],
+    ["the tab asking for itself", "/leetcode/?_rsc", { headers: { RSC: "1" } }],
+    ["a list", "/feed-keys.json"],
+  ];
+  for (const [what, url, init] of others)
+    expect(await (await fetch(url, init)).text(), what).toBe("0:network");
+  expect(sent).toHaveLength(1 + others.length);
+  expect(await refresh()).toBe("0:the page"); // and it was still there for the refresh
 });
 
-test("whoever wraps fetch in the meantime stays", async () => {
+test("a refresh that never asks leaves nothing behind: an old page is never given later", async () => {
+  handOver(await askPage());
+  jest.advanceTimersByTime(1_000);
+  expect(g.fetch).toBe(network);
+  answer = () => new Response("0:a newer page", { headers: RSC });
+  expect(await refresh()).toBe("0:a newer page");
+});
+
+test("a page is given only where it is from", async () => {
+  handOver(await askPage());
+  g.location = new URL("https://site.test/activity/"); // Back, before Next has drawn it
+  answer = () => new Response("0:network", { headers: RSC });
+  expect(await refresh()).toBe("0:network");
+  const activity = await fetch(at("/activity/?"), next(WHOLE));
+  expect(await activity.text()).toBe("0:network");
+});
+
+test("a second page takes the place of the first", async () => {
+  handOver(await askPage());
+  answer = () => new Response("0:the second", { headers: RSC });
+  handOver(await askPage());
+  expect(await refresh()).toBe("0:the second");
+  expect(g.fetch).toBe(network);
+});
+
+test("whoever wraps fetch in the meantime stays, and gets the network from then on", async () => {
   handOver(await askPage());
   const under = g.fetch as typeof fetch;
   const theirs = (...a: Parameters<typeof fetch>) => under(...a);
   g.fetch = theirs;
-  await refresh();
+  jest.advanceTimersByTime(1_000);
   expect(g.fetch).toBe(theirs);
   await refresh();
   expect(sent).toHaveLength(2);

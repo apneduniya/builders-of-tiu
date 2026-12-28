@@ -5,39 +5,68 @@
 
 /** An answer can take seconds: the first to ask after a release waits for the page to be drawn. Longer than this is never. */
 const PATIENCE = 30_000;
+/** Next asks within milliseconds of a refresh, 55 on a very slow phone. When it hasn't by now, it was doing something else. */
+const SOON = 1_000;
+
+/** A page's data, all of it, and which page it is. */
+export type PageData = { path: string; answer: Response };
 
 /** What this page shows now, as Next would ask for it. Fails when it doesn't arrive whole. */
-export async function askPage(): Promise<Response> {
+export async function askPage(): Promise<PageData> {
+  const path = location.pathname;
   // the empty _rsc goes with asking for the whole page: without it Next sends the request on a detour
-  const r = await fetch(`${location.pathname}?_rsc`, {
+  const answer = await fetch(`${path}?_rsc`, {
     headers: { RSC: "1" },
     signal: AbortSignal.timeout(PATIENCE),
   });
-  if (!r.ok || !r.headers.get("content-type")?.startsWith("text/x-component"))
-    throw new Error(`page: ${r.status}`);
-  await r.clone().arrayBuffer();
-  return r;
+  if (
+    !answer.ok ||
+    !answer.headers.get("content-type")?.startsWith("text/x-component")
+  )
+    throw new Error(`page: ${answer.status}`);
+  await answer.clone().arrayBuffer();
+  return { path, answer };
 }
 
-/** Gives Next this answer the next time it asks for this page, in place of a second download. */
-export function handOver(page: Response) {
-  const path = location.pathname;
-  const network = window.fetch;
-  let given = false;
-  const once = (input: RequestInfo | URL, init?: RequestInit) => {
+/** Next refreshing the page at `path`, and nothing else. Its tree says "refetch" at the top only when all of the page is asked
+ *  for again; a link says so further down. Anything this doesn't know goes to the network. */
+function isRefresh(path: string, input: RequestInfo | URL, init?: RequestInit) {
+  try {
     const asked = new Headers(init?.headers);
-    if (
-      given ||
-      !asked.has("RSC") ||
-      asked.has("Next-Router-Prefetch") || // a link being made ready
-      new URL(input instanceof Request ? input.url : input, location.href)
-        .pathname !== path
-    )
-      return network(input, init);
-    given = true;
-    // unless something else has put itself in between
-    if (window.fetch === once) window.fetch = network;
-    return Promise.resolve(page);
+    if ([...asked.keys()].join() !== "next-router-state-tree,rsc") return false;
+    const tree = decodeURIComponent(asked.get("next-router-state-tree") ?? "");
+    const url = new URL(String(input), location.href);
+    return (
+      url.origin === location.origin &&
+      url.pathname === path &&
+      location.pathname === path &&
+      JSON.parse(tree)[3] === "refetch"
+    );
+  } catch {
+    return false;
+  }
+}
+
+let putBack = () => {};
+
+/** Gives Next this page when it asks for it, in place of a second download: once, within a second, and only on the page it is
+ *  of. After that `fetch` is as it was. */
+export function handOver({ path, answer }: PageData) {
+  putBack(); // never two
+  const network = window.fetch;
+  let over = false;
+  const standIn = (input: RequestInfo | URL, init?: RequestInit) => {
+    if (over || !isRefresh(path, input, init)) return network(input, init);
+    end();
+    return Promise.resolve(answer);
   };
-  window.fetch = once as typeof fetch;
+  const end = () => {
+    over = true;
+    clearTimeout(timer);
+    // unless something else has put itself in between; then this only passes on
+    if (window.fetch === standIn) window.fetch = network;
+  };
+  const timer = setTimeout(end, SOON);
+  window.fetch = standIn as typeof fetch;
+  putBack = end;
 }
