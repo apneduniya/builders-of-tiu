@@ -387,11 +387,18 @@ async function site({ on = true, again = true, step = "3" } = {}) {
       put: async () => void change("release"),
     },
     DB: {
-      batch: async (all: unknown[]) => all.map(() => ({ results: [] })),
+      batch: (all: { first(): Promise<unknown> }[]) =>
+        Promise.all(
+          all.map(async (one) => ({
+            results: [await one.first()].filter(Boolean),
+          })),
+        ),
       prepare: (sql: string) => ({
         bind: (...v: string[]) => ({
           first: async () => {
-            if (sql.includes("rate")) return { count: 1 };
+            if (/\brate\b/.test(sql)) return { count: 1 };
+            // no code asked for, nothing found by instant-join
+            if (!/\bclaims\b/.test(sql)) return null;
             const id = v.at(-1)!;
             if (sql.startsWith("UPDATE claims")) change(id);
             return { github_id: id, person_id: id, login: id, v: 1 };
