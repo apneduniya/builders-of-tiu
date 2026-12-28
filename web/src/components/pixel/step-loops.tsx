@@ -1,13 +1,14 @@
 "use client";
 
 // Runs the page's endless pixel loops (flame, crown and egg emblems, the globe, the sleeping cat) at the cost of their
-// pictures, not of the screen's refresh. They are CSS animations of `visibility` in steps, which a browser can only run
-// by working out styles on every refresh, for every icon, even far below the fold: more work than the hero's river.
+// pictures, not of the screen's refresh.
 //
-// So an icon is only its first picture until it comes on screen (.px-loop in pixel.css). Then its CSS animations begin, and
-// this takes each one over: paused, then moved along only when its next picture is due, and only while on screen. The CSS
-// stays the one source of what loops and when, so new loops need nothing here, and without this script they simply run as
-// CSS.
+// An icon is only its first picture until it comes on screen (.px-loop in pixel.css). Then its CSS animation begins: a strip
+// of its pictures that moves one along at each step (loop-icon.tsx). This takes it over: paused, then moved along only when
+// its next picture is due, and only while on screen. The CSS stays the one source of what loops and when, so new loops need
+// nothing here, and without this script they simply run as CSS.
+// Chrome could move a strip by itself, for even less, but while any animation runs it holds every touch until the screen's
+// next refresh: about 10 ms, against a rest between pictures here.
 import { useEffect } from "react";
 import { InlineScript } from "@/components/site/inline-script";
 import { due, type Steps } from "./step-clock";
@@ -40,9 +41,8 @@ function stepped(animation: Animation, now: number): Loop | null {
       steps.push({ at: Math.round(computedOffset * duration), look: seen });
   }
   if (steps[0]?.at !== 0) return null;
-  // Icons go by the page's clock, not by when each of their parts began: Safari begins the pictures of an icon well before
-  // the one they take turns with, and it would then be empty for part of every round. It also keeps the whole page
-  // together: every tick catches the light at once, however far down it came on screen.
+  // Icons go by the page's clock, not by when each began, which keeps the whole page together: every tick catches the light
+  // at once, however far down it came on screen.
   // The parts of any other drawing start on the same frame, and one clock reading for all keeps them on one zero.
   const zero = effect.target?.closest(".px-loop")
     ? 0
@@ -76,6 +76,8 @@ export function StepLoops() {
       if (document.hidden) return;
       const now = performance.now();
       let next = Infinity;
+      // read all of them, then move those that are due: asked in between, the browser works out the styles again for each
+      const moves: [Loop, number][] = [];
       for (const home of onScreen)
         for (const loop of homes.get(home) ?? []) {
           // its element is gone or hidden, or motion was turned off: the browser has dropped it
@@ -87,10 +89,11 @@ export function StepLoops() {
           const { look, wait, time } = due(loop, now + 8);
           if (look !== null && look !== loop.shown) {
             loop.shown = look;
-            loop.animation.currentTime = time;
+            moves.push([loop, time]);
           }
           next = Math.min(next, wait);
         }
+      for (const [{ animation }, time] of moves) animation.currentTime = time;
       if (next < Infinity) timer = window.setTimeout(tick, Math.max(8, next));
     };
     const wake = () => {
@@ -104,7 +107,8 @@ export function StepLoops() {
         if (taken.has(animation)) continue;
         const loop = stepped(animation, now);
         const target = (animation.effect as KeyframeEffect | null)?.target;
-        const home = target?.closest("svg") ?? target;
+        const home =
+          target?.closest(".px-loop") ?? target?.closest("svg") ?? target;
         if (!loop || !home) continue;
         taken.add(animation);
         animation.pause();
@@ -132,13 +136,26 @@ export function StepLoops() {
         begun.clear();
       });
     };
+    // turning motion off ends them; when it is wanted again, the CSS begins new ones
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onCalm = () => {
+      for (const icon of document.querySelectorAll(".px-loop[data-on]"))
+        begin(icon);
+    };
+    calm.addEventListener("change", onCalm);
+
     const sight = new IntersectionObserver(
       (entries) => {
         for (const e of entries)
           if (e.isIntersecting) {
             onScreen.add(e.target);
             if (e.target.matches(".px-loop")) begin(e.target);
-          } else onScreen.delete(e.target);
+          } else {
+            onScreen.delete(e.target);
+            begun.delete(e.target);
+            // out of sight it is only its first picture again, with nothing kept for it
+            e.target.removeAttribute("data-on");
+          }
         wake();
       },
       { rootMargin: "80px" },
@@ -182,6 +199,7 @@ export function StepLoops() {
       arrivals.disconnect();
       document.removeEventListener("animationstart", onStart);
       document.removeEventListener("visibilitychange", wake);
+      calm.removeEventListener("change", onCalm);
       for (const a of document.getAnimations())
         if (taken.has(a) && a.playState === "paused") a.play();
     };

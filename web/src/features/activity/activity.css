@@ -479,11 +479,13 @@
   vertical-align: baseline;
 }
 .px-ev-h .px-em {
+  --w: 32px;
   width: 32px;
   height: 32px;
 }
 @media (max-width: 640px) {
   .px-ev-h .px-em {
+    --w: 24px;
     width: 24px;
     height: 24px;
   }

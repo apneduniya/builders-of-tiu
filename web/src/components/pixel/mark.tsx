@@ -1,8 +1,9 @@
 import { cn } from "@/lib/utils";
-import { LOOPS } from "./anim-loop";
+import { loops } from "./anim-loop";
 import { MARK_ANIM } from "./anim-marks";
 import { BRAND } from "./brand-data";
 import { animStyle, Frames } from "./frames";
+import { LoopIcon, Strip } from "./loop-icon";
 
 /**
  * A colour mark (GitHub, LeetCode, LinkedIn, website globe, the logo) that plays its hover motion
@@ -24,27 +25,39 @@ export function PixelMark({
   loop?: boolean;
 }) {
   const anim = MARK_ANIM[name];
-  const looping = Boolean(loop && LOOPS.has(name));
+  const base = BRAND[name].map(([fill, d]) => (
+    <path key={fill} fill={fill} d={d} />
+  ));
+  if (loop && loops(name))
+    return (
+      <LoopIcon
+        name={name}
+        size={size}
+        cells={12}
+        first={base}
+        rest={
+          <g className="px-ff">
+            <Strip frames={anim.frames} cells={12} />
+          </g>
+        }
+        label={label}
+        className={className}
+      />
+    );
   return (
     <svg
       viewBox="0 0 12 12"
       width={size}
       height={size}
       shapeRendering="crispEdges"
-      className={cn("px-spr px-anim", looping && "px-loop", className)}
-      data-anim={looping ? name : undefined}
+      className={cn("px-spr px-anim", className)}
       style={animStyle(anim)}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
       focusable="false"
     >
-      <Frames
-        anim={anim}
-        base={BRAND[name].map(([fill, d]) => (
-          <path key={fill} fill={fill} d={d} />
-        ))}
-      />
+      <Frames anim={anim} base={base} />
     </svg>
   );
 }
