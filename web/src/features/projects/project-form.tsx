@@ -487,6 +487,8 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
       className="px-pf-fill"
       onSubmit={(e) => {
         e.preventDefault();
+        // a chip is never left, so what was said about it before it was picked still stands, and the form would stop there
+        void form.validate("submit");
         void form.handleSubmit();
       }}
     >

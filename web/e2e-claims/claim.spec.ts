@@ -786,6 +786,41 @@ test.describe
       await context.close();
     });
 
+    test("Publish sends what is on the form now, not what was wrong with it before", async ({
+      page,
+    }) => {
+      let sent = 0;
+      await page.route("**/api/me/projects", (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        sent++;
+        return route.fulfill({
+          status: 503,
+          json: { error: "test", message: "Not this time." },
+        });
+      });
+      const open = async () => {
+        await page.goto(`projects/new/?repo=${owner.login}/repo-3`);
+        await expect(page.getByLabel("Name")).toHaveValue("repo-3");
+      };
+      const does = page.getByLabel("What it does, in one line");
+      const kind = page.getByRole("button", { name: "Study", exact: true });
+      // top to bottom: leaving the line checks the form, and nothing is picked yet
+      await open();
+      await does.fill("Shares lecture notes by course");
+      await kind.click();
+      await page.getByRole("button", { name: "Publish" }).click();
+      await expect.poll(() => sent).toBe(1);
+      await expect(page.getByText("Pick what it is for.")).toHaveCount(0);
+      // a line put right and sent with Enter, without leaving it
+      await open();
+      await does.fill("Hm");
+      await kind.click();
+      await expect(does).toHaveAttribute("aria-invalid", "true");
+      await does.fill("Shares lecture notes by course");
+      await does.press("Enter");
+      await expect.poll(() => sent).toBe(2);
+    });
+
     test("only a project you worked on can be added, and only once", async ({
       page,
       request,
