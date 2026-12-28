@@ -1,7 +1,7 @@
 // Scoring v0.3 commit filter (ADR 0006): which public commits count as building. Pure, so every rule is tested.
 // Only metadata is used: dates, line counts, the first line of the message and the committer's login. No code.
 
-import { countsAt, type PushLog } from "./pushes";
+import { countsFrom, type PushLog } from "./pushes";
 
 export type CommitMeta = {
   oid?: string;
@@ -57,12 +57,12 @@ export function classifyRepo(commits: CommitMeta[], opts: { isProfile: boolean; 
   const days = new Set<string>();
   const late: string[] = [];
   let moved = 0;
-  const shas = commits.map((c) => c.oid ?? "");
+  const countsAt = countsFrom(commits.map((c) => c.oid ?? ""), opts.log ?? null);
   let ok = 0;
   for (const [i, c] of commits.entries()) {
-    const at = countsAt(c.committedDate, i, shas, opts.log ?? null);
+    const at = countsAt(c.committedDate, i);
     const authored = c.author?.date ?? c.authoredDate;
-    if (countsAt(authored, i, shas, opts.log ?? null) !== authored) late.push(authored.slice(0, 10));
+    if (countsAt(authored, i) !== authored) late.push(authored.slice(0, 10));
     const why: Exclusion | null = opts.isProfile
       ? "profile"
       : c.committer?.user?.login?.endsWith("[bot]")

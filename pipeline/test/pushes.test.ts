@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { githubActive } from "../src/active";
 import { type CommitMeta, classifyRepo, provenDays } from "../src/activity";
-import { countsAt, type Push, type PushLog } from "../src/pushes";
+import { countsFrom, type Push, type PushLog } from "../src/pushes";
 import { lastOwnCommit } from "../src/score";
 import { fetchPushLog, type Repo } from "../src/sources/github";
 
@@ -21,7 +21,7 @@ const commit = (day: string, oid: string): CommitMeta => ({
 });
 
 describe("when a commit counts", () => {
-  const at = (day: string, i: number | null, shas: string[], l: PushLog | null) => countsAt(`${day}T10:00:00Z`, i, shas, l).slice(0, 10);
+  const at = (day: string, i: number | null, shas: string[], l: PushLog | null) => countsFrom(shas, l)(`${day}T10:00:00Z`, i).slice(0, 10);
 
   test("pushed within 14 days: the date written in it", () => {
     expect(at("2026-05-04", 0, ["a"], log([push("2026-05-04", "a")]))).toBe("2026-05-04");
@@ -66,6 +66,49 @@ describe("when a commit counts", () => {
     expect(at("2026-05-04", 0, ["a"], null)).toBe("2026-05-04");
     expect(at("2026-05-04", 0, ["a"], log([]))).toBe("2026-05-04");
     expect(at("2026-05-04", 0, ["a"], log([push("2026-08-02", "a")], false))).toBe("2026-05-04");
+  });
+  test("a repo's log is read once, not again for each commit", () => {
+    let read = 0;
+    const pushes = Array.from({ length: 500 }, (_, n): Push => ({ ...push("2026-05-04", `p${n}`), get at() { read++; return "2026-05-04T12:00:00Z"; } }));
+    const commits = Array.from({ length: 100 }, (_, n) => commit("2026-01-21", `c${n}`));
+    const a = classifyRepo(commits, { isProfile: false, repoCreatedAt: "2025-02-17T00:00:00Z", log: log(pushes) });
+    expect(a.moved).toBe(100);
+    expect(read).toBeLessThan(1_000);
+  });
+  test("searching the log gives what going through it push by push gives, whatever the log looks like", () => {
+    const DAY = 86_400_000;
+    /** The rules one after another, reading the whole log for every question. */
+    const plain = (written: string, i: number | null, shas: string[], { pushes, whole }: PushLog) => {
+      const t = Date.parse(written);
+      const soon = (p: Push) => Date.parse(p.at) >= t - DAY && Date.parse(p.at) <= t + 14 * DAY;
+      if (!pushes.length || pushes.some((p) => p.by === "own" && soon(p))) return written;
+      const upwards = [...pushes].reverse();
+      const left = (p: Push) => i !== null && shas.includes(p.after) && shas.lastIndexOf(p.after) <= i;
+      const since = (p: Push) => Date.parse(p.at) >= t - DAY;
+      const came = upwards.find(left) ?? upwards.find((p) => p.by !== "bot" && since(p)) ?? upwards.find(since) ?? pushes[0]!;
+      return soon(came) || (came === upwards[0] && !whole) ? written : came.at;
+    };
+    let seed = 7;
+    const random = (n: number) => (seed = (seed * 48_271) % 2_147_483_647) % n;
+    // whole days, so that dates repeat and fall exactly on the first and the last day that is soon enough
+    const day = (n: number) => new Date(Date.parse("2026-12-27T12:00:00Z") - n * DAY).toISOString();
+    let moved = 0;
+    for (let round = 0; round < 3_000; round++) {
+      const shas = Array.from({ length: random(10) }, (_, n) => `s${n}`);
+      if (shas.length > 2 && !random(4)) shas[1] = shas[2]!;
+      const ago = Array.from({ length: random(14) }, () => random(120));
+      if (random(4)) ago.sort((a, b) => a - b); // newest first, and now and then in no order
+      const pushes = ago.map((n): Push => ({ at: day(n), by: (["own", "other", "bot"] as const)[random(3)]!, before: "", after: random(2) ? `s${random(12)}` : "gone" }));
+      const l = log(pushes, !!random(2));
+      const search = countsFrom(shas, l);
+      for (let q = 0; q < 8; q++) {
+        const [written, i] = [day(random(150) - 10), shas.length && random(5) ? random(shas.length) : null];
+        const expected = plain(written, i, shas, l);
+        if (expected !== written) moved++;
+        if (search(written, i) !== expected) throw new Error(JSON.stringify({ written, i, shas, l, expected, got: search(written, i) }));
+      }
+    }
+    expect(moved).toBeGreaterThan(3_000);
   });
 });
 
