@@ -13,7 +13,7 @@ import { LEVELS, type Level, type Person, Snapshot as SnapshotSchema, type Snaps
 import { join } from "node:path";
 import { syncFavicons } from "./favicons";
 import { archiveFeed, buildFeed, type Feed } from "./feed";
-import { removedPaths } from "./removed";
+import { type Account, removedAccounts, removedPaths, withRenames } from "./removed";
 import { captureState, readStates, type StateDay, stateDir, writeState } from "./feed-state";
 import { bq, githubScore, leetcodeScore, levelKey, SCORING_VERSION } from "./score";
 import { githubStats, topRepos, why } from "./stats";
@@ -283,17 +283,31 @@ export function onePerAccount(people: PersonRaw[]): PersonRaw[] {
 }
 export const readPeople = async () => onePerAccount(await readJson<PersonRaw[]>(paths.people, []));
 
+/** Who Adarsh took off by hand: `hand` as written, `lists` with the names those accounts go by now. */
+export async function readRemovals(accounts: Account[]) {
+  const hand = { manual: await readYaml<Manual>(paths.manual, {}), suppress: await readYaml<string[]>(paths.suppress, []) };
+  const removed = removedAccounts(hand.manual, hand.suppress, accounts, await readJson<Record<string, string>>(paths.removedAccounts, {}));
+  return { hand, removed, lists: withRenames(hand.manual, hand.suppress, accounts, removed) };
+}
+export const accountsOf = (people: PersonRaw[], claims: ClaimsFile | null): Account[] => [
+  ...(claims?.claims ?? []).map((c) => ({ login: c.login, id: c.github_id })),
+  ...people.flatMap((p) => (p.github ? [{ login: p.key, id: p.github.user.id }] : [])),
+];
+
 /** Marks who has a photo. Nothing else in a snapshot depends on that, so nobody is scored a second time for it. */
 export function markPhotos(snapshot: Snapshot, avatars: Set<string>) {
   for (const p of snapshot.people) p.avatar = avatars.has(p.id);
 }
 
 async function main() {
-  const people = await readPeople();
+  const everyone = await readJson<PersonRaw[]>(paths.people, []);
+  const people = onePerAccount(everyone);
   const claimsFile = await readClaims();
   const loginOf = new Map(people.filter((p) => p.github).map((p) => [p.github!.user.id, p.key]));
-  const handSuppress = await readYaml<string[]>(paths.suppress, []);
-  const applied = applyClaims(claimsFile, await readYaml<Manual>(paths.manual, {}), handSuppress, loginOf);
+  // from everyone, not one entry per account: a name on the lists may be the old one
+  const { hand, removed, lists } = await readRemovals(accountsOf(everyone, claimsFile));
+  await writeJson(paths.removedAccounts, removed);
+  const applied = applyClaims(claimsFile, lists.manual, lists.suppress, loginOf);
   const { manual, suppress, claimed } = applied;
   // Tier 2: weeks of private commits verified through the GitHub App count 75% (ADR 0008)
   const privateWork = await readJson<PrivateWork>(privateWorkPath, {});
@@ -307,11 +321,11 @@ async function main() {
   // this finds who is listed; avatars are synced for exactly those people, then marked in it
   const { snapshot, ranks, avatarSources } = buildSnapshot(people, manual, suppress, now, history, new Set(), claimed);
   const listed = new Set(snapshot.people.map((p) => p.id));
-  await scrub(hdir, history, new Set([...new Set(history.flatMap((d) => Object.keys(d.ranks)))].filter((id) => !listed.has(id) && handSuppress.some((s) => s.toLowerCase() === id || `lc-${s.toLowerCase().replace(/^lc:/, "")}` === id))));
+  await scrub(hdir, history, new Set([...new Set(history.flatMap((d) => Object.keys(d.ranks)))].filter((id) => !listed.has(id) && lists.suppress.some((s) => s.toLowerCase() === id || `lc-${s.toLowerCase().replace(/^lc:/, "")}` === id))));
   const avatars = await syncAvatars(paths.avatars, avatarSources, now);
   markPhotos(snapshot, avatars);
   await writeJson(paths.snapshot, snapshot);
-  await writeJson(paths.removed, removedPaths(manual, handSuppress, listed));
+  await writeJson(paths.removed, removedPaths(hand.manual, hand.suppress, listed));
   // today's state joins the history before the feed compares days (feed-state.ts)
   const sdir = stateDir(paths.root);
   await writeState(sdir, snapshot.generatedAt.slice(0, 10), captureState(snapshot, people));
