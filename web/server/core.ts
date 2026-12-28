@@ -12,6 +12,8 @@ export interface Env {
   RELEASE_KEY?: string;
   /** set on the preview, which search engines must leave alone */
   PREVIEW?: string;
+  /** set to send every answer whole, also to a browser that has it (docs/OPERATIONS.md) */
+  SEND_WHOLE?: string;
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
   SESSION_KEY?: string;
