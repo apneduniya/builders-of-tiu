@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import {
   type APIRequestContext,
@@ -8,6 +9,7 @@ import {
   type Page,
   test,
 } from "@playwright/test";
+import { tagsOf } from "../server/tags-of";
 import { claimIndexOf } from "../src/lib/claim-index";
 import { displayName } from "../src/lib/format";
 import type { Release } from "../src/lib/release";
@@ -1274,6 +1276,38 @@ test.describe("what only the pipeline may do", () => {
       "api/join",
     ])
       expect.soft((await told(path)).keeps, path).toBe(false);
+  });
+
+  // what the build wrote down for each page it drew: throwing away by fewer tags than that would leave an old page
+  test("Cloudflare throws a page away by every tag it was really drawn from", () => {
+    const dir = join(__dirname, "../.next/server/app");
+    const metas = readdirSync(dir, { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".meta"));
+    let looked = 0;
+    for (const f of metas) {
+      const { headers } = JSON.parse(readFileSync(join(dir, f), "utf8")) as {
+        headers?: Record<string, string>;
+      };
+      const drawn = (headers?.["x-next-cache-tags"] ?? "")
+        .split(",")
+        // Next's own, by address; and the kept shared pages' (#174), which are only ever out of date together with "release"
+        .filter((t) => t && !/^(_N_T_|page:|shared$)/.test(t));
+      const name = f.replace(/\.meta$/, "").replace(/^index$/, "");
+      const path = `/${name}`.replace(
+        /([^/])$/,
+        /\.\w+$/.test(name) ? "$1" : "$1/",
+      );
+      const ours = tagsOf(path);
+      if (!ours) continue;
+      looked++;
+      expect(drawn.length, path).toBeGreaterThan(0);
+      expect(
+        drawn.filter((t) => !ours.includes(t)),
+        path,
+      ).toEqual([]);
+    }
+    expect(looked).toBeGreaterThan(8);
   });
 
   test("nobody outside can have pages drawn again", async ({ request }) => {

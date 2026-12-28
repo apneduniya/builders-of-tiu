@@ -1,6 +1,7 @@
 // The pipeline's pictures (photos, project covers, site icons) and the ones people add to their projects (uploads), kept in
 // the data bucket so a new one needs no deploy.
 import type { Env } from "./core";
+import { stepOf } from "./edge-cache";
 
 const PATH =
   /^\/(avatars|projects|favicons|uploads)\/[\w.-]+\.(webp|png|svg|ico|jpg)$/;
@@ -18,7 +19,7 @@ export async function picture(
   if (!PATH.test(pathname) || (req.method !== "GET" && req.method !== "HEAD"))
     return null;
   // where Cloudflare's cache is in front of us it keeps the photo (edge-cache.ts), and twice ten minutes would be twenty
-  const cache = env.EDGE_CACHE ? null : caches.default;
+  const cache = stepOf(env) > 1 ? null : caches.default;
   const hit = await cache?.match(req.url);
   if (hit) return hit;
   const file = pathname.slice(1);

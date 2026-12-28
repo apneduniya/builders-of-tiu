@@ -12,8 +12,13 @@ export interface Env {
   RELEASE_KEY?: string;
   /** set on the preview, which search engines must leave alone */
   PREVIEW?: string;
-  /** "1" where Cloudflare's cache is on in front of the Worker, always together with `cache.enabled` (server/edge-cache.ts) */
+  /** where Cloudflare's cache is on in front of the Worker, always together with `cache.enabled`: how much it keeps, "1" to
+   *  "3" (stepOf in server/edge-cache.ts) */
   EDGE_CACHE?: string;
+  /** a secret, set to have nothing kept any more, at once (docs/OPERATIONS.md) */
+  EDGE_CACHE_OFF?: string;
+  /** Next's own: when each tag last changed (open-next.config.ts) */
+  NEXT_TAG_CACHE_DO_SHARDED?: DurableObjectNamespace;
   /** this Worker, asked like a visitor asks it */
   WORKER_SELF_REFERENCE?: Fetcher;
   GITHUB_CLIENT_ID?: string;

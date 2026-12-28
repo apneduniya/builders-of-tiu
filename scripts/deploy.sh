@@ -83,7 +83,14 @@ publish() {
   timeout 120 bun "$BUILD/web/scripts/old-builds.ts" --bucket builders-of-tiu-cache --site "$SITE" --delete <<<"$was" || say "old builds stay for now: the next deploy tries again"
 }
 back() {
-  if wrangler rollback "$1" -y -m "the new version failed its live check"; then after="The version before it is back."; else after="Going back failed too: look at the site now."; fi
+  if wrangler rollback "$1" -y -m "the new version failed its live check"; then after="The version before it is back."; else after="Going back failed too: look at the site now."; return; fi
+  # it comes back with the pages Cloudflare kept of it, from before (web/server/edge-cache.ts): have them thrown away, once it is
+  # back everywhere
+  grep -q '"EDGE_CACHE"' "$BUILD/web/$CONFIG" || return 0
+  sleep 30
+  (set -a; . "${LIVE_ENV:-$HOME/.secrets/tiu-live-watch.env}"
+  curl -fsS -m 60 --retry 3 --retry-all-errors --retry-delay 5 -o /dev/null -X POST "$SITE/internal/release" -H 'Content-Type: application/json' -d '{}' \
+    -H @<(printf 'Authorization: Bearer %s' "$RELEASE_KEY")) || after="$after Old pages may show for up to an hour: redraw by hand (docs/OPERATIONS.md)."
 }
 
 main() {

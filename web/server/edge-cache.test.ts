@@ -13,7 +13,15 @@ import {
   spyOn,
   test,
 } from "bun:test";
-import { readFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   type Answer,
@@ -24,8 +32,9 @@ import {
   stopCounting,
 } from "../test/worker/edge";
 import { type Env, sessionCookies } from "./core";
-import { AGAIN, kept, SLOW, tagsOf } from "./edge-cache";
+import { AGAIN, kept, SLOW, stepOf, watched } from "./edge-cache";
 import { LiveBoard } from "./live";
+import { tagsOf } from "./tags-of";
 
 let next: (req: Request) => Promise<Response>;
 mock.module("../.open-next/worker.js", () => ({
@@ -59,7 +68,7 @@ afterAll(() => {
 });
 
 describe("what may be kept", () => {
-  const ask = (
+  const ask = async (
     path: string,
     {
       headers = {} as HeadersInit,
@@ -67,12 +76,16 @@ describe("what may be kept", () => {
       status = 200,
       method = "GET",
       ms = 100,
+      step = 3,
+      sure = true,
     } = {},
   ) =>
-    kept(
-      new Request(SITE + path, { method, headers }),
-      new Response(status === 304 ? null : "x", { status, headers: answer }),
-      ms,
+    (
+      await kept(
+        new Request(SITE + path, { method, headers }),
+        new Response(status === 304 ? null : "x", { status, headers: answer }),
+        { step, asked: Date.now() - ms, sure },
+      )
     ).headers;
 
   test.each([
@@ -91,8 +104,8 @@ describe("what may be kept", () => {
     ["/u/alice/p/a-repo/", "owner:alice,profiles,frame"],
     ["/u/alice/p/a-repo/opengraph-image", "owner:alice,profiles,frame"],
     ["/u/alice/e/1-x/", "owner:alice,profiles,frame,release"],
-  ])("%s, by the tags it is drawn from", (path, tags) => {
-    const h = ask(path);
+  ])("%s, by the tags it is drawn from", async (path, tags) => {
+    const h = await ask(path);
     expect(h.get(CDN)).toContain("max-age=3600");
     expect(h.get("cache-tag")).toBe(tags);
     // what Next tells a page and its data apart by
@@ -102,11 +115,80 @@ describe("what may be kept", () => {
     expect(h.get("cache-control")).toBe(NEXT);
   });
 
-  test("a photo for ten minutes, as before", () => {
-    const h = ask("/avatars/a-96.webp", {
-      answer: { "cache-control": "public, max-age=86400, s-maxage=600" },
-    });
+  const photo = {
+    answer: { "cache-control": "public, max-age=86400, s-maxage=600" },
+  };
+  test.each([
+    ["/avatars/a.b-c-96.webp", "owner:a.b-c"],
+    ["/uploads/a-b-0123456789abcdef.webp", "owner:a-b"],
+    ["/favicons/example.png", null],
+  ])("%s for ten minutes, as before; someone's own goes when their page does", async (path, tag) => {
+    const h = await ask(path, photo);
     expect(h.get(CDN)).toContain("max-age=600");
+    expect(h.get("cache-tag")).toBe(tag);
+  });
+
+  test("a step at a time: first three pages, then all of them, each for a minute; an hour only then", async () => {
+    const paths = ["/method/", "/hackathons/", "/", "/rows/github", "/u/a/"];
+    const at = (step: number) =>
+      Promise.all(paths.map(async (p) => (await ask(p, { step })).get(CDN)));
+    const minute = "public, max-age=60, must-revalidate";
+    const hour = "public, max-age=3600, must-revalidate";
+    const no = "no-store";
+    expect(await at(0)).toEqual([no, no, no, no, no]);
+    expect(await at(1)).toEqual([minute, minute, no, no, no]);
+    expect(await at(2)).toEqual([minute, minute, minute, minute, minute]);
+    expect(await at(3)).toEqual([hour, hour, hour, hour, hour]);
+    const picture = async (step: number) =>
+      (await ask("/avatars/a-96.webp", { ...photo, step })).get(CDN);
+    expect(await picture(1)).toBe(no);
+    expect(await picture(2)).toBe(minute);
+  });
+
+  test("the setting: a step by its number, and nothing for anything else or when the secret is set", () => {
+    const step = (EDGE_CACHE?: string, EDGE_CACHE_OFF?: string) =>
+      stepOf({ EDGE_CACHE, EDGE_CACHE_OFF } as Env);
+    expect(["1", "2", "3"].map((s) => step(s))).toEqual([1, 2, 3]);
+    expect([undefined, "", "0", "4", "yes", "33"].map((s) => step(s))).toEqual([
+      0, 0, 0, 0, 0, 0,
+    ]);
+    expect(step("3", "1")).toBe(0);
+  });
+
+  // found on disk, so one that is added later is in here by itself
+  const under = (dir: string, file: RegExp) =>
+    readdirSync(join(import.meta.dir, "..", dir), { recursive: true })
+      .map(String)
+      .filter((f) => file.test(f))
+      .sort();
+
+  test("no address of the API, even if one said it was for everyone", async () => {
+    const api = under("functions/api", /\.ts$/).map(
+      (f) => `/api/${f.replace(/\.ts$/, "").replace("[[path]]", "x")}`,
+    );
+    expect(api.length).toBeGreaterThan(12);
+    for (const p of [...api, "/api/live"])
+      for (const slash of ["", "/"])
+        expect((await ask(p + slash)).get(CDN), p).toBe("no-store");
+  });
+
+  test("of all the site's pages, these and no others: a new one isn't kept until someone says so", async () => {
+    const pages = under("src/app", /(page|route|opengraph-image)\.tsx?$/)
+      .map((f) =>
+        `/${f}`
+          .replace(/(page|route)\.tsx?$/, "")
+          .replace(/opengraph-image\.tsx$/, "opengraph-image")
+          // a list's address ends in its name
+          .replace(/(\.(json|xml|png))\/$/, "$1")
+          .replace(/\/\([^)]+\)/g, "")
+          .replace(/\[+[.\w]+\]+/g, "x"),
+      )
+      .sort();
+    const not: string[] = [];
+    for (const p of pages)
+      if ((await ask(p)).get(CDN) === "no-store") not.push(p);
+    expect(not).toEqual(NOT_KEPT);
+    expect(pages.length).toBeGreaterThan(not.length + 15);
   });
 
   const page = { "cache-control": NEXT };
@@ -127,6 +209,23 @@ describe("what may be kept", () => {
     ["private", "/", { answer: { "cache-control": "private" } }],
     ["no rule at all", "/", { answer: {} }],
     [
+      "an answer that doesn't say it is for everyone",
+      "/",
+      { answer: { "cache-control": "max-age=60" } },
+    ],
+    [
+      "one to be checked each time",
+      "/",
+      { answer: { "cache-control": "public, no-cache" } },
+    ],
+    [
+      "one that depends on something else",
+      "/",
+      { answer: { ...page, vary: "rsc, cookie" } },
+    ],
+    ["one that depends on anything", "/", { answer: { ...page, vary: "*" } }],
+    ["one whose tags couldn't be asked about", "/", { sure: false }],
+    [
       "a page Next is about to replace",
       "/",
       {
@@ -137,8 +236,61 @@ describe("what may be kept", () => {
     ["the adapter's own", "/", { headers: { "x-prerender-revalidate": "x" } }],
     ["a POST", "/", { method: "POST" }],
     ["one that took too long", "/", { ms: SLOW + 1 }],
-  ])("never %s", (_, path, how) => {
-    expect(ask(path, how).get(CDN)).toBe("no-store");
+  ])("never %s", async (_, path, how) => {
+    expect((await ask(path, how)).get(CDN)).toBe("no-store");
+  });
+
+  test("never one that began soon and ended late: it is stored at its end", async () => {
+    const asked = Date.now();
+    const slowly = new ReadableStream(
+      {
+        async pull(c) {
+          setSystemTime(asked + SLOW + 1);
+          c.enqueue(new TextEncoder().encode("whole"));
+          c.close();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const res = await kept(
+      new Request(`${SITE}/`),
+      new Response(slowly, { headers: page }),
+      { step: 3, asked },
+    );
+    setSystemTime();
+    expect(res.headers.get(CDN)).toBe("no-store");
+    expect(await res.text()).toBe("whole");
+  });
+
+  test("whether the tags could be asked: what the adapter swallows is noticed, and nothing else changes", async () => {
+    let down = false;
+    const env = {
+      NEXT_TAG_CACHE_DO_SHARDED: {
+        idFromName: (name: string) => ({ name }),
+        get: (id: object, where: object) => ({
+          getTagData: async (tags: string[]) => {
+            if (down) throw new Error("overloaded");
+            return { id, where, tags };
+          },
+        }),
+      },
+      RELEASE_KEY: KEY,
+    } as unknown as Env;
+    type Stub = { getTagData(tags: string[]): Promise<object> };
+    const read = (of: Env) => {
+      const tags = of.NEXT_TAG_CACHE_DO_SHARDED!;
+      const stub = tags.get(tags.idFromName("a"), { locationHint: "apac" });
+      return (stub as unknown as Stub).getTagData(["release"]);
+    };
+    const { env: seen, failed } = watched(env);
+    expect(seen.RELEASE_KEY).toBe(KEY);
+    expect(await read(seen)).toEqual(await read(env));
+    expect(failed()).toBe(false);
+    down = true;
+    await expect(read(seen)).rejects.toThrow("overloaded");
+    expect(failed()).toBe(true);
+    // one visit's trouble is not the next one's
+    expect(watched(env).failed()).toBe(false);
   });
 
   test("the two halves of the setting are never apart, and the live site has neither", () => {
@@ -146,7 +298,7 @@ describe("what may be kept", () => {
       const text = readFileSync(join(import.meta.dir, "..", name), "utf8");
       return [
         /^\s*"cache": \{ "enabled": true \}/m.test(text),
-        /^\s*"vars": .*"EDGE_CACHE": "1"/m.test(text),
+        /^\s*"vars": .*"EDGE_CACHE": "[123]"/m.test(text),
       ];
     };
     expect(config("wrangler.live.jsonc")).toEqual([true, true]);
@@ -156,12 +308,33 @@ describe("what may be kept", () => {
   });
 });
 
+/** Addresses under src/app that Cloudflare is told not to keep: x stands for any name. */
+const NOT_KEPT = [
+  "/api/new/",
+  "/claim/join/",
+  "/claim/join/opengraph-image",
+  "/claim/result/",
+  "/claim/result/opengraph-image",
+  "/claim/x/",
+  "/claim/x/opengraph-image",
+  "/hackathons/x/calendar.ics/",
+  "/internal/revalidate/",
+  "/me/",
+  "/me/opengraph-image",
+  "/pages.json",
+  "/projects/new/",
+  // only /rows/github and /rows/leetcode are
+  "/rows/x/",
+  "/version.json",
+  "/welcome/",
+];
+
 const PEOPLE = Array.from({ length: 40 }, (_, i) => `p${i}`);
 const BOARDS = ["/", "/leetcode/", "/activity/", "/students/"];
 type Shown = { kind: string; path: string; n: number; code: string };
 
 /** The site: what is true, what Next has drawn, the Worker, LiveBoard and the cache. */
-async function site({ on = true, again = true } = {}) {
+async function site({ on = true, again = true, step = "3" } = {}) {
   const clock = new Clock();
   const start = clock.now;
   let seed = 7;
@@ -208,7 +381,7 @@ async function site({ on = true, again = true } = {}) {
     SESSION_KEY: KEY,
     GITHUB_CLIENT_ID: "id",
     GITHUB_CLIENT_SECRET: "secret",
-    ...(on && { EDGE_CACHE: "1" }),
+    ...(on && { EDGE_CACHE: step }),
     DATA: {
       head: async () => ({}),
       put: async () => void change("release"),
@@ -369,8 +542,12 @@ async function site({ on = true, again = true } = {}) {
     slow: (ms: number) => {
       slowest = ms;
     },
+    env,
     deploy: () => {
       code = `v${Number(code.slice(1)) + 1}`;
+    },
+    rollback: () => {
+      code = `v${Number(code.slice(1)) - 1}`;
     },
   };
 }
@@ -464,6 +641,47 @@ describe("throwing copies away", () => {
     expect(quiet).toHaveBeenCalled();
   });
 
+  test("LiveBoard is down: the second time comes from the Worker itself", async () => {
+    const s = await site();
+    const later = spyOn(globalThis, "setTimeout").mockImplementation(((
+      go: () => void,
+      ms: number,
+    ) => s.clock.at(s.clock.now + ms, go)) as never);
+    s.env.LIVE = {
+      idFromName: () => "board",
+      get: () => ({ fetch: async () => new Response("", { status: 500 }) }),
+    } as never;
+    const purge = spyOn(s.edge, "purge");
+    await now(s, s.save("p1"));
+    expect(purge).toHaveBeenCalledTimes(1);
+    await wait(s, AGAIN);
+    later.mockRestore();
+    expect(purge).toHaveBeenCalledTimes(2);
+  });
+
+  test("the first step: a save of someone's own page costs none of the account's tries, a release does", async () => {
+    const s = await site({ step: "1" });
+    const purge = spyOn(s.edge, "purge");
+    await now(s, s.save("p1"));
+    await wait(s, 60_000);
+    for (const [o] of purge.mock.calls)
+      expect(o.tags!.some((t) => t.startsWith("owner:"))).toBe(false);
+    purge.mockClear();
+    await now(s, s.release(["p1"]));
+    expect(purge.mock.calls).toEqual([[{ tags: ["release"] }]]);
+  });
+
+  test("someone who leaves: their page is asked for anew by whoever comes next, near and far", async () => {
+    const s = await site();
+    for (const place of ["SIN", "CDG"]) await now(s, s.visit("/u/p1/", place));
+    await now(s, s.save("p1"));
+    for (const place of ["CDG", "SIN"]) {
+      const a = await now(s, s.visit("/u/p1/", place));
+      expect(a.shows.n).toBe(1);
+    }
+    expect(s.old).toEqual([]);
+  });
+
   test("nobody outside can ask for it", async () => {
     const s = await site();
     const purge = spyOn(s.edge, "purge");
@@ -534,6 +752,103 @@ test("turned off: no answer changes, nothing is thrown away, and the address isn
     body: "[]",
   });
   expect((await now(s, s.run(post))).status).toBe(404);
+});
+
+test("the secret: every copy is left behind at once, nothing new is kept, and nothing is owed", async () => {
+  const s = await site();
+  await now(s, s.visit("/"));
+  expect((await now(s, s.visit("/"))).from).toBe("near");
+  // a release whose purge Cloudflare refuses: the old page would stay
+  s.edge.refuse = true;
+  await now(s, s.release());
+  expect((await now(s, s.visit("/"))).shows.n).toBe(0);
+  // setting a secret makes a new version of the Worker and puts it live
+  s.env.EDGE_CACHE_OFF = "1";
+  s.deploy();
+  for (let i = 0; i < 3; i++) {
+    const a = await now(s, s.visit("/"));
+    expect([a.from, a.shows.n]).toEqual(["worker", 1]);
+    expect(a.headers.get("cache-control")).toBe(
+      "public, max-age=0, must-revalidate",
+    );
+  }
+  await wait(s, 60_000);
+  expect([...s.stored.keys()].sort()).toEqual(["site", "version"]);
+});
+
+test("a rollback brings that version's copies back: the redraw after it throws them away", async () => {
+  const s = await site();
+  await now(s, s.visit("/"));
+  await now(s, s.visit("/"));
+  s.deploy();
+  await now(s, s.release());
+  s.rollback();
+  expect((await now(s, s.visit("/"))).shows.n).toBe(0);
+  // what deploy.sh does then
+  await now(
+    s,
+    s.run(
+      new Request(`${SITE}/internal/release`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${KEY}` },
+        body: "{}",
+      }),
+    ),
+  );
+  expect((await now(s, s.visit("/"))).shows.n).toBe(1);
+});
+
+test("a rollback in the first two steps: without that redraw, right again within a minute", async () => {
+  const s = await site({ step: "2" });
+  await now(s, s.visit("/"));
+  s.deploy();
+  await now(s, s.release());
+  s.rollback();
+  await wait(s, 60_000);
+  expect((await now(s, s.visit("/"))).shows.n).toBe(1);
+});
+
+test("deploy.sh redraws after a rollback where the cache is on, and only there", () => {
+  const script = readFileSync(
+    join(import.meta.dir, "../../scripts/deploy.sh"),
+    "utf8",
+  );
+  const back = script.match(/^back\(\) \{\n[\s\S]*?^\}/m)![0];
+  const run = (config: string, rollback = "true") => {
+    const dir = mkdtempSync(join(tmpdir(), "back-"));
+    mkdirSync(join(dir, "web"));
+    writeFileSync(join(dir, "web", "c.jsonc"), config);
+    writeFileSync(join(dir, "env"), `RELEASE_KEY=${KEY}\n`);
+    const { stdout, exitCode } = Bun.spawnSync(
+      [
+        "bash",
+        "-c",
+        `set -euo pipefail
+wrangler() { echo "wrangler $1 $2"; ${rollback}; }
+sleep() { :; }
+curl() { echo "curl \${*: -1:1}" | sed 's/@.*/key/'; echo "$*" | grep -o 'POST [^ ]*'; }
+${back}
+back v1; echo "$after"`,
+      ],
+      {
+        env: {
+          ...process.env,
+          BUILD: dir,
+          CONFIG: "c.jsonc",
+          SITE,
+          LIVE_ENV: join(dir, "env"),
+        },
+      },
+    );
+    rmSync(dir, { recursive: true });
+    expect(exitCode).toBe(0);
+    return stdout.toString();
+  };
+  const on = '"vars": { "EDGE_CACHE": "1" }';
+  expect(run(on)).toContain(`POST ${SITE}/internal/release`);
+  expect(run("{}")).not.toContain("POST");
+  expect(run("{}")).toContain("The version before it is back.");
+  expect(run(on, "false")).not.toContain("POST");
 });
 
 /** An hour: a release every three minutes, saves, and visitors who come just when it is awkward. */
@@ -617,6 +932,38 @@ describe("an hour of releases, saves and visits", () => {
     await hour(s);
     expect(s.edge.purges.refused).toBeGreaterThan(0);
     expect(Math.max(0, ...s.old)).toBeLessThan(refused + 14_000);
+  });
+});
+
+describe("the worst that can happen", () => {
+  setDefaultTimeout(30_000);
+
+  test("throwing away never works, for the whole hour: in the second step old pages last a minute", async () => {
+    const s = await site({ step: "2" });
+    s.edge.refuse = true;
+    await hour(s);
+    expect(s.edge.purges.taken).toBe(0);
+    expect(s.old.length).toBeGreaterThan(0);
+    // a minute, and what was being drawn when the change came
+    expect(Math.max(...s.old)).toBeLessThan(60_000 + SLOW + 1_000);
+  });
+
+  test("one person saves 60 times in a minute, the most the API allows an hour: others wait seconds, not an hour", async () => {
+    const s = await site();
+    for (let i = 0; i < 60; i++)
+      s.clock.at(s.start + i * 1_000, () => void s.save("p1"));
+    // someone else changes something in the middle of it
+    s.clock.at(s.start + 45_000, () => void s.save("p2"));
+    for (let i = 0; i < 90; i++)
+      s.clock.at(
+        s.start + i * 1_000 + 500,
+        () => void s.visit(`/u/p${1 + (i % 2)}/`),
+      );
+    await wait(s, 120_000);
+    expect(s.edge.purges.refused).toBeGreaterThan(0);
+    expect(Math.max(0, ...s.old)).toBeLessThan(40_000);
+    expect((await now(s, s.visit("/u/p1/"))).shows.n).toBe(60);
+    expect((await now(s, s.visit("/u/p2/"))).shows.n).toBe(1);
   });
 });
 

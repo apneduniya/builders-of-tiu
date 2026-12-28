@@ -20,7 +20,14 @@ import * as fresh from "./functions/api/new";
 import * as posthog from "./functions/api/p/[[path]]";
 import * as visit from "./functions/api/visit";
 import { type Ctx, type Env, error } from "./server/core";
-import { forget, kept, PURGE, purgeAgain } from "./server/edge-cache";
+import {
+  forget,
+  kept,
+  PURGE,
+  purgeAgain,
+  stepOf,
+  watched,
+} from "./server/edge-cache";
 import { listen, tell } from "./server/live";
 import {
   isInternal,
@@ -171,7 +178,7 @@ async function answer(req: Request, env: Env, ctx: ExecutionContext) {
   }
   if (path === "/internal/release" && req.method === "POST")
     return goLive(req, env, ctx);
-  if (env.EDGE_CACHE && path === PURGE && req.method === "POST") {
+  if (stepOf(env) && path === PURGE && req.method === "POST") {
     const key = req.headers.get("authorization")?.replace(/^Bearer /, "");
     if (await sameKey(key ?? null, env.RELEASE_KEY))
       return purgeAgain(req, env, ctx);
@@ -186,9 +193,14 @@ async function answer(req: Request, env: Env, ctx: ExecutionContext) {
 export default {
   async fetch(req, env, ctx) {
     const asked = Date.now();
-    const given = await answer(req, env, ctx);
+    const step = stepOf(env);
+    const watch = step && req.method === "GET" ? watched(env) : null;
+    const given = await answer(req, watch?.env ?? env, ctx);
     if (given.webSocket) return given;
-    const res = env.EDGE_CACHE ? kept(req, given, Date.now() - asked) : given;
+    // also when nothing is kept (any more): an answer that doesn't say so could be
+    const res = env.EDGE_CACHE
+      ? await kept(req, given, { step, asked, sure: !watch?.failed() })
+      : given;
     if (!env.PREVIEW) return res;
     const hidden = new Response(res.body, res);
     hidden.headers.set("X-Robots-Tag", "noindex");

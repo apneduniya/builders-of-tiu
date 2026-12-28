@@ -18,7 +18,13 @@ When the new site doesn't answer properly, the version before it comes back by i
 
 Each deploy leaves its own copy of every page in the bucket `builders-of-tiu-cache`, about 475 MB. Once the live check has passed, `web/scripts/old-builds.ts` deletes the copies of builds that are not live, were not live just before, and have had no new file for 24 hours. If it isn't sure which those are it deletes nothing, and whatever goes wrong there, the deploy stands. You can still go back further than that: the pages are drawn again, so first visits are slow for a while. To see what would go, without deleting anything: `cd web && bun scripts/old-builds.ts --bucket builders-of-tiu-cache --site https://buildersof.tech` (needs `CLOUDFLARE_API_TOKEN`).
 
-**Cloudflare's cache in front of the Worker** (`web/server/edge-cache.ts`, ADR 0015) is on in the preview's config and off on the live site. It is two lines that belong together, `EDGE_CACHE` in `vars` and `"cache": { "enabled": true }`; a test holds them together. To turn it off, take out both and deploy. `copies not thrown away yet` in the Worker's log means Cloudflare refused: it is tried again by itself, and visitors get the page from before until it is taken. Where it is on, follow a rollback with a redraw, because the older version comes back with the copies it had:
+**Cloudflare's cache in front of the Worker** (`web/server/edge-cache.ts`, ADR 0015) is on in the preview's config and off on the live site. It is two lines that belong together, `EDGE_CACHE` in `vars` and `"cache": { "enabled": true }`; a test holds them together. `EDGE_CACHE` is a step: `"1"` keeps `/method/`, `/coding-at-tiu/` and `/hackathons/` for a minute, `"2"` every public page, list and picture for a minute, `"3"` the same for an hour. Something wrong (an old page that stays, someone else's page, a sign-in that fails)? Turn it off first and look afterwards. It takes no build, no copy made before is sent again, and it stays off through later deploys until the secret is deleted:
+```sh
+cd web
+echo 1 | bunx wrangler secret put EDGE_CACHE_OFF -c wrangler.site.jsonc   # off
+bunx wrangler secret delete EDGE_CACHE_OFF -c wrangler.site.jsonc         # on again, with no copies
+```
+`copies not thrown away yet` in the Worker's log means Cloudflare refused: it is tried again by itself, and visitors get the page from before until it is taken. A version that comes back brings the copies it had. `scripts/deploy.sh` redraws after a rollback of its own; after one by hand, do it yourself:
 ```sh
 curl -fsS -X POST https://buildersof.tech/internal/release -H 'Content-Type: application/json' -d '{}' -H @<(printf 'Authorization: Bearer %s' "$RELEASE_KEY")
 ```

@@ -2,7 +2,7 @@
 // between releases: a sleeping socket costs nothing, where a server-sent event stream would keep the object awake all day.
 // It says which release is live and nothing else; the tab then asks for its page again, like anyone.
 import type { Env } from "./core";
-import { AGAIN, PURGE } from "./edge-cache";
+import { AGAIN, PURGE, stepOf } from "./edge-cache";
 
 export const BOARD = "board";
 const VERSION = "version";
@@ -70,7 +70,7 @@ export class LiveBoard {
     const { storage } = this.ctx;
     const owed = await storage.list<number>({ prefix: OWED });
     // turned off since: there are no copies
-    if (!this.env.EDGE_CACHE) {
+    if (!stepOf(this.env)) {
       for (const k of owed.keys()) await storage.delete(k);
       return;
     }
@@ -78,16 +78,13 @@ export class LiveBoard {
     let wait = 0;
     if (due.length) {
       const site = await storage.get<string>(SITE);
-      const done = await this.env
-        .WORKER_SELF_REFERENCE!.fetch(`${site}${PURGE}`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${this.env.RELEASE_KEY}` },
-          body: JSON.stringify(due.map(([k]) => k.slice(OWED.length))),
-        })
-        .then(
-          (r) => r.ok,
-          () => false,
-        );
+      const done = await this.again(
+        `${site}${PURGE}`,
+        due.map(([k]) => k.slice(OWED.length)),
+      ).catch((e) => {
+        console.error("copies not thrown away again yet", e);
+        return false;
+      });
       if (!done) wait = REFUSED;
       // one that changed again meanwhile is still owed
       else
@@ -99,6 +96,15 @@ export class LiveBoard {
       await storage.setAlarm(
         Math.max(Math.min(...left) + AGAIN, Date.now() + wait),
       );
+  }
+
+  private async again(url: string, tags: string[]) {
+    const res = await this.env.WORKER_SELF_REFERENCE!.fetch(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${this.env.RELEASE_KEY}` },
+      body: JSON.stringify(tags),
+    });
+    return res.ok;
   }
 
   /** Tabs only listen. */
