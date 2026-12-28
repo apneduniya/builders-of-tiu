@@ -145,15 +145,20 @@
     clip-path: inset(50%);
   }
 }
-/* the panel hangs from the rail; on phones from the header, like the menu's list, but only as wide as itself */
-@media (min-width: 641px) {
+/* the panel hangs from the rail; up to 800px from the header, like the menu's list, but only as wide as itself */
+@media (min-width: 801px) {
   .px-hrail {
     position: relative;
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 800px) {
   .px-acct {
     top: calc(100% - 2px);
+    right: 26px;
+  }
+}
+@media (max-width: 640px) {
+  .px-acct {
     right: 18px;
   }
 }

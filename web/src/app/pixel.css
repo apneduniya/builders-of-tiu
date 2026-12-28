@@ -4631,7 +4631,7 @@ html[data-view="all"] .px-full {
     margin-left: 10px;
   }
 }
-@media (min-width: 641px) and (max-width: 960px) {
+@media (min-width: 801px) and (max-width: 960px) {
   .px-nav > a.l {
     --pad: 7px;
   }
@@ -4639,41 +4639,12 @@ html[data-view="all"] .px-full {
   .px-nav > a.l > .px-news {
     bottom: calc(50% + 9px);
   }
+}
+/* under the star's width the rail is only as wide as its buttons; up to 800px the links are in the menu */
+@media (min-width: 641px) and (max-width: 960px) {
   .px-hrail {
     width: auto;
     margin-left: 7px;
-  }
-}
-@media (min-width: 641px) and (max-width: 800px) {
-  .px-nav > a.l {
-    --pad: 5px;
-    font-size: 14px;
-  }
-  /* the 24px logo's foot sits higher */
-  .px-nav > a.l::after {
-    bottom: 10px;
-  }
-  .px-header .px-brand {
-    gap: 8px;
-    font-size: 17px;
-  }
-  .px-header .px-brand .px-spr {
-    width: 24px;
-    height: 24px;
-  }
-}
-@media (min-width: 641px) and (max-width: 700px) {
-  .px-bar {
-    gap: 8px;
-    padding-inline: 16px;
-  }
-  .px-nav > a.l {
-    --pad: 4px;
-    font-size: 13px;
-  }
-  .px-hrail {
-    gap: 6px;
-    margin-left: 6px;
   }
 }
 

@@ -1,10 +1,10 @@
-/* Phone menu (mobile-menu.tsx). Desktop keeps its text links and never shows the button. */
+/* The menu on phones and small tablets (mobile-menu.tsx). Wider screens keep the text links and never show the button. */
 .px-nav .px-mm-btn,
 .px-mm {
   display: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 800px) {
   /* every page link moves into the menu; search and profile stay in the bar */
   header .px-nav > a.l {
     display: none;
@@ -102,6 +102,12 @@
     place-items: center;
     width: 24px;
     height: 24px;
+  }
+}
+/* on the wider column edge */
+@media (min-width: 641px) and (max-width: 800px) {
+  .px-mm:not([hidden]) {
+    padding-inline: 24px;
   }
 }
 @keyframes px-mm-in {
