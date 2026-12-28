@@ -115,8 +115,9 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
 /**
  * The lists the browser fetches on its own (src/lib/query.ts), so the first to filter, search or open the settings doesn't
  * wait for one. Then, after a deploy or frame change, the two pages someone joining goes through: nothing else puts those
- * out of date. After the answer and one at a time: the pipeline waits for that answer, and one that fails is left for
- * whoever asks next, as it was.
+ * out of date. Last the pages people go to next, the menu's first. After the answer and one at a time: the pipeline
+ * waits for that answer, and one that fails, or that there is no time left for (Cloudflare stops this after 30 seconds), is
+ * left for whoever asks next, as it was.
  */
 async function drawLater(
   origin: string,
@@ -126,7 +127,8 @@ async function drawLater(
 ) {
   const lists = ["/rows/github/", "/search-index.json", "/claim-index.json"];
   const joining = frame ? ["/claim/join/", "/welcome/"] : [];
-  for (const p of [...lists, ...joining])
+  const linked = ["/activity/", "/projects/", "/students/"];
+  for (const p of [...lists, ...joining, ...linked])
     await pages
       .fetch(new Request(origin + p), env, ctx)
       .then((r) => r.text())
