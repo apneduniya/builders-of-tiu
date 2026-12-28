@@ -56,3 +56,36 @@ export function ownTagsOnly(tagCache: TagCache): TagCache {
     },
   };
 }
+
+/**
+ * newestPage (page-cache.ts) asks about a page, and then the adapter asks the same for its own check. The adapter remembers
+ * the answer for the rest of the request, but not that there was none, so Durable Objects that were down were waited for once
+ * more.
+ */
+export function askedOnce(tagCache: TagCache): TagCache {
+  // the adapter's own notes for one request; none outside one
+  type Notes = {
+    getStore():
+      | {
+          requestCache: {
+            getOrCreate(name: string): Map<string, Promise<boolean>>;
+          };
+        }
+      | undefined;
+  };
+  const notes = () =>
+    (globalThis as { __openNextAls?: Notes }).__openNextAls
+      ?.getStore()
+      ?.requestCache.getOrCreate("asked-once");
+  return {
+    ...tagCache,
+    hasBeenRevalidated(tags, lastModified) {
+      const asked = notes();
+      const question = `${lastModified} ${tags}`;
+      const answer =
+        asked?.get(question) ?? tagCache.hasBeenRevalidated(tags, lastModified);
+      asked?.set(question, answer);
+      return answer;
+    },
+  };
+}
