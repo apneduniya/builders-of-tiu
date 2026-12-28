@@ -343,12 +343,18 @@ export async function openUser(login: string): Promise<{ user: GitHubUser; count
 /** GitHub works out some things a while after a push, like a repo's languages. And a push while we were asking may be in one
  *  answer and not in another. So a repo pushed to this shortly before a fetch, or during it, is asked about again in the next. */
 const SETTLES = 10 * 60_000;
-const settled = (pushedAt: string | null, asked: number) => !!pushedAt && Date.parse(pushedAt) < asked - SETTLES;
+const settled = (pushedAt: string | null, asked: number, after = SETTLES) => !!pushedAt && Date.parse(pushedAt) < asked - after;
+/** Its languages seem to take GitHub longer at times: the checks in short.ts found old ones twice in the first day, both for
+ *  someone who had pushed an hour or two before. They go along in the question about the repos that moved, so asking for hours
+ *  costs little. */
+const LANGUAGES_SETTLE = 6 * 60 * 60_000;
 
 /** Whether the commits and languages we have of a repo still stand. A renamed repo is a new name, and a new one under an old
  *  name was made at another time. No count means GitHub had no answer. */
 const keeps = (o: Repo | undefined, r: Pick<Repo, "createdAt" | "pushedAt">, was: LastFetch): o is Repo =>
   !!o && o.createdAt === r.createdAt && o.pushedAt === r.pushedAt && settled(r.pushedAt, Date.parse(was.activity.fetchedAt)) && !!o.defaultBranchRef?.target?.history?.nodes;
+const keepsLanguages = (o: Repo | undefined, r: Pick<Repo, "createdAt" | "pushedAt">, was: LastFetch) =>
+  keeps(o, r, was) && settled(r.pushedAt, Date.parse(was.activity.fetchedAt), LANGUAGES_SETTLE);
 /** The same for the days of work in a repo: GitHub says the same about it, and no commit is older than the year we look at. */
 const keepsDays = (a: Activity["repos"][number] | undefined, as: string | undefined, since: number): a is Activity["repos"][number] =>
   !!a?.seen && !a.seen.fresh && a.seen.as === as && (!a.seen.from || Date.parse(a.seen.from) >= since);
@@ -365,7 +371,7 @@ export function checkKept(was: LastFetch, now: LastFetch): string[] {
     // no name now: GitHub couldn't count it this time
     if (!keeps(o, r, was) || r.defaultBranchRef?.name !== o.defaultBranchRef!.name) continue;
     if (!Bun.deepEquals(o.defaultBranchRef, r.defaultBranchRef)) wrong.add("commits");
-    if (!Bun.deepEquals(o.languages, r.languages)) wrong.add("languages");
+    if (keepsLanguages(o, r, was) && !Bun.deepEquals(o.languages, r.languages)) wrong.add("languages");
   }
   const had = new Map(was.activity.repos.map((a) => [a.repo, a]));
   for (const b of now.activity.repos) {
@@ -391,6 +397,7 @@ export async function reopenUser(login: string, was: LastFetch): Promise<{ user:
   if (!profile) throw new NotFound(login);
   if (profile.id !== was.user.id) return null;
   const old = new Map(was.user.repositories.nodes.map((r) => [r.name, r]));
+  const unsure = repos.filter((r) => !keepsLanguages(old.get(r.name), r, was));
   const moved = repos.filter((r) => {
     const o = old.get(r.name);
     const same = keeps(o, r, was);
@@ -400,7 +407,7 @@ export async function reopenUser(login: string, was: LastFetch): Promise<{ user:
   });
   const user = { ...profile, repositories: { totalCount, nodes: repos } };
   const listed = GitHubUser.parse(user);
-  return { user: listed, counted: Promise.all([countCommits(login, was.user.id, moved), readLanguages(moved)]).then(() => GitHubUser.parse(user)) };
+  return { user: listed, counted: Promise.all([countCommits(login, was.user.id, moved), readLanguages(unsure)]).then(() => GitHubUser.parse(user)) };
 }
 
 export const fetchUser = async (login: string): Promise<GitHubUser> => (await openUser(login)).counted;
