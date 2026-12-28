@@ -8,7 +8,7 @@ test("the page carries its CSS and starts its scripts itself", () => {
     "</head>",
   );
   expect(head).toBe(
-    '<html><head><link rel="preload" href="/f.woff2" as="font"/><style>.a{b:$&}</style><link rel="stylesheet" href="/a.css" data-precedence="next" disabled=""/>',
+    '<html><head><link rel="preload" href="/f.woff2" as="font"/><style>.a{b:$&}</style><link rel="stylesheet" href="/a.css" data-precedence="next" media="not all" disabled=""/>',
   );
   expect(body).toContain('[["/b.js"],["/r.js","_R_"]]');
   expect(body).not.toContain("<script src=");
