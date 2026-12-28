@@ -23,8 +23,6 @@ export function FeedDay({
   items: FeedItem[];
   /** what is new to this browser; the page's own HTML is marked by lib/seen.ts instead */
   fresh?: string[];
-  /** part of the page's HTML */
-  "data-first"?: true;
   /** the rest of a day that began in the step before */
   "data-rest"?: true;
 }) {

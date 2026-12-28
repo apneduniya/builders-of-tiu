@@ -64,13 +64,7 @@ export function MobileMenu({ stars }: { stars: string | null }) {
       >
         <PixelSprite name={open ? "close" : "menu"} size={18} />
       </button>
-      <div
-        ref={panel}
-        id={panelId}
-        className="px-mm"
-        data-open={open || undefined}
-        hidden={!open}
-      >
+      <div ref={panel} id={panelId} className="px-mm" hidden={!open}>
         {GROUPS.map((g) => (
           <div key={g.title} className="px-mm-g">
             <p className="px-mm-t">{g.title}</p>

@@ -335,7 +335,7 @@ def briefcase():
     # the lid opens on white paper
     lid = move(rows, lambda x, y, c: 1 <= y <= 5, 0, -1)
     lid[5] = "OWWWWWWWWWWO"
-    return {**pal, "W": "#FFFFFF"}, rows, [lid, lid, lid, rows], 80, 12
+    return {**pal, "W": "#FFFFFF"}, rows, [lid, lid, lid], 80, 12
 
 
 def shield():
@@ -354,7 +354,7 @@ def bubble():
         for x in (a, a + 1):
             g[3][x], g[5][x] = "W", "M"
         return rows_of(g)
-    return pal, rows, [up(2), up(5), up(8), rows], 85, 12
+    return pal, rows, [up(2), up(5), up(8)], 85, 12
 
 
 def leaf():

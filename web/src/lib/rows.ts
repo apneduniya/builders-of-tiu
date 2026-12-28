@@ -30,12 +30,6 @@ export function toRow(p: Person, on: BoardId): Row | null {
           ? `${n} of ${p.gh!.stats.projects} projects are live`
           : `${n} live with a link`,
     ),
-    parts: b.parts.map(({ key, label, points, max }) => ({
-      key,
-      label,
-      points,
-      max,
-    })),
     a: board === "gh" ? p.gh!.stats.projects : p.lc!.solved.total,
     b: board === "gh" ? p.gh!.stats.outsidePRs : p.lc!.rating,
     activity:

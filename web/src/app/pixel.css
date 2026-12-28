@@ -25,10 +25,8 @@
   --px-blue-wash: #eef2fe;
   --px-green: #2ea043;
   --px-fresh: #1a7f37; /* the same green, dark enough for white text: 5:1 */
-  --px-r-xl: 20px;
   --px-r-l: 14px;
   --px-r-m: 10px;
-  --px-gut: 16px;
   /* the page grid every wide page shares: a main column, then a 300px rail 40px to its right */
   --px-rail-w: 300px;
   /* the stepped 2px outline of the header's plates, in ink; put it on a box with a 2px margin */
@@ -91,14 +89,6 @@
 .px-spr:not([width]) {
   width: 1em;
   height: 1em;
-  flex: none;
-  image-rendering: pixelated;
-}
-.px-scene {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
   image-rendering: pixelated;
 }
 .px-meta {
@@ -109,7 +99,7 @@
 .px-cap {
   font: 500 12.5px var(--px-sans);
   color: var(--px-ink-3);
-  margin: 8px 0 0;
+  margin: 10px 0 0;
 }
 .px-sr {
   position: absolute;
@@ -127,18 +117,13 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-sizing: border-box;
   min-height: 40px;
   margin: 2px;
   padding: 0 18px;
-  border: 0;
-  border-radius: 0;
   box-shadow: var(--px-step);
   background: #fff;
   color: var(--px-ink);
   font: 500 15px var(--px-sans);
-  text-decoration: none;
-  cursor: pointer;
   transition:
     background-color var(--px-t),
     box-shadow var(--px-t);
@@ -155,7 +140,6 @@
   transform: translateY(1px);
 }
 .px-btn:focus-visible {
-  outline: 2px solid var(--px-blue);
   outline-offset: 4px;
 }
 .px-btn.dark {
@@ -200,7 +184,6 @@
 }
 .px-btn[disabled] {
   opacity: 0.6;
-  cursor: default;
 }
 .px-chip {
   display: inline-flex;
@@ -213,8 +196,6 @@
   background: #fff;
   color: var(--px-ink);
   font: 500 14px var(--px-sans);
-  text-decoration: none;
-  cursor: pointer;
   transition:
     background-color var(--px-t),
     scale var(--px-t-press) var(--px-ease-out);
@@ -250,7 +231,6 @@
   position: relative;
   isolation: isolate; /* the thumb sits under every label but over the rail */
   display: flex;
-  box-sizing: border-box;
   height: 40px;
   margin: 2px;
   background: var(--px-wash);
@@ -259,8 +239,6 @@
 }
 fieldset.px-tabs {
   min-width: 0;
-  padding: 0;
-  border: 0;
 }
 .px-tabs :is(a, label) {
   position: relative;
@@ -271,7 +249,6 @@ fieldset.px-tabs {
   padding: 0 14px;
   color: var(--px-ink-3);
   font-weight: 500;
-  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -309,10 +286,6 @@ fieldset.px-tabs {
 .px-tabs a:not(.on) small {
   background: var(--px-wash-2);
   color: var(--px-ink-2);
-}
-.px-tabs .px-spr {
-  width: 18px;
-  height: 18px;
 }
 /* brand marks are in colour; idle tabs show them in grey so only the current board carries colour */
 .px-tabs a:not(.on) .px-spr {
@@ -384,16 +357,7 @@ fieldset.px-tabs {
   font: 600 21px / 1 var(--px-display);
   letter-spacing: -0.03em;
   color: var(--px-ink);
-  text-decoration: none;
   white-space: nowrap;
-}
-/* 12 cells at 3px each: every cell of the logo is whole */
-.px-brand .px-spr {
-  width: 36px;
-  height: 36px;
-}
-.px-nav .sm {
-  display: none;
 }
 .px-nav {
   display: flex;
@@ -410,7 +374,6 @@ fieldset.px-tabs {
   padding: 0 var(--pad);
   color: var(--px-ink);
   font: 500 15px var(--px-sans);
-  text-decoration: none;
   white-space: nowrap;
 }
 .px-nav > a.l::after {
@@ -440,7 +403,6 @@ fieldset.px-tabs {
   }
 }
 .px-nav > a.l:focus-visible {
-  outline: 2px solid var(--px-blue);
   outline-offset: -2px;
 }
 /* "new since your last visit" (lib/seen.ts): the "You" tag's twin in the green of the Updated square */
@@ -500,12 +462,7 @@ fieldset.px-tabs {
   display: block;
   padding: 4px 0;
   color: var(--px-ink-2);
-  text-decoration: none;
   font-size: 15px;
-}
-.px-foot-in .px-brand .px-spr {
-  width: 36px;
-  height: 36px;
 }
 .px-foot-in .px-brand {
   gap: 12px;
@@ -530,7 +487,6 @@ fieldset.px-tabs {
   z-index: -2;
   top: 0;
   left: 0;
-  max-width: none;
   image-rendering: pixelated;
 }
 body:has(.px-run, [data-ledge]) .px-wall {
@@ -585,14 +541,12 @@ body:has(.px-run, [data-ledge]) .px-wall > .px-wall-mist {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin: 0;
   padding: 12px 16px 8px;
   color: #f6dfd0;
   font: 500 15px / 24px var(--px-sans);
 }
 /* what the site records, in the credit's own voice but smaller */
 .px-wall .px-foot-note {
-  margin: 0;
   padding: 0 16px 32px;
   color: #f6dfd0;
   font: 500 13px / 20px var(--px-sans);
@@ -629,22 +583,12 @@ body:has(.px-run, [data-ledge]) .px-wall > .px-wall-mist {
   font-variant-numeric: tabular-nums;
   color: var(--px-ink-3);
 }
-/* the smallest phones: two short lines without the dot between them, the square beside the first */
-@media (max-width: 359px) {
-  .px-kick {
-    align-items: baseline;
-  }
-  .px-kick .px-nw {
-    display: block;
-  }
-}
 .px-kick i {
   width: 8px;
   height: 8px;
   background: var(--px-green);
 }
 .px-intro h1 {
-  margin: 0;
   font: 600 clamp(38px, 4.6vw, 60px) / 1 var(--px-display);
   letter-spacing: -0.035em;
   text-wrap: balance;
@@ -712,10 +656,6 @@ html[data-in] [data-claim-card] {
     display: none;
   }
 }
-.px-claimlink b {
-  color: var(--px-ink);
-  font-weight: 550;
-}
 /* hero: the river scene, full width and behind the header (see components/pixel/river-sky.tsx). The scene reads its
    geometry from these variables: one scene pixel in CSS px, the horizon from the top, the ghat and the dissolving edge
    from the bottom. The figures stand on the ghat, so their offset follows the same numbers. */
@@ -771,10 +711,8 @@ body:has(.px-sky) .px-header {
 .px-sky-text {
   max-width: 640px;
   padding-top: 32px;
-  color: var(--px-ink);
 }
 .px-sky h1 {
-  margin: 0;
   font: 600 clamp(44px, 5vw, 68px) / 1 var(--px-display);
   letter-spacing: -0.035em;
   text-wrap: balance;
@@ -786,9 +724,6 @@ body:has(.px-sky) .px-header {
 }
 .px-sky-text .px-kick {
   margin: 18px 0 0;
-}
-.px-sky-text .px-kick .long {
-  color: inherit;
 }
 .px-sky-text .px-lede {
   max-width: 30em;
@@ -808,7 +743,6 @@ body:has(.px-sky) .px-header {
   margin-bottom: 6px;
   padding: 3px;
   background: var(--px-ink);
-  object-fit: cover;
   clip-path: polygon(
     3px 0,
     calc(100% - 3px) 0,
@@ -834,9 +768,6 @@ body:has(.px-sky) .px-header {
   grid-template-columns: repeat(3, 146px);
   align-items: end;
   gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .px-figs li {
   grid-row: 1;
@@ -860,8 +791,6 @@ body:has(.px-sky) .px-header {
   align-items: center;
   max-width: 100%;
   margin-bottom: 6px;
-  color: var(--px-ink);
-  text-decoration: none;
 }
 /* one plate per person: the name, then the score on an ink chip, inside a single 2px ink outline */
 .px-figs .plq {
@@ -1039,7 +968,6 @@ body:has(.px-sky[data-dark]) .px-header {
 }
 /* the buttons beside the switches are the header's plates: white, square, one stepped ink outline */
 .px-bhead .tools .px-chip {
-  box-sizing: border-box;
   height: 40px;
   min-height: 0;
   margin: 2px;
@@ -1070,7 +998,6 @@ body:has(.px-sky[data-dark]) .px-header {
 }
 .px-youchip .px-you {
   display: inline;
-  margin-left: 0;
 }
 .px-youchip .rk {
   font: 600 15px / 1 var(--px-mono);
@@ -1082,24 +1009,12 @@ body:has(.px-sky[data-dark]) .px-header {
   color: var(--px-ink-3);
   font-size: 13.5px;
 }
-.px-bqnote a {
-  color: var(--px-ink);
-}
-.px-bqnote .short {
-  display: none;
-}
 .px-status:empty {
   display: none;
 }
 .px-status {
-  margin: 0;
   font: 500 13px var(--px-sans);
   color: var(--px-ink-3);
-}
-.px-lb {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .px-lb > li {
   position: relative;
@@ -1190,7 +1105,6 @@ body:has(.px-sky[data-dark]) .px-header {
   grid-column: span 2;
 }
 .px-head a {
-  color: inherit;
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
@@ -1203,7 +1117,6 @@ body:has(.px-sky[data-dark]) .px-header {
   white-space: nowrap;
 }
 .px-head :is(.r, .wk) svg {
-  display: inline-block;
   margin-right: 5px;
   vertical-align: -1px;
 }
@@ -1255,12 +1168,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
 .px-lb .px-nm:focus-visible {
   outline: none;
 }
-.px-lb > li.me .px-row,
-.px-lb > li[data-me] .px-row {
-  --px-day0: #fff;
-  background: var(--px-blue-wash);
-  box-shadow: inset 3px 0 0 var(--px-blue);
-}
 /* level dividers inside the list */
 .px-band {
   display: flex;
@@ -1274,7 +1181,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   padding-top: 12px;
 }
 .px-band h3 {
-  margin: 0;
   font: 600 14px var(--px-sans);
 }
 .px-key {
@@ -1297,7 +1203,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   margin-left: auto;
   font: 500 13px var(--px-sans);
   font-variant-numeric: tabular-nums;
-  font-style: normal;
   color: var(--px-ink-3);
 }
 .px-rk {
@@ -1313,18 +1218,14 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   color: var(--px-ink);
 }
 .px-av {
-  display: block;
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  object-fit: cover;
 }
 .px-nm {
   display: grid;
   gap: 1px;
   min-width: 0;
-  color: inherit;
-  text-decoration: none;
 }
 .px-nm::after {
   content: "";
@@ -1344,9 +1245,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.px-nm b .px-you {
-  margin-left: 0;
 }
 /* Account marks after the name: grey in rows so they don't compete with it (colour stays on the
    profile, where they are links). Not links here; the whole row opens the profile. */
@@ -1399,8 +1297,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   display: grid;
   gap: 10px;
   margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
 }
 .px-climb li {
   position: relative;
@@ -1424,9 +1320,7 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
 }
 .px-climb a {
   overflow: hidden;
-  color: var(--px-ink);
   font-weight: 550;
-  text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1451,15 +1345,10 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
 }
 .px-you {
   display: none;
-  margin-left: 8px;
   padding: 1px 6px;
   background: var(--px-blue);
   color: #fff;
   font: 500 11px var(--px-pixel);
-  vertical-align: 2px;
-}
-.px-lb > li[data-me] .px-you {
-  display: inline;
 }
 .px-bqv {
   font: 600 17px var(--px-mono);
@@ -1531,11 +1420,9 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
 /* the plate let down under its button, like the account menu */
 .px-pop {
   position: fixed;
-  margin: 0;
   width: 250px;
   max-height: calc(100dvh - 16px);
   padding: 6px 0;
-  border: 0;
   background: #fff;
   box-shadow: var(--px-step);
 }
@@ -1565,7 +1452,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   flex: none;
   width: 16px;
   height: 16px;
-  margin: 0;
   border: 2px solid #111114;
   background: #fff;
   cursor: inherit;
@@ -1582,10 +1468,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   .px-box {
     appearance: auto;
   }
-}
-.px-pop .px-spr {
-  width: 18px;
-  height: 18px;
 }
 
 /* rail cards */
@@ -1613,9 +1495,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
     position: sticky;
     top: 46px;
   }
-}
-.px-rcard {
-  padding: 0;
 }
 .px-rcard h2,
 .px-sec h2 {
@@ -1648,7 +1527,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
 }
 /* the arrow after a text link (link-arrow.tsx): the link's own colour, clear of its underline */
 .px-la {
-  display: inline-block;
   margin-left: 4px;
   vertical-align: -4px;
 }
@@ -1663,27 +1541,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
 .px-fig {
   margin: 14px 0 0;
   font-size: 14.5px;
-}
-.px-sub3 {
-  margin: 0 0 4px;
-  font: 600 14px var(--px-sans);
-}
-.px-youc {
-  background: var(--px-ink);
-  color: #fff;
-}
-.px-youc > p {
-  color: #d4d4da;
-}
-.px-youc .big {
-  font: 450 52px / 1 var(--px-sans);
-  letter-spacing: -0.05em;
-}
-.px-youc .px-btn {
-  width: 100%;
-  margin-top: 16px;
-  background: #fff;
-  color: var(--px-ink);
 }
 .px-rail > section,
 .px-stick > section {
@@ -1713,7 +1570,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
 }
 .px-lvrow em {
   font: 500 14px var(--px-mono);
-  font-style: normal;
 }
 .px-share {
   position: absolute;
@@ -1722,45 +1578,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   max-width: calc(100% - 32px);
   height: 3px;
   background: var(--px-ink);
-}
-.px-sw {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 6px;
-  border-radius: 2px;
-}
-.px-su {
-  display: grid;
-  grid-template-columns: 28px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 0;
-  color: inherit;
-  text-decoration: none;
-}
-.px-su img,
-.px-su .px-av {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-}
-.px-su b {
-  display: block;
-  font-weight: 550;
-  font-size: 14px;
-}
-.px-d7 {
-  display: flex;
-  gap: 3px;
-}
-.px-d7 i {
-  width: 8px;
-  height: 8px;
-  background: #ebedf0;
-}
-.px-d7 i.on {
-  background: #2f9e4f;
 }
 /* This week: a column per day, a square per student. The day pointed at takes the caption's place. */
 .px-rcard h2.px-wkh {
@@ -1811,9 +1628,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .px-wkd li {
   display: grid;
@@ -1823,12 +1637,10 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   margin: 0 -5px;
 }
 .px-wkd svg {
-  display: block;
   margin: 4px 0 6px;
 }
 .px-wkd .n {
   font: 500 12px / 1 var(--px-mono);
-  color: var(--px-ink);
 }
 .px-wkd .d {
   font: 500 12px / 1.3 var(--px-sans);
@@ -1836,7 +1648,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
 }
 .px-wkd .px-cap {
   min-height: 3em;
-  margin-top: 10px;
   line-height: 1.5;
 }
 .px-wkd .t {
@@ -1868,7 +1679,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
 }
 /* always the card's full width: 43 squares to a line in the rail and on phones, 86 where the card is wider */
 .px-lcs svg {
-  display: block;
   width: 100%;
   height: auto;
 }
@@ -1893,8 +1703,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   display: flex;
   justify-content: space-between;
   margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
 }
 .px-lcs li span {
   display: flex;
@@ -1913,9 +1721,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   font: 500 15px / 1.3 var(--px-mono);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-}
-.px-lcs .px-cap {
-  margin-top: 10px;
 }
 .px-lcs :is(path, li) {
   transition: opacity var(--px-t);
@@ -1947,14 +1752,12 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   width: 124px;
   height: 124px;
   border-radius: 22px;
-  object-fit: cover;
 }
 .px-idname {
   overflow-wrap: anywhere; /* a name typed as one long word, on a small phone */
   grid-area: name;
 }
 .px-phead h1 {
-  margin: 0;
   font: 600 clamp(32px, 4vw, 48px) / 1.02 var(--px-display);
   letter-spacing: -0.035em;
 }
@@ -1989,14 +1792,11 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-sizing: border-box;
   height: 32px;
   margin: 2px;
   padding: 0 10px 0 8px;
   box-shadow: var(--px-step);
-  color: var(--px-ink);
   font: 500 14px var(--px-sans);
-  text-decoration: none;
   transition: background-color var(--px-t);
 }
 @media (hover: hover) {
@@ -2030,13 +1830,8 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
     padding: 0 8px;
   }
 }
-/* level, BQ and rank in one ruled strip. Level and BQ split the main column; the rank cell's divider sits in the
-   middle of the column gap, so its 20px padding puts "Rank" on the rail's left edge. */
 .px-stats {
   display: grid;
-  grid-template-columns:
-    minmax(0, 1fr) minmax(0, 1fr)
-    calc(var(--px-rail-w) + var(--px-col-gap) / 2);
   margin-top: 32px;
   border-top: 1px solid var(--px-ink);
   border-bottom: 1px solid var(--px-line);
@@ -2045,21 +1840,15 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding: 16px 20px 18px;
 }
 .px-stats > div + div {
   border-left: 1px solid var(--px-line);
-}
-.px-stats > div:first-child {
-  padding-left: 0;
 }
 .px-stats small {
   font-size: 13px;
   color: var(--px-ink-3);
 }
 .px-stats small a {
-  color: inherit;
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
@@ -2074,7 +1863,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
 }
 .px-stats .v em {
   font: 500 16px var(--px-mono);
-  font-style: normal;
   letter-spacing: 0;
   color: var(--px-ink-3);
 }
@@ -2082,8 +1870,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
    the same four lines at the same heights, so it reads across in one look. */
 .px-stats.px-glance {
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
 }
 .px-stats.px-glance > div {
   gap: 0;
@@ -2114,9 +1900,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
     var(--px-wash-2) var(--f, 0%)
   );
 }
-.px-glance .cells.lc i {
-  flex-basis: 0;
-}
 /* who they are in a sentence, with the view switch at the end of the line */
 .px-did {
   display: flex;
@@ -2131,7 +1914,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   flex: 1 1 0;
   min-width: 0;
   max-width: 68ch;
-  margin: 0;
   font-size: 18px;
   line-height: 32px;
   color: var(--px-ink-2);
@@ -2146,7 +1928,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   display: inline-block;
   margin: -3px 6px 0 2px;
   object-fit: contain;
-  vertical-align: middle;
 }
 .px-view {
   flex: none;
@@ -2160,10 +1941,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   padding: 12px 14px;
   border-left: 3px solid var(--px-blue);
   background: var(--px-blue-wash);
-  color: var(--px-ink);
-}
-.px-mine .px-spr {
-  flex: none;
 }
 .px-mine b {
   font-weight: 600;
@@ -2181,8 +1958,6 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
 /* a timeline (components/site/timeline.tsx, after HextaUI): the line is squares, like everything else drawn here */
 .px-tl {
   margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
 }
 .px-tl > li {
   position: relative;
@@ -2255,12 +2030,6 @@ html[data-view="all"] .px-full {
 .px-full > .px-step {
   margin-top: 26px;
 }
-.px-note {
-  margin: 10px 0 0;
-  color: var(--px-ink-2);
-  font-size: 13.5px;
-  line-height: 1.45;
-}
 /* the strip's level: the emblem stands on the cell's own edge, no fill, as tall as the numbers beside it */
 .px-stats .px-lv.big {
   height: 44px;
@@ -2277,7 +2046,6 @@ html[data-view="all"] .px-full {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin: 0;
   font: 400 13px var(--px-sans);
   color: var(--px-ink-3);
 }
@@ -2338,11 +2106,6 @@ html[data-view="all"] .px-full {
 .px-field .sq {
   display: grid;
   grid-template-columns: repeat(40, minmax(0, 1fr));
-}
-.px-field .lv {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .px-field .lv li {
   display: flex;
@@ -2483,7 +2246,6 @@ html[data-view="all"] .px-full {
   rotate: -90deg;
 }
 .px-field .who > * {
-  display: block;
   width: var(--face);
   height: var(--face);
   border-radius: 22%;
@@ -2815,8 +2577,6 @@ html[data-view="all"] .px-full {
 }
 .px-prt {
   margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
 }
 .px-prt li {
   display: grid;
@@ -2866,9 +2626,6 @@ html[data-view="all"] .px-full {
 .px-prt .bar i.on {
   background: var(--px-ink);
 }
-.px-prt a {
-  color: inherit;
-}
 /* rank over time (rank-chart.tsx): a row per place, a line per person, this person's in ink and ending at their photo */
 .px-race-now {
   display: inline-flex;
@@ -2893,9 +2650,6 @@ html[data-view="all"] .px-full {
 }
 .px-race .rows {
   grid-area: 1 / 1 / 2 / -1;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .px-race .rows li {
   position: absolute;
@@ -2986,9 +2740,6 @@ html[data-view="all"] .px-full {
 .px-race .who {
   position: relative;
   grid-area: 1 / 3 / 2 / 4;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .px-race .who li {
   position: absolute;
@@ -3152,8 +2903,6 @@ html[data-view="all"] .px-full {
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 32px 20px;
   margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
 }
 .px-proj {
   display: flex;
@@ -3178,7 +2927,6 @@ html[data-view="all"] .px-full {
   pointer-events: none;
 }
 .px-proj .shot > img {
-  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -3193,7 +2941,6 @@ html[data-view="all"] .px-full {
   margin: auto;
   border-radius: 50%;
   background: #fff;
-  color: var(--px-ink);
   box-shadow: 0 0 0 1px rgba(17, 17, 20, 0.14);
   transition: scale var(--px-t-press) var(--px-ease-out);
 }
@@ -3247,7 +2994,6 @@ html[data-view="all"] .px-full {
 }
 .px-proj h3 {
   display: -webkit-box;
-  margin: 0;
   overflow: hidden;
   font: 550 17px / 1.3 var(--px-sans);
   overflow-wrap: anywhere;
@@ -3255,9 +3001,6 @@ html[data-view="all"] .px-full {
   -webkit-box-orient: vertical;
 }
 /* one with a page of its own (lib/project-pages.ts) */
-.px-proj h3 a {
-  color: var(--px-ink);
-}
 @media (hover: hover) {
   .px-proj h3 a:hover {
     text-decoration: underline;
@@ -3288,8 +3031,6 @@ html[data-view="all"] .px-full {
   flex-wrap: wrap;
   gap: 4px 12px;
   margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
   font: 500 13px / 20px var(--px-sans);
   color: var(--px-ink-2);
 }
@@ -3322,7 +3063,6 @@ html[data-view="all"] .px-full {
 /* the button plate a size down: 40px, and 44px on phones */
 :is(.px-proj, .px-pj-intro) .open .px-chip {
   gap: 6px;
-  box-sizing: border-box;
   margin: 2px;
   padding: 0 10px;
   border: 0;
@@ -3480,7 +3220,6 @@ html[data-view="all"] .px-full {
   align-items: center;
   gap: 10px;
   padding: 6px 0;
-  font-size: 14.5px;
 }
 .px-capbar > span:first-child {
   display: flex;
@@ -3489,7 +3228,6 @@ html[data-view="all"] .px-full {
   color: var(--px-ink);
 }
 .px-capbar i {
-  display: block;
   height: 14px;
   border-radius: 3px;
   background: var(--px-ink);
@@ -3516,7 +3254,6 @@ html[data-view="all"] .px-full {
   list-style: none;
   cursor: pointer;
   font: 550 16.5px / 1.45 var(--px-sans);
-  color: var(--px-ink);
   -webkit-tap-highlight-color: transparent;
 }
 .px-faq summary::-webkit-details-marker {
@@ -3555,9 +3292,6 @@ html[data-view="all"] .px-full {
   max-width: 62ch;
   padding-bottom: 18px;
 }
-.px-faq details p {
-  margin: 0;
-}
 @media (prefers-reduced-motion: no-preference) {
   .px-faq details::details-content {
     block-size: 0;
@@ -3592,7 +3326,6 @@ html[data-view="all"] .px-full {
 .px-ver b {
   display: block;
   font: 600 28px / 1 var(--px-pixel);
-  color: var(--px-ink);
 }
 .px-ver time {
   display: block;
@@ -3654,7 +3387,6 @@ html[data-view="all"] .px-full {
   align-items: center;
   padding-left: 16px;
   color: var(--px-ink-3);
-  text-decoration: none;
   white-space: nowrap;
   font-size: 14.5px;
 }
@@ -3689,14 +3421,12 @@ html[data-view="all"] .px-full {
   display: block;
   padding: 10px 0;
   color: var(--px-ink-2);
-  text-decoration: none;
   font-size: 15.5px;
 }
 
 /* where chips and fields are plates like the buttons: settings, the claim screens and what they open. Red for undoing. */
 .px-plates .px-chip,
 .px-inp {
-  box-sizing: border-box;
   height: 40px;
   min-height: 0;
   margin: 2px;
@@ -3737,7 +3467,6 @@ html[data-view="all"] .px-full {
   display: block;
   margin-bottom: 6px;
   font: 500 14px var(--px-sans);
-  color: var(--px-ink);
 }
 .px-inp {
   width: calc(100% - 4px);
@@ -3846,9 +3575,6 @@ html[data-view="all"] .px-full {
   font: 500 14px var(--px-sans);
   color: var(--px-ink-3);
 }
-.px-msg.text-up {
-  color: var(--up);
-}
 .px-msg.text-destructive {
   color: #c10007;
 }
@@ -3908,7 +3634,6 @@ html[data-view="all"] .px-full {
   box-shadow: var(--px-step);
 }
 .px-fcard h1 {
-  margin: 0;
   font: 600 clamp(28px, 3.6vw, 40px) / 1.05 var(--px-display);
   letter-spacing: -0.035em;
 }
@@ -3927,8 +3652,6 @@ html[data-view="all"] .px-full {
   border-bottom: 1px solid var(--px-line);
 }
 .px-who .px-av {
-  width: 48px;
-  height: 48px;
   border-radius: 12px;
 }
 .px-who b {
@@ -3944,8 +3667,6 @@ html[data-view="all"] .px-full {
   display: grid;
   gap: 8px;
   margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
 }
 .px-ok li {
   display: flex;
@@ -4003,21 +3724,6 @@ html[data-view="all"] .px-full {
   text-wrap: balance;
 }
 
-/* settings: shadcn cards keep their logic; tokens below make them read as wash panels */
-.px-settings-head {
-  padding: 56px 0 28px;
-}
-.px-settings-head h1 {
-  margin: 0;
-  font: 600 clamp(40px, 6vw, 72px) / 0.98 var(--px-display);
-  letter-spacing: -0.035em;
-}
-.px-settings-head p {
-  margin: 14px 0 0;
-  color: var(--px-text);
-  font-size: 18px;
-}
-
 /* search dialog */
 /* header search opens the palette: its icon on a name plate like the podium's (white, one 2px outline with stepped
    corners). The same white plate at every hour, so its colours are fixed; only the outline turns white on a dark sky
@@ -4025,11 +3731,9 @@ html[data-view="all"] .px-full {
 /* every control in the rail (search, the star, Connect GitHub, your photo, the phone menu) is this one box, at every width:
    44px with its outline. Only the account control stretches. */
 .px-nav .px-hrail > :is(.px-find, .px-star, .px-connect, .px-me, .px-mm-btn) {
-  box-sizing: border-box;
   flex: none;
   width: 40px;
   height: 40px;
-  min-height: 0;
   margin: 2px;
   border: 0;
   border-radius: 0;
@@ -4047,8 +3751,6 @@ html[data-view="all"] .px-full {
 .px-find {
   display: grid;
   place-items: center;
-  padding: 0;
-  cursor: pointer;
   transition: background-color 0.15s;
 }
 .px-find .px-spr {
@@ -4090,7 +3792,6 @@ html[data-view="all"] .px-full {
   color: #fff;
   --brand-gh: #fff;
   font: 550 15px var(--px-sans);
-  text-decoration: none;
   transition: background-color var(--px-t);
 }
 @media (hover: hover) {
@@ -4178,9 +3879,7 @@ html[data-view="all"] .px-full {
   flex: 1;
   min-width: 0;
   height: 100%;
-  border: 0;
   outline: 0;
-  background: none;
   color: var(--px-ink);
   font: 500 17px var(--px-sans);
 }
@@ -4293,11 +3992,8 @@ html[data-view="all"] .px-full {
   place-items: center;
   width: 28px;
   height: 28px;
-  border: 0;
   border-radius: 8px;
-  background: none;
   color: var(--px-ink-3);
-  cursor: pointer;
 }
 .px-pal-row .rm:focus-visible {
   outline: 2px solid var(--px-blue);
@@ -4393,8 +4089,6 @@ html[data-view="all"] .px-full {
   .px-pal-cancel {
     display: block;
     padding: 10px 12px;
-    border: 0;
-    background: none;
     color: var(--px-ink-2);
     font: 500 15px var(--px-sans);
   }
@@ -4410,17 +4104,10 @@ html[data-view="all"] .px-full {
   .px-mhead {
     max-width: calc(100% - var(--px-rail-w) - var(--px-col-gap));
   }
-  .px-stats > div:last-child {
-    padding-left: 19px; /* 1px divider + 19px: "Rank" starts on the rail's edge */
-  }
 }
 @media (max-width: 980px) {
   .px-bgrid {
     grid-template-columns: 1fr;
-  }
-  /* with the rail stacked, there's no grid line to meet: back to even splits */
-  .px-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .px-foot-in {
     grid-template-columns: 1.7fr 1fr 1fr;
@@ -4510,20 +4197,6 @@ html[data-view="all"] .px-full {
     height: 72px;
     border-radius: 16px;
   }
-  .px-stats {
-    grid-template-columns: 1fr 1fr;
-  }
-  .px-stats > div:first-child {
-    grid-column: 1 / -1;
-    border-bottom: 1px solid var(--px-line);
-  }
-  .px-stats > div:nth-child(2) {
-    padding-left: 0;
-    border-left: 0;
-  }
-  .px-stats > div {
-    padding: 14px 14px 16px;
-  }
   .px-stats .v {
     font-size: 34px;
     white-space: nowrap;
@@ -4549,7 +4222,6 @@ html[data-view="all"] .px-full {
   /* two by two; with three facts, the last takes the line */
   .px-stats.px-glance {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-flow: row;
   }
   .px-stats.px-glance > div {
     grid-column: auto;
@@ -4712,8 +4384,6 @@ html[data-view="all"] .px-full {
   .px-rise {
     margin-top: 8px;
   }
-  .px-kick .long,
-  .px-bqnote .long,
   .px-claimlink {
     display: none;
   }
@@ -4737,9 +4407,6 @@ html[data-view="all"] .px-full {
   }
   html[data-in] .px-sky-text .px-kick {
     --kick: inline-flex;
-  }
-  .px-bqnote .short {
-    display: inline;
   }
   .px-sky {
     --hdr: 64px;
@@ -4902,7 +4569,6 @@ html[data-view="all"] .px-full {
 }
 /* links inside sentences are underlined, so they don't rely on colour alone (WCAG 1.4.1) */
 .px-page p a:not(.px-btn):not(.px-chip),
-.px-page .px-stats .px-meta a,
 .px-page .px-tip b a {
   text-decoration: underline;
   text-decoration-thickness: 1px;

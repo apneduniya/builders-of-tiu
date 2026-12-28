@@ -46,7 +46,6 @@ export function HoldButton({
     <button
       type="button"
       disabled={disabled}
-      aria-describedby="hold-hint"
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         start();
@@ -78,9 +77,7 @@ export function HoldButton({
         }}
       />
       <span className="relative">{children}</span>
-      <span id="hold-hint" className="sr-only">
-        Press and hold for a second to confirm
-      </span>
+      <span className="sr-only">Press and hold for a second to confirm</span>
     </button>
   );
 }

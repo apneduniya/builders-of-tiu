@@ -25,7 +25,6 @@
     "@pixel": "https://pixelui.dev/r/{name}.json",
     "@evilcharts": "https://evilcharts.com/r/{name}.json",
     "@hextaui": "https://hextaui.com/r/{name}.json",
-    "@detent": "https://detentui.com/r/{name}.json",
     "@reactbits": "https://reactbits.dev/r/{name}.json"
   }
 }

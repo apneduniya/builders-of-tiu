@@ -3,7 +3,6 @@
 
 export interface Env {
   DB: D1Database;
-  ASSETS: Fetcher;
   /** releases and pictures (ADR 0015) */
   DATA: R2Bucket;
   /** the tabs that are open (server/live.ts) */

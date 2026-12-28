@@ -8,8 +8,6 @@ export type FeedItem = FeedEvent & {
   claimed: boolean;
   /** the level on their main board (GitHub, else LeetCode), shown beside the name */
   personLevel: Level | null;
-  /** the board rank, to break ties between people on the same day */
-  rank: number | null;
 };
 
 export const itemOf = (e: FeedEvent, p: Person): FeedItem => ({
@@ -18,5 +16,4 @@ export const itemOf = (e: FeedEvent, p: Person): FeedItem => ({
   avatar: p.avatar,
   claimed: p.claimed,
   personLevel: (p.gh ?? p.lc)?.level ?? null,
-  rank: p.gh?.rank ?? null,
 });

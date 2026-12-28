@@ -45,7 +45,6 @@ const rowOf = (n: NewPerson, rank: number | null): Row => ({
   level: n.level,
   move: { d7: null, d30: null, d365: null, isNew: true },
   why: n.why,
-  parts: n.parts,
   a: n.projects,
   b: n.prs,
   activity: n.activity,

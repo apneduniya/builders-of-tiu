@@ -30,7 +30,6 @@ describe("snakeRoute", () => {
         for (const n of [189, 371]) {
           const grid = year(seed, density, n);
           const route = snakeRoute(grid);
-          if (route.length === SNAKE) continue;
           const seen = new Set(route.map((p) => p.x * 7 + p.y + p.x * 1000));
           const missed = grid.filter((v, i) => {
             const x = Math.floor(i / 7);

@@ -8,7 +8,6 @@ export const APP_INSTALL_URL = process.env.NEXT_PUBLIC_GITHUB_APP_SLUG
 export {
   COLLEGE,
   DEPARTMENTS,
-  finalYearClass,
   isTiu,
   MAX_PINS,
   yearFromClass,

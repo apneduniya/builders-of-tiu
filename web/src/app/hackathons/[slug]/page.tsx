@@ -114,7 +114,7 @@ export default async function HackathonPage({ params }: Params) {
                     </Link>
                   </span>
                 </div>
-                <ul className="px-hk-list">
+                <ul>
                   {others.map((o) => (
                     <EventRow key={o.e.slug} {...o} />
                   ))}

@@ -9,15 +9,9 @@
     "ignoreUnknown": true,
     "includes": [
       "**",
-      "!node_modules",
       "!src/generated",
       "!public/river",
       "!.open-next",
-      "!.next",
-      "!out",
-      "!dist",
-      "!build",
-      "!next-env.d.ts",
       "!.impeccable",
       "!.*-tmp.*",
       "!_*.mjs"
@@ -58,11 +52,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "src/components/ui/**",
-        "src/components/detent/**",
-        "src/lib/pixel/**"
-      ],
+      "includes": ["src/components/ui/**"],
       "linter": {
         "enabled": false
       }

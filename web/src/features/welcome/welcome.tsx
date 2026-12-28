@@ -135,7 +135,6 @@ function Honour({
       className="px-sky px-wl"
       data-ledge
       data-falling={falling || undefined}
-      suppressHydrationWarning
     >
       <RiverSky src={scene} />
       <div className="px-wrap px-sky-in">

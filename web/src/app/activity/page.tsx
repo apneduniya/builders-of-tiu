@@ -85,7 +85,7 @@ export default async function Activity() {
                 suppressHydrationWarning
               >
                 {byDay(first).map((d) => (
-                  <FeedDay key={d.date} {...d} data-first />
+                  <FeedDay key={d.date} {...d} />
                 ))}
                 {last && first.length < items.length && (
                   <Suspense fallback={<FeedMoreStatic total={items.length} />}>

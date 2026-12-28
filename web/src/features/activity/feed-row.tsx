@@ -266,7 +266,7 @@ export function FeedRow({
           className="px-av"
         />
       </Link>
-      <div className="px-fd-body">
+      <div>
         {/* divs, not p: the site underlines links in paragraphs (prose); these rows style their own links */}
         <div className="px-fd-top">
           {/* the claimed tick and the level's emblem ride after the name; the emblem plays on hover of the name */}
