@@ -568,22 +568,21 @@ test("looping icons play on screen, one whole picture at a time, and stand still
   // far down the page nothing has begun, and only the first picture is there
   const last = icons.last();
   await expect(last).not.toHaveAttribute("data-on");
-  await expect(last.locator(".px-ff").first()).toHaveCSS("display", "none");
-  await expect(last.locator(".px-fb")).toHaveCSS("visibility", "visible");
+  await expect(last.locator(".px-ff")).toHaveCSS("display", "none");
+  await expect(last.locator("svg")).toHaveCSS("transform", "none");
 
   await last.scrollIntoViewIfNeeded();
   await expect(last).toHaveAttribute("data-on");
   const seen = await last.evaluate(
     (icon) =>
-      new Promise<number[][]>((done) => {
-        const parts = [...icon.querySelectorAll(".px-fb, .px-ff")];
-        const seen: number[][] = [];
+      new Promise<number[]>((done) => {
+        const strip = icon.querySelector("svg") as SVGSVGElement;
+        const seen: number[] = [];
         const until = performance.now() + 3500; // a little over one round
         const look = () => {
-          const now = parts.flatMap((p, i) =>
-            getComputedStyle(p).visibility === "visible" ? [i] : [],
-          );
-          if (`${now}` !== `${seen.at(-1)}`) seen.push(now);
+          const { m41 } = new DOMMatrix(getComputedStyle(strip).transform);
+          const now = Math.abs(m41) / 18; // a picture and the gap after it
+          if (now !== seen.at(-1)) seen.push(now);
           if (performance.now() < until) requestAnimationFrame(look);
           else done(seen);
         };
@@ -591,62 +590,78 @@ test("looping icons play on screen, one whole picture at a time, and stand still
       }),
   );
   expect(seen.length).toBeGreaterThan(4);
-  expect(seen.filter((now) => now.length !== 1)).toEqual([]);
+  expect(seen.filter((n) => !Number.isInteger(n) || n < 0 || n > 10)).toEqual(
+    [],
+  );
+
+  // it is still at once when motion is turned off, and goes on after
+  const moving = () =>
+    last.evaluate((i) => i.getAnimations({ subtree: true }).length);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(moving).toBe(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(moving).toBe(1);
+
+  // and it stops once it is out of sight
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(last).not.toHaveAttribute("data-on");
 });
 
-// Safari begins an icon's pictures some time before the one they take turns with. No other browser does, so it is done here.
-test("icons keep one clock: whole when their parts begin apart, and together down the page", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    const all = Element.prototype.getAnimations;
-    Element.prototype.getAnimations = function (options) {
-      const found = all.call(this, options);
-      if (this.matches(".px-loop"))
-        for (const a of found) {
-          const part = (a.effect as KeyframeEffect).target;
-          if (part?.matches(".px-ff") && a.playState === "running")
-            a.startTime = Number(document.timeline.currentTime) - 640;
-        }
-      return found;
-    };
-  });
-  await page.goto("./activity/");
-  const icons = page.locator("main .px-loop[data-anim='top']");
-  await expect(icons.first()).toHaveAttribute("data-on");
-  await page.waitForTimeout(700); // the next ones begin at another moment
-  await icons.nth(1).scrollIntoViewIfNeeded();
-  await expect(icons.nth(1)).toHaveAttribute("data-on");
-  await icons.first().evaluate((icon) => {
-    // both on screen for the comparison, wherever the rows are
-    const row = icon.closest("li") as HTMLElement;
-    row.style.cssText = "position:fixed;top:80px;left:0;z-index:99";
-  });
-  const seen = await icons.evaluateAll(
-    (all) =>
-      new Promise<string[]>((done) => {
-        const seen = new Set<string>();
-        const until = performance.now() + 3500;
-        const look = () => {
-          const [one, two] = all
+// Chrome moves the strips by itself. Safari would work out styles on every refresh to do it, so there the page moves them
+// (step-loops.tsx): here Chrome is made to look like it.
+for (const itself of [true, false])
+  test(`icons go by the page's clock, together down the page, ${itself ? "moved by the browser" : "moved by the page"}`, async ({
+    page,
+  }) => {
+    if (!itself)
+      await page.addInitScript(() => {
+        delete (Navigator.prototype as { userAgentData?: unknown })
+          .userAgentData;
+      });
+    await page.goto("./activity/");
+    const icons = page.locator("main .px-loop[data-anim='top']");
+    await expect(icons.first()).toHaveAttribute("data-on");
+    await page.waitForTimeout(700); // the next ones begin at another moment
+    await icons.nth(1).scrollIntoViewIfNeeded();
+    await expect(icons.nth(1)).toHaveAttribute("data-on");
+    await icons.first().evaluate((icon) => {
+      // both on screen for the comparison, wherever the rows are
+      const row = icon.closest("li") as HTMLElement;
+      row.style.cssText = "position:fixed;top:80px;left:0;z-index:99";
+    });
+    await expect(icons.first()).toHaveAttribute("data-on");
+    const states = await icons.evaluateAll((all) =>
+      all
+        .slice(0, 2)
+        .flatMap((i) => i.getAnimations({ subtree: true }))
+        .map((a) => a.playState),
+    );
+    expect(states).toEqual(
+      itself ? ["running", "running"] : ["paused", "paused"],
+    );
+    const seen = await icons.evaluateAll(
+      (all) =>
+        new Promise<string[]>((done) => {
+          const strips = all
             .slice(0, 2)
-            .map((icon) =>
-              [...icon.querySelectorAll(".px-fb, .px-ff")]
-                .flatMap((p, i) =>
-                  getComputedStyle(p).visibility === "visible" ? [i] : [],
-                )
-                .join("+"),
+            .map((icon) => icon.querySelector("svg") as SVGSVGElement);
+          const seen = new Set<string>();
+          const until = performance.now() + 3500;
+          const look = () => {
+            seen.add(
+              strips
+                .map((s) => new DOMMatrix(getComputedStyle(s).transform).m41)
+                .join(" "),
             );
-          seen.add(`${one} ${two}`);
-          if (performance.now() < until) requestAnimationFrame(look);
-          else done([...seen]);
-        };
-        look();
-      }),
-  );
-  expect(seen.length).toBeGreaterThan(4);
-  expect(seen.filter((s) => !/^(\d+) \1$/.test(s))).toEqual([]);
-});
+            if (performance.now() < until) requestAnimationFrame(look);
+            else done([...seen]);
+          };
+          look();
+        }),
+    );
+    expect(seen.length).toBeGreaterThan(4);
+    expect(seen.filter((s) => !/^(-?\d+) \1$/.test(s))).toEqual([]);
+  });
 
 test("a press before the page's scripts have started still counts @phone", async ({
   page,

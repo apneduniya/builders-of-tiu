@@ -1960,9 +1960,8 @@ a.px-fd-who:is(:active, [data-opening]) .px-fd-nm,
   vertical-align: calc((0.7em - 32px) / 2);
 }
 @media (max-width: 900px) {
-  .px-phead .claimed svg {
-    width: 24px;
-    height: 24px;
+  .px-phead .claimed .px-loop {
+    --w: 24px;
   }
   .px-phead .claimed .px-tick {
     vertical-align: calc((0.7em - 24px) / 2);
@@ -5071,7 +5070,7 @@ html[data-view="all"] .px-full {
 }
 
 /* the small endless loops are only their first picture until step-loops.tsx finds them on screen */
-html[data-loops="held"] .px-loop:not([data-on]) .px-fb {
+html[data-loops="held"] .px-loop:not([data-on]) > svg {
   animation: none;
 }
 html[data-loops="held"] .px-loop:not([data-on]) .px-ff {

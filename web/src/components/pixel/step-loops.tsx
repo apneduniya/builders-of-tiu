@@ -1,13 +1,15 @@
 "use client";
 
 // Runs the page's endless pixel loops (flame, crown and egg emblems, the globe, the sleeping cat) at the cost of their
-// pictures, not of the screen's refresh. They are CSS animations of `visibility` in steps, which a browser can only run
-// by working out styles on every refresh, for every icon, even far below the fold: more work than the hero's river.
+// pictures, not of the screen's refresh.
 //
-// So an icon is only its first picture until it comes on screen (.px-loop in pixel.css). Then its CSS animations begin, and
-// this takes each one over: paused, then moved along only when its next picture is due, and only while on screen. The CSS
-// stays the one source of what loops and when, so new loops need nothing here, and without this script they simply run as
-// CSS.
+// An icon is only its first picture until it comes on screen (.px-loop in pixel.css). Then its CSS animation begins: a strip
+// of its pictures that moves one along at each step (loop-icon.tsx). Chrome moves a painted strip without the page's main
+// thread, so there it runs on, and ends when the icon leaves the screen. Safari works out styles on every refresh for
+// as long as such an animation runs, so there, and wherever we can't tell, this takes it over: paused, then moved along only
+// when its next picture is due, and only while on screen. So it does everywhere with the loops that show and hide their
+// parts, like the cat. The CSS stays the one source of what loops and when, so new loops need nothing here, and without
+// this script they simply run as CSS.
 import { useEffect } from "react";
 import { InlineScript } from "@/components/site/inline-script";
 import { due, type Steps } from "./step-clock";
@@ -20,6 +22,9 @@ declare global {
     __loops?: number;
   }
 }
+
+/** Chrome and the browsers made from it: the only ones that move a strip in steps off the main thread */
+const movesItself = () => "userAgentData" in navigator;
 
 type Loop = Steps & { animation: Animation; shown: string | null };
 
@@ -40,9 +45,8 @@ function stepped(animation: Animation, now: number): Loop | null {
       steps.push({ at: Math.round(computedOffset * duration), look: seen });
   }
   if (steps[0]?.at !== 0) return null;
-  // Icons go by the page's clock, not by when each of their parts began: Safari begins the pictures of an icon well before
-  // the one they take turns with, and it would then be empty for part of every round. It also keeps the whole page
-  // together: every tick catches the light at once, however far down it came on screen.
+  // Icons go by the page's clock, not by when each began, which keeps the whole page together: every tick catches the light
+  // at once, however far down it came on screen.
   // The parts of any other drawing start on the same frame, and one clock reading for all keeps them on one zero.
   const zero = effect.target?.closest(".px-loop")
     ? 0
@@ -64,6 +68,8 @@ export function StepLoops() {
       document.documentElement.removeAttribute("data-loops");
       return;
     }
+    // if this starts so late that HOLD let the loops go, they wait for the screen again
+    document.documentElement.setAttribute("data-loops", "held");
     const homes = new WeakMap<Element, Set<Loop>>();
     const taken = new WeakSet<Animation>();
     const onScreen = new Set<Element>();
@@ -102,7 +108,8 @@ export function StepLoops() {
         if (taken.has(animation)) continue;
         const loop = stepped(animation, now);
         const target = (animation.effect as KeyframeEffect | null)?.target;
-        const home = target?.closest("svg") ?? target;
+        const home =
+          target?.closest(".px-loop") ?? target?.closest("svg") ?? target;
         if (!loop || !home) continue;
         taken.add(animation);
         animation.pause();
@@ -118,6 +125,31 @@ export function StepLoops() {
       tick();
     };
 
+    // The strips Chrome moves. Every round of a CSS animation ends in an event, which wakes the page's main thread since React
+    // listens for them all; an animation begun here has none. So it takes the steps over from the CSS one.
+    const alone = movesItself();
+    const running = new Map<Element, Animation>();
+    const stop = (icon: Element) => {
+      running.get(icon)?.cancel();
+      running.delete(icon);
+    };
+    const letRun = (css: Animation) => {
+      const { effect } = css;
+      if (!(css instanceof CSSAnimation && effect instanceof KeyframeEffect))
+        return;
+      const icon = effect.target?.closest(".px-loop");
+      if (!icon) return;
+      stop(icon);
+      const loop = effect.target?.animate(
+        effect.getKeyframes() as unknown as Keyframe[],
+        effect.getTiming(),
+      );
+      if (!loop) return;
+      loop.startTime = 0; // on the page's clock, as in stepped()
+      running.set(icon, loop);
+      css.cancel();
+    };
+
     // icons whose loops begin now: all of them first, then their animations, so the browser works out the styles once
     const begun = new Set<Element>();
     let beginning = 0;
@@ -126,17 +158,37 @@ export function StepLoops() {
       beginning ||= window.setTimeout(() => {
         beginning = 0;
         for (const icon of begun) icon.setAttribute("data-on", "");
-        take([...begun].flatMap((i) => i.getAnimations({ subtree: true })));
+        const loops = [...begun].flatMap((i) =>
+          i.getAnimations({ subtree: true }),
+        );
         begun.clear();
+        if (alone) for (const loop of loops) letRun(loop);
+        else take(loops);
       });
     };
+    // the CSS one would end by itself; when motion is wanted again, the CSS begins new ones
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onCalm = () => {
+      if (calm.matches) for (const icon of running.keys()) stop(icon);
+      else
+        for (const icon of onScreen) if (icon.matches(".px-loop")) begin(icon);
+    };
+    calm.addEventListener("change", onCalm);
+
     const sight = new IntersectionObserver(
       (entries) => {
         for (const e of entries)
           if (e.isIntersecting) {
             onScreen.add(e.target);
             if (e.target.matches(".px-loop")) begin(e.target);
-          } else onScreen.delete(e.target);
+          } else {
+            onScreen.delete(e.target);
+            if (alone && e.target.matches(".px-loop")) {
+              begun.delete(e.target);
+              stop(e.target);
+              e.target.removeAttribute("data-on");
+            }
+          }
         wake();
       },
       { rootMargin: "80px" },
@@ -180,6 +232,11 @@ export function StepLoops() {
       arrivals.disconnect();
       document.removeEventListener("animationstart", onStart);
       document.removeEventListener("visibilitychange", wake);
+      calm.removeEventListener("change", onCalm);
+      for (const icon of running.keys()) {
+        stop(icon);
+        icon.removeAttribute("data-on");
+      }
       for (const a of document.getAnimations())
         if (taken.has(a) && a.playState === "paused") a.play();
     };

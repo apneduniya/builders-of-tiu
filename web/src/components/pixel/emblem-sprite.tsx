@@ -1,4 +1,6 @@
 import { EMBLEM_ANIM } from "./anim-emblems";
+import { loops } from "./anim-loop";
+import { Strip } from "./loop-icon";
 import { TICK_GLINT } from "./tick-data";
 
 /**
@@ -17,35 +19,33 @@ export function EmblemFrameSprite() {
     >
       <defs>
         {Object.entries(EMBLEM_ANIM).flatMap(([level, anim]) =>
-          anim.frames.map(([dx, dy, layers], i) => (
-            <symbol
-              // biome-ignore lint/suspicious/noArrayIndexKey: frames are fixed and ordered
-              key={`${level}-${i}`}
-              id={`e-${level}-sm-f${i}`}
-              viewBox="0 0 16 16"
-              overflow="visible"
-            >
-              <g transform={dx || dy ? `translate(${dx} ${dy})` : undefined}>
-                {layers.map(([fill, d]) => (
-                  <path key={fill} fill={fill} d={d} />
-                ))}
-              </g>
-            </symbol>
-          )),
+          // a looping one is a strip of its frames, the others take turns
+          loops(level) ? (
+            <g key={level} id={`e-${level}-loop`}>
+              <Strip frames={anim.frames} />
+            </g>
+          ) : (
+            anim.frames.map(([dx, dy, layers], i) => (
+              <symbol
+                // biome-ignore lint/suspicious/noArrayIndexKey: frames are fixed and ordered
+                key={`${level}-${i}`}
+                id={`e-${level}-sm-f${i}`}
+                viewBox="0 0 16 16"
+                overflow="visible"
+              >
+                <g transform={dx || dy ? `translate(${dx} ${dy})` : undefined}>
+                  {layers.map(([fill, d]) => (
+                    <path key={fill} fill={fill} d={d} />
+                  ))}
+                </g>
+              </symbol>
+            ))
+          ),
         )}
         {/* the light crossing the claimed tick (features/claim/claimed-tick.tsx) */}
-        {TICK_GLINT.map((layers, i) => (
-          <symbol
-            // biome-ignore lint/suspicious/noArrayIndexKey: frames are fixed and ordered
-            key={i}
-            id={`i-claimed-f${i}`}
-            viewBox="0 0 16 16"
-          >
-            {layers.map(([fill, d]) => (
-              <path key={fill} fill={fill} d={d} />
-            ))}
-          </symbol>
-        ))}
+        <g id="i-claimed-loop">
+          <Strip frames={TICK_GLINT.map((layers) => [0, 0, layers])} />
+        </g>
       </defs>
     </svg>
   );
