@@ -42,6 +42,9 @@
     { "tag": "v2", "new_sqlite_classes": ["LiveBoard"] }
   ],
   // kept out of search: only buildersof.tech should be found
-  "vars": { "PREVIEW": "1" },
+  // EDGE_CACHE and "cache" belong together: Cloudflare's cache in front of the Worker, and the Worker saying what it may
+  // keep (server/edge-cache.ts). "cache" alone would keep answers nobody meant to be kept; a test holds them together
+  "vars": { "PREVIEW": "1", "EDGE_CACHE": "1" },
+  "cache": { "enabled": true },
   "observability": { "enabled": true }
 }

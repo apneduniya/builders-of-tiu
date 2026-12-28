@@ -20,6 +20,7 @@ import * as fresh from "./functions/api/new";
 import * as posthog from "./functions/api/p/[[path]]";
 import * as visit from "./functions/api/visit";
 import { type Ctx, type Env, error } from "./server/core";
+import { forget, kept, PURGE, purgeAgain } from "./server/edge-cache";
 import { listen, tell } from "./server/live";
 import {
   isInternal,
@@ -93,7 +94,9 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
     );
   }
   const { origin } = new URL(req.url);
-  await redraw(pages, env, ctx, origin, outOfDate(changed));
+  const tags = outOfDate(changed);
+  await redraw(pages, env, ctx, origin, tags);
+  await forget(env, ctx, origin, tags);
   // the boards, where most open tabs are, before the tabs are told; any other page is drawn when it is next asked for
   await Promise.all(
     ["/", "/leetcode/"].map(async (p) =>
@@ -145,7 +148,7 @@ function forNext(req: Request): Request {
 }
 
 async function answer(req: Request, env: Env, ctx: ExecutionContext) {
-  const { pathname: path } = new URL(req.url);
+  const { pathname: path, origin } = new URL(req.url);
   if (path === "/api/live") return listen(req, env);
   if (path.startsWith("/api/")) {
     const handler =
@@ -161,13 +164,18 @@ async function answer(req: Request, env: Env, ctx: ExecutionContext) {
       waitUntil: ctx.waitUntil.bind(ctx),
       // what they changed is saved by now, so a page that couldn't be redrawn is ours to hear about, not theirs
       redraw: (tags: string[]) =>
-        redraw(pages, env, ctx, new URL(req.url).origin, tags).catch((e) =>
-          console.error("not redrawn", tags, e),
-        ),
+        redraw(pages, env, ctx, origin, tags)
+          .then(() => forget(env, ctx, origin, tags))
+          .catch((e) => console.error("not redrawn", tags, e)),
     } as unknown as Ctx);
   }
   if (path === "/internal/release" && req.method === "POST")
     return goLive(req, env, ctx);
+  if (env.EDGE_CACHE && path === PURGE && req.method === "POST") {
+    const key = req.headers.get("authorization")?.replace(/^Bearer /, "");
+    if (await sameKey(key ?? null, env.RELEASE_KEY))
+      return purgeAgain(req, env, ctx);
+  }
   if (isInternal(path)) return error("not-found", 404, "Nothing here.");
   return (
     (await picture(req, env, ctx)) ??
@@ -177,8 +185,11 @@ async function answer(req: Request, env: Env, ctx: ExecutionContext) {
 
 export default {
   async fetch(req, env, ctx) {
-    const res = await answer(req, env, ctx);
-    if (!env.PREVIEW || res.webSocket) return res;
+    const asked = Date.now();
+    const given = await answer(req, env, ctx);
+    if (given.webSocket) return given;
+    const res = env.EDGE_CACHE ? kept(req, given, Date.now() - asked) : given;
+    if (!env.PREVIEW) return res;
     const hidden = new Response(res.body, res);
     hidden.headers.set("X-Robots-Tag", "noindex");
     return hidden;

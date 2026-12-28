@@ -2,13 +2,23 @@
 // between releases: a sleeping socket costs nothing, where a server-sent event stream would keep the object awake all day.
 // It says which release is live and nothing else; the tab then asks for its page again, like anyone.
 import type { Env } from "./core";
+import { AGAIN, PURGE } from "./edge-cache";
 
 export const BOARD = "board";
 const VERSION = "version";
+/** tag -> when it changed: copies in Cloudflare's cache that have to be thrown away once more (edge-cache.ts) */
+const OWED = "owed:";
+/** the site's own address, to ask it for that */
+const SITE = "site";
+/** Cloudflare gives back one try every 12 seconds. */
+const REFUSED = 12_000;
 const say = (version: string) => JSON.stringify({ version });
 
 export class LiveBoard {
-  constructor(private ctx: DurableObjectState) {
+  constructor(
+    private ctx: DurableObjectState,
+    private env: Env,
+  ) {
     // answered without waking up
     ctx.setWebSocketAutoResponse(
       new WebSocketRequestResponsePair("ping", "pong"),
@@ -16,6 +26,9 @@ export class LiveBoard {
   }
 
   async fetch(req: Request): Promise<Response> {
+    const { pathname, origin } = new URL(req.url);
+    if (pathname === PURGE)
+      return this.owe(origin, (await req.json()) as string[]);
     if (req.method === "POST") return this.tell(await req.text());
     const { 0: tab, 1: ours } = new WebSocketPair();
     this.ctx.acceptWebSocket(ours);
@@ -35,6 +48,57 @@ export class LiveBoard {
         // closed a moment ago
       }
     return Response.json({ tabs: tabs.length });
+  }
+
+  /** One alarm for everything that is owed, so many changes at once cost few of the account's tries. */
+  private async owe(site: string, tags: string[]) {
+    const { storage } = this.ctx;
+    const now = Date.now();
+    await storage.put(SITE, site);
+    for (let i = 0; i < tags.length; i += 128)
+      await storage.put(
+        Object.fromEntries(
+          tags.slice(i, i + 128).map((t) => [OWED + t, now] as const),
+        ),
+      );
+    if ((await storage.getAlarm()) === null)
+      await storage.setAlarm(now + AGAIN);
+    return new Response("ok");
+  }
+
+  async alarm() {
+    const { storage } = this.ctx;
+    const owed = await storage.list<number>({ prefix: OWED });
+    // turned off since: there are no copies
+    if (!this.env.EDGE_CACHE) {
+      for (const k of owed.keys()) await storage.delete(k);
+      return;
+    }
+    const due = [...owed].filter(([, at]) => at + AGAIN <= Date.now());
+    let wait = 0;
+    if (due.length) {
+      const site = await storage.get<string>(SITE);
+      const done = await this.env
+        .WORKER_SELF_REFERENCE!.fetch(`${site}${PURGE}`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${this.env.RELEASE_KEY}` },
+          body: JSON.stringify(due.map(([k]) => k.slice(OWED.length))),
+        })
+        .then(
+          (r) => r.ok,
+          () => false,
+        );
+      if (!done) wait = REFUSED;
+      // one that changed again meanwhile is still owed
+      else
+        for (const [k, at] of due)
+          if ((await storage.get(k)) === at) await storage.delete(k);
+    }
+    const left = [...(await storage.list<number>({ prefix: OWED })).values()];
+    if (left.length)
+      await storage.setAlarm(
+        Math.max(Math.min(...left) + AGAIN, Date.now() + wait),
+      );
   }
 
   /** Tabs only listen. */

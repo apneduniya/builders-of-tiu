@@ -12,6 +12,10 @@ export interface Env {
   RELEASE_KEY?: string;
   /** set on the preview, which search engines must leave alone */
   PREVIEW?: string;
+  /** "1" where Cloudflare's cache is on in front of the Worker, always together with `cache.enabled` (server/edge-cache.ts) */
+  EDGE_CACHE?: string;
+  /** this Worker, asked like a visitor asks it */
+  WORKER_SELF_REFERENCE?: Fetcher;
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
   SESSION_KEY?: string;

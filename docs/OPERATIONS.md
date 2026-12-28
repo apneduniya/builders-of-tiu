@@ -18,6 +18,11 @@ When the new site doesn't answer properly, the version before it comes back by i
 
 Each deploy leaves its own copy of every page in the bucket `builders-of-tiu-cache`, about 475 MB. Once the live check has passed, `web/scripts/old-builds.ts` deletes the copies of builds that are not live, were not live just before, and have had no new file for 24 hours. If it isn't sure which those are it deletes nothing, and whatever goes wrong there, the deploy stands. You can still go back further than that: the pages are drawn again, so first visits are slow for a while. To see what would go, without deleting anything: `cd web && bun scripts/old-builds.ts --bucket builders-of-tiu-cache --site https://buildersof.tech` (needs `CLOUDFLARE_API_TOKEN`).
 
+**Cloudflare's cache in front of the Worker** (`web/server/edge-cache.ts`, ADR 0015) is on in the preview's config and off on the live site. It is two lines that belong together, `EDGE_CACHE` in `vars` and `"cache": { "enabled": true }`; a test holds them together. To turn it off, take out both and deploy. `copies not thrown away yet` in the Worker's log means Cloudflare refused: it is tried again by itself, and visitors get the page from before until it is taken. Where it is on, follow a rollback with a redraw, because the older version comes back with the copies it had:
+```sh
+curl -fsS -X POST https://buildersof.tech/internal/release -H 'Content-Type: application/json' -d '{}' -H @<(printf 'Authorization: Bearer %s' "$RELEASE_KEY")
+```
+
 `scripts/switch.sh pages` is for an emergency on Cloudflare's side: the old static site answers, as it was on 26 December 2026.
 
 ## Claimed profiles

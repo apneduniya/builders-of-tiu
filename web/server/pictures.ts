@@ -17,8 +17,9 @@ export async function picture(
   const { pathname } = new URL(req.url);
   if (!PATH.test(pathname) || (req.method !== "GET" && req.method !== "HEAD"))
     return null;
-  const cache = caches.default;
-  const hit = await cache.match(req.url);
+  // where Cloudflare's cache is in front of us it keeps the photo (edge-cache.ts), and twice ten minutes would be twenty
+  const cache = env.EDGE_CACHE ? null : caches.default;
+  const hit = await cache?.match(req.url);
   if (hit) return hit;
   const file = pathname.slice(1);
   const o =
@@ -37,6 +38,6 @@ export async function picture(
   });
   o.writeHttpMetadata(h);
   const res = new Response(o.body, { headers: h });
-  ctx.waitUntil(cache.put(req.url, res.clone()));
+  if (cache) ctx.waitUntil(cache.put(req.url, res.clone()));
   return res;
 }

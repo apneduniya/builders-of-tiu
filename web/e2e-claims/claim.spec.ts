@@ -1196,8 +1196,95 @@ test.describe("what only the pipeline may do", () => {
     for (const p of [renamed, same]) expect(await isNew(p), p).toBe(false);
   });
 
+  // `wrangler dev` has no cache in front of the Worker, but shows what the Worker tells it (server/edge-cache.ts)
+  test("Cloudflare is told to keep public pages by what they are drawn from, and nothing else", async ({
+    page,
+    request,
+  }) => {
+    const told = async (path: string, headers = {}) => {
+      const r = await page.request.get(path, { headers, maxRedirects: 0 });
+      const h = r.headers();
+      const keeps = /max-age=3600/.test(h["cloudflare-cdn-cache-control"]!);
+      if (!keeps)
+        expect(h["cloudflare-cdn-cache-control"], path).toBe("no-store");
+      return {
+        keeps,
+        tags: h["cache-tag"],
+        vary: h.vary,
+        type: h["content-type"],
+      };
+    };
+    await signInOwner(page, request);
+    const shared = [
+      "./",
+      "leetcode/",
+      "activity/",
+      "students/",
+      "projects/",
+      "hackathons/",
+      "method/",
+      "coding-at-tiu/",
+      "opengraph-image",
+      "rows/github",
+      "search-index.json",
+      "claim-index.json",
+      "feed.json",
+      "feed-keys.json",
+      "activity.xml",
+    ];
+    const own = ["", "badge.png", "opengraph-image"].map(
+      (p) => `u/${otherId}/${p}`,
+    );
+    // the first may be too slow to be kept, while it is drawn
+    for (const path of [...shared, ...own]) await told(path);
+    for (const path of shared)
+      expect.soft(await told(path), path).toMatchObject({
+        keeps: true,
+        tags: "release,frame",
+      });
+    for (const path of own)
+      expect.soft(await told(path), path).toMatchObject({
+        keeps: true,
+        tags: `owner:${otherId},profiles,frame`,
+      });
+    // a page and the data for it: one address, told apart by what is asked
+    for (const path of ["students/", `u/${otherId}/`]) {
+      const html = await told(path);
+      const data = await told(path, { RSC: "1" });
+      expect([html.type, data.type]).toEqual([
+        "text/html; charset=utf-8",
+        "text/x-component",
+      ]);
+      expect(data.tags).toBe(html.tags);
+      expect(data.vary).toBe(html.vary);
+      expect(html.vary).toMatch(/\bRSC\b/i);
+    }
+    // signed in or not, these are nobody else's business
+    for (const path of [
+      "me/",
+      `claim/${otherId}/`,
+      "welcome/",
+      "version.json",
+      "pages.json",
+      "no-such-page/",
+      `u/${otherId}`,
+      "u/nobody-at-all/",
+      "avatars/nobody-96.webp",
+      "internal/release",
+      "api/me",
+      "api/me/projects",
+      "api/new",
+      "api/join",
+    ])
+      expect.soft((await told(path)).keeps, path).toBe(false);
+  });
+
   test("nobody outside can have pages drawn again", async ({ request }) => {
-    for (const path of ["internal/revalidate", "internal/revalidate/"]) {
+    for (const path of [
+      "internal/revalidate",
+      "internal/revalidate/",
+      "internal/purge",
+    ]) {
       const r = await request.post(path, {
         data: { tags: ["release"] },
       });
