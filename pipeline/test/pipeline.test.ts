@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assertNoPII, buildSnapshot, dataTime } from "../src/build";
+import { assertNoPII, buildSnapshot, dataTime, markPhotos } from "../src/build";
 import type { PersonRaw } from "../src/fetch";
 import { findLeetCodeUsernames, findLinkedIn, linkGitHubLeetCode, portfolioUrl, classFromText, tiuFromText } from "../src/link";
 import { bq, githubScore, isMeaningfulPR, isProject, leetcodeScore, level } from "../src/score";
@@ -308,6 +308,25 @@ describe("snapshot v2", () => {
     const history = [{ date: today, ranks: { alice: [1, null] as [number, null] } }];
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("carol", "TIU Kolkata")], {}, [], NOW, history).snapshot;
     expect(s.people.every((p) => !p.gh!.move.isNew)).toBe(true);
+  });
+  test("marking who has a photo gives the snapshot that scoring everyone with the photos gives, to the byte", () => {
+    // claimed, joined from elsewhere, hidden, taken off by hand, resting and plain
+    const people = ["ann", "ben", "cat", "dan", "eve", "fay"].map((l, i) => {
+      const p = l === "eve" ? built(l, 13) : raw(l, l === "ben" ? null : "Techno India University");
+      p.github!.user.id = `U_${l}`;
+      p.github!.user.repositories.nodes = [repo({ stargazerCount: i })];
+      return p;
+    });
+    const manual = { joined: ["U_ben"], reject_tiu: ["dan"], year: { ann: "3rd year" } };
+    const claimed = new Map([["U_ann", { linkedin: null }], ["U_ben", { linkedin: null, elsewhere: true }]]);
+    const days = [40, 8, 1].map((d) => ({ date: new Date(NOW - d * 86_400_000).toISOString().slice(0, 10), ranks: { fay: [1, null], cat: [2, null], ann: [3, null] } as Record<string, [number | null, number | null]> }));
+    const score = (photos: Set<string>) => buildSnapshot(people, manual, ["cat"], NOW, structuredClone(days), photos, claimed);
+    expect(score(new Set()).snapshot.people.map((p) => p.id).sort()).toEqual(["ann", "ben", "eve", "fay"]);
+    for (const photos of [[], ["ann"], ["ben", "eve", "cat", "nobody"], ["ann", "ben", "eve", "fay"]].map((ids) => new Set(ids))) {
+      const once = score(new Set());
+      markPhotos(once.snapshot, photos);
+      expect(JSON.stringify(once)).toBe(JSON.stringify(score(photos)));
+    }
   });
   test("history files hold ids and ranks only", () => {
     const { ranks } = buildSnapshot([raw("alice", "Techno India University")], {}, [], NOW);
