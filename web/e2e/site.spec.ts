@@ -220,6 +220,86 @@ test("find yourself: search opens with / and goes to a profile @phone", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 });
 
+test("search draws a few people at first, and everyone can still be reached @phone", async ({
+  page,
+  request,
+  isMobile,
+}) => {
+  const all: { id: string }[] = await (
+    await request.get("search-index.json")
+  ).json();
+  // a slow phone hands an observer several reports at once, the oldest first: that one must not be taken for the truth
+  await page.addInitScript(() => {
+    const Real = window.IntersectionObserver;
+    window.IntersectionObserver = class extends Real {
+      constructor(
+        seen: IntersectionObserverCallback,
+        options?: IntersectionObserverInit,
+      ) {
+        const old = { isIntersecting: false } as IntersectionObserverEntry;
+        super(
+          (now, me) => seen(options?.root ? [old, ...now] : now, me),
+          options,
+        );
+      }
+    };
+  });
+  await page.goto("./");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /Find a student/ }).click();
+  const options = page.getByRole("dialog").getByRole("option");
+  const input = page.getByRole("dialog").getByRole("combobox");
+  await expect(options.first()).toBeVisible();
+  expect(await options.count()).toBeLessThan(all.length);
+  await expect(options.first()).toHaveAttribute(
+    "aria-setsize",
+    String(all.length),
+  );
+
+  // down to the last person, as a finger or a wheel gets there
+  const last = page.locator(`[data-value="all:${all.at(-1)!.id}"]`);
+  await expect(async () => {
+    await options.last().scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ timeout: 100 });
+  }).toPass();
+  await expect(options).toHaveCount(all.length);
+
+  // a key starts over from the top, and clearing it brings back the order by rank
+  await input.press("a");
+  await expect(options.first()).toHaveAttribute("aria-selected", "true");
+  await expect(options.first()).toBeInViewport();
+  await input.press("Backspace");
+  const top = page.locator(`[data-value="all:${all[0].id}"]`);
+  await expect(options.first()).toHaveAttribute(
+    "data-value",
+    `all:${all[0].id}`,
+  );
+  await expect(top).toBeInViewport();
+  expect(
+    (await new AxeBuilder({ page }).include(".px-pal").analyze()).violations,
+  ).toEqual([]);
+
+  if (isMobile) return;
+  // the ends of the list, without drawing everyone between them
+  await input.press("End");
+  await expect(last).toHaveAttribute("aria-selected", "true");
+  await expect(last).toBeInViewport();
+  expect(await options.count()).toBeLessThan(all.length);
+  await input.press("Home");
+  await expect(top).toHaveAttribute("aria-selected", "true");
+  await expect(top).toBeInViewport();
+  // and back up from the end
+  await input.press("End");
+  await expect(async () => {
+    await options.first().scrollIntoViewIfNeeded();
+    await expect(top).toBeInViewport({ timeout: 100 });
+  }).toPass();
+  await input.press("ArrowUp");
+  await expect(
+    page.locator(`[data-value="all:${all.at(-2)!.id}"]`),
+  ).toBeInViewport();
+});
+
 test("on a phone, search's code is already there when you tap @phone", async ({
   page,
   isMobile,
