@@ -795,6 +795,78 @@ test.describe
       await context.close();
     });
 
+    test("a project GitHub doesn't show any more, or under a new name, can still be taken down", async ({
+      page,
+      request,
+    }) => {
+      await signInOwner(page, request);
+      const repo = `${owner.login}/repo-3`;
+      const add = async () => {
+        const res = await page.request.post("api/me/projects", {
+          data: {
+            repo,
+            name: "Short Lived",
+            does: "Shares lecture notes by course",
+            kind: "study",
+            live: "https://notes.example.com",
+            about: "",
+            demo: "",
+            looking: [],
+            shots: [],
+          },
+          headers: { Origin: "http://127.0.0.1:4410" },
+        });
+        expect(res.status()).toBe(200);
+      };
+      const takeDown = async () => {
+        await page.goto("projects/new/");
+        await page.getByRole("button", { name: "Short Lived" }).click();
+        await page.getByRole("button", { name: "Take it down" }).click();
+        await page.getByRole("button", { name: "Yes, take it down" }).click();
+        await expect(page).toHaveURL(/\/projects\/$/);
+        await expect(page.getByText("Short Lived")).toHaveCount(0);
+      };
+      const asked = "**/api/me/projects?repo=*";
+
+      await add();
+      await page.route(asked, (route) =>
+        route.request().method() === "GET"
+          ? route.fulfill({
+              status: 404,
+              json: {
+                error: "invalid",
+                field: "repo",
+                message: "We can't find a public repository with that name.",
+              },
+            })
+          : route.fallback(),
+      );
+      await page.goto(`projects/new/?repo=${repo}`);
+      await expect(page.getByText(/can't find a public/)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Take it down" }),
+      ).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+      // one that isn't theirs has nothing to take down
+      await page.goto("projects/new/?repo=acme/nowhere");
+      await expect(page.getByText(/can't find a public/)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Take it down" }),
+      ).toHaveCount(0);
+      await takeDown();
+      await page.unroute(asked);
+
+      await add();
+      await page.route(asked, async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const res = await route.fetch();
+        return route.fulfill({
+          json: { ...(await res.json()), repo: `${owner.login}/renamed` },
+        });
+      });
+      await takeDown();
+    });
+
     test("Publish sends what is on the form now, not what was wrong with it before", async ({
       page,
     }) => {
