@@ -17,7 +17,7 @@ const alice = {
   claimed: true,
   year: "2nd",
   dept: "IT",
-  linkedin: null,
+  linkedin: "https://www.linkedin.com/in/old",
   gh: { score: 50, rank: 3, repos: [repo("a"), repo("b")] },
 } as unknown as Person;
 const edit = (e: Partial<Edit> = {}): Edit => ({
@@ -50,6 +50,7 @@ describe("what an owner changed since the release", () => {
       pins: '["new","B"]',
       pin_cards: JSON.stringify([
         { name: "new", description: "fresh", stars: 4, lang: "Rust" },
+        { name: "b", description: "older words", stars: 1, lang: "Go" },
       ]),
     });
     expect(p.gh!.repos.map((r) => [r.name, r.description])).toEqual([
@@ -78,6 +79,11 @@ describe("what an owner changed since the release", () => {
       pins: "{",
       pin_cards: "[1]",
     });
-    expect([p.dept, p.linkedin, p.gh!.repos.length]).toEqual(["IT", null, 2]);
+    expect(p).toMatchObject({
+      year: alice.year,
+      dept: alice.dept,
+      linkedin: alice.linkedin,
+    });
+    expect(p.gh!.repos).toHaveLength(2);
   });
 });

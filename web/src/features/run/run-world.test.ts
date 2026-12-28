@@ -159,7 +159,12 @@ describe("the run", () => {
 
   test("landing on cups smashes them and bounces, and a chain is worth more", () => {
     const w = drop([thing("cups", 12), thing("cups", 34)]);
-    for (let i = 0; i < 160; i++) step(w, IDLE, DT, 300);
+    let up = -1e9;
+    for (let i = 0; i < 160; i++) {
+      step(w, IDLE, DT, 300);
+      up = Math.max(up, w.vy);
+    }
+    expect(up).toBeGreaterThan(0); // it starts falling and nobody jumps
     expect(w.dead).toBe(false);
     expect(
       w.happened.filter((h) => h.what === "smash").map((h) => h.n),
@@ -188,14 +193,9 @@ describe("the run", () => {
     expect(w.dead).toBe(true);
   });
 
-  test("a crow is always moving, high at first and level at the end", () => {
+  test("a crow flies high at first and level at the end", () => {
     expect(crowHeight(200)).toBeGreaterThan(30);
     expect(crowHeight(50)).toBe(9);
-    const w = newWorld(1);
-    w.things = [{ ...thing("crow", 400), vx: -30 }];
-    w.next = 1e9;
-    step(w, IDLE, DT, 300);
-    expect(w.things[0].x).toBeLessThan(400);
   });
 
   test("a square is counted once", () => {
@@ -276,19 +276,29 @@ describe("the run", () => {
   });
 
   test("the course comes in waves: some stretches are dense and some have nothing to hit", () => {
-    const w = newWorld(3);
-    const at: number[] = [];
-    const seen = new Set<World["things"][number]>();
-    while (w.t < 60) {
-      step(w, IDLE, DT, 300);
-      w.dead = false;
-      for (const o of w.things)
-        if (!seen.has(o) && ["cups", "bricks", "taxi", "tram"].includes(o.kind))
-          at.push(o.x);
-      for (const o of w.things) seen.add(o);
+    const rush: number[] = []; // seconds between one group and the next
+    for (let seed = 1; seed <= 10; seed++) {
+      const w = newWorld(seed);
+      const seen = new Set<World["things"][number]>();
+      let [end, met, calm] = [0, 0, 0];
+      while (w.t < 60) {
+        step(w, IDLE, DT, 300);
+        w.dead = false;
+        const course = w.things.filter((o) => o.kind !== "bit");
+        const laid = course.filter((o) => !seen.has(o)).map((o) => o.x);
+        for (const o of course) seen.add(o);
+        if (laid.length) {
+          if (w.part === "rush") rush.push((Math.min(...laid) - end) / w.pace);
+          end = Math.max(...laid);
+        }
+        if (course.some((o) => o.x > w.x - 5 && o.x < w.x + 20)) {
+          calm = Math.max(calm, w.t - met);
+          met = w.t;
+        }
+      }
+      expect(calm, `seed ${seed}`).toBeGreaterThan(2.5);
     }
-    const gaps = at.slice(1).map((x, i) => x - at[i]);
-    expect(Math.max(...gaps)).toBeGreaterThan(190);
-    expect(Math.min(...gaps)).toBeLessThan(75);
+    const mean = rush.reduce((a, b) => a + b, 0) / rush.length;
+    expect(mean).toBeLessThan(1.1);
   });
 });

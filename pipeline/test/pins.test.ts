@@ -23,7 +23,7 @@ const mine = [repo("a", 9), repo("b", 5), repo("c", 3), repo("d", 1), repo("old"
 
 describe("projects on a profile", () => {
   test("without picks: the top three, never a fork or a private repo", () => {
-    expect(names(topRepos(user(mine), 3, NOW))).toEqual(["a", "b", "c"]);
+    expect(names(topRepos(user([...mine].reverse()), 3, NOW))).toEqual(["a", "b", "c"]);
   });
   test("picks replace them, in the owner's order", () => {
     const r = topRepos(user(mine), 3, NOW, ["d", "OLD", "a"]);

@@ -24,11 +24,11 @@ test("stack: recognises Redis and PostgreSQL from their client packages", () => 
 test("demo video: only a picture that links to a video counts", () => {
   expect(demoVideo("[![Demo](https://img.youtube.com/vi/OL2nFczDWso/0.jpg)](https://youtu.be/OL2nFczDWso)")?.url).toBe("https://www.youtube.com/watch?v=OL2nFczDWso");
   expect(demoVideo('<a href="https://www.youtube.com/watch?v=OL2nFczDWso"><img src="x.png"></a>')?.url).toContain("OL2nFczDWso");
-  expect(demoVideo("Follow [this tutorial](https://youtu.be/OL2nFczDWso)")).toBeNull();
+  expect(demoVideo("[![CI](ci.png)](https://ci.example) Follow [this tutorial](https://youtu.be/OL2nFczDWso)")).toBeNull();
 });
 
 test("README pictures are absolute, badges and unknown hosts left out", () => {
-  const md = "![b](https://img.shields.io/x.png) ![](./docs/home.png) ![](https://github.com/a/b/blob/main/s.png) ![](http://evil.test/p.png) ![](https://evil.test/p.png)";
+  const md = "![b](https://img.shields.io/x.png) ![](./docs/build-badge.png) ![](./docs/home.png) ![](https://github.com/a/b/blob/main/s.png) ![](http://evil.test/p.png) ![](https://evil.test/p.png)";
   expect(readmeImages(md, "a/b")).toEqual(["https://raw.githubusercontent.com/a/b/HEAD/docs/home.png", "https://raw.githubusercontent.com/a/b/main/s.png"]);
 });
 
@@ -41,10 +41,12 @@ test("a README address is the project's only when it carries its name", () => {
 test("a live link: gone, paused or behind a login is closed; a timeout or bot check is unknown, not dead", () => {
   expect(verdict(200, "https://x.vercel.app/", "Welcome")).toBe("open");
   expect(verdict(200, "https://vercel.com/login?next=x", "Log in to Vercel")).toBe("closed");
-  expect(verdict(503, "https://x.vercel.app/", "DEPLOYMENT_PAUSED")).toBe("closed");
+  expect(verdict(200, "https://x.vercel.app/", "DEPLOYMENT_PAUSED")).toBe("closed");
+  expect(verdict(503, "https://x.vercel.app/", "")).toBe("closed");
   expect(verdict(404, "https://x.vercel.app/", "")).toBe("closed");
   expect(verdict(200, "https://x.w3spaces.com/", "Notice: This Page Isn't Public Yet")).toBe("closed");
-  expect(verdict(403, "https://x.vercel.app/", "We're verifying your browser")).toBe("unknown");
+  expect(verdict(200, "https://x.vercel.app/", "We're verifying your browser")).toBe("unknown");
+  expect(verdict(403, "https://x.vercel.app/", "")).toBe("unknown");
 });
 
 test("projects are looked at once a week: never seen first, then longest ago, a few at a time", () => {

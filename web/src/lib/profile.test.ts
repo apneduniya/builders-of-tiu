@@ -39,9 +39,9 @@ describe("whose page a release changes", () => {
     const around = ranked(release()).slice(17, 24);
     const them = around[3]!;
     const changed = after((r) => {
-      r.snapshot.people
-        .find((p) => p.id === them.id)!
-        .gh!.stats.daily.splice(-1, 1, 99);
+      const { gh } = r.snapshot.people.find((p) => p.id === them.id)!;
+      gh!.stats.daily.splice(-1, 1, 99);
+      gh!.score += 0.1;
     });
     expect(changed.sort()).toEqual(around.map((p) => p.id).sort());
   });

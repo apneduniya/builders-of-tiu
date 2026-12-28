@@ -58,7 +58,7 @@ describe("redrawing", () => {
   });
   test("projects redraw their owner's page, the rest the boards too", () => {
     expect(pagesFor({ pins: "[]" }, "alice")).toEqual(["owner:alice"]);
-    expect(pagesFor({ dept: "IT" }, "alice")).toContain("release");
+    expect(pagesFor({ dept: "IT" }, "a")).toEqual(["owner:a", "release"]);
   });
 });
 

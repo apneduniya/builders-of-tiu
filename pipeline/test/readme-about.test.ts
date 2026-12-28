@@ -11,7 +11,7 @@ test("the README's opening, as plain words", () => {
 });
 
 test("nothing when it has no prose, or holds a contact detail", () => {
-  expect(readmeAbout("# Title\n\n- one\n- two\n\n```\nnpm install a very long line of code that goes on. And on and on and on and on.\n```")).toBeNull();
+  expect(readmeAbout("# Title\n\n- one\n- two\n\n```\nnpm install a very long line of code that goes on and on, and on and on and on, and on and on.\n```")).toBeNull();
   expect(readmeAbout(`${ONE} Write to someone@example.com for help.`)).toBeNull();
   expect(readmeAbout("")).toBeNull();
   // how to get it, what changed, and asks aren't what it is

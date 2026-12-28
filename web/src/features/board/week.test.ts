@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { columnPaths, compared, squares, weekOf } from "./week";
+import { columnPaths, compared, weekOf } from "./week";
 
 const zeros = (n: number) => Array<number>(n).fill(0);
 // 35 days each: active both weeks, only this week, only last week, never
@@ -46,11 +46,10 @@ test("the comparison says how the two weeks relate", () => {
   expect(c(5, 5)).toBe("the same as last week");
 });
 
-test("a column draws every student and never outgrows 34px", () => {
+test("a column draws every student and is 34px wide", () => {
   for (const n of [1, 30, 36, 37, 64, 65, 90]) {
     const { width, paths } = columnPaths(Array(n).fill(2), n);
-    expect(width).toBeLessThanOrEqual(34);
-    expect(paths[0]![1].match(/M/g)).toHaveLength(n);
-    expect(squares(n).cell).toBeGreaterThan(0);
+    expect(width).toBe(34);
+    expect(new Set(paths[0]![1].match(/M\d+ \d+/g)).size).toBe(n);
   }
 });

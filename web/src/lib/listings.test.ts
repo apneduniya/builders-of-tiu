@@ -89,7 +89,7 @@ test("taken down, by someone unknown, or two with one name", () => {
 test("a new project leads the gallery for a week, then takes its place", () => {
   const all = [
     entry({ repo: "a/starred", stars: 90, added: "2026-11-01T00:00:00Z" }),
-    entry({ repo: "a/old", added: "2026-11-01T00:00:00Z" }),
+    entry({ repo: "a/old", added: "2026-11-02T00:00:00Z" }),
     entry({ repo: "a/new" }),
   ];
   expect(

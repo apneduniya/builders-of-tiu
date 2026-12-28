@@ -105,17 +105,15 @@ describe("where the photo goes", () => {
     expect(head).toBeLessThanOrEqual(2);
   });
   test("under the axis when squeezed between taller piles", () => {
-    const valley = board([1.1, 40], [0.9, 2], [0.6, 40]);
-    const { me, cols } = layoutOf(fieldOf(valley, 41), 2);
+    const valley = board([1.1, 40], [0.9, 3], [0.6, 40]);
+    const { me, cols } = layoutOf(fieldOf(valley, 40), 2);
     expect(me.side).toBe("down");
-    expect(cols[3]!.slice(0, 2)).toContain(41);
+    expect(cols[3]!.slice(0, 2)).toContain(40);
   });
   test("the next rank keeps clear of the photo", () => {
     const f = fieldOf(top, 6, { bq: 9.4, rank: 3 });
-    for (const per of [3, 2] as const) {
-      const { me, to } = layoutOf(f, per);
-      if (!me.box || !to?.box || me.side !== "up" || to.side !== "up") continue;
-      expect(Math.abs(to.box.x - me.box.x)).toBeGreaterThanOrEqual(4);
-    }
+    const { me, to } = layoutOf(f, 3);
+    expect(Math.abs(to!.box!.x - me.box!.x)).toBeGreaterThanOrEqual(4);
+    expect(layoutOf(f, 2).to?.box).toBeNull(); // no room for it on a phone
   });
 });

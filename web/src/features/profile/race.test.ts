@@ -54,7 +54,7 @@ test("a long climb is drawn alone", () => {
 
 test("nothing to draw before the third day, or for someone resting", () => {
   expect(raceOf(who("me", [3, 4]), [], 180)).toBeNull();
-  expect(raceOf(who("me", [3, 4, null]), [], 180)).toBeNull();
+  expect(raceOf(who("me", [3, 4, 5, null]), [], 180)).toBeNull();
 });
 
 // the labels are part of the code of everyone's page: one that reads differently draws every profile again

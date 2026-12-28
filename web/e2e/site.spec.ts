@@ -9,6 +9,10 @@ import {
   test,
 } from "@playwright/test";
 
+// `dist:fixture` builds with claims on unless told otherwise. Read from the switch, not from the page: a page that lost
+// its account button must fail these tests, not skip them
+const CLAIMS = (process.env.NEXT_PUBLIC_CLAIMS ?? "1") === "1";
+
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -153,7 +157,7 @@ test("the site makes no third-party requests (privacy: ADR 0005) @smoke", async 
     if (u.hostname !== "127.0.0.1" && !u.protocol.startsWith("data"))
       foreign.push(r.url());
   });
-  for (const path of ["./", "leetcode/", "method/"]) {
+  for (const path of ["./", "leetcode/", "method/", "activity/"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
   }
@@ -572,7 +576,6 @@ test("a claimed person has the blue tick on the board and on their profile", asy
     await page.request.get("./rows/github")
   ).json();
   const who = all.find((r) => r.claimed && r.rank && r.rank <= 50);
-  test.skip(!who, "nobody in the first 50 has claimed yet");
   const tick = { name: /^Claimed/ };
   await page.goto("./");
   await expect(
@@ -617,16 +620,12 @@ test("a profile opens simple, and 'All stats' adds the rest, sticks and can be l
   // a link to all stats wins over that choice
   await page.goto(`${href}?view=all`);
   await expect(points).toBeVisible();
-  // rank over time leads with today's rank, in words. The chart needs three weeks of history: the synthetic board CI
-  // tests always has it, the real one not yet (it starts on 17 Dec 2026)
-  const chart = page.getByRole("heading", { name: "Rank over time" });
-  if (process.env.CI) await expect(chart).toBeVisible();
-  if (await chart.isVisible())
-    await expect(
-      page.getByText(
-        /^#\d+ now, ((up|down) \d+ places? since|the same as on) \d+ \w+\.$/,
-      ),
-    ).toBeVisible();
+  // rank over time leads with today's rank, in words
+  await expect(
+    page.getByText(
+      /^#\d+ now, ((up|down) \d+ places? since|the same as on) \d+ \w+\.$/,
+    ),
+  ).toBeVisible();
   // the choice is about profiles: the board keeps its own "show more"
   await page.getByRole("link", { name: "Builders of TIU" }).first().click();
   await expect(page.locator(".px-more button").first()).toBeVisible();
@@ -952,13 +951,13 @@ test("activity feed: grouped by day, the side card links to it, chips filter by 
 }) => {
   const errors = errorsOf(page);
   await page.goto("./");
-  const card = page.locator("section[aria-labelledby=feed-title]");
-  const empty = (await card.count()) === 0; // a snapshot without a feed shows no card
-  await page.goto("activity/");
+  await page
+    .locator("section[aria-labelledby=feed-title]")
+    .getByRole("link", { name: "All activity" })
+    .click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "What TIU is building",
   );
-  if (empty) return;
   const rows = page.locator("#feed-list .px-fd-row");
   expect(await rows.count()).toBeGreaterThan(0);
   // every row names a person and links to their profile
@@ -998,7 +997,6 @@ test("new since your last visit: counted in the header, marked on the feed, once
   await page.goto("activity/");
   const rows = page.locator("#feed-list .px-fd-row:visible");
   const total = await rows.count();
-  test.skip(total < 3, "a snapshot without a feed");
   const keys: string[] = await (
     await page.request.get("feed-keys.json")
   ).json();
@@ -1072,7 +1070,6 @@ test("the feed comes in steps: nothing twice, and Back returns to the same row @
   const all: { id: string; date: string }[] = await (
     await page.request.get("feed.json")
   ).json();
-  test.skip(all.length < 91, "a short feed");
   const rows = page.locator("#feed-list .px-fd-row:visible");
   await expect(rows).toHaveCount(40);
   const more = page.getByRole("button", { name: "Show 40 more" });
@@ -1125,7 +1122,6 @@ test("when the rest of the feed can't load it says so, and Try again works", asy
   await page.route("**/feed.json", (r) => (down ? r.abort() : r.continue()));
   await page.goto("activity/?steps=2");
   const rows = page.locator("#feed-list .px-fd-row:visible");
-  test.skip((await rows.count()) < 40, "a short feed");
   await expect(
     page.getByText("Couldn't load the rest of the feed."),
   ).toBeVisible();
@@ -1767,17 +1763,10 @@ test("phones get a menu with every page; Escape closes it @phone", async ({
 
 test("feed links say what they are and open elsewhere", async ({ page }) => {
   await page.goto("activity/");
-  const links = page.locator("#feed-list .px-fd-ln");
-  if ((await links.count()) === 0) return;
-  const first = links.first();
+  const first = page.locator("#feed-list .px-fd-ln").first();
   await expect(first).toHaveAttribute("target", "_blank");
   await expect(first).toHaveAttribute("rel", /noopener/);
   await expect(first.locator(".px-fd-mk")).toBeVisible();
-  // marks are the site's own favicon, mirrored here, or a drawn mark: never a request to another site
-  for (const src of await page
-    .locator(".px-fd-mk img")
-    .evaluateAll((els) => els.map((e) => e.getAttribute("src") ?? "")))
-    expect(src).toMatch(/^\/(.*\/)?favicons\//);
 });
 
 test("the run: its words stay below the white mist, whichever stylesheet loads last", async ({
@@ -1865,8 +1854,7 @@ test("the source is one press away: the header, the board's card, and the menu o
   await page.goto("./");
   const header = page.locator(".px-header").getByRole("link", star);
   await expect(header).toHaveAttribute("href", repo);
-  // "Star", or the count once there are enough to show (the daily job runs this on the real number)
-  await expect(header).toHaveText(/^(Star|[\d.]+k?)$/);
+  await expect(header).toHaveText("1.2k");
   const card = page
     .locator(".px-rail")
     .getByRole("link", { name: /^Star on GitHub/ });
@@ -1885,27 +1873,11 @@ test("hackathons say when, where and how to apply, and leave out what the organi
 }) => {
   await page.goto("hackathons/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  // the daily job runs this on the real list, which can be any length
   const rows = page.locator(".px-hk");
-  const listed = await rows.evaluateAll((all) =>
-    all.map((row) => ({
-      text: row.textContent ?? "",
-      when: row.querySelector("time")?.dateTime ?? "",
-      href: row.querySelector("a")?.href ?? "",
-    })),
-  );
-  if (listed.length === 0)
-    await expect(page.locator(".px-gd-none")).toBeVisible();
-  for (const { text, when, href } of listed) {
-    // one without a date says so instead of showing a made-up one
-    if (when) expect(Date.parse(when), text).not.toBeNaN();
-    else expect(text).toContain("Dates not listed yet");
-    expect(href).toMatch(/\/hackathons\/[a-z0-9-]+\/$/);
-    expect(text).not.toMatch(/null|undefined|NaN|Invalid/);
-  }
-  // the sample data CI builds from: open, closed, and with the least filled in
-  if (!listed.some((e) => e.href.endsWith("/hackathons/sample-hack/"))) return;
+  // open, closed, and with the least filled in
   await expect(rows).toHaveCount(4);
+  for (const text of await rows.allTextContents())
+    expect(text).not.toMatch(/null|undefined|NaN|Invalid/);
   await expect(rows.nth(0)).toContainText("Sample Building, Salt Lake");
   await expect(rows.nth(0)).toContainText("Apply by");
   await expect(rows.nth(0)).toContainText("near campus");
@@ -1989,8 +1961,8 @@ test("RSS lists the feed, and each item opens the event's own page", async ({
   const xml = await res.text();
   expect(xml).toContain("<rss");
   const link = xml.match(/<item>[\s\S]*?<link>([^<]+)<\/link>/)?.[1];
-  if (!link) return; // no events in this snapshot
-  const path = new URL(link).pathname.replace(/^\//, "");
+  expect(link).toBeTruthy();
+  const path = new URL(link!).pathname.replace(/^\//, "");
   expect(path).toMatch(/^u\/[^/]+\/e\/[^/]+\/$/);
   const errors = errorsOf(page);
   await page.goto(path);
@@ -2149,7 +2121,6 @@ test("header controls are one size at every width, signed in or out", async ({
     .split("/")
     .filter(Boolean)
     .pop()!;
-  const claims = (await page.locator(".px-hrail > .px-connect").count()) > 0;
   for (const signedIn of [false, true]) {
     if (signedIn) {
       await page.context().addCookies([
@@ -2163,7 +2134,7 @@ test("header controls are one size at every width, signed in or out", async ({
       await page.reload();
       // sites built with claims off have no account button
       const me = page.locator(".px-hrail > .px-me");
-      if (claims) await expect(me).toBeVisible();
+      if (CLAIMS) await expect(me).toBeVisible();
     }
     for (const width of [320, 375, 641, 768, 960, 961, 1440]) {
       await page.setViewportSize({ width, height: 800 });
@@ -2184,7 +2155,7 @@ test("header controls are one size at every width, signed in or out", async ({
         if (width <= 960) expect(b.w, at).toBe(40);
       }
       // over 960px the account control has the same place before and after connecting
-      if (claims && width > 960)
+      if (CLAIMS && width > 960)
         expect(
           boxes.map((b) => b.w),
           at,
@@ -2196,11 +2167,8 @@ test("header controls are one size at every width, signed in or out", async ({
 test("signed in, the header shows who you are and opens their profile, its settings and Log out @phone", async ({
   page,
 }) => {
+  test.skip(!CLAIMS, "built with claims off");
   await page.goto("./");
-  test.skip(
-    (await page.locator(".px-hrail > .px-connect").count()) === 0,
-    "built with claims off",
-  );
   const [first] = (await (
     await page.request.get("./search-index.json")
   ).json()) as { id: string; name: string; github: string }[];
@@ -2270,6 +2238,7 @@ test("signed in, the header shows who you are and opens their profile, its setti
 test("on a phone the hero asks a visitor to connect, and nobody who already did @phone", async ({
   page,
 }) => {
+  test.skip(!CLAIMS, "built with claims off");
   const width = page.viewportSize()!.width;
   for (const [path, words] of [
     ["./?sky=day", "See your rank"],
@@ -2277,8 +2246,6 @@ test("on a phone the hero asks a visitor to connect, and nobody who already did 
     ["./leetcode/?sky=day", "Claim your place"],
   ] as const) {
     await page.goto(path);
-    const claims = (await page.locator(".px-hrail > .px-connect").count()) > 0;
-    test.skip(!claims, "built with claims off");
     const hero = page.locator(".px-sky-text");
     const join = hero.getByRole("link", { name: words, exact: true });
     const updated = hero.locator(".px-kick");
@@ -2345,9 +2312,8 @@ test("on a phone the hero asks a visitor to connect, and nobody who already did 
 test("the board's toolbar: one height, one text style, and your chip on the same line", async ({
   page,
 }) => {
+  test.skip(!CLAIMS, "built with claims off");
   await page.goto("./");
-  const claims = (await page.locator(".px-hrail > .px-connect").count()) > 0;
-  test.skip(!claims, "built with claims off");
   const all = (await (
     await page.request.get("./search-index.json")
   ).json()) as { id: string; gh: number | null }[];

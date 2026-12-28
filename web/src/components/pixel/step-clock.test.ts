@@ -58,6 +58,11 @@ for (const [name, parts] of Object.entries(ICONS))
         const at = ((d.time - loop.delay) % length) / length;
         if (raw.findLast(([o]) => o <= at)?.[1] === "visible") theirs++;
         expect(d.wait).toBeGreaterThan(0);
+        // the next look at it is when its next picture starts, not later and not before
+        const next =
+          (Math.floor(now) - loop.zero - loop.delay + d.wait) % length;
+        expect(loop.steps.some((s) => s.at === next)).toBe(true);
+        expect(due(loop, now + d.wait - 1).look).toBe(d.look);
       }
       expect(ours).toBe(1);
       expect(theirs).toBe(1);

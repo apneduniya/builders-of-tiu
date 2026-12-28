@@ -3,6 +3,7 @@ import type { FeedEvent } from "../src/feed";
 import type { Project } from "../src/projects";
 import { check, flagged, linksOf, withoutUnsafe } from "../src/safe-links";
 import type { Snapshot } from "../src/schema";
+import type { Entry } from "../src/submitted";
 
 const project = (p: Partial<Project>): Project => ({ stack: [], shot: null, shotOf: null, live: null, demo: null, checkedAt: 1, ...p });
 const data = () => ({
@@ -42,7 +43,14 @@ test("a brand copy loses its screenshot but keeps its link; a README's chart abo
 });
 
 test("every outside link is asked about, once", () => {
-  expect(linksOf(data()).sort()).toEqual(["https://bad.example/", "https://bad.example/x", "https://by-hand.example/p", "https://good.example/", "https://good.example/n"]);
+  const all = data();
+  all.snapshot.people[0]!.gh!.repos[0]!.homepage = "https://repo.example/";
+  all.projects["b/fine"]!.demo = "https://demo.example/";
+  all.feed.events[0]!.live = "https://feed.example/";
+  const archive = [{ id: "3", kind: "shipped", live: "https://old.example/" }] as unknown as FeedEvent[];
+  const added = [{ repo: "a/new", live: "https://added.example/" }] as unknown as Entry[];
+  const hosts = linksOf({ ...all, feed: { ...all.feed, archive }, added }).map((u) => new URL(u).hostname.replace(".example", ""));
+  expect(hosts.sort()).toEqual(["added", "bad", "bad", "by-hand", "demo", "feed", "good", "good", "old", "repo"]);
 });
 
 test("asks in parts of 500, and an answer that isn't one is an error, not a pass", async () => {
