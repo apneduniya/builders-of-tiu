@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { known, longestAgo, lookAtGitHub, lookAtLeetCode, movedOnGitHub, movedOnLeetCode } from "./changes";
 import type { PersonRaw } from "./fetch";
 import { sql } from "./lib/d1";
-import { FIRST, Line, onlyMoved, type Task } from "./line";
+import { FIRST, Line, onlyMoved, seen, type Task } from "./line";
 import { paths, readJson, writeJson } from "./lib/paths";
 import type { Unsafe } from "./safe-links";
 import { ShortFetches } from "./short";
@@ -133,7 +133,7 @@ async function ask(batch: [string, Task][], waiting: boolean, claims: string, li
     stop.abort();
   }, EVERY.claims);
   try {
-    const out = await step(["bun", "src/fetch.ts"], { FETCH_ALL: waiting ? "" : "1", ONLY: batch.map(([k]) => k).join(","), MOVED: onlyMoved(batch).join(",") }, PIPELINE, limit, stop.signal);
+    const out = await step(["bun", "src/fetch.ts"], { FETCH_ALL: waiting ? "" : "1", SETTING: waiting ? "1" : "", ONLY: batch.map(([k]) => k).join(","), MOVED: onlyMoved(batch).join(",") }, PIPELINE, limit, stop.signal);
     for (const l of out.split("\n")) if (l.startsWith("check: ")) log(l);
     return "done";
   } catch (e) {
@@ -156,7 +156,7 @@ async function work(s: State, claims: string) {
     await step(["bun", "src/private-work.ts"]).catch((e) => log((e as Error).message));
   }
   // Someone who changed a setting is waiting for it, so they go on their own (line.ts), and GitHub isn't asked again about
-  // people it was asked about within hours (fetch.ts): linking LeetCode takes seconds, asking about 158 repos half a minute.
+  // people we have its answer for (fetch.ts): linking LeetCode takes seconds, asking about 158 repos half a minute.
   // A change nobody has to be fetched for (a department, an unclaim) goes out without the others.
   const first = line.next(BATCH);
   const waiting = first.some(([, x]) => x.why === "claims");
@@ -176,14 +176,12 @@ async function work(s: State, claims: string) {
       return asked;
     }
     const after = new Map((await roster()).map((p) => [p.key, p.fetchedAt]));
-    for (const [k, task] of batch) {
+    for (const [k] of batch) {
       // whoever GitHub didn't answer for keeps their old mark and is asked about again later
       if (waiting ? !after.get(k) : after.get(k) === before.get(k)) line.noAnswer(k);
-      else {
-        line.done(k, slow);
-        if (task.mark) s.marks[task.mark.id] = task.mark.mark;
-      }
+      else line.done(k, slow);
     }
+    for (const m of seen(batch, before, after)) s.marks[m.id] = m.mark;
   }
   await step(["bun", "src/build.ts"]);
   // when Google doesn't answer, what it said last still counts

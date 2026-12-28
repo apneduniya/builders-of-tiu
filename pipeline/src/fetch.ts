@@ -35,6 +35,8 @@ export type PersonRaw = {
   leetcode: LcEntry[];
 };
 
+/** SETTING=1: they changed a setting (watch.ts), which GitHub knows nothing about, so what we have from it does whatever its age. */
+const SETTING = process.env.SETTING === "1";
 /** FETCH_ALL asks about everyone, whenever they were last fetched: the watcher sets it for the few it knows have changed.
  *  Without it, a fetch run by hand skips whoever was fetched in the last 4 hours. */
 const ALL = process.env.FETCH_ALL === "1";
@@ -147,6 +149,7 @@ async function main() {
     const key = [...prev.values()].find((p) => p.github?.user.id === c.github_id)?.key ?? c.login.toLowerCase();
     verifiedLc.set(key, c.leetcode.toLowerCase());
   }
+  const joinedAt = new Map(joinedRows(claimsFile).map((j) => [j.github_id, j.created_at]));
   // joined on the site since the last discover: the watcher fetches them before the daily search lists them as candidates
   const known = new Set(all.map(keyOf));
   for (const j of joinedRows(claimsFile)) if (!known.has(j.login.toLowerCase())) all.push({ github: j.login, sources: ["joined"] });
@@ -173,6 +176,9 @@ async function main() {
       } catch (e) {
         console.error(`github ${c.github}: ${(e as Error).message}`);
       }
+    } else if (SETTING && p.github?.activity && (joinedAt.get(p.github.user.id) ?? "") <= p.github.fetchedAt) {
+      // kept, and `fetchedAt` with it, so their turn for a full fetch comes as it would have. Not for someone who joined since
+      // then: we may know them from the search, but they are waiting to see themselves as they are now.
     } else if (c.github && (!fresh(p.github?.fetchedAt) || !p.github?.activity)) {
       try {
         const saved = only ? await readJson<PersonRaw["github"] | null>(joinedFile(c.github), null) : null;
