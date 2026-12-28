@@ -71,6 +71,85 @@ test("a photo swapped for a default picture is gone at the weekly refresh", asyn
   expect(files()).toEqual([]);
 });
 
+const DAY = 86_400_000;
+const answers = (each: (url: string) => Response) => {
+  fetchSpy.mockRestore();
+  fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (url: string) => {
+    downloads++;
+    return each(String(url));
+  }) as unknown as typeof fetch) as unknown as typeof fetchSpy;
+};
+
+test("a weekly refresh that fails keeps the photo, and tries again a day later", async () => {
+  await build();
+  const start = Date.now();
+  for (const [day, fail] of [
+    [8, () => new Response("", { status: 500 })],
+    [9.1, () => new Response("", { status: 429 })],
+    [10.2, () => new Response("half a picture")],
+    [
+      11.3,
+      () => {
+        throw new Error("timed out");
+      },
+    ],
+  ] as const) {
+    answers(fail);
+    downloads = 0;
+    expect(await build(LISTED, start + day * DAY)).toEqual(new Set(["x"]));
+    expect(await build(LISTED, start + day * DAY + DAY / 2)).toEqual(new Set(["x"])); // not asked for in every build
+    expect(downloads).toBe(1);
+    expect(files()).toEqual(FILES);
+  }
+  answers(() => new Response(new Uint8Array(flat)));
+  expect(await build(LISTED, start + 12.4 * DAY)).toEqual(new Set()); // an answer at last: they took it down
+  expect(files()).toEqual([]);
+});
+
+test("a photo its source says is gone is gone at the weekly refresh", async () => {
+  await build();
+  answers(() => new Response("", { status: 404 }));
+  expect(await build(LISTED, Date.now() + 8 * DAY)).toEqual(new Set());
+  expect(files()).toEqual([]);
+});
+
+test("a GitHub photo isn't swapped for the LeetCode one because GitHub failed once", async () => {
+  const both = [{ id: "x", urls: [...LISTED[0]!.urls, "https://assets.leetcode.com/x.png"] }];
+  await build(both);
+  const written = times();
+  const asked: string[] = [];
+  answers((url) => {
+    asked.push(new URL(url).host);
+    return url.includes("github") ? new Response("", { status: 503 }) : new Response(new Uint8Array(plainish));
+  });
+  expect(await build(both, Date.now() + 8 * DAY)).toEqual(new Set(["x"]));
+  expect(asked).toEqual(["avatars.githubusercontent.com"]);
+  expect(times().filter((t, i) => t !== written[i])).toHaveLength(1); // only the date of the last look
+});
+
+test("someone without a photo yet gets the LeetCode one when GitHub fails", async () => {
+  answers((url) => (url.includes("github") ? new Response("", { status: 503 }) : new Response(new Uint8Array(plainish))));
+  expect(await build([{ id: "x", urls: [...LISTED[0]!.urls, "https://assets.leetcode.com/x.png"] }])).toEqual(new Set(["x"]));
+});
+
+test("someone without a photo whose download failed is looked at again a day later, not in every build", async () => {
+  served = null;
+  expect(await build()).toEqual(new Set());
+  expect(await build()).toEqual(new Set());
+  expect(downloads).toBe(1);
+  served = plainish;
+  expect(await build(LISTED, Date.now() + 1.1 * DAY)).toEqual(new Set(["x"]));
+});
+
+test("a damaged photo doesn't stop the build, and isn't kept", async () => {
+  await build();
+  await Bun.write(join(dir, "x-256.webp"), "");
+  served = null;
+  rmSync(join(root, "markers", "x.photo"));
+  expect(await build(LISTED, Date.now() + 8 * DAY)).toEqual(new Set());
+  expect(files()).toEqual([]);
+});
+
 test("the photo goes when its owner is no longer listed", async () => {
   await build();
   expect(await build([])).toEqual(new Set());
