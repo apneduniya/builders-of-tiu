@@ -39,7 +39,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
 ];
 
 /**
- * The phone menu: under 640px the header keeps the logo, search and profile, and every page link lives here.
+ * The menu on phones and small tablets: up to 800px, where five links don't fit at full size, the header keeps the logo,
+ * search and profile, and every page link lives here.
  * A list under the header, not a drawer: seven links don't need a second screen.
  */
 export function MobileMenu({ stars }: { stars: string | null }) {

@@ -80,7 +80,7 @@ test("styles are intact: responsive rows and no stray 'You' badges @smoke @phone
 test("layout holds from small phones to wide screens: no sideways scroll, square photos, whole podium names @phone", async ({
   page,
 }) => {
-  test.slow(); // five pages at eight widths
+  test.slow(); // five pages at eleven widths
   await page.goto("./");
   const profile = await page
     .locator(".px-row a.px-nm")
@@ -94,7 +94,9 @@ test("layout holds from small phones to wide screens: no sideways scroll, square
     profile,
   ]) {
     if (path !== "./") await page.goto(path ?? "./");
-    for (const width of [320, 375, 390, 641, 768, 901, 1024, 1440]) {
+    for (const width of [
+      320, 375, 390, 641, 768, 801, 901, 961, 1024, 1081, 1440,
+    ]) {
       await page.setViewportSize({ width, height: 800 });
       const faults = await page.evaluate(() => {
         const out: string[] = [];
@@ -1726,15 +1728,22 @@ test("a pick made in one tab shows in the other", async ({ page, context }) => {
   ).toBeVisible();
 });
 
-test("phones get a menu with every page; Escape closes it @phone", async ({
+test("phones and small tablets get a menu with every page; Escape closes it @phone", async ({
   page,
   isMobile,
 }) => {
   await page.goto("./");
   const button = page.getByRole("button", { name: "Menu", exact: true });
   if (!isMobile) {
-    await expect(button).toBeHidden();
-    return;
+    const links = page.locator(".px-nav > a.l");
+    for (const width of [1440, 961, 801]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(button).toBeHidden();
+      await expect(links.last()).toBeVisible();
+    }
+    // a small tablet: the menu, and none of the links beside it
+    await page.setViewportSize({ width: 800, height: 900 });
+    await expect(links.first()).toBeHidden();
   }
   // a tap before the page's code has loaded does nothing, so on a busy machine the first one may need repeating
   await expect(async () => {
@@ -2141,7 +2150,7 @@ test("header controls are one size at every width, signed in or out", async ({
       const me = page.locator(".px-hrail > .px-me");
       if (CLAIMS) await expect(me).toBeVisible();
     }
-    for (const width of [320, 375, 641, 768, 960, 961, 1440]) {
+    for (const width of [320, 375, 641, 768, 801, 960, 961, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const boxes = await page.evaluate(() =>
         [...document.querySelectorAll(".px-hrail > :is(a, button)")]
