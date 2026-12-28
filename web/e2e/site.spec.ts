@@ -526,7 +526,7 @@ test("pages look the same with the CSS they carry as with the full stylesheets @
                 /<style>[\s\S]*?<\/style>(?=<link rel="stylesheet")/g,
                 "",
               )
-              .replaceAll(' disabled=""/>', "/>")
+              .replaceAll(' media="not all" disabled=""/>', "/>")
           : html,
       });
     });
