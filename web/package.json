@@ -23,7 +23,9 @@
     "e2e": "bash scripts/heavy.sh playwright test",
     "e2e:smoke": "bash scripts/heavy.sh playwright test --grep @smoke --project=desktop",
     "e2e:claims": "NEXT_PUBLIC_GITHUB_APP_SLUG=builders-of-tiu-test bash scripts/heavy.sh playwright test -c playwright.claims.config.ts",
-    "fonts": "node scripts/fonts.mjs"
+    "fonts": "node scripts/fonts.mjs",
+    "house": "bun scripts/house.ts",
+    "shot": "node scripts/shot.mjs"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "1.21.2",

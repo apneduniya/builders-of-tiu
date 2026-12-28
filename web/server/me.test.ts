@@ -76,9 +76,14 @@ async function owner() {
     const res = await (patch === undefined ? onRequestGet : onRequestPatch)(
       ctx,
     );
-    return { status: res.status, trips: seen.trips, me: await res.json() };
+    return {
+      status: res.status,
+      trips: seen.trips,
+      me: await res.json(),
+      cleared: res.headers.getSetCookie().map((c) => c.split(";")[0]),
+    };
   };
-  return { db, ask, redrawn };
+  return { db, ask, redrawn, cookie: session!.split(";")[0]! };
 }
 
 const ALICE = {
@@ -97,6 +102,14 @@ const ALICE = {
   challenge: null,
 };
 
+/** An open LeetCode code and an instant-join answer, as rows of theirs that a 401 must not show. */
+const besideRows = (db: Database) => {
+  db.run(
+    "INSERT INTO lc_challenges VALUES ('G1', 'alice_lc', 'C0DE', 9999999999, 1)",
+  );
+  db.run(`INSERT INTO instant VALUES ('G1', 'now', '{"rank":7}')`);
+};
+
 const realFetch = globalThis.fetch;
 let dice: ReturnType<typeof spyOn>;
 beforeEach(() => {
@@ -109,13 +122,13 @@ afterEach(() => {
 });
 
 describe("trips to the database, one after another", () => {
-  test("opening settings waits for two", async () => {
+  test("opening settings waits for one", async () => {
     const { ask } = await owner();
-    expect((await ask()).trips).toBe(2);
+    expect((await ask()).trips).toBe(1);
   });
-  test("saving waits for four, and three when there is nothing to save", async () => {
+  test("saving waits for three, and so does having nothing to save", async () => {
     const { ask } = await owner();
-    expect((await ask({ dept: "IT" })).trips).toBe(4);
+    expect((await ask({ dept: "IT" })).trips).toBe(3);
     expect((await ask({})).trips).toBe(3);
   });
 });
@@ -219,17 +232,51 @@ describe("what it answers", () => {
     expect(await ask()).toMatchObject({ status: 401, trips: 1 });
     expect(await ask({ dept: "IT" })).toMatchObject({ status: 401, trips: 1 });
   });
+
+  test("a session ended elsewhere gets a 401, its cookies cleared, and nothing of what was read", async () => {
+    const { db, ask, cookie } = await owner();
+    besideRows(db);
+    db.run("UPDATE claims SET v = 2");
+    expect(await ask(undefined, { cookie: `${cookie}; bt_in=alice` })).toEqual({
+      status: 401,
+      trips: 1,
+      me: { error: "signed-out" },
+      cleared: ["s=", "bt_in="],
+    });
+  });
+
+  test("a cookie we didn't sign gets a 401 without asking the database", async () => {
+    const { ask, cookie } = await owner();
+    // the real payload under another key's signature
+    const [other] = await sessionCookies(
+      { SESSION_KEY: "x".repeat(32) } as Env,
+      new Request(SITE),
+      { github_id: "G1", person_id: "alice", v: 1 },
+    );
+    const forged = `${cookie.split(".")[0]}.${other!.split(";")[0]!.split(".")[1]}`;
+    for (const patch of [undefined, { dept: "IT" }])
+      expect(await ask(patch, { cookie: forged })).toMatchObject({
+        status: 401,
+        trips: 0,
+      });
+  });
 });
 
 test("unclaiming in another tab during a save is an error, not a crash", async () => {
   const { db, ask, redrawn } = await owner();
+  besideRows(db);
   // gone after the session check, just before the write
   db.run(
     "CREATE TRIGGER gone AFTER INSERT ON rate BEGIN DELETE FROM claims; END",
   );
-  expect(await ask({ dept: "IT" })).toMatchObject({
+  expect(await ask({ dept: "IT" })).toEqual({
     status: 401,
-    me: { error: "signed-out" },
+    trips: 3,
+    me: {
+      error: "signed-out",
+      message: "Sign in again to change your settings.",
+    },
+    cleared: [],
   });
   expect(redrawn).toEqual([]);
 });
