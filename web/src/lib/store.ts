@@ -10,10 +10,13 @@ type Device = {
   picked: string | null;
   /** the last few profiles opened from search, newest first */
   recent: string[];
+  /** profile ids that dismissed the "Link LeetCode" nudge on this browser */
+  dismissedLeetCode: string[];
 };
 
 const ME = "standings:me";
 const RECENT = "standings:recent";
+const LC = "standings:leetcode-nudge";
 
 const strings = (raw: string | null): string[] => {
   try {
@@ -33,6 +36,7 @@ const storage: PersistStorage<Device> = {
         state: {
           picked: localStorage.getItem(ME),
           recent: strings(localStorage.getItem(RECENT)),
+          dismissedLeetCode: strings(localStorage.getItem(LC)),
         },
       };
     } catch {
@@ -44,18 +48,20 @@ const storage: PersistStorage<Device> = {
       if (state.picked) localStorage.setItem(ME, state.picked);
       else localStorage.removeItem(ME);
       localStorage.setItem(RECENT, JSON.stringify(state.recent));
+      localStorage.setItem(LC, JSON.stringify(state.dismissedLeetCode));
     } catch {}
   },
   removeItem: () => {
     try {
       localStorage.removeItem(ME);
       localStorage.removeItem(RECENT);
+      localStorage.removeItem(LC);
     } catch {}
   },
 };
 
 export const useDevice = create<Device>()(
-  persist((): Device => ({ picked: null, recent: [] }), {
+  persist((): Device => ({ picked: null, recent: [], dismissedLeetCode: [] }), {
     name: "standings",
     storage,
   }),
@@ -69,6 +75,15 @@ export const pushRecent = (id: string) =>
   }));
 export const dropRecent = (id: string) =>
   useDevice.setState((s) => ({ recent: s.recent.filter((x) => x !== id) }));
+
+/** "Not now" on the "Link LeetCode" nudge: gone for good on this browser, for that profile only. */
+export const dismissLeetCodeNudge = (id: string) =>
+  useDevice.setState((s) => ({
+    dismissedLeetCode: [
+      ...s.dismissedLeetCode.filter((x) => x !== id),
+      id,
+    ].slice(-20),
+  }));
 
 /** Which release a page was drawn from. A person's own page is kept while nothing on it changes, so its release can be an
  *  old one; what counts there is `stamp`, the code of what it shows (lib/profile.ts). */
@@ -124,7 +139,7 @@ if (typeof window !== "undefined") {
   syncSession();
   // another tab picked "This is me", or opened someone from search
   window.addEventListener("storage", (e) => {
-    if (e.key === null || e.key === ME || e.key === RECENT)
+    if (e.key === null || e.key === ME || e.key === RECENT || e.key === LC)
       void useDevice.persist.rehydrate();
   });
 }
