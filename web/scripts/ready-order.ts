@@ -50,3 +50,15 @@ export function order(
   );
   return { todo, done };
 }
+
+/** The project pages the gallery links to, by whose they are: id -> addresses. */
+export function projectsIn(gallery: string): Map<string, string[]> {
+  const of = new Map<string, string[]>();
+  for (const path of new Set(
+    gallery.match(/\/u\/[\w.-]+\/p\/[\w.%-]+/g) ?? [],
+  )) {
+    const id = path.split("/")[2]!;
+    of.set(id, [...(of.get(id) ?? []), `${path}/`]);
+  }
+  return of;
+}

@@ -1,4 +1,4 @@
-// Opens the profiles that have to be drawn again, so no visitor is the one who waits for it (ADR 0015):
+// Opens the profiles that have to be drawn again, with their projects' pages, so no visitor is the one who waits (ADR 0015):
 //   bun scripts/ready.ts --bucket <name> --site <https://...> [--data ../data/public]
 // After a release that is the handful it changed. After a deploy it is everyone: first whoever was opened in the last 7 days
 // or is claimed, and the rest once the build has stayed for 15 minutes (ready-order.ts). It remembers which are done, so it
@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { sql } from "@pipeline/lib/d1";
 import { type Kept, keptFile } from "./kept";
-import { type Done, order } from "./ready-order";
+import { type Done, order, projectsIn } from "./ready-order";
 
 /** At once: enough to be through everyone in a few minutes, few enough that visitors don't notice. */
 const TOGETHER = 6;
@@ -73,7 +73,18 @@ const save = () => writeFileSync(file, JSON.stringify(done));
 // a deploy starts the watcher again, which stops this: the 15 minutes count from the first run all the same
 if (fresh) save();
 
-/** Opens these pages; returns whoever's still shows something else. */
+// A project's page goes out of date with its maker's profile and carries the same code. The gallery lists them; without it only
+// the profiles are opened, and a project's page waits for its first visitor.
+const projects = projectsIn(
+  todo.length
+    ? await ask("/projects/")
+        .then((r) => (r.ok ? r.text() : ""))
+        .catch(() => "")
+    : "",
+);
+let drew = 0;
+
+/** Opens these people's pages; returns whoever's still show something else. */
 async function open(ids: string[]): Promise<string[]> {
   const left = [...ids];
   const old: string[] = [];
@@ -83,7 +94,17 @@ async function open(ids: string[]): Promise<string[]> {
         const page = await ask(`/u/${id}/`)
           .then((r) => (r.ok ? r.text() : ""))
           .catch(() => "");
-        if (page.includes(kept!.pages[id]!)) done.pages[id] = kept!.pages[id]!;
+        let now = page.includes(kept!.pages[id]!);
+        for (const path of projects.get(id) ?? []) {
+          // one that can't be opened isn't an old one: asking for it again on every run would help nobody
+          const its = await ask(path)
+            .then((r) => (r.ok ? r.text() : null))
+            .catch(() => null);
+          if (its === null) continue;
+          if (its.includes(kept!.pages[id]!)) drew++;
+          else now = false;
+        }
+        if (now) done.pages[id] = kept!.pages[id]!;
         else old.push(id);
       }
     }),
@@ -109,5 +130,5 @@ const waiting = Object.keys(done.later ?? {}).length;
 // one line: the watcher logs the last one
 if (todo.length)
   console.log(
-    `ready: ${todo.length - old.length} profiles in ${Math.round((Date.now() - started) / 1000)} s${old.length ? `, ${old.length} not yet` : ""}${waiting ? `, ${waiting} wait until this build has stayed` : ""}${fresh && !wanted ? ", no list of who is opened, so everyone at once" : ""}`,
+    `ready: ${todo.length - old.length} profiles${drew ? ` and ${drew} project pages` : ""} in ${Math.round((Date.now() - started) / 1000)} s${old.length ? `, ${old.length} not yet` : ""}${waiting ? `, ${waiting} wait until this build has stayed` : ""}${fresh && !wanted ? ", no list of who is opened, so everyone at once" : ""}`,
   );
