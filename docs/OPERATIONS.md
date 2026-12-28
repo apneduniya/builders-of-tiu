@@ -54,6 +54,8 @@ systemctl --user status tiu-leaderboard-watch
 journalctl --user -u tiu-leaderboard-watch -f      # each line: who changed, whether it went live, how long it took
 systemctl --user kill --kill-whom=main -s SIGUSR1 tiu-leaderboard-watch   # a round now, after a change by hand in data/private
 ```
+It asks GitHub who pushed in small looks, about 70 seconds apart (ADR 0015). When GitHub refuses or is slow it goes back to one look at everyone every 2 minutes for at least 15 minutes, by itself, and says so in its log (`looking at everyone at once for a while`, then `small looks again`). **To turn small looks off**, no deploy needed: put `SMALL_LOOKS=off` in the file its `EnvironmentFile` names and run `systemctl --user restart tiu-leaderboard-watch`. Its log then says `looking at everyone at once`. Take the line out and restart to turn them on again.
+
 Which site it feeds is in the file its `EnvironmentFile` names: `RELEASE_SITE`, `RELEASE_BUCKET`, `SITE_DB_ID`, `RELEASE_KEY` (the Worker's secret of the same name) and `PICTURES_DIR`. `QUIET=1` stops its WhatsApp messages: right for the preview, to be left out for the live site.
 
 **Someone who joined fell out of a release by mistake?** The next release usually has them again. Until then this shows them on the board as someone new, with the score from when they joined:

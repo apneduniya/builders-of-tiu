@@ -25,6 +25,10 @@ export function limitWait(h: Headers, now = Date.now()): number {
   return Math.max(5_000, Math.min(after || reset, 15 * 60_000));
 }
 
+/** When GitHub last turned a question away because we ask too much. */
+let refusedAt = 0;
+export const lastRefused = () => refusedAt;
+
 export async function gql<T>(query: string, variables: Record<string, unknown>, tries = 4): Promise<T> {
   for (let attempt = 0; attempt < tries; attempt++) {
     const res = await fetch("https://api.github.com/graphql", {
@@ -42,6 +46,7 @@ export async function gql<T>(query: string, variables: Record<string, unknown>, 
       }
       if (body.data && !body.errors?.length) return body.data;
       if (body.errors?.some((e) => e.type === "RATE_LIMITED")) {
+        refusedAt = Date.now();
         await sleep(limitWait(res.headers));
         continue;
       }
@@ -50,6 +55,7 @@ export async function gql<T>(query: string, variables: Record<string, unknown>, 
       throw new Error(body.errors?.map((e) => e.message).join("; ") ?? "GraphQL error");
     }
     if (res && (res.status === 403 || res.status === 429)) {
+      refusedAt = Date.now();
       await sleep(limitWait(res.headers));
     } else {
       await sleep(2_000 * (attempt + 1));

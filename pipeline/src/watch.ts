@@ -2,7 +2,8 @@
 //
 // It looks:
 //   every 5 s      has anyone claimed, joined, linked LeetCode or changed their settings?
-//   every 2 min    has anyone pushed, merged, starred up or solved something? (changes.ts asks about everyone at once)
+//   every minute   has anyone pushed, merged or starred up? (changes.ts asks about half of everyone, and each time about the 50 who pushed last)
+//   every 2 min    has anyone solved something? (and, when GitHub has trouble with small looks, the line above for everyone at once: pace.ts)
 //   all the time   whoever we asked about longest ago, for what a push doesn't show: name, photo, bio, links
 //   every 30 min   the projects looked at longest ago, each once a week: their picture, live link and tools (projects.ts), and whether they go on /projects (pick.ts)
 //   once a day     new students and hackathons
@@ -13,11 +14,13 @@
 import { createHash } from "node:crypto";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { known, longestAgo, lookAtGitHub, lookAtLeetCode, movedOnGitHub, movedOnLeetCode } from "./changes";
+import { AT_A_TIME, known, type Known, longestAgo, lookAtGitHub, lookAtLeetCode, lookInParts, type Mark, movedOnGitHub, movedOnLeetCode, whoseTurn } from "./changes";
 import type { PersonRaw } from "./fetch";
 import { sql } from "./lib/d1";
 import { FIRST, Line, onlyMoved, seen, type Task } from "./line";
 import { paths, readJson, writeJson } from "./lib/paths";
+import { gate } from "./lib/pool";
+import { Pace } from "./pace";
 import type { Unsafe } from "./safe-links";
 import { ShortFetches } from "./short";
 
@@ -34,6 +37,12 @@ const ALONE = 8 * MINUTE;
 /** Asked about longest ago, each time there is nothing better to do: everyone within about 7 hours. */
 const OLDEST = 6;
 const RECENT = 5 * HOUR;
+/** Small looks until everyone was asked about, and the time that takes. Looks at everyone at once came every 126 s or so, since
+ *  they wait for a round to end: like this, small ones ask GitHub no more than those did, without the burst. */
+const LOOKS = 2;
+const TURN = 126 * SECOND;
+/** A round waits this long for a small look that has begun, so it doesn't leave with one person while five more are on their way. */
+const GATHER = 20 * SECOND;
 /** Projects looked at in one go: up to 960 a day, so a thousand that are due together take a day and never one long run. */
 const PROJECTS = 20;
 const STATE = join(paths.cache, "watch.json");
@@ -90,17 +99,13 @@ const line = new Line();
 
 const roster = async () => known(await readJson<PersonRaw[]>(paths.people, []));
 
-/** Asks about everyone and queues who moved. Only reads, so it runs beside the work. */
-async function look(s: State) {
-  const people = await roster();
-  // LeetCode has no official API: when it doesn't answer, the board goes on without it
-  const [github, solved] = await Promise.all([
-    lookAtGitHub(people.flatMap((p) => p.id ?? [])),
-    lookAtLeetCode([...new Set(people.flatMap((p) => p.leetcode.map((l) => l.username)))]).catch((e) => {
-      log((e as Error).message);
-      return new Map<string, number>();
-    }),
-  ]);
+const pace = new Pace();
+/** One look at GitHub at a time: an old answer must never come in after a newer one. */
+const one = gate(1);
+/** when the small look that is under way began, else 0 */
+let began = 0;
+
+function queue(people: Known[], github: Map<string, Mark>, s: State) {
   const moved = new Set(movedOnGitHub(people, github, s.marks));
   for (const p of people) {
     const m = p.id && github.get(p.id);
@@ -108,6 +113,49 @@ async function look(s: State) {
     if (moved.has(p.key)) line.add(p.key, { why: "GitHub", mark: { id: p.id!, mark: m.mark } });
     else s.marks[p.id!] ??= m.mark;
   }
+}
+
+/** Small looks at GitHub, for as long as we run and GitHub has no trouble with them. They only read, so they go on beside the
+ *  work, which takes a minute itself. Each question takes its share of TURN, also one asked again: the load stays the same. */
+async function keepLooking(s: State) {
+  if (pace.off) return log("looking at everyone at once");
+  const asked = new Map<string, number>();
+  let small = true;
+  for (;;) {
+    const t = Date.now();
+    let wait = 0;
+    if (small !== pace.small) log((small = pace.small) ? "small looks again" : "GitHub is slow or refuses: looking at everyone at once for a while");
+    if (small)
+      await one(async () => {
+        began = Date.now();
+        const people = await roster();
+        const ids = people.flatMap((p) => p.id ?? []);
+        const n = await lookInParts(whoseTurn(ids, s.marks, asked, LOOKS), (some) => queue(people, some, s), pace);
+        wait = (n * TURN) / Math.max(1, Math.ceil(ids.length / AT_A_TIME));
+      })
+        .catch((e) => {
+          log(`look: ${(e as Error).message}`);
+          wait = TURN / LOOKS;
+        })
+        .finally(() => {
+          began = 0;
+        });
+    await Bun.sleep(Math.max(EVERY.claims, t + wait - Date.now()));
+  }
+}
+
+/** Asks about everyone and queues who moved. Only reads, so it runs beside the work. `github` is false while small looks do that part. */
+async function look(s: State, github: boolean) {
+  const people = await roster();
+  // LeetCode has no official API: when it doesn't answer, the board goes on without it
+  const [seen, solved] = await Promise.all([
+    lookAtGitHub(github ? people.flatMap((p) => p.id ?? []) : [], (q) => pace.note(q)),
+    lookAtLeetCode([...new Set(people.flatMap((p) => p.leetcode.map((l) => l.username)))]).catch((e) => {
+      log((e as Error).message);
+      return new Map<string, number>();
+    }),
+  ]);
+  queue(people, seen, s);
   for (const k of movedOnLeetCode(people, solved)) line.add(k, { why: "LeetCode" });
 }
 
@@ -222,6 +270,7 @@ async function main() {
         readying = null;
       });
   };
+  void keepLooking(s);
   let failing = 0;
   /** something changed that the next round should show */
   let poked = false;
@@ -234,7 +283,7 @@ async function main() {
     try {
       if (!looking && due("look")) {
         looking = true;
-        void look(s)
+        void (pace.small ? look(s, false) : one(() => look(s, true)))
           .catch((e) => log(`look: ${(e as Error).message}`))
           .finally(() => {
             looking = false;
@@ -257,7 +306,8 @@ async function main() {
         poked = false;
         s.owed = true;
       }
-      if (claims !== s.claims || line.size || s.owed || !s.live) {
+      const gathering = line.size < BATCH && Date.now() - began < GATHER;
+      if (claims !== s.claims || (line.size && !gathering) || s.owed || !s.live) {
         const asked = await work(s, claims);
         // pictures of projects someone just picked follow with the next release
         if (asked) picture("--new");
