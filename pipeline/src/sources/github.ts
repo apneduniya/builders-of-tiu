@@ -171,6 +171,7 @@ const RepoNode = z.object({
   languages: z.object({ edges: z.array(z.object({ size: z.number(), node: z.object({ name: z.string() }) })) }),
   defaultBranchRef: z
     .object({
+      name: z.string().optional(), // since 28 Dec 2026, to know when it is another one (checkKept)
       target: z
         .object({
           history: z
@@ -224,7 +225,7 @@ export const GitHubUser = z.object({
 });
 export type GitHubUser = z.infer<typeof GitHubUser>;
 
-const HISTORY = "defaultBranchRef{target{... on Commit{history(author:{id:$id}, first:1){totalCount nodes{committedDate}}}}}";
+const HISTORY = "defaultBranchRef{name target{... on Commit{history(author:{id:$id}, first:1){totalCount nodes{committedDate}}}}}";
 const REPO = "name isFork isPrivate isArchived isTemplate stargazerCount forkCount createdAt pushedAt homepageUrl diskUsage description primaryLanguage{name}";
 /** Two thirds of the time GitHub needs for a list of repos (28 Dec 2026: 3.5 s for 100 with them, 1.3 s without). */
 const LANGUAGES = "languages(first:6){edges{size node{name}}}";
@@ -339,7 +340,40 @@ export async function openUser(login: string): Promise<{ user: GitHubUser; count
 /** GitHub works out some things a while after a push, like a repo's languages. And a push while we were asking may be in one
  *  answer and not in another. So a repo pushed to this shortly before a fetch, or during it, is asked about again in the next. */
 const SETTLES = 10 * 60_000;
-const settled = (pushedAt: string | null, was: LastFetch) => !!pushedAt && Date.parse(pushedAt) < Date.parse(was.activity.fetchedAt) - SETTLES;
+const settled = (pushedAt: string | null, asked: number) => !!pushedAt && Date.parse(pushedAt) < asked - SETTLES;
+
+/** Whether the commits and languages we have of a repo still stand. A renamed repo is a new name, and a new one under an old
+ *  name was made at another time. No count means GitHub had no answer. */
+const keeps = (o: Repo | undefined, r: Pick<Repo, "createdAt" | "pushedAt">, was: LastFetch): o is Repo =>
+  !!o && o.createdAt === r.createdAt && o.pushedAt === r.pushedAt && settled(r.pushedAt, Date.parse(was.activity.fetchedAt)) && !!o.defaultBranchRef?.target?.history?.nodes;
+/** The same for the days of work in a repo: GitHub says the same about it, and no commit is older than the year we look at. */
+const keepsDays = (a: Activity["repos"][number] | undefined, as: string | undefined, since: number): a is Activity["repos"][number] =>
+  !!a?.seen && a.seen.as === as && (!a.seen.from || Date.parse(a.seen.from) >= since);
+
+/**
+ * Holds what a short fetch would have kept of the last one against a full one made since: how many repos that is, and what
+ * wasn't the same, by field and never whose. Left out is what changes without a push: a repo that has another default branch
+ * now, and the share of stars that count.
+ */
+export function checkKept(was: LastFetch, now: LastFetch): { repos: number; wrong: string[] } {
+  const wrong: string[] = [];
+  let repos = 0;
+  const old = new Map(was.user.repositories.nodes.map((r) => [r.name, r]));
+  for (const r of now.user.repositories.nodes) {
+    const o = old.get(r.name);
+    // no name now: GitHub couldn't count it this time
+    if (!keeps(o, r, was) || r.defaultBranchRef?.name !== o.defaultBranchRef!.name) continue;
+    repos++;
+    if (!Bun.deepEquals(o.defaultBranchRef, r.defaultBranchRef)) wrong.push("commits");
+    if (!Bun.deepEquals(o.languages, r.languages)) wrong.push("languages");
+  }
+  const had = new Map(was.activity.repos.map((a) => [a.repo, a]));
+  for (const b of now.activity.repos) {
+    const a = had.get(b.repo);
+    if (keepsDays(a, b.seen?.as, Date.parse(now.activity.fetchedAt) - YEAR)) for (const k of ["days", "excluded", "passRate", "late", "moved"] as const) if (!Bun.deepEquals(a[k], b[k])) wrong.push(k);
+  }
+  return { repos, wrong };
+}
 
 /**
  * The same as openUser for someone we have from before: their commits and languages are only asked for in repos pushed to
@@ -359,8 +393,7 @@ export async function reopenUser(login: string, was: LastFetch): Promise<{ user:
   const old = new Map(was.user.repositories.nodes.map((r) => [r.name, r]));
   const moved = repos.filter((r) => {
     const o = old.get(r.name);
-    // a renamed repo is a new name, and a new one under an old name was made at another time. No count: GitHub had no answer
-    const same = !!o && o.createdAt === r.createdAt && o.pushedAt === r.pushedAt && settled(r.pushedAt, was) && !!o.defaultBranchRef?.target?.history?.nodes;
+    const same = keeps(o, r, was);
     r.languages = o?.languages ?? { edges: [] };
     r.defaultBranchRef = same ? o.defaultBranchRef : null;
     return !same;
@@ -434,7 +467,7 @@ export async function searchUsers(q: string): Promise<string[]> {
 // ---- v0.3 activity (ADR 0006): public commit metadata, contributions on others' repos, stargazer sample ----
 
 export type Activity = {
-  /** `seen`: what these days were worked out from, so they stand until that changes (missing when GitHub didn't answer in full).
+  /** `seen`: what these days were worked out from, so they stand until that changes (missing when that wasn't sure).
    *  `as`: all GitHub said about the repo and their days in it; `from`: the oldest commit read */
   repos: (RepoActivity & { repo: string; seen?: { as: string; from: string | null } })[];
   /** days with a PR, issue or review on someone else's public repo */
@@ -474,10 +507,13 @@ const ACTIVITY_Q = `query($l:String!){ user(login:$l){ contributionsCollection{
   pullRequestReviewContributions(first:100){ nodes{ occurredAt r:pullRequestReview{ repository{isPrivate owner{login}} } } }
 } } }`;
 
+/** How far back days of work are looked at, with a day to spare. */
+const YEAR = 366 * 86_400_000;
+
 /** With `was`, only repos that moved since are read again. `listed` is their repos today, when they are still being read. */
 export async function fetchActivity(user: GitHubUser, now = Date.now(), was?: LastFetch, listed: GitHubUser | Promise<GitHubUser> = user): Promise<Activity> {
   const login = user.login.toLowerCase();
-  const since = new Date(now - 366 * 86_400_000).toISOString();
+  const since = new Date(now - YEAR).toISOString();
   const d = await gql<{ user: { contributionsCollection: {
     commitContributionsByRepository: ContribRepo[];
     pullRequestContributions: { nodes: Other[] }; issueContributions: { nodes: Other[] }; pullRequestReviewContributions: { nodes: Other[] };
@@ -501,8 +537,7 @@ export async function fetchActivity(user: GitHubUser, now = Date.now(), was?: La
     const had = new Map(was.activity.repos.map((a) => [a.repo, a]));
     for (const r of repos) {
       const a = had.get(nameOf(r));
-      // a commit older than the year we look at would no longer be in GitHub's answer
-      if (a?.seen?.as === seenAs(r) && settled(r.repository.pushedAt, was) && (!a.seen.from || Date.parse(a.seen.from) >= Date.parse(since))) out.set(r, a);
+      if (keepsDays(a, seenAs(r), Date.parse(since))) out.set(r, a);
     }
   }
   const logs = await pushLogs(user.login);
@@ -552,7 +587,7 @@ export async function fetchActivity(user: GitHubUser, now = Date.now(), was?: La
             days.add(at.slice(0, 10));
             if (at !== n.occurredAt) late.push(...Array<string>(n.commitCount).fill(day));
           }
-          const sure = !!branch?.target?.history?.nodes && !logs.unsure.has(repo);
+          const sure = !!branch?.target?.history?.nodes && !logs.unsure.has(repo) && settled(r.repository.pushedAt, now);
           const from = nodes.reduce<string | null>((min, n) => (min && Date.parse(min) <= Date.parse(n.committedDate) ? min : n.committedDate), null);
           return { ...a, days: [...days].sort(), ...(late.length ? { late: late.sort() } : {}), repo, ...(sure ? { seen: { as: seenAs(r), from } } : {}) };
         }),

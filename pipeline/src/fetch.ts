@@ -18,6 +18,7 @@ import {
   type GitHubUser,
   type PullRequest,
   fetchRepos,
+  checkKept,
   LastFetch,
   reopenUser,
   type Repo,
@@ -99,6 +100,16 @@ export async function fetchGitHub(login: string, last?: PersonRaw["github"]): Pr
   };
 }
 
+/** What the full fetches of a run say about the short ones (checkKept), for the watcher's log. Null when there was nothing to hold them against. */
+export function checkLine(found: ReturnType<typeof checkKept>[]): string | null {
+  const repos = found.reduce((n, f) => n + f.repos, 0);
+  if (!repos) return null;
+  const fields = new Map<string, number>();
+  for (const k of found.flatMap((f) => f.wrong)) fields.set(k, (fields.get(k) ?? 0) + 1);
+  const wrong = [...fields].map(([k, n]) => `${k} ${n}`).join(", ");
+  return `check: repos ${repos}, people ${found.length}, ${wrong ? `NOT as kept: ${wrong} (people ${found.filter((f) => f.wrong.length).length})` : "all as kept"}`;
+}
+
 /** Where instant.ts leaves the data of someone who just joined, so the next publish doesn't have to ask again. */
 export const joinedFile = (login: string) => join(paths.joined, `${login.toLowerCase().replace(/[^a-z0-9-]/g, "-")}.json`);
 const JUST_MS = 6 * 3_600_000;
@@ -123,6 +134,7 @@ async function main() {
   const only = process.env.ONLY ? new Set(process.env.ONLY.split(",").map((k) => k.trim().toLowerCase()).filter(Boolean)) : null;
   const cands = only ? all.filter((c) => only.has(keyOf(c))) : all;
   const done = new Map<string, PersonRaw>();
+  const checks: ReturnType<typeof checkKept>[] = [];
   let lcFailures = 0;
   // in candidate order, whoever finished first; then everyone not reached yet, as they were
   const fetched = () => cands.flatMap((c) => done.get(keyOf(c)) ?? []);
@@ -144,8 +156,13 @@ async function main() {
     } else if (c.github && (!fresh(p.github?.fetchedAt) || !p.github?.activity)) {
       try {
         const saved = only ? await readJson<PersonRaw["github"] | null>(joinedFile(c.github), null) : null;
-        p.github = saved && Date.now() - Date.parse(saved.fetchedAt) < JUST_MS ? saved : await fetchGitHub(c.github, MOVED.has(key) ? p.github : undefined);
+        const had = p.github;
+        const got = saved && Date.now() - Date.parse(saved.fetchedAt) < JUST_MS ? saved : await fetchGitHub(c.github, MOVED.has(key) ? had : undefined);
+        p.github = got;
         delete p.githubMissing;
+        // a full fetch shows whether a short one would have been right to keep what it keeps
+        const was = got !== saved && got.fullAt === got.fetchedAt && lastFetch(had);
+        if (was && got.activity) checks.push(checkKept(was, got as LastFetch));
       } catch (e) {
         if (e instanceof NotFound) p.githubMissing = "not found";
         else console.error(`github ${c.github}: ${(e as Error).message}`);
@@ -197,6 +214,8 @@ async function main() {
       await writeJson(paths.people, soFar());
     }
   });
+  const check = checkLine(checks);
+  if (check) console.log(check);
   const out = fetched();
   if (only) {
     await writeJson(paths.people, [...prev.values()].map((p) => done.get(p.key) ?? p).concat(out.filter((o) => !prev.has(o.key))));

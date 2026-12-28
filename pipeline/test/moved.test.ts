@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test } f
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fetchGitHub, type PersonRaw } from "../src/fetch";
+import { checkLine, fetchGitHub, type PersonRaw } from "../src/fetch";
 import { paths } from "../src/lib/paths";
+import { checkKept, type LastFetch } from "../src/sources/github";
 import { FakeGitHub, iso } from "./fake-github";
 
 // After a push only the repos that moved are asked about (fetch.ts). Whatever happened, the result must be what asking about
@@ -184,9 +185,10 @@ describe("what isn't sure is asked again", () => {
     gh.get("api").language = "Rust"; // worked out after the push, and the time of the push stays the same
     wait(HOUR);
     const { asked, got } = await again(last);
-    expect(asked.counted).toEqual(["api"]);
+    expect([asked.counted, asked.read]).toEqual([["api"], ["api"]]);
     wait(HOUR);
-    expect((await again(got)).asked.counted).toEqual([]);
+    const later = (await again(got)).asked;
+    expect([later.counted, later.read]).toEqual([[], []]);
   });
 });
 
@@ -233,6 +235,50 @@ describe("everything is asked again", () => {
     wait(HOUR);
     const { got } = await again(last); // both are put in later, from the claim (fetch.ts, build.ts)
     expect([got.pinned, got.activity!.verifiedPrivateWeeks]).toEqual([undefined, undefined]);
+  });
+});
+
+describe("a full fetch checks what a short one would have kept", () => {
+  /** Fetched in full, then something happens without a push, then in full again. */
+  async function check(change: () => void = () => {}) {
+    const last = await fetchGitHub(LOGIN);
+    wait(HOUR);
+    change();
+    return checkKept(last as LastFetch, (await fetchGitHub(LOGIN)) as LastFetch);
+  }
+  test("all right: every repo nobody pushed to is counted, and nothing is wrong", async () => {
+    expect(await check()).toEqual({ repos: 4, wrong: [] });
+    expect(await check(() => gh.push("api"))).toEqual({ repos: 3, wrong: [] });
+  });
+
+  const silent: [string, string[], () => void][] = [
+    ["another count", ["commits", "languages"], () => void gh.get("site").commits.push({ oid: "found", at: iso(START - 400 * DAY), lines: 40 })],
+    ["other languages", ["languages"], () => void (gh.get("site").language = "Rust")],
+    ["days that no longer count", ["days", "excluded", "passRate"], () => gh.get("notes").commits.forEach((c) => (c.lines = 1))],
+  ];
+  for (const [what, wrong, change] of silent)
+    test(`${what} without a push is wrong, by the name of the field`, async () => {
+      expect(await check(change)).toEqual({ repos: 4, wrong });
+    });
+
+  test("what is known to change without a push is no mistake", async () => {
+    // another default branch, and stars from an account that has repos of its own by now
+    expect(await check(() => Object.assign(gh.get("site"), { branch: "dev", commits: gh.get("site").commits.slice(2) }))).toEqual({ repos: 3, wrong: [] });
+    const last = await fetchGitHub(LOGIN);
+    last.activity!.starRate.api = 0.1;
+    wait(HOUR);
+    expect(checkKept(last as LastFetch, (await fetchGitHub(LOGIN)) as LastFetch).wrong).toEqual([]);
+  });
+  test("a repo GitHub couldn't count, before or now, says nothing", async () => {
+    expect(await check(() => gh.heavy.add("site"))).toEqual({ repos: 3, wrong: [] });
+    expect(await check(() => gh.heavy.clear())).toEqual({ repos: 3, wrong: [] });
+  });
+
+  test("the watcher's log gets numbers and fields, never whose", () => {
+    expect(checkLine([])).toBeNull();
+    expect(checkLine([{ repos: 0, wrong: [] }])).toBeNull();
+    expect(checkLine([{ repos: 4, wrong: [] }, { repos: 8, wrong: [] }])).toBe("check: repos 12, people 2, all as kept");
+    expect(checkLine([{ repos: 4, wrong: ["commits", "days"] }, { repos: 8, wrong: ["commits"] }, { repos: 1, wrong: [] }])).toBe("check: repos 13, people 3, NOT as kept: commits 2, days 1 (people 2)");
   });
 });
 
@@ -334,7 +380,10 @@ describe("fetch.ts as the watcher runs it", () => {
       // Ann picked a repo that isn't among theirs any more: it is asked for by name, as always
       const claim = { github_id: "U_ann", person_id: "ann", login: "ann", class_of: null, dept: null, linkedin: null, leetcode: null, leetcode_verified_at: null, hidden: 0, claimed_at: "2026-12-18T10:00:00Z", pins: '["far"]' };
       writeFileSync(c.at("data", "private", "claims.json"), JSON.stringify({ exportedAt: "", claims: [claim], joins: [] }));
-      expect(await c.start({ PUSHED: "1", ONLY: "ann,ben", MOVED: "ann" }).exited).toBe(0);
+      const run = c.start({ PUSHED: "1", ONLY: "ann,ben", MOVED: "ann" });
+      expect(await run.exited).toBe(0);
+      // Ben is fetched in full, and one of their two repos wasn't pushed to
+      expect((await new Response(run.stdout).text()).split("\n")).toContain("check: repos 1, people 1, all as kept");
       expect(c.asked()).toEqual({ ann: ["far", "one"], ben: ["one", "two"] });
       const [was, now] = [before, c.people()].map((s) => (JSON.parse(s) as PersonRaw[]).map((p) => p.github!));
       expect(now![0]!.fullAt).toBe(was![0]!.fullAt!);

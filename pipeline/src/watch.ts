@@ -132,7 +132,8 @@ async function ask(batch: [string, Task][], waiting: boolean, claims: string, li
     stop.abort();
   }, EVERY.claims);
   try {
-    await step(["bun", "src/fetch.ts"], { FETCH_ALL: waiting ? "" : "1", ONLY: batch.map(([k]) => k).join(","), MOVED: onlyMoved(batch).join(",") }, PIPELINE, limit, stop.signal);
+    const out = await step(["bun", "src/fetch.ts"], { FETCH_ALL: waiting ? "" : "1", ONLY: batch.map(([k]) => k).join(","), MOVED: onlyMoved(batch).join(",") }, PIPELINE, limit, stop.signal);
+    for (const l of out.split("\n")) if (l.startsWith("check: ")) log(l);
     return "done";
   } catch (e) {
     if (better) return "put off";
@@ -228,7 +229,7 @@ async function main() {
   process.on("SIGUSR1", () => {
     poked = true;
   });
-  log("watching");
+  log(process.env.SHORT_FETCH === "off" ? "watching, everyone fetched in full" : "watching");
   for (;;) {
     try {
       if (!looking && due("look")) {

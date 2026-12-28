@@ -7,8 +7,9 @@ export type Task = { why: Why; mark?: { id: string; mark: string } };
 export const FIRST: Why[] = ["claims", "GitHub", "LeetCode", "a new student", "longest ago"];
 
 /** Whoever a look saw change is asked only about what changed. Everyone else in full: new people, and those asked about longest
- *  ago, which is how the site learns what a push doesn't show (fetch.ts). */
-export const onlyMoved = (some: [string, Task][]): string[] => some.filter(([, t]) => t.why === "GitHub" || t.why === "LeetCode").map(([k]) => k);
+ *  ago, which is how the site learns what a push doesn't show (fetch.ts). SHORT_FETCH=off: everyone in full (docs/OPERATIONS.md). */
+export const onlyMoved = (some: [string, Task][], short = process.env.SHORT_FETCH !== "off"): string[] =>
+  short ? some.filter(([, t]) => t.why === "GitHub" || t.why === "LeetCode").map(([k]) => k) : [];
 
 const MINUTE = 60_000;
 /** How long someone is left alone after GitHub had no answer about them. One huge account must not hold up everyone else. */

@@ -43,7 +43,7 @@ export class FakeGitHub {
   private count(r: FakeRepo) {
     this.asked.counted.push(r.name);
     const c = this.branch(r);
-    return { target: { history: { totalCount: c.length, nodes: c.slice(0, 1).map((x) => ({ committedDate: x.at })) } } };
+    return { name: r.branch, target: { history: { totalCount: c.length, nodes: c.slice(0, 1).map((x) => ({ committedDate: x.at })) } } };
   }
   /** What the question asks about this repo, and nothing else: a field that wasn't asked for must not be used. */
   private fields = (r: FakeRepo, q: string) => ({

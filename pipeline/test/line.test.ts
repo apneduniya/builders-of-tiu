@@ -20,12 +20,13 @@ describe("the watcher's line", () => {
   });
 
   test("only those a look saw change are asked about in part; the rolling refresh and new people in full", () => {
-    expect(onlyMoved(FIRST.map((why) => [why, { why }]))).toEqual(["GitHub", "LeetCode"]);
+    expect(onlyMoved(FIRST.map((why) => [why, { why }]), true)).toEqual(["GitHub", "LeetCode"]);
+    expect(onlyMoved(FIRST.map((why) => [why, { why }]), false)).toEqual([]); // SHORT_FETCH=off
     // in line for the refresh, and then they push: in part now, in full when their turn comes again
     const { l } = line();
     l.add("both", { why: "longest ago" });
     l.add("both", { why: "GitHub" });
-    expect(onlyMoved(l.next(6))).toEqual(["both"]);
+    expect(onlyMoved(l.next(6), true)).toEqual(["both"]);
   });
 
   test("a group that takes too long goes one by one, and only the slow one is left for hours", () => {

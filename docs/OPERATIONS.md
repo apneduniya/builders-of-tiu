@@ -44,6 +44,15 @@ systemctl --user kill --kill-whom=main -s SIGUSR1 tiu-leaderboard-watch   # a ro
 ```
 Which site it feeds is in the file its `EnvironmentFile` names: `RELEASE_SITE`, `RELEASE_BUCKET`, `SITE_DB_ID`, `RELEASE_KEY` (the Worker's secret of the same name) and `PICTURES_DIR`. `QUIET=1` stops its WhatsApp messages: right for the preview, to be left out for the live site.
 
+### Short fetches
+After a push the watcher reads only the repos that moved again and keeps the rest (ADR 0015). Everyone is still fetched in full within about 7 hours, and that also checks what was kept:
+```sh
+journalctl --user -u tiu-leaderboard-watch --since today | grep "check:"      # add: | grep "NOT as kept" for what was wrong
+```
+- `check: repos 412, people 6, all as kept`: right. No `check:` lines for a day means nothing is being checked.
+- `NOT as kept: commits 2, days 1 (people 1)`: two commit counts and one repo's days weren't what we had, and are right again since that fetch. Many repos of one person at once is most likely an email address they added to GitHub, which makes old commits theirs. The same field going wrong for several people is a mistake in the code: turn short fetches off.
+- **To turn them off**, no deploy needed: put `SHORT_FETCH=off` in the file its `EnvironmentFile` names and run `systemctl --user restart tiu-leaderboard-watch`. Its log then starts with `watching, everyone fetched in full`. It is slower, everything else stays the same, and whatever was kept wrongly is gone within about 7 hours. Take the line out and restart to turn them on again.
+
 ## Links Google warns about
 - Before every release the watcher asks Google Safe Browsing about every outside link (`pipeline/src/safe-links.ts`, key `SAFE_BROWSING_API_KEY` in `~/.secrets/agent.env`). A flagged link and the picture of that site stay off the site until Google clears it. Scores don't change.
 - To leave out a site by hand, add its host name to the list in `data/private/unsafe-links.yaml` and send the watcher `SIGUSR1`.
