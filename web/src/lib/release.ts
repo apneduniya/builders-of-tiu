@@ -26,7 +26,8 @@ export type Release = {
   added?: Entry[];
   /** old addresses of people who were taken off */
   removed: string[];
-  /** what each person's page shows, as a short code that changes when it does (profile.ts); missing before 27 Dec 2026 */
+  /** what each person's page shows, as a short code that changes when it does (profile.ts); missing before 27 Dec 2026. By
+   *  address, the same for the shared pages that are kept (shared-pages.ts); one that isn't here is drawn with every release */
   pages?: Record<string, string>;
 };
 
@@ -42,12 +43,16 @@ export const NO_FEED: Feed = {
 export const drawnFrom = (tag: string) =>
   unstable_cache(async () => tag, ["drawn-from", tag], { tags: [tag] })();
 
-/** Every page and list but people's own: a new release is live, and none is handed out as it was. */
+/** Every page and list but the kept ones below: a new release is live, and none is handed out as it was. */
 export const RELEASE = "release";
 /** What stands around every page (frame.ts). */
 export const FRAME = "frame";
 /** Everyone's own pages at once: too many of them changed to name, or nobody knows which. */
 export const PROFILES = "profiles";
+/** The shared pages that are kept until they change (shared-pages.ts), all at once: nobody knows which did. */
+export const SHARED = "shared";
+/** One of those pages, by its address: a release changed something on it. */
+export const pageTag = (path: string) => `page:${path}`;
 /** One person's own pages: something on them changed, in a release or because they changed it. */
 export const ownerTag = (id: string) => `owner:${id}`;
 

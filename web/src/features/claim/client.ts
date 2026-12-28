@@ -69,7 +69,11 @@ export async function api<T>(
       ? { "Content-Type": "application/json", ...init.headers }
       : init?.headers,
   });
-  const data = (await r.json().catch(() => ({}))) as T & Said;
+  const data = (await r.json().catch((e) => {
+    // a read cut off on the way is a read that failed, not an empty answer. A save has been done by now, so that one counts
+    if (r.ok && !init?.method) throw e;
+    return {};
+  })) as T & Said;
   return { ok: r.ok, status: r.status, data };
 }
 

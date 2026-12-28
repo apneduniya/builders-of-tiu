@@ -152,6 +152,9 @@ test("a page says how many are ranked only beside a rank", async () => {
   mock.module("@/lib/data", () => ({
     profile: async () => it,
     wasRemoved: async () => false,
+    // a module that is replaced twice keeps the names it had first (shared-pages.test.ts)
+    shared: async () => null,
+    hackathon: async () => null,
   }));
   const { default: Page } = await import("@/app/u/[id]/page");
   const client = new QueryClient();

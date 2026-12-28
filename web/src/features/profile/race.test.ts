@@ -1,6 +1,6 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import type { Person } from "@/lib/types";
-import { pathOf, raceOf, spread } from "./race";
+import { dayMonth, pathOf, raceOf, spread } from "./race";
 
 const day = (n: number) =>
   new Date(Date.UTC(2026, 11, 26 - n)).toISOString().slice(0, 10);
@@ -55,6 +55,36 @@ test("a long climb is drawn alone", () => {
 test("nothing to draw before the third day, or for someone resting", () => {
   expect(raceOf(who("me", [3, 4]), [], 180)).toBeNull();
   expect(raceOf(who("me", [3, 4, null]), [], 180)).toBeNull();
+});
+
+// the labels are part of the code of everyone's page: one that reads differently draws every profile again
+test("a day reads as the browser's own short date, and so does a date that isn't one", () => {
+  const own = (iso: string) =>
+    new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    });
+  // every day of a leap year, so every label there is
+  const days = Array.from({ length: 366 }, (_, i) =>
+    new Date(Date.UTC(2028, 0, 1 + i)).toISOString().slice(0, 10),
+  );
+  for (const d of [...days, "2026-13-01", "", undefined as unknown as string])
+    expect(dayMonth(d)).toBe(own(d));
+});
+
+test("a month of labels makes no formatter of its own", () => {
+  const spies = [
+    spyOn(Date.prototype, "toLocaleDateString"),
+    spyOn(Intl, "DateTimeFormat"),
+  ];
+  try {
+    const month = Array.from({ length: 31 }, () => 5);
+    expect(raceOf(who("me", month), [], 180)!.labels).toHaveLength(31);
+    for (const s of spies) expect(s).not.toHaveBeenCalled();
+  } finally {
+    for (const s of spies) s.mockRestore();
+  }
 });
 
 test("a line goes through its points and never past them", () => {

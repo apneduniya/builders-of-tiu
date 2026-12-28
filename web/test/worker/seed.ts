@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { claimIndexOf } from "../../src/lib/claim-index";
 import { stampsOf } from "../../src/lib/profile";
 import type { Release } from "../../src/lib/release";
+import { sharedStampsOf } from "../../src/lib/shared-pages";
 
 const out = process.argv[2]!;
 const fixture = join(import.meta.dir, "..", "..", ".fixture");
@@ -11,13 +12,14 @@ const read = (f: string) => JSON.parse(readFileSync(join(fixture, f), "utf8"));
 const snapshot = read("snapshot.json") as Release["snapshot"];
 const release = (version: string, snapshot: Release["snapshot"]): Release => {
   const shown = { snapshot, feed: read("activity.json"), projects: {} };
+  const hackathons = read("hackathons.json") as Release["hackathons"];
   return {
     version,
     ...shown,
-    hackathons: read("hackathons.json"),
+    hackathons,
     repo: read("repo.json"),
     removed: [],
-    pages: stampsOf(shown),
+    pages: { ...stampsOf(shown), ...sharedStampsOf({ snapshot, hackathons }) },
   };
 };
 // the next one, in which the last person has another name

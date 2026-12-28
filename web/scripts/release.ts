@@ -21,7 +21,9 @@ import { claimIndexOf } from "../src/lib/claim-index";
 import { frameOf } from "../src/lib/frame";
 import { stampOf, stampsOf } from "../src/lib/profile";
 import type { Release } from "../src/lib/release";
-import { type Kept, keptFile } from "./kept";
+import { sharedStampsOf } from "../src/lib/shared-pages";
+import * as bucket from "./bucket";
+import { type Kept, keptFile, sharedNews } from "./kept";
 
 const { values: arg } = parseArgs({
   options: {
@@ -91,16 +93,28 @@ const { id: tokenId } = await cf<{ id: string }>(
   `/accounts/${account!.id}/tokens/verify`,
 ).catch(() => cf<{ id: string }>("/user/tokens/verify"));
 // an API token's S3 credentials (developers.cloudflare.com/r2/api/tokens)
-const s3 = new S3Client({
+const r2 = {
   accessKeyId: tokenId,
   secretAccessKey: createHash("sha256").update(token).digest("hex"),
   endpoint: `https://${account!.id}.r2.cloudflarestorage.com`,
   bucket: arg.bucket,
-});
+};
 
-const put = (key: string, body: string | Buffer, type?: string) =>
-  kept(`upload ${key}`, () => s3.write(key, body, type ? { type } : {}));
-const drop = (key: string) => kept(`delete ${key}`, () => s3.delete(key));
+// Each of these is safe to repeat: a try sends the same bytes under the same name as the one before it, and deleting twice
+// is the same as once. current.json is never written here, only by the site (goLive in worker.ts).
+/** `together`: how many go at once. They share the line, so each may take that much longer. */
+const put = (key: string, body: string | Buffer, type?: string, together = 1) =>
+  kept(`upload ${key}`, () =>
+    bucket.put(
+      r2,
+      key,
+      body,
+      type,
+      bucket.patience(Buffer.byteLength(body) * together),
+    ),
+  );
+const drop = (key: string) =>
+  kept(`delete ${key}`, () => bucket.remove(r2, key));
 
 async function pool<T>(items: T[], n: number, f: (x: T) => Promise<void>) {
   const left = [...items];
@@ -154,11 +168,12 @@ async function pictures(
   };
   const now: Sent = {};
   let sent = 0;
-  await pool(files, 24, async ({ key, file, type }) => {
+  const TOGETHER = 24;
+  await pool(files, TOGETHER, async ({ key, file, type }) => {
     const mark = stamp(file);
     if (before[key] !== mark) {
       const body = readFileSync(file);
-      await put(key, body, type);
+      await put(key, body, type, TOGETHER);
       const jpeg = portrait(key);
       if (jpeg)
         await put(
@@ -168,6 +183,7 @@ async function pictures(
             .jpeg({ quality: 86 })
             .toBuffer(),
           "image/jpeg",
+          TOGETHER,
         );
       sent++;
     }
@@ -229,6 +245,13 @@ const { snapshot } = body;
 // what everyone's own page shows, as a code each: the ones that are the same as in the live release stay as they are
 const pages = stampsOf(body);
 const frame = stampOf(frameOf(body));
+// the same for a few shared pages. If it fails the release goes out without, and they are drawn again as if all had changed
+let shared: Record<string, string> | undefined;
+try {
+  shared = sharedStampsOf(body);
+} catch (e) {
+  console.error(`shared pages not compared: ${(e as Error).message}`);
+}
 const hidden = new Set(
   Object.entries(everything.projects).flatMap(([k, p]) =>
     p.shot && !body.projects[k]?.shot ? [`projects/${p.shot}`] : [],
@@ -241,10 +264,16 @@ const hash = createHash("sha256")
 const version = `${new Date().toISOString().replace(/[-:]|\.\d+Z$/g, "")}-${hash}`;
 
 // The data doesn't pass the browser tests on its way out, so a release that lost people is stopped here.
-const was = (await s3
-  .file("current.json")
-  .json()
-  .catch(() => null)) as { version: string; people?: number } | null;
+// Without an answer nobody knows how many are live, so then nothing is released either.
+const current = await kept("read current.json", () =>
+  bucket.get(r2, "current.json"),
+);
+let was: { version: string; people?: number } | null = null;
+try {
+  was = JSON.parse(current ?? "null");
+} catch {
+  // a broken one is replaced by this release
+}
 const people = snapshot.people.length;
 if (!arg.force && was?.people && people < was.people * 0.95)
   throw new Error(
@@ -257,13 +286,14 @@ const t = Date.now();
 await Promise.all([
   put(
     `releases/${version}.json`,
-    JSON.stringify({ version, ...body, pages }),
+    JSON.stringify({ version, ...body, pages: { ...pages, ...shared } }),
     "application/json",
   ),
   put(
     "claim-index.json",
     JSON.stringify(claimIndexOf(snapshot.people)),
     "application/json",
+    3,
   ),
   // for the project form, which has no use for the rest of a release
   put(
@@ -276,6 +306,7 @@ await Promise.all([
       ),
     ),
     "application/json",
+    3,
   ),
 ]);
 const uploaded = Date.now();
@@ -289,6 +320,7 @@ const changed = known
       (id) => pages[id] !== known.pages[id],
     )
   : null;
+const news = sharedNews(shared, frame, known);
 // going live twice is the same as once
 const live = await kept(
   "going live",
@@ -303,6 +335,7 @@ const live = await kept(
         version,
         people,
         ...(known && { profiles: changed, frame: frame !== known.frame }),
+        ...(news.pages && { pages: news.pages }),
       }),
       signal: AbortSignal.timeout(30_000),
     }),
@@ -319,6 +352,8 @@ writeFileSync(
   JSON.stringify({
     version,
     pages,
+    shared,
+    late: news.late,
     frame,
     all: known ? known.all : version,
   } satisfies Kept),
@@ -328,10 +363,13 @@ writeFileSync(
 // that fails waits for the next release.
 try {
   const dayAgo = Date.now() - 86_400_000;
-  const { contents = [] } = await s3.list({
-    prefix: "releases/",
-    maxKeys: 1000,
-  });
+  // only fetch can be stopped, and it can't ask for a list: this one is left behind, and ends with the process below
+  const { contents = [] } = await Promise.race([
+    new S3Client(r2).list({ prefix: "releases/", maxKeys: 1000 }),
+    Bun.sleep(bucket.patience(0)).then(() => {
+      throw new Error("no answer");
+    }),
+  ]);
   const old = contents.filter(
     (o) =>
       !o.key.includes(version) &&
@@ -343,5 +381,7 @@ try {
   console.error(`old releases not deleted: ${(e as Error).message}`);
 }
 console.log(
-  `live: ${version} · ${people} people · ${changed ? `${changed.length} profiles` : "all profiles"} · ${pics.sent} pictures sent, ${pics.gone} deleted · upload ${uploaded - t} ms · switch ${switched - uploaded} ms · all ${Date.now() - started} ms`,
+  `live: ${version} · ${people} people · ${changed ? `${changed.length} profiles` : "all profiles"} · ${news.pages ? `${news.pages.length} shared pages` : "all shared pages"} · ${pics.sent} pictures sent, ${pics.gone} deleted · upload ${uploaded - t} ms · switch ${switched - uploaded} ms · all ${Date.now() - started} ms`,
 );
+// a list that never came would keep this open for minutes, and the watcher waits for it
+process.exit();

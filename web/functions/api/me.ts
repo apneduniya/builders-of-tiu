@@ -4,10 +4,12 @@ import {
   type ClaimRow,
   type Ctx,
   currentClaim,
+  type Env,
   error,
   json,
   limited,
   sameOrigin,
+  signedSession,
   signOutCookies,
 } from "../../server/core";
 import {
@@ -22,35 +24,44 @@ import { publicRepos } from "../../server/upstream";
 type Challenge = Parameters<typeof view>[1];
 type Instant = Parameters<typeof view>[2];
 
-async function load({ env }: Ctx, c: ClaimRow) {
-  // one trip to the database for both: from India each takes about 170 ms
-  const [ch, instant] = await env.DB.batch([
-    env.DB.prepare(
-      "SELECT handle, code, expires_at, queued FROM lc_challenges WHERE github_id = ?1",
-    ).bind(c.github_id),
-    env.DB.prepare("SELECT data FROM instant WHERE github_id = ?1").bind(
-      c.github_id,
+// Shown beside the claim, and asked for in the same trip to the database: from India each takes about 170 ms.
+const beside = (env: Env, id: string) => [
+  env.DB.prepare(
+    "SELECT handle, code, expires_at, queued FROM lc_challenges WHERE github_id = ?1",
+  ).bind(id),
+  env.DB.prepare("SELECT data FROM instant WHERE github_id = ?1").bind(id),
+];
+
+const answer = (c: ClaimRow, [ch, instant]: D1Result[]) =>
+  json(
+    view(
+      c,
+      (ch?.results[0] as Challenge) ?? null,
+      (instant?.results[0] as Instant) ?? null,
     ),
-  ]);
-  return view(
-    c,
-    (ch.results[0] as Challenge) ?? null,
-    (instant.results[0] as Instant) ?? null,
   );
-}
 
 export const onRequestGet = async (ctx: Ctx) => {
-  const c = await currentClaim(ctx.env, ctx.request);
+  const { env, request } = ctx;
+  const s = await signedSession(env, request);
+  // the signed cookie says whose rows to ask for; nothing of them is used unless the session still stands
+  const [claim, ...rest] = s
+    ? await env.DB.batch([
+        env.DB.prepare("SELECT * FROM claims WHERE github_id = ?1").bind(s.g),
+        ...beside(env, s.g),
+      ])
+    : [];
+  const c = claim?.results[0] as ClaimRow | undefined;
   // a stale session (unclaimed elsewhere) also clears the cookies, so the header stops showing "you"
-  if (!c)
+  if (!s || !c || c.v !== s.v)
     return json(
       { error: "signed-out" },
       401,
-      ctx.request.headers.get("cookie")?.includes("bt_in=")
-        ? signOutCookies(ctx.request)
+      request.headers.get("cookie")?.includes("bt_in=")
+        ? signOutCookies(request)
         : [],
     );
-  return json(await load(ctx, c));
+  return answer(c, rest);
 };
 
 export const onRequestPatch = async (ctx: Ctx) => {
@@ -91,18 +102,19 @@ export const onRequestPatch = async (ctx: Ctx) => {
     sets.push(`pin_cards = ?${vals.length + 1}`);
     vals.push(cards && JSON.stringify(cards));
   }
-  let fresh: ClaimRow | null = c;
-  if (sets.length) {
-    vals.push(new Date().toISOString(), c.github_id);
-    fresh = await env.DB.prepare(
+  if (!sets.length)
+    return answer(c, await env.DB.batch(beside(env, c.github_id)));
+  vals.push(new Date().toISOString(), c.github_id);
+  const [saved, ...rest] = await env.DB.batch([
+    env.DB.prepare(
       `UPDATE claims SET ${sets.join(", ")}, updated_at = ?${vals.length - 1} WHERE github_id = ?${vals.length} RETURNING *`,
-    )
-      .bind(...vals)
-      .first<ClaimRow>();
-    // they unclaimed in another tab meanwhile, so nothing was saved
-    if (!fresh)
-      return error("signed-out", 401, "Sign in again to change your settings.");
-    await ctx.redraw(pagesFor(p, c.person_id));
-  }
-  return json(await load(ctx, fresh));
+    ).bind(...vals),
+    ...beside(env, c.github_id),
+  ]);
+  const fresh = saved?.results[0] as ClaimRow | undefined;
+  // they unclaimed in another tab meanwhile, so nothing was saved
+  if (!fresh)
+    return error("signed-out", 401, "Sign in again to change your settings.");
+  await ctx.redraw(pagesFor(p, c.person_id));
+  return answer(fresh, rest);
 };

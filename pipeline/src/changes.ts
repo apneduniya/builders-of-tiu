@@ -9,7 +9,7 @@ const AT_A_TIME = 50;
 const chunks = <T>(xs: T[], n = AT_A_TIME) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, (i + 1) * n));
 
 /** What we keep in mind about someone between two looks. */
-export type Known = { key: string; id: string | null; fetchedAt: string | null; leetcode: { username: string; total: number }[] };
+export type Known = { key: string; id: string | null; fetchedAt: string | null; /** when everything was last asked for */ fullAt?: string | null; leetcode: { username: string; total: number }[] };
 
 const solved = (d: { user: { submitStatsGlobal: { acSubmissionNum: { difficulty: string; count: number }[] } } } | null) =>
   d?.user.submitStatsGlobal.acSubmissionNum.find((x) => x.difficulty === "All")?.count ?? 0;
@@ -19,6 +19,7 @@ export const known = (people: PersonRaw[]): Known[] =>
     key: p.key,
     id: p.github?.user.id ?? null,
     fetchedAt: p.github?.fetchedAt ?? p.leetcode[0]?.fetchedAt ?? null,
+    fullAt: p.github?.fullAt ?? null,
     // a guessed account that turned out to be someone else's isn't worth asking about
     leetcode: p.leetcode.filter((l) => l.data && l.foundIn !== "guess").map((l) => ({ username: l.username, total: solved(l.data) })),
   }));
@@ -90,9 +91,12 @@ export const movedOnLeetCode = (people: Known[], now: Map<string, number>): stri
   people.filter((p) => p.leetcode.some((l) => (now.get(l.username.toLowerCase()) ?? l.total) !== l.total)).map((p) => p.key);
 
 /** Those we haven't asked about in full for the longest: names, photos, bios and links change without a push. */
-export const longestAgo = (people: Known[], n: number, olderThan: number, now = Date.now()): string[] =>
-  people
-    .filter((p) => p.id && now - Date.parse(p.fetchedAt ?? "1970-01-01") > olderThan)
-    .sort((a, b) => Date.parse(a.fetchedAt ?? "1970-01-01") - Date.parse(b.fetchedAt ?? "1970-01-01"))
+export const longestAgo = (people: Known[], n: number, olderThan: number, now = Date.now()): string[] => {
+  // someone who pushes every hour is fetched every hour, but not in full
+  const full = (p: Known) => Date.parse(p.fullAt ?? p.fetchedAt ?? "1970-01-01");
+  return people
+    .filter((p) => p.id && now - full(p) > olderThan)
+    .sort((a, b) => full(a) - full(b))
     .slice(0, n)
     .map((p) => p.key);
+};

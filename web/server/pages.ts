@@ -10,29 +10,35 @@ export const isInternal = (path: string) => path.startsWith(INTERNAL);
 
 /** An id as it is in an address (pipeline/src/schema.ts). */
 const ID = /^[\w.-]{1,80}$/;
+/** The address of a shared page, with both its slashes. */
+const PATH = /^\/([\w-]{1,120}\/){1,2}$/;
 
 /**
  * What a release puts out of date (the tags are in src/lib/release.ts). Everyone's own page is left as it is unless it is
- * named: most releases change a handful of them. Without the names, all of them go.
+ * named: most releases change a handful of them. So are the shared pages in src/lib/shared-pages.ts, named by address.
+ * Without the names, all of them go.
  */
 export function outOfDate({
   profiles,
+  pages,
   frame,
   again,
 }: {
   profiles?: unknown;
+  pages?: unknown;
   frame?: unknown;
   /** only these people's pages, and nothing else */
   again?: unknown;
 }): string[] {
-  const ids = (v: unknown): v is string[] =>
-    Array.isArray(v) && v.every((id) => typeof id === "string" && ID.test(id));
-  if (ids(again)) return again.map((id) => `owner:${id}`);
-  const named = ids(profiles);
+  const all = (v: unknown, are: RegExp): v is string[] =>
+    Array.isArray(v) && v.every((x) => typeof x === "string" && are.test(x));
+  if (all(again, ID)) return again.map((id) => `owner:${id}`);
   return [
     "release",
     ...(frame === false ? [] : ["frame"]),
-    ...(named ? profiles.map((id) => `owner:${id}`) : ["profiles"]),
+    ...(all(profiles, ID) ? profiles.map((id) => `owner:${id}`) : ["profiles"]),
+    // the watcher and the Worker are deployed at different moments, and one from before doesn't name them
+    ...(all(pages, PATH) ? pages.map((path) => `page:${path}`) : ["shared"]),
   ];
 }
 

@@ -18,6 +18,18 @@ When the new site doesn't answer properly, the version before it comes back by i
 
 Each deploy leaves its own copy of every page in the bucket `builders-of-tiu-cache`, about 475 MB. Once the live check has passed, `web/scripts/old-builds.ts` deletes the copies of builds that are not live, were not live just before, and have had no new file for 24 hours. If it isn't sure which those are it deletes nothing, and whatever goes wrong there, the deploy stands. You can still go back further than that: the pages are drawn again, so first visits are slow for a while. To see what would go, without deleting anything: `cd web && bun scripts/old-builds.ts --bucket builders-of-tiu-cache --site https://buildersof.tech` (needs `CLOUDFLARE_API_TOKEN`).
 
+A browser that already has an answer gets a short "nothing changed" (304) instead of the whole of it (ADR 0015). If that ever goes wrong (someone keeps seeing an old page, or `sent without comparing` fills the Worker's log), turn it off. Everything is sent whole again within a minute or so, without a deploy, and it stays off through later ones until the secret is deleted:
+```sh
+cd web
+echo 1 | bunx wrangler secret put SEND_WHOLE -c wrangler.site.jsonc   # off
+bunx wrangler secret delete SEND_WHOLE -c wrangler.site.jsonc         # on again
+```
+
+If pages look out of date or fail after a release, the look in storage before Next starts (`newestPage`, ADR 0015) can be turned off without a deploy, and stays off through later ones. Pages are then right but slower after a release. `delete` in place of `put` turns it on again:
+```sh
+cd web && echo off | bunx wrangler secret put NEWEST_PAGE -c wrangler.site.jsonc
+```
+
 `scripts/switch.sh pages` is for an emergency on Cloudflare's side: the old static site answers, as it was on 26 December 2026.
 
 ## Claimed profiles
@@ -36,13 +48,33 @@ bun run worker:fixture && bun run e2e:claims      # the whole flow against a moc
 The watcher exports the claims to `data/private/claims.json`, finishes LeetCode checks the site couldn't reach LeetCode for, and releases when something changed (`data/private/claims-pending.json` stays until it is live). The build treats claims like hand overrides, so they never change a score.
 
 ## The watcher (ADR 0015)
-Keeps the site minutes behind GitHub and LeetCode (`pipeline/src/watch.ts`). It is the user service `tiu-leaderboard-watch`: it starts with the server and starts again if it stops. After a release it also opens the profiles that changed, and after a deploy all of them (the ones people open first, the rest after 15 minutes), so visitors get them ready-made (`web/scripts/ready.ts`; `ready:` lines in its log). To have every profile drawn again, delete `data/cache/pages-builders-of-tiu-data.json` and wait for the next release.
+Keeps the site minutes behind GitHub and LeetCode (`pipeline/src/watch.ts`). It is the user service `tiu-leaderboard-watch`: it starts with the server and starts again if it stops. After a release it also opens the profiles that changed, and after a deploy all of them (the ones people open first, the rest after 15 minutes), so visitors get them ready-made (`web/scripts/ready.ts`; `ready:` lines in its log). To have every profile and every other page that is kept drawn again, delete `data/cache/pages-builders-of-tiu-data.json` and wait for the next release.
 ```sh
 systemctl --user status tiu-leaderboard-watch
 journalctl --user -u tiu-leaderboard-watch -f      # each line: who changed, whether it went live, how long it took
 systemctl --user kill --kill-whom=main -s SIGUSR1 tiu-leaderboard-watch   # a round now, after a change by hand in data/private
 ```
 Which site it feeds is in the file its `EnvironmentFile` names: `RELEASE_SITE`, `RELEASE_BUCKET`, `SITE_DB_ID`, `RELEASE_KEY` (the Worker's secret of the same name) and `PICTURES_DIR`. `QUIET=1` stops its WhatsApp messages: right for the preview, to be left out for the live site.
+
+**Someone who joined fell out of a release by mistake?** The next release usually has them again. Until then this shows them on the board as someone new, with the score from when they joined:
+```sh
+cd web && bunx wrangler d1 execute builders-of-tiu --remote -c wrangler.site.jsonc --command "UPDATE instant SET published_at = NULL WHERE github_id = (SELECT github_id FROM claims WHERE login = 'their GitHub name')"
+```
+
+### Short fetches
+After a push the watcher reads only the repos that moved again and keeps the rest (ADR 0015). It looks after that itself (`pipeline/src/short.ts`), so nothing here has to be watched or done:
+- **It checks**: some short fetches get a full one right after them (the first 10 after a change to the code that fetches, then 1 in 10 for a day, then 1 in 50), and everyone's full fetch within about 7 hours checks what was kept.
+- **A mistake** is put right at once with the full answer, and that person is fetched in full for a week. After mistakes with 3 people within a week, everyone is, for a week. Then it starts over, with the first 10 checked again.
+- **A check that fails** (GitHub doesn't answer, or not within a minute) changes nothing, and the next short fetch is checked instead. When it fails for 5 people in a row, everyone is fetched in full for a day.
+
+Fetched in full is how it was for everyone before 28 Dec 2026: slower, but nothing is kept that could be wrong. To see what it did:
+```sh
+journalctl --user -u tiu-leaderboard-watch --since today | grep "check:"      # only mistakes: grep "SHORT FETCH"
+```
+- `check: SHORT FETCH WRONG for 1 of 3 (commits, languages). ...`: which fields weren't right, never whose. `commits` for one person is most likely an email address they added to GitHub, which makes old commits theirs.
+- `check: SHORT FETCHES ARE OFF until ...`: everyone is fetched in full until then, also after a restart or a deploy. The watcher's first line says it too.
+- Who and since when is in `data/cache/short-fetch.json`. After a fix, delete that file to turn them on again right away.
+- **To turn them off for good**, no deploy needed: put `SHORT_FETCH=off` in the file its `EnvironmentFile` names and run `systemctl --user restart tiu-leaderboard-watch`. Its log then starts with `watching, everyone fetched in full (SHORT_FETCH=off)`. Take the line out and restart to turn them on again.
 
 ## Links Google warns about
 - Before every release the watcher asks Google Safe Browsing about every outside link (`pipeline/src/safe-links.ts`, key `SAFE_BROWSING_API_KEY` in `~/.secrets/agent.env`). A flagged link and the picture of that site stay off the site until Google clears it. Scores don't change.
