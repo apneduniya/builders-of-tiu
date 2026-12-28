@@ -120,6 +120,28 @@ test("a deploy draws them too, a few people's own pages don't", async () => {
   expect(later).toHaveLength(0);
 });
 
+// OpenNext decodes an address and unwraps /_next/data/ before it looks for the page, so no list of spellings is complete
+test.each([
+  "/internal/revalidate/",
+  "/%69nternal/revalidate/",
+  "/_next/data/some-build/internal/revalidate.json",
+  "//internal/revalidate/",
+  "/",
+])("nothing from outside is sent on to Next but reading: POST %s", async (path) => {
+  for (const method of ["POST", "PUT", "DELETE"]) {
+    const res = await worker.fetch!(
+      new Request(`https://site.test${path}`, {
+        method,
+        body: JSON.stringify({ tags: ["release"] }),
+      }) as never,
+      {} as never,
+      {} as never,
+    );
+    expect(res.status).toBe(404);
+  }
+  expect(paths()).toEqual([]);
+});
+
 const kept = new Map<string, Response>();
 Object.assign(globalThis, {
   caches: {

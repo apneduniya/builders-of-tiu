@@ -172,7 +172,10 @@ async function answer(req: Request, env: Env, ctx: ExecutionContext) {
   }
   if (path === "/internal/release" && req.method === "POST")
     return goLive(req, env, ctx);
-  if (isInternal(path)) return error("not-found", 404, "Nothing here.");
+  // Next is only ever read from outside. Its one address that does something is ours (redraw), and it can be spelled in
+  // ways this can't list: OpenNext decodes a path and unwraps /_next/data/ after us.
+  if (isInternal(path) || !["GET", "HEAD"].includes(req.method))
+    return error("not-found", 404, "Nothing here.");
   // docs/OPERATIONS.md: the switch that has everything sent whole again
   const whole = !!env.SEND_WHOLE;
   const shot = await picture(req, env, ctx);

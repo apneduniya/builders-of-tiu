@@ -1288,7 +1288,16 @@ test.describe("what only the pipeline may do", () => {
   });
 
   test("nobody outside can have pages drawn again", async ({ request }) => {
-    for (const path of ["internal/revalidate", "internal/revalidate/"]) {
+    const page = await (await request.get("")).text();
+    // which build it is stands in every page, so it is no secret
+    const id = page.match(/\\"b\\":\\"([\w-]+)\\"/)?.[1];
+    expect(id).toBeTruthy();
+    for (const path of [
+      "internal/revalidate",
+      "internal/revalidate/",
+      "%69nternal/revalidate/",
+      `_next/data/${id}/internal/revalidate.json`,
+    ]) {
       const r = await request.post(path, {
         data: { tags: ["release"] },
       });
