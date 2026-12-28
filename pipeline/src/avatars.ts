@@ -6,6 +6,10 @@ import sharp from "sharp";
 
 const UA = "Mozilla/5.0 (compatible; tiu-leaderboard; +https://boogles.dev)";
 const WEEK = 7 * 86_400_000;
+/** Photos looked at again in one build: those looked at together come due together, and everyone waits for the build. */
+const REFRESH = 10;
+/** No further one is started after this long, so a photo host that hangs costs each build one or two timeouts, not ten. */
+const REFRESH_MS = 10_000;
 const ALLOWED = /^https:\/\/(avatars\.githubusercontent\.com|assets\.leetcode\.com|aliyun-lc-upload\.oss-cn-hangzhou\.aliyuncs\.com)\//;
 // LeetCode's default avatar is a generic picture; the site's own gradient is nicer than that.
 const LC_DEFAULT = /default_avatar|avatar_\d+\.png$/i;
@@ -43,6 +47,12 @@ export async function syncAvatars(dir: string, sources: AvatarSource[], now = Da
       return false;
     }
   };
+  /** when we last looked for this person's photo, whether or not there was one; 0: never */
+  const lookedAt = (id: string) => Math.max(...[join(markers, `${id}.none`), join(dir, `${id}-256.webp`)].map((f) => statSync(f, { throwIfNoEntry: false })?.mtimeMs ?? 0));
+  const due = sources.map(({ id }) => ({ id, at: lookedAt(id) })).filter(({ at }) => at && now - at >= WEEK).sort((a, b) => a.at - b.at).map(({ id }) => id);
+  const turn = new Set(due.slice(0, REFRESH));
+  const later = new Set(due.slice(REFRESH));
+  let started = 0;
   for (const { id, urls } of sources) {
     const sm = join(dir, `${id}-96.webp`);
     const md = join(dir, `${id}-160.webp`); // the podium, on most phones
@@ -51,6 +61,11 @@ export async function syncAvatars(dir: string, sources: AvatarSource[], now = Da
     const none = join(markers, `${id}.none`); // remembers "no usable photo" for a week, so default avatars aren't refetched daily
     keep.add(`${id}-96.webp`).add(`${id}-160.webp`).add(`${id}-256.webp`).add(`${id}-512.webp`);
     if (fresh(none)) continue;
+    if (turn.has(id) && performance.now() - (started ||= performance.now()) > REFRESH_MS) later.add(id);
+    if (later.has(id)) {
+      if (existsSync(lg)) have.add(id); // the photo there is stays until its turn, in one of the next builds
+      continue;
+    }
     // telling a photo from a default picture takes longer than everything else here, so each file is looked at once
     const photo = join(markers, `${id}.photo`);
     const looked = existsSync(photo) && existsSync(lg) && statSync(photo).mtimeMs >= statSync(lg).mtimeMs;
