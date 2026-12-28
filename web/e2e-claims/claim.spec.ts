@@ -1224,7 +1224,6 @@ test.describe("what only the pipeline may do", () => {
       "hackathons/",
       "method/",
       "coding-at-tiu/",
-      "opengraph-image",
       "rows/github",
       "search-index.json",
       "claim-index.json",
@@ -1232,23 +1231,21 @@ test.describe("what only the pipeline may do", () => {
       "feed-keys.json",
       "activity.xml",
     ];
-    const own = ["", "badge.png", "opengraph-image"].map(
-      (p) => `u/${otherId}/${p}`,
-    );
-    // the first may be too slow to be kept, while it is drawn
-    for (const path of [...shared, ...own]) await told(path);
+    const own = `u/${otherId}/`;
+    // the first may be too slow to be kept, while it is drawn. Share images and badges are not here: these tests have no
+    // fonts to draw them with (server/edge-cache.test.ts has their addresses)
+    for (const path of [...shared, own]) await told(path);
     for (const path of shared)
       expect.soft(await told(path), path).toMatchObject({
         keeps: true,
         tags: "release,frame",
       });
-    for (const path of own)
-      expect.soft(await told(path), path).toMatchObject({
-        keeps: true,
-        tags: `owner:${otherId},profiles,frame`,
-      });
+    expect.soft(await told(own), own).toMatchObject({
+      keeps: true,
+      tags: `owner:${otherId},profiles,frame`,
+    });
     // a page and the data for it: one address, told apart by what is asked
-    for (const path of ["students/", `u/${otherId}/`]) {
+    for (const path of ["students/", own]) {
       const html = await told(path);
       const data = await told(path, { RSC: "1" });
       expect([html.type, data.type]).toEqual([
