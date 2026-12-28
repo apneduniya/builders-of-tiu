@@ -5074,6 +5074,8 @@ html[data-view="all"] .px-full {
 html[data-loops="held"] .px-loop:not([data-on]) .px-fb {
   animation: none;
 }
+/* Safari keeps an animation that is already running going under display: none, so it is switched off too */
 html[data-loops="held"] .px-loop:not([data-on]) .px-ff {
   display: none;
+  animation: none;
 }
