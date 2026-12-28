@@ -1413,18 +1413,18 @@ test("a tab catches up with a new release without a reload, and gives up politel
   page,
 }) => {
   await page.clock.install();
-  await page.goto("method/");
+  await page.goto("students/");
   await leaveMark(page);
   let asked = 0;
   let open = 0;
   page.on("request", (r) => {
-    if (!forItself(r, "/method/")) return;
+    if (!forItself(r, "/students/")) return;
     asked++;
     open++;
   });
   for (const over of ["requestfinished", "requestfailed"] as const)
     page.on(over as "requestfinished", (r) => {
-      if (forItself(r, "/method/")) open--;
+      if (forItself(r, "/students/")) open--;
     });
   await away(page, 120_000); // nothing new: left alone
   await page.waitForTimeout(500);
@@ -1466,7 +1466,7 @@ for (const why of ["the connection is gone", "new code is live"] as const)
   }) => {
     const newCode = why === "new code is live";
     await page.clock.install();
-    await page.goto("method/");
+    await page.goto("students/");
     await leaveMark(page);
     let heard = false; // that there is a new release
     let back = false; // the connection, or a page of the same code
@@ -1482,7 +1482,7 @@ for (const why of ["the connection is gone", "new code is live"] as const)
       heard = true;
       return r.fulfill({ json: { version: "new" } });
     });
-    await page.route("**/method/?*", (r) => {
+    await page.route("**/students/?*", (r) => {
       if (r.request().headers()["next-router-prefetch"]) return r.continue();
       refreshed++;
       return back ? r.continue() : r.abort();
@@ -1519,17 +1519,27 @@ for (const why of ["the connection is gone", "new code is live"] as const)
     }
   });
 
-for (const changes of [false, true])
-  test(`an open profile is drawn again only when a release changes it (${changes ? "changed" : "the same"})`, async ({
+for (const [what, changes] of [
+  ["profile", false],
+  ["profile", true],
+  ["list of hackathons", false],
+  ["list of hackathons", true],
+] as const)
+  test(`an open ${what} is drawn again only when a release changes it (${changes ? "changed" : "the same"})`, async ({
     page,
     request,
   }) => {
     const { pages } = (await (await request.get("pages.json")).json()) as {
       pages: Record<string, string>;
     };
-    const [id, code] = Object.entries(pages)[3]!;
+    const person = Object.keys(pages)[3]!;
+    const [id, path] =
+      what === "profile"
+        ? [person, `/u/${person}/`]
+        : ["/hackathons/", "/hackathons/"];
+    const code = pages[id]!;
     await page.clock.install();
-    await page.goto(`u/${id}/`);
+    await page.goto(path.slice(1));
     let asked = 0;
     let refreshed = 0;
     await publish(page);
@@ -1543,7 +1553,7 @@ for (const changes of [false, true])
       });
     });
     page.on("request", (r) => {
-      if (forItself(r, `/u/${id}/`)) refreshed++;
+      if (forItself(r, path)) refreshed++;
     });
     await expect
       .poll(async () => {
@@ -1591,7 +1601,7 @@ test("a new publish never reloads under someone reading; their next link loads f
   page,
 }) => {
   await page.clock.install();
-  await page.goto("method/");
+  await page.goto("students/");
   await publish(page);
   await leaveMark(page);
   let asked = false;

@@ -13,10 +13,13 @@ import {
   latest,
   ownerTag,
   PROFILES,
+  pageTag,
   RELEASE,
   type Release,
+  SHARED,
 } from "./release";
 import { everyoneOn } from "./rows";
+import { hackathonOf, hackathonPath, SHOWN } from "./shared-pages";
 import type { Drawn } from "./store";
 import type { BoardId, Row, SearchEntry, Snapshot } from "./types";
 
@@ -80,6 +83,28 @@ export const profile = cache(
 
 /** One person, for pages that are about nothing else. */
 export const person = async (id: string) => (await profile(id))?.p ?? null;
+
+/**
+ * What one of the shared pages shows that are kept until it changes (shared-pages.ts). Nothing else from a release may be on
+ * them: it would be left behind. Owners' changes aren't in it, so a save has nothing to redraw here. A release that doesn't
+ * know the page, or was made before there were codes, has it drawn again with the next one, like any other page.
+ */
+async function keptPage<T>(path: string, shows: (r: Release) => T) {
+  const r = await latest();
+  const stamp = r.pages?.[path];
+  await Promise.all(
+    (stamp ? [SHARED, pageTag(path)] : [RELEASE]).map(drawnFrom),
+  );
+  const drawn: Drawn = stamp
+    ? { version: r.version, id: path, stamp }
+    : { version: r.version };
+  return { shown: shows(r), at: r.snapshot.generatedAt, drawn };
+}
+export const shared = <P extends keyof typeof SHOWN>(path: P) =>
+  keptPage(path, SHOWN[path]);
+/** One hackathon's page and its share image; `shown` is null when nobody listed it. */
+export const hackathon = (slug: string) =>
+  keptPage(hackathonPath(slug), (r) => hackathonOf(r, slug));
 
 /** Someone who was taken off: their old links lead to the board (pipeline/src/removed.ts). */
 export const wasRemoved = async (path: string) =>

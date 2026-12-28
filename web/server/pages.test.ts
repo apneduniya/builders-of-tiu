@@ -20,19 +20,38 @@ describe("redrawing", () => {
     expect(isInternal("/u/internal/")).toBe(false);
   });
   test("a release leaves everyone's own page alone but the ones it names", () => {
-    expect(outOfDate({ profiles: ["alice", "bob-2"], frame: false })).toEqual([
-      "release",
-      "owner:alice",
-      "owner:bob-2",
-    ]);
-    expect(outOfDate({ profiles: [], frame: true })).toEqual([
+    const pages: string[] = [];
+    expect(
+      outOfDate({ profiles: ["alice", "bob-2"], pages, frame: false }),
+    ).toEqual(["release", "owner:alice", "owner:bob-2"]);
+    expect(outOfDate({ profiles: [], pages, frame: true })).toEqual([
       "release",
       "frame",
     ]);
   });
   test("without the names, or with something else for them, all go", () => {
     for (const profiles of [undefined, "alice", [1], ["a/../b"], ["owner:x y"]])
-      expect(outOfDate({ profiles })).toEqual(["release", "frame", "profiles"]);
+      expect(outOfDate({ profiles, pages: [] })).toEqual([
+        "release",
+        "frame",
+        "profiles",
+      ]);
+  });
+  test("the kept shared pages by address, and all of them when nobody can say", () => {
+    const rest = { profiles: [], frame: false };
+    expect(
+      outOfDate({ ...rest, pages: ["/method/", "/hackathons/a-hack-1-0/"] }),
+    ).toEqual(["release", "page:/method/", "page:/hackathons/a-hack-1-0/"]);
+    // a watcher from before says nothing about them
+    for (const pages of [
+      undefined,
+      null,
+      "/method/",
+      [1],
+      ["method"],
+      ["/a,b/"],
+    ])
+      expect(outOfDate({ ...rest, pages })).toEqual(["release", "shared"]);
   });
   test("a few can be drawn again on their own", () => {
     expect(outOfDate({ again: ["alice"] })).toEqual(["owner:alice"]);

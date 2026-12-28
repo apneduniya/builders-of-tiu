@@ -66,8 +66,9 @@ const apiFor = (path: string): Module | undefined =>
   path.startsWith("/api/p/") ? posthog : API[path.replace(/\/$/, "")];
 
 /**
- * POST /internal/release { version, profiles, frame }: the pipeline has uploaded a release; make it the live one. `profiles`
- * are the people whose own page it changes, and `frame` says whether the star count or the footer did (outOfDate). Without
+ * POST /internal/release { version, profiles, pages, frame }: the pipeline has uploaded a release; make it the live one.
+ * `profiles` are the people whose own page it changes, `pages` the shared pages it changes among those that are kept, and
+ * `frame` says whether the star count or the footer did (outOfDate). Without
  * a version, the live one is drawn again: what a deploy brings was drawn while it was built. { again } is for a few people's
  * own pages and nothing else (scripts/ready.ts).
  */
@@ -79,6 +80,7 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
     version?: unknown;
     people?: unknown;
     profiles?: unknown;
+    pages?: unknown;
     frame?: unknown;
     again?: unknown;
   };
