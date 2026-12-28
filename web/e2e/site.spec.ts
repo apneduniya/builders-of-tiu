@@ -596,6 +596,35 @@ test("looping icons play on screen, one whole picture at a time, and stand still
   expect(seen.filter((now) => now.length !== 1)).toEqual([]);
 });
 
+// On a slow line the page gives up waiting for its script and lets every icon loop as plain CSS (step-loops.tsx).
+test("looping icons far down the page stand still again when the script comes very late", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const later = window.setTimeout;
+    window.setTimeout = ((fn: () => void, ms?: number, ...rest: []) =>
+      later(fn, ms === 8000 ? 0 : ms, ...rest)) as typeof setTimeout;
+  });
+  let start = () => {};
+  const late = new Promise<void>((r) => {
+    start = r;
+  });
+  await page.route("**/_next/static/chunks/*.js", (route) =>
+    late.then(() => route.continue()),
+  );
+  await page.goto("./activity/", { waitUntil: "commit" });
+  const last = page.locator("main .px-loop[data-anim='top']").last();
+  const loops = () =>
+    last.evaluate((icon) => icon.getAnimations({ subtree: true }).length);
+  await expect.poll(loops).toBeGreaterThan(0);
+  start();
+  await expect(page.locator(".px-loop[data-on]").first()).toBeAttached();
+  await expect.poll(loops).toBe(0);
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toHaveAttribute("data-on");
+  expect(await loops()).toBeGreaterThan(0);
+});
+
 // Safari begins an icon's pictures some time before the one they take turns with. No other browser does, so it is done here.
 test("icons keep one clock: whole when their parts begin apart, and together down the page", async ({
   page,
