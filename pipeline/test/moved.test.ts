@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkLine, fetchGitHub, type PersonRaw } from "../src/fetch";
+import { fetchGitHub, type PersonRaw } from "../src/fetch";
 import { paths } from "../src/lib/paths";
 import { checkKept, type LastFetch } from "../src/sources/github";
 import { FakeGitHub, iso } from "./fake-github";
+import { copy } from "./fetch-copy";
 
 // After a push only the repos that moved are asked about (fetch.ts). Whatever happened, the result must be what asking about
 // everything gives, so every test here does both and compares.
@@ -246,39 +246,32 @@ describe("a full fetch checks what a short one would have kept", () => {
     change();
     return checkKept(last as LastFetch, (await fetchGitHub(LOGIN)) as LastFetch);
   }
-  test("all right: every repo nobody pushed to is counted, and nothing is wrong", async () => {
-    expect(await check()).toEqual({ repos: 4, wrong: [] });
-    expect(await check(() => gh.push("api"))).toEqual({ repos: 3, wrong: [] });
+  test("nothing is wrong when nothing changed, or when it was pushed to", async () => {
+    expect(await check()).toEqual([]);
+    expect(await check(() => gh.push("api"))).toEqual([]);
   });
 
   const silent: [string, string[], () => void][] = [
     ["another count", ["commits", "languages"], () => void gh.get("site").commits.push({ oid: "found", at: iso(START - 400 * DAY), lines: 40 })],
     ["other languages", ["languages"], () => void (gh.get("site").language = "Rust")],
-    ["days that no longer count", ["days", "excluded", "passRate"], () => gh.get("notes").commits.forEach((c) => (c.lines = 1))],
+    ["days that no longer count", ["days"], () => gh.get("notes").commits.forEach((c) => (c.lines = 1))],
   ];
   for (const [what, wrong, change] of silent)
     test(`${what} without a push is wrong, by the name of the field`, async () => {
-      expect(await check(change)).toEqual({ repos: 4, wrong });
+      expect(await check(change)).toEqual(wrong);
     });
 
   test("what is known to change without a push is no mistake", async () => {
     // another default branch, and stars from an account that has repos of its own by now
-    expect(await check(() => Object.assign(gh.get("site"), { branch: "dev", commits: gh.get("site").commits.slice(2) }))).toEqual({ repos: 3, wrong: [] });
+    expect(await check(() => Object.assign(gh.get("site"), { branch: "dev", commits: gh.get("site").commits.slice(2) }))).toEqual([]);
     const last = await fetchGitHub(LOGIN);
     last.activity!.starRate.api = 0.1;
     wait(HOUR);
-    expect(checkKept(last as LastFetch, (await fetchGitHub(LOGIN)) as LastFetch).wrong).toEqual([]);
+    expect(checkKept(last as LastFetch, (await fetchGitHub(LOGIN)) as LastFetch)).toEqual([]);
   });
   test("a repo GitHub couldn't count, before or now, says nothing", async () => {
-    expect(await check(() => gh.heavy.add("site"))).toEqual({ repos: 3, wrong: [] });
-    expect(await check(() => gh.heavy.clear())).toEqual({ repos: 3, wrong: [] });
-  });
-
-  test("the watcher's log gets numbers and fields, never whose", () => {
-    expect(checkLine([])).toBeNull();
-    expect(checkLine([{ repos: 0, wrong: [] }])).toBeNull();
-    expect(checkLine([{ repos: 4, wrong: [] }, { repos: 8, wrong: [] }])).toBe("check: repos 12, people 2, all as kept");
-    expect(checkLine([{ repos: 4, wrong: ["commits", "days"] }, { repos: 8, wrong: ["commits"] }, { repos: 1, wrong: [] }])).toBe("check: repos 13, people 3, NOT as kept: commits 2, days 1 (people 2)");
+    expect(await check(() => gh.heavy.add("site"))).toEqual([]);
+    expect(await check(() => gh.heavy.clear())).toEqual([]);
   });
 });
 
@@ -337,31 +330,6 @@ describe("when GitHub doesn't answer", () => {
 });
 
 describe("fetch.ts as the watcher runs it", () => {
-  /** A copy of the pipeline with a data folder of its own, so nothing here touches real data. */
-  function copy() {
-    const dir = mkdtempSync(join(tmpdir(), "tiu-moved-"));
-    const at = (...p: string[]) => join(dir, ...p);
-    mkdirSync(at("data", "private"), { recursive: true });
-    cpSync(join(import.meta.dir, "..", "src"), at("pipeline", "src"), { recursive: true });
-    symlinkSync(join(import.meta.dir, "..", "node_modules"), at("pipeline", "node_modules"));
-    cpSync(join(import.meta.dir, "fake-github.ts"), at("pipeline", "fake-github.ts"));
-    // two people on the same made-up GitHub, one repo of each pushed to; what was asked goes to asked.json
-    writeFileSync(at("pipeline", "pretend.ts"), `import { FakeGitHub } from "./fake-github";
-      const people = Object.fromEntries(["ann", "ben"].map((l) => { const g = new FakeGitHub(l); g.id = "U_" + l; for (const [n, ago] of [["one", 3], ["two", 40], ["far", 60]]) g.add(n, ago, 3, 1, Number(process.env.AT)); if (process.env.PUSHED) { g.push("one", Date.now() - 1000); g.get("far").owner = "elsewhere"; } return [l, g]; }));
-      globalThis.fetch = (async (u, i) => {
-        if (String(u).includes("leetcode.com")) return Response.json({ data: { matchedUser: null } });
-        if (process.env.HANG && String(i?.body).includes("nodes(ids")) { console.log("hanging"); await new Promise(() => {}); }
-        const l = ["ann", "ben"].find((x) => (String(u) + String(i?.body)).includes(x)) ?? "ann";
-        return people[l].fetch(u, i);
-      });
-      process.on("exit", () => require("node:fs").writeFileSync("asked.json", JSON.stringify(Object.fromEntries(Object.entries(people).map(([l, g]) => [l, g.asked.counted.sort()])))));`);
-    writeFileSync(at("data", "private", "candidates.json"), JSON.stringify([{ github: "ann", sources: [] }, { github: "ben", sources: [] }]));
-    const AT = String(Date.now());
-    const start = (env: Record<string, string>) => Bun.spawn(["bun", "--preload", "./pretend.ts", "src/fetch.ts"], { cwd: at("pipeline"), env: { ...process.env, GITHUB_TOKEN: "x", FETCH_ALL: "1", MOVED: "", ONLY: "", AT, ...env }, stdout: "pipe", stderr: "pipe" });
-    const people = () => readFileSync(at("data", "private", "people.json"), "utf8");
-    return { dir, at, start, people, asked: () => JSON.parse(readFileSync(at("pipeline", "asked.json"), "utf8")) };
-  }
-
   test("who moved is asked about what moved, the others in full, and a fetch stopped halfway saves nothing", async () => {
     setSystemTime();
     const c = copy();
@@ -369,8 +337,9 @@ describe("fetch.ts as the watcher runs it", () => {
       expect(await c.start({}).exited).toBe(0);
       expect(c.asked()).toEqual({ ann: ["far", "one", "two"], ben: ["far", "one", "two"] });
       const before = c.people();
+      c.unchecked(); // the checks are in short.test.ts
 
-      const stopped = c.start({ PUSHED: "1", HANG: "1", ONLY: "ann,ben", MOVED: "ann,ben" });
+      const stopped = c.start({ PUSHED: "1", HANG: "nodes(ids", ONLY: "ann,ben", MOVED: "ann,ben" });
       for await (const line of stopped.stdout) if (new TextDecoder().decode(line).includes("hanging")) break;
       stopped.kill();
       await stopped.exited;
@@ -380,10 +349,7 @@ describe("fetch.ts as the watcher runs it", () => {
       // Ann picked a repo that isn't among theirs any more: it is asked for by name, as always
       const claim = { github_id: "U_ann", person_id: "ann", login: "ann", class_of: null, dept: null, linkedin: null, leetcode: null, leetcode_verified_at: null, hidden: 0, claimed_at: "2026-12-18T10:00:00Z", pins: '["far"]' };
       writeFileSync(c.at("data", "private", "claims.json"), JSON.stringify({ exportedAt: "", claims: [claim], joins: [] }));
-      const run = c.start({ PUSHED: "1", ONLY: "ann,ben", MOVED: "ann" });
-      expect(await run.exited).toBe(0);
-      // Ben is fetched in full, and one of their two repos wasn't pushed to
-      expect((await new Response(run.stdout).text()).split("\n")).toContain("check: repos 1, people 1, all as kept");
+      expect(await c.start({ PUSHED: "1", ONLY: "ann,ben", MOVED: "ann" }).exited).toBe(0);
       expect(c.asked()).toEqual({ ann: ["far", "one"], ben: ["one", "two"] });
       const [was, now] = [before, c.people()].map((s) => (JSON.parse(s) as PersonRaw[]).map((p) => p.github!));
       expect(now![0]!.fullAt).toBe(was![0]!.fullAt!);

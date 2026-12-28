@@ -348,31 +348,28 @@ const keeps = (o: Repo | undefined, r: Pick<Repo, "createdAt" | "pushedAt">, was
   !!o && o.createdAt === r.createdAt && o.pushedAt === r.pushedAt && settled(r.pushedAt, Date.parse(was.activity.fetchedAt)) && !!o.defaultBranchRef?.target?.history?.nodes;
 /** The same for the days of work in a repo: GitHub says the same about it, and no commit is older than the year we look at. */
 const keepsDays = (a: Activity["repos"][number] | undefined, as: string | undefined, since: number): a is Activity["repos"][number] =>
-  !!a?.seen && a.seen.as === as && (!a.seen.from || Date.parse(a.seen.from) >= since);
+  !!a?.seen && !a.seen.fresh && a.seen.as === as && (!a.seen.from || Date.parse(a.seen.from) >= since);
 
 /**
- * Holds what a short fetch would have kept of the last one against a full one made since: how many repos that is, and what
- * wasn't the same, by field and never whose. Left out is what changes without a push: a repo that has another default branch
- * now, and the share of stars that count.
+ * Holds what a short fetch kept, hours ago, against a full one: what isn't the same, by field. Left out is what changes
+ * without a push: a repo that has another default branch now, and the share of stars that count.
  */
-export function checkKept(was: LastFetch, now: LastFetch): { repos: number; wrong: string[] } {
-  const wrong: string[] = [];
-  let repos = 0;
+export function checkKept(was: LastFetch, now: LastFetch): string[] {
+  const wrong = new Set<string>();
   const old = new Map(was.user.repositories.nodes.map((r) => [r.name, r]));
   for (const r of now.user.repositories.nodes) {
     const o = old.get(r.name);
     // no name now: GitHub couldn't count it this time
     if (!keeps(o, r, was) || r.defaultBranchRef?.name !== o.defaultBranchRef!.name) continue;
-    repos++;
-    if (!Bun.deepEquals(o.defaultBranchRef, r.defaultBranchRef)) wrong.push("commits");
-    if (!Bun.deepEquals(o.languages, r.languages)) wrong.push("languages");
+    if (!Bun.deepEquals(o.defaultBranchRef, r.defaultBranchRef)) wrong.add("commits");
+    if (!Bun.deepEquals(o.languages, r.languages)) wrong.add("languages");
   }
   const had = new Map(was.activity.repos.map((a) => [a.repo, a]));
   for (const b of now.activity.repos) {
     const a = had.get(b.repo);
-    if (keepsDays(a, b.seen?.as, Date.parse(now.activity.fetchedAt) - YEAR)) for (const k of ["days", "excluded", "passRate", "late", "moved"] as const) if (!Bun.deepEquals(a[k], b[k])) wrong.push(k);
+    if (keepsDays(a, b.seen?.as, Date.parse(now.activity.fetchedAt) - YEAR)) for (const k of DAYS) if (!Bun.deepEquals(a[k], b[k])) wrong.add("days");
   }
-  return { repos, wrong };
+  return [...wrong];
 }
 
 /**
@@ -467,9 +464,9 @@ export async function searchUsers(q: string): Promise<string[]> {
 // ---- v0.3 activity (ADR 0006): public commit metadata, contributions on others' repos, stargazer sample ----
 
 export type Activity = {
-  /** `seen`: what these days were worked out from, so they stand until that changes (missing when that wasn't sure).
-   *  `as`: all GitHub said about the repo and their days in it; `from`: the oldest commit read */
-  repos: (RepoActivity & { repo: string; seen?: { as: string; from: string | null } })[];
+  /** `seen`: what these days were worked out from, so they stand until that changes (missing when GitHub didn't answer in full).
+   *  `as`: all GitHub said about the repo and their days in it; `from`: the oldest commit read; `fresh`: pushed to just before */
+  repos: (RepoActivity & { repo: string; seen?: { as: string; from: string | null; fresh?: true } })[];
   /** days with a PR, issue or review on someone else's public repo */
   otherDays: string[];
   /** share of sampled stars that count, per own repo name */
@@ -479,13 +476,16 @@ export type Activity = {
   verifiedPrivateWeeks?: string[];
 };
 
+/** What is worked out about the days in a repo. */
+export const DAYS = ["days", "excluded", "passRate", "late", "moved"] as const;
+
 /** What a fetch of only what moved builds on. Anything missing or odd in it, and everything is asked again. */
 export const LastFetch = z.object({
   user: GitHubUser,
   activity: z.object({
     repos: z.array(
       z
-        .object({ repo: z.string(), days: z.array(z.string()), excluded: z.record(z.number()), passRate: z.number(), seen: z.object({ as: z.string(), from: z.string().datetime().nullable() }).optional() })
+        .object({ repo: z.string(), days: z.array(z.string()), excluded: z.record(z.number()), passRate: z.number(), seen: z.object({ as: z.string(), from: z.string().datetime().nullable(), fresh: z.literal(true).optional() }).optional() })
         .passthrough(),
     ),
     starRate: z.record(z.number()),
@@ -587,9 +587,9 @@ export async function fetchActivity(user: GitHubUser, now = Date.now(), was?: La
             days.add(at.slice(0, 10));
             if (at !== n.occurredAt) late.push(...Array<string>(n.commitCount).fill(day));
           }
-          const sure = !!branch?.target?.history?.nodes && !logs.unsure.has(repo) && settled(r.repository.pushedAt, now);
+          const sure = !!branch?.target?.history?.nodes && !logs.unsure.has(repo);
           const from = nodes.reduce<string | null>((min, n) => (min && Date.parse(min) <= Date.parse(n.committedDate) ? min : n.committedDate), null);
-          return { ...a, days: [...days].sort(), ...(late.length ? { late: late.sort() } : {}), repo, ...(sure ? { seen: { as: seenAs(r), from } } : {}) };
+          return { ...a, days: [...days].sort(), ...(late.length ? { late: late.sort() } : {}), repo, ...(sure ? { seen: { as: seenAs(r), from, ...(settled(r.repository.pushedAt, now) ? {} : { fresh: true as const }) } } : {}) };
         }),
       )
     ).forEach((a, i) => out.set(group[i]!, a));

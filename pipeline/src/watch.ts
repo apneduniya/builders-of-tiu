@@ -19,6 +19,7 @@ import { sql } from "./lib/d1";
 import { FIRST, Line, onlyMoved, type Task } from "./line";
 import { paths, readJson, writeJson } from "./lib/paths";
 import type { Unsafe } from "./safe-links";
+import { ShortFetches } from "./short";
 
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
@@ -229,7 +230,8 @@ async function main() {
   process.on("SIGUSR1", () => {
     poked = true;
   });
-  log(process.env.SHORT_FETCH === "off" ? "watching, everyone fetched in full" : "watching");
+  const off = process.env.SHORT_FETCH === "off" ? "everyone fetched in full (SHORT_FETCH=off)" : (await ShortFetches.load()).off();
+  log(off ? `watching, ${off}` : "watching");
   for (;;) {
     try {
       if (!looking && due("look")) {

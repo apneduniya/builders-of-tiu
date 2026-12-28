@@ -45,13 +45,19 @@ systemctl --user kill --kill-whom=main -s SIGUSR1 tiu-leaderboard-watch   # a ro
 Which site it feeds is in the file its `EnvironmentFile` names: `RELEASE_SITE`, `RELEASE_BUCKET`, `SITE_DB_ID`, `RELEASE_KEY` (the Worker's secret of the same name) and `PICTURES_DIR`. `QUIET=1` stops its WhatsApp messages: right for the preview, to be left out for the live site.
 
 ### Short fetches
-After a push the watcher reads only the repos that moved again and keeps the rest (ADR 0015). Everyone is still fetched in full within about 7 hours, and that also checks what was kept:
+After a push the watcher reads only the repos that moved again and keeps the rest (ADR 0015). It looks after that itself (`pipeline/src/short.ts`), so nothing here has to be watched or done:
+- **It checks**: some short fetches get a full one right after them (the first 10 after a change to the code that fetches, then 1 in 10 for a day, then 1 in 50), and everyone's full fetch within about 7 hours checks what was kept.
+- **A mistake** is put right at once with the full answer, and that person is fetched in full for a week. After mistakes with 3 people within a week, everyone is, for a week. Then it starts over, with the first 10 checked again.
+- **A check that fails** (GitHub doesn't answer, or not within a minute) changes nothing, and the next short fetch is checked instead. When it fails for 5 people in a row, everyone is fetched in full for a day.
+
+Fetched in full is how it was for everyone before 28 Dec 2026: slower, but nothing is kept that could be wrong. To see what it did:
 ```sh
-journalctl --user -u tiu-leaderboard-watch --since today | grep "check:"      # add: | grep "NOT as kept" for what was wrong
+journalctl --user -u tiu-leaderboard-watch --since today | grep "check:"      # only mistakes: grep "SHORT FETCH"
 ```
-- `check: repos 412, people 6, all as kept`: right. No `check:` lines for a day means nothing is being checked.
-- `NOT as kept: commits 2, days 1 (people 1)`: two commit counts and one repo's days weren't what we had, and are right again since that fetch. Many repos of one person at once is most likely an email address they added to GitHub, which makes old commits theirs. The same field going wrong for several people is a mistake in the code: turn short fetches off.
-- **To turn them off**, no deploy needed: put `SHORT_FETCH=off` in the file its `EnvironmentFile` names and run `systemctl --user restart tiu-leaderboard-watch`. Its log then starts with `watching, everyone fetched in full`. It is slower, everything else stays the same, and whatever was kept wrongly is gone within about 7 hours. Take the line out and restart to turn them on again.
+- `check: SHORT FETCH WRONG for 1 of 3 (commits, languages). ...`: which fields weren't right, never whose. `commits` for one person is most likely an email address they added to GitHub, which makes old commits theirs.
+- `check: SHORT FETCHES ARE OFF until ...`: everyone is fetched in full until then, also after a restart or a deploy. The watcher's first line says it too.
+- Who and since when is in `data/cache/short-fetch.json`. After a fix, delete that file to turn them on again right away.
+- **To turn them off for good**, no deploy needed: put `SHORT_FETCH=off` in the file its `EnvironmentFile` names and run `systemctl --user restart tiu-leaderboard-watch`. Its log then starts with `watching, everyone fetched in full (SHORT_FETCH=off)`. Take the line out and restart to turn them on again.
 
 ## Links Google warns about
 - Before every release the watcher asks Google Safe Browsing about every outside link (`pipeline/src/safe-links.ts`, key `SAFE_BROWSING_API_KEY` in `~/.secrets/agent.env`). A flagged link and the picture of that site stay off the site until Google clears it. Scores don't change.

@@ -12,6 +12,8 @@ export class FakeGitHub {
   prs = 3;
   /** repos GitHub can't search for commits just now, by name */
   heavy = new Set<string>();
+  /** the list a short fetch reads still says this: a full one asks in other words */
+  stale?: FakeRepo[];
   /** happens just before a question of this kind is answered */
   before: (kind: string) => Response | Promise<Response> | void = () => {};
   asked = { kinds: [] as string[], counted: [] as string[], read: [] as string[], sampled: [] as string[] };
@@ -38,7 +40,7 @@ export class FakeGitHub {
     this.asked = { kinds: [], counted: [], read: [], sampled: [] };
   }
 
-  private own = () => this.repos.filter((r) => r.owner === this.login && !r.isPrivate).sort((a, b) => b.pushedAt.localeCompare(a.pushedAt));
+  private own = (repos = this.repos) => repos.filter((r) => r.owner === this.login && !r.isPrivate).sort((a, b) => b.pushedAt.localeCompare(a.pushedAt));
   private branch = (r: FakeRepo, sinceMs = 0) => r.commits.filter((c) => Date.parse(c.at) >= sinceMs);
   private count(r: FakeRepo) {
     this.asked.counted.push(r.name);
@@ -114,7 +116,7 @@ export class FakeGitHub {
       });
       return Response.json({ data: { user: { contributionsCollection: { commitContributionsByRepository: byRepo.slice(0, 25), pullRequestContributions: { nodes: [] }, issueContributions: { nodes: [] }, pullRequestReviewContributions: { nodes: [] } } } } });
     }
-    const own = this.own();
+    const own = this.own(kind === "repos" && !q.includes("languages(") ? this.stale : this.repos);
     if (kind === "id") return Response.json({ data: { user: { id: this.id, repositories: { totalCount: own.length } } } });
     const from = Number(v.after ?? 0);
     const page = own.slice(from, from + 100);
