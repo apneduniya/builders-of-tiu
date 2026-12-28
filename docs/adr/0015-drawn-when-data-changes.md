@@ -19,6 +19,7 @@ The site was files (`output: "export"`). Any change, even one student ticking on
 - **A browser asks before it shows its own copy** (`web/src/lib/browser-copy.ts`). Next's caching rule is written for a CDN, and browsers follow its second half: for a month they could show an old copy first and check afterwards. (Until 27 Dec 2026 they did. Someone coming back got yesterday's page, and a copy from before a deploy made the page load itself again.)
 - **An open tab never reloads by itself.** Next answers a refresh that fails, or that comes from newer code, with a full load, so the tab asks `/version.json` first. Without an answer it waits. When the code is new it stays as it is, numbers included, and the next link brings both.
 - **Pictures** come from R2 through the Worker, so a new photo needs no deploy.
+- **An open tab downloads a release once, and whole.** It downloads the page's data itself and gives it to Next once all of it is here (`web/src/lib/page-data.ts`): Next draws from a half answer, and a line cut in the middle took the page away. One download at a time, however slow: until 28 Dec 2026 the tab asked again on top of an answer that took more than 2 seconds.
 - **A deploy is for code only**, and ends by redrawing everything from live data.
 
 ## How fresh each thing has to be
