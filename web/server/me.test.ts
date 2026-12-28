@@ -107,7 +107,9 @@ const besideRows = (db: Database) => {
   db.run(
     "INSERT INTO lc_challenges VALUES ('G1', 'alice_lc', 'C0DE', 9999999999, 1)",
   );
-  db.run(`INSERT INTO instant VALUES ('G1', 'now', '{"rank":7}')`);
+  db.run(
+    `INSERT INTO instant (github_id, at, data) VALUES ('G1', 'now', '{"rank":7}')`,
+  );
 };
 
 const realFetch = globalThis.fetch;
