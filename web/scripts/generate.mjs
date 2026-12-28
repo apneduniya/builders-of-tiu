@@ -2,6 +2,7 @@
 // no files). Runs before every build, test and typecheck.
 //   river.ts    the hero scene's boot code, inlined in the hero, and the address of its engine
 //   scoring.ts  docs/SCORING.md, which /method shows
+//   changelog.ts  docs/changelog/, which /changelog shows
 // And public/river/<hash>.js, the engine itself: a plain file, so browsers can keep it for good (public/_headers).
 // Another folder than web/ can be named to write into (generate.test.ts).
 import { createHash } from "node:crypto";
@@ -60,4 +61,11 @@ write("river.ts", { src, inline });
 write(
   "scoring.ts",
   readFileSync(join(web, "..", "docs", "SCORING.md"), "utf8"),
+);
+const entries = join(web, "..", "docs", "changelog");
+write(
+  "changelog.ts",
+  readdirSync(entries)
+    .filter((f) => f !== "README.md" && !f.startsWith("."))
+    .map((file) => ({ file, text: readFileSync(join(entries, file), "utf8") })),
 );

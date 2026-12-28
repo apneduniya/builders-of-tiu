@@ -119,6 +119,7 @@ bun run dev:sample
 | [`web/functions`](web/functions) | The small API for claiming a profile (same Worker, with D1) |
 | [`design`](design) | Scripts that draw the pixel emblems, icons and their animations |
 | [`docs`](docs) | [Scoring](docs/SCORING.md), [decisions and why](docs/adr), [threat model](docs/THREAT-MODEL.md), [running the live site](docs/OPERATIONS.md) |
+| [`docs/changelog`](docs/changelog) | What changed on the site, shown on [/changelog](https://buildersof.tech/changelog/) |
 
 ## 🛣 Roadmap
 

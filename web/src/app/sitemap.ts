@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { ENTRIES } from "@/lib/changelog";
 import { people, snapshot } from "@/lib/data";
 import { hackathons } from "@/lib/hackathons";
 import { inSearch } from "@/lib/in-search";
@@ -28,6 +29,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified,
     })),
     { url: `${SITE}/method/` },
+    { url: `${SITE}/changelog/` },
+    ...ENTRIES.map((e) => ({ url: `${SITE}${e.path}/` })),
     ...(await hackathons()).events.map((e) => ({
       url: `${SITE}/hackathons/${e.slug}/`,
     })),

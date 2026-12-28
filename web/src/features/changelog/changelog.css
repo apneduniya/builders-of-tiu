@@ -1,0 +1,105 @@
+/* /changelog and each entry's own page: the day on the left, what changed on the right */
+.px-cl {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 680px);
+  gap: 0 24px;
+  padding: 28px 0 56px;
+  border-top: 1px solid var(--px-ink);
+}
+.px-cl > time {
+  padding-top: 8px;
+  color: var(--px-ink-2);
+  font: 500 14px / 1.45 var(--px-sans);
+}
+.px-cl-body h1,
+.px-cl-body .title {
+  font: 600 clamp(30px, 3.6vw, 40px) / 1.05 var(--px-display);
+  letter-spacing: -0.03em;
+}
+.px-cl-body .title a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.px-cl-body .px-lede {
+  margin-top: 14px;
+}
+.px-cl-body :is(h2, h3):not(.title) {
+  margin: 36px 0 10px;
+  font: 600 20px / 1.2 var(--px-display);
+  letter-spacing: -0.02em;
+}
+.px-cl-body ul:not(.px-cl-bars) {
+  padding-left: 20px;
+  list-style: square;
+}
+.px-cl-body ul:not(.px-cl-bars) li {
+  margin: 8px 0;
+  color: var(--px-text);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.px-cl-body li a {
+  color: var(--px-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.px-cl-body .px-faq {
+  margin-top: 36px;
+}
+.px-cl-bars > li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--px-line);
+}
+.px-cl-bars p {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+  font: 500 16px / 1.4 var(--px-sans);
+}
+.px-cl-bars p b {
+  flex: none;
+  font-weight: 600;
+}
+.px-cl-bars div {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 72px;
+  gap: 8px;
+  align-items: center;
+  color: var(--px-ink-3);
+  font: 500 13px / 1.7 var(--px-sans);
+  font-variant-numeric: tabular-nums;
+}
+.px-cl-bars div > :last-child {
+  text-align: right;
+}
+.px-cl-bars i {
+  display: block;
+  min-width: 4px;
+  height: 8px;
+  background: var(--px-line-2);
+}
+.px-cl-bars .now {
+  color: var(--px-ink);
+}
+.px-cl-bars .now i {
+  background: var(--px-ink);
+}
+@media (max-width: 760px) {
+  .px-cl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding-top: 20px;
+  }
+  .px-cl > time {
+    padding: 0;
+  }
+}
+.px-cl-page {
+  padding-top: 56px;
+  padding-bottom: 64px;
+}
+.px-cl-list {
+  padding-top: 28px;
+}

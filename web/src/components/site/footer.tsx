@@ -34,6 +34,7 @@ export async function SiteFooter() {
             <h2>About</h2>
             <Link href="/method">How ranking works</Link>
             <Link href="/coding-at-tiu">Coding at TIU</Link>
+            <Link href="/changelog">Changelog</Link>
             {CLAIMS && <Link href="/me">Manage your profile</Link>}
             <a href={REPO} target="_blank" rel="noopener">
               Source code
