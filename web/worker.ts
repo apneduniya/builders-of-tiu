@@ -107,17 +107,26 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
         return 0;
       })
     : 0;
-  if (!changed.again) ctx.waitUntil(drawLists(origin, env, ctx));
+  if (!changed.again)
+    ctx.waitUntil(drawLater(origin, changed.frame !== false, env, ctx));
   return Response.json({ live: version ?? "again", tabs });
 }
 
 /**
  * The lists the browser fetches on its own (src/lib/query.ts), so the first to filter, search or open the settings doesn't
- * wait for one. After the answer and one at a time: the pipeline waits for that answer, and one that fails is left for
+ * wait for one. Then, after a deploy or frame change, the two pages someone joining goes through: nothing else puts those
+ * out of date. After the answer and one at a time: the pipeline waits for that answer, and one that fails is left for
  * whoever asks next, as it was.
  */
-async function drawLists(origin: string, env: Env, ctx: ExecutionContext) {
-  for (const p of ["/rows/github/", "/search-index.json", "/claim-index.json"])
+async function drawLater(
+  origin: string,
+  frame: boolean,
+  env: Env,
+  ctx: ExecutionContext,
+) {
+  const lists = ["/rows/github/", "/search-index.json", "/claim-index.json"];
+  const joining = frame ? ["/claim/join/", "/welcome/"] : [];
+  for (const p of [...lists, ...joining])
     await pages
       .fetch(new Request(origin + p), env, ctx)
       .then((r) => r.text())
