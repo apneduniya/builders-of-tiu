@@ -28,16 +28,27 @@ export function askFirst(res: Response, path: string): Response {
   return asked;
 }
 
-const reads = (req: Request) => req.method === "GET" || req.method === "HEAD";
-
-/** The same question for Next, which would otherwise answer "nothing changed" by names of its own, and gives a HEAD no body to
- *  name. */
-export function plainly(req: Request): Request {
-  if (!reads(req)) return req;
-  if (req.method === "GET" && !req.headers.has("if-none-match")) return req;
-  const headers = new Headers(req.headers);
-  headers.delete("if-none-match");
-  return new Request(req, { method: "GET", headers });
+/**
+ * What Next answers, or a short "nothing changed" (304) when the browser already has it. `ask` asks Next. Whatever goes wrong
+ * in here, an answer that breaks off included, Next is asked again and the visitor gets what it says, as if none of this were
+ * there.
+ */
+export async function ifChanged(
+  req: Request,
+  ask: (req: Request) => Promise<Response>,
+  code: string,
+): Promise<Response> {
+  if (req.method !== "GET") return ask(req);
+  try {
+    // Next would compare with names of its own
+    const headers = new Headers(req.headers);
+    headers.delete("if-none-match");
+    const drawn = await ask(new Request(req, { headers }));
+    return unchanged(req, await named(drawn, code));
+  } catch (e) {
+    console.error("sent without comparing", req.url, e);
+    return ask(req);
+  }
 }
 
 /**
@@ -45,7 +56,7 @@ export function plainly(req: Request): Request {
  * page has one name when it is drawn and another when it is kept, and a drawn picture or JSON has none. A page's name also
  * holds the code's, because the Worker still writes the styles and the start script into it (first-paint.ts).
  */
-export async function named(res: Response, code: string): Promise<Response> {
+async function named(res: Response, code: string): Promise<Response> {
   if (res.status !== 200 || !res.body) return res;
   if (/no-store|private/.test(res.headers.get("cache-control") ?? ""))
     return res;
@@ -63,18 +74,16 @@ export async function named(res: Response, code: string): Promise<Response> {
 /** W/"a" and "a" are the same copy: Cloudflare marks a name W/ when it compresses the answer. */
 const bare = (tag: string) => tag.trim().replace(/^W\//, "");
 
-/** The answer, or a short "nothing changed" (304) when the browser already has it. */
+/** The answer, or a 304 when the browser has the one with this name. */
 export function unchanged(req: Request, res: Response): Response {
-  if (!reads(req) || res.status !== 200) return res;
   const has = req.headers.get("if-none-match")?.split(",").map(bare);
   const tag = res.headers.get("etag");
-  const same = tag && has?.some((t) => t === "*" || t === bare(tag));
-  if (!same && req.method === "GET") return res;
-  void res.body?.cancel();
-  const short = new Response(null, {
-    status: same ? 304 : 200,
-    headers: res.headers,
-  });
-  short.headers.delete("content-length");
+  if (!has || !tag || req.method !== "GET" || res.status !== 200) return res;
+  if (!has.some((t) => t === "*" || t === bare(tag))) return res;
+  const headers = new Headers(res.headers);
+  headers.delete("content-length");
+  const short = new Response(null, { status: 304, headers });
+  // last, so the answer is still whole if anything above fails
+  res.body?.cancel().catch(() => {});
   return short;
 }

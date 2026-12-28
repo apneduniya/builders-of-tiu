@@ -1,12 +1,7 @@
 // The built site for the browser tests: Next's own server, with each page finished as the Worker finishes it
 // (src/lib/first-paint.ts, src/lib/browser-copy.ts), so the tests see what visitors see. Run by playwright.config.ts: bun test/site/serve.ts <port>
 import { join } from "node:path";
-import {
-  askFirst,
-  named,
-  plainly,
-  unchanged,
-} from "../../src/lib/browser-copy";
+import { askFirst, ifChanged } from "../../src/lib/browser-copy";
 import { painted } from "../../src/lib/first-paint";
 
 const web = join(import.meta.dir, "..", "..");
@@ -34,16 +29,23 @@ for (const signal of ["SIGINT", "SIGTERM"] as const)
   });
 next.exited.then((code) => process.exit(code ?? 1));
 
-const ask = async (req: Request) => {
+const fromNext = (req: Request) => {
   const url = new URL(req.url);
   url.port = String(port + 1);
-  const { method, headers: given, body } = plainly(req);
-  const headers = new Headers(given);
+  const headers = new Headers(req.headers);
   headers.set("accept-encoding", "identity");
-  const drawn = await fetch(url, { method, headers, body, redirect: "manual" });
-  const res = unchanged(req, await named(drawn, code));
-  return askFirst(await painted(res, sheets), url.pathname);
+  return fetch(url, {
+    method: req.method,
+    headers,
+    body: req.body,
+    redirect: "manual",
+  });
 };
+const ask = async (req: Request) =>
+  askFirst(
+    await painted(await ifChanged(req, fromNext, code), sheets),
+    new URL(req.url).pathname,
+  );
 // the port opens once Next answers, which is what Playwright waits for
 while (!(await fetch(`http://127.0.0.1:${port + 1}/`).catch(() => null)))
   await Bun.sleep(100);

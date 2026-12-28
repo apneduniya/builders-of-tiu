@@ -1,5 +1,5 @@
-import { expect, test } from "bun:test";
-import { askFirst, named, plainly, unchanged } from "./browser-copy";
+import { expect, spyOn, test } from "bun:test";
+import { askFirst, ifChanged } from "./browser-copy";
 
 const rule = (cacheControl: string, status = 200, path = "/") =>
   askFirst(
@@ -75,7 +75,7 @@ const site =
     });
     const headers: HeadersInit = has ? { "if-none-match": has } : {};
     const req = new Request("https://x.test/", { method, headers });
-    return unchanged(req, await named(drawn, code));
+    return ifChanged(req, async () => drawn, code);
   };
 const tagOf = async (res: Promise<Response>) =>
   (await res).headers.get("etag") as string;
@@ -117,38 +117,75 @@ test("a page and the data for it are never taken for each other", async () => {
   expect((await html(await tagOf(rsc()))).status).toBe(200);
 });
 
-test("HEAD is answered like GET, without the body", async () => {
-  const page = site("page");
-  const head = await page(undefined, "HEAD");
-  expect([head.status, await head.text()]).toEqual([200, ""]);
-  expect(head.headers.get("etag")).toBe(await tagOf(page()));
-  expect((await page(await tagOf(page()), "HEAD")).status).toBe(304);
-});
-
 test("anything but a page that is there is left alone", async () => {
   const page = site("page");
   for (const status of [404, 500])
     expect((await page("*", "GET", { status })).status).toBe(status);
   const moved = { status: 308, headers: { location: "/a/" } };
   expect((await page("*", "GET", moved)).headers.get("location")).toBe("/a/");
-  expect((await page("*", "POST")).status).toBe(200);
+  for (const method of ["POST", "HEAD"])
+    expect((await page("*", method)).status).toBe(200);
   const own = { headers: { "cache-control": "private, no-store" } };
   expect(await tagOf(page(undefined, "GET", own))).toStartWith('"next-');
 });
 
-test("Next is asked for the whole answer", () => {
-  const ask = (method: string) =>
-    plainly(
-      new Request("https://x.test/a/", {
-        method,
-        headers: { "if-none-match": "*", rsc: "1" },
+test("Next doesn't hear what the browser has, or it would compare with names of its own", async () => {
+  const headers = { "if-none-match": "*", rsc: "1" };
+  let heard: Request | undefined;
+  await ifChanged(
+    new Request("https://x.test/a/", { headers }),
+    async (req) => {
+      heard = req;
+      return new Response("a");
+    },
+    "",
+  );
+  expect(heard!.url).toBe("https://x.test/a/");
+  expect(heard!.headers.has("if-none-match")).toBe(false);
+  expect(heard!.headers.get("rsc")).toBe("1");
+});
+
+test("whatever goes wrong, the visitor gets the whole answer as Next gives it", async () => {
+  const log = spyOn(console, "error").mockImplementation(() => {});
+  const req = new Request("https://x.test/", {
+    headers: { "if-none-match": "*" },
+  });
+  const whole = () => new Response("whole", { headers: { etag: '"next"' } });
+  const broken = () => {
+    let sent = 0;
+    return new Response(
+      new ReadableStream({
+        pull(c) {
+          if (sent++) c.error(new Error("broke off"));
+          else c.enqueue(new TextEncoder().encode("who"));
+        },
       }),
     );
-  for (const method of ["GET", "HEAD"]) {
-    const req = ask(method);
-    expect([req.method, req.url]).toEqual(["GET", "https://x.test/a/"]);
-    expect(req.headers.has("if-none-match")).toBe(false);
-    expect(req.headers.get("rsc")).toBe("1");
-  }
-  expect(ask("POST").method).toBe("POST");
+  };
+  const got = async (first: () => Response) => {
+    const answers = [first, whole];
+    const res = await ifChanged(req, async () => answers.shift()!(), "");
+    return [
+      res.status,
+      await res.text(),
+      res.headers.get("etag"),
+      answers.length,
+    ];
+  };
+  // the first answer breaks off halfway: asked again
+  expect(await got(broken)).toEqual([200, "whole", '"next"', 0]);
+  const digest = spyOn(crypto.subtle, "digest").mockRejectedValue(new Error());
+  expect(await got(whole)).toEqual([200, "whole", '"next"', 0]);
+  digest.mockRestore();
+  // and if Next itself can't answer, that is what is said, as before
+  const down = ifChanged(
+    req,
+    async () => {
+      throw new Error("down");
+    },
+    "",
+  );
+  await expect(down).rejects.toThrow("down");
+  expect(log).toHaveBeenCalledTimes(3);
+  log.mockRestore();
 });

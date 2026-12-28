@@ -326,7 +326,20 @@ test.describe
       request,
     }) => {
       const about = page.locator("#about");
-      let had = (await request.get(`u/${ownerId}/`)).headers().etag!;
+      // someone comes back to the page, and to its data (RSC), with the copy from before each change
+      const url = `u/${ownerId}/`;
+      const back = await (await browser.newContext()).newPage();
+      await back.goto(url);
+      const had = { "0": '"none"', "1": '"none"' };
+      const sent = async (RSC: "0" | "1") => {
+        const res = await request.get(url, {
+          headers: { RSC, "if-none-match": had[RSC] },
+        });
+        expect(res.status(), `RSC ${RSC}`).toBe(200);
+        had[RSC] = res.headers().etag!;
+        return res.text();
+      };
+      for (const rsc of ["0", "1"] as const) await sent(rsc);
       // each is drawn and kept before the next change, so an old page would be caught
       for (const dept of ["ECE", "CSE"]) {
         await about.getByLabel("Department").selectOption(dept);
@@ -338,12 +351,12 @@ test.describe
             ),
           )
           .toBe(dept);
-        // someone who has the page from before the change is sent the new one
-        const now = await request.get(`u/${ownerId}/`, {
-          headers: { "if-none-match": had },
-        });
-        expect(now.status()).toBe(200);
-        had = now.headers().etag!;
+        for (const rsc of ["0", "1"] as const)
+          expect(await sent(rsc)).toContain(dept);
+        await back.goto(url);
+        await expect(
+          back.locator("main").getByText(dept).first(),
+        ).toBeVisible();
         // what is only theirs is always sent
         const me = await page.request.get("api/me", {
           headers: { "if-none-match": "*" },
@@ -353,6 +366,7 @@ test.describe
           expect(p.locator("main").getByText(dept).first()).toBeVisible(),
         );
       }
+      await back.context().close();
     });
 
     test("Undo puts the last pick back, on the server too", async ({
@@ -1238,8 +1252,6 @@ test.describe("what only the pipeline may do", () => {
     // kept for an hour without asking, like a README badge
     const feed = await get("activity.xml");
     expect(feed.headers()["cache-control"]).toBe("public, max-age=3600");
-    const head = await request.head(same);
-    expect(head.headers().etag).toBe(tags[same]);
     // a page and its data share an address, not a name
     const data = await get(same, tags[same], rsc);
     expect(data.status()).toBe(200);

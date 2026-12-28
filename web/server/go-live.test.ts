@@ -1,4 +1,5 @@
-// What a release draws before anyone asks (goLive in worker.ts), with Next played by a function that notes what it is asked.
+// The Worker (worker.ts), with Next played by a function that notes what it is asked: what a release draws before anyone asks
+// (goLive), and what is sent to a browser that already has it.
 import { beforeEach, expect, mock, spyOn, test } from "bun:test";
 
 type Asked = { path: string; done: () => void; fail: () => void };
@@ -21,7 +22,7 @@ mock.module("../.open-next/worker.js", () => ({
   DOQueueHandler: class {},
   DOShardedTagCache: class {},
 }));
-mock.module("../.next/sheets.mjs", () => ({ default: {}, code: "" }));
+mock.module("../.next/sheets.mjs", () => ({ default: {}, code: "1" }));
 const { default: worker } = await import("../worker");
 
 const KEY = "k".repeat(32);
@@ -110,4 +111,55 @@ test("a deploy draws them too, a few people's own pages don't", async () => {
   await settle();
   expect(paths()).toEqual(BEFORE);
   expect(later).toHaveLength(0);
+});
+
+const kept = new Map<string, Response>();
+Object.assign(globalThis, {
+  caches: {
+    default: {
+      match: async (url: string) => kept.get(url)?.clone(),
+      put: async (url: string, res: Response) => void kept.set(url, res),
+    },
+  },
+});
+const visit = async (path: string, has: string, env = {}) => {
+  const res = await worker.fetch!(
+    new Request(`https://site.test${path}`, {
+      headers: { "if-none-match": has },
+    }) as never,
+    {
+      DATA: {
+        get: async (key: string) =>
+          key === "avatars/a-96.webp"
+            ? { body: "photo", httpEtag: '"photo"', writeHttpMetadata() {} }
+            : null,
+      },
+      ...env,
+    } as never,
+    { waitUntil() {} } as never,
+  );
+  return { status: res.status, text: await res.text(), headers: res.headers };
+};
+const OFF = { SEND_WHOLE: "1" };
+
+test("a photo the browser already has isn't sent again, whether we keep a copy or not", async () => {
+  const photo = "/avatars/a-96.webp";
+  for (const from of ["the bucket", "our copy"]) {
+    const res = await visit(photo, 'W/"photo"');
+    expect([res.status, res.text], from).toEqual([304, ""]);
+    expect(res.headers.get("etag")).toBe('"photo"');
+    expect(res.headers.get("cache-control")).toContain("max-age=86400");
+  }
+  expect((await visit(photo, '"an older photo"')).text).toBe("photo");
+  expect((await visit(photo, '"photo"', OFF)).text).toBe("photo");
+  expect((await visit("/avatars/b-96.webp", "*")).status).toBe(404);
+});
+
+test("a page isn't either, until the switch says to send everything whole", async () => {
+  const tag = (await visit("/", '"old"')).headers.get("etag")!;
+  expect((await visit("/", tag)).status).toBe(304);
+  const off = await visit("/", tag, OFF);
+  expect([off.status, off.text]).toEqual([200, "drawn"]);
+  // no name of ours either
+  expect(off.headers.has("etag")).toBe(false);
 });
