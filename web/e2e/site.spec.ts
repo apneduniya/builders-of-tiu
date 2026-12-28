@@ -166,6 +166,8 @@ test("level filter narrows the board and lives in the URL", async ({
   // the filter popover closes on Escape; the list updates through CSS
   await expect(page.locator("#board-filter")).toBeHidden();
   const visible = rows.filter({ visible: true });
+  // not list-item, or Chrome is slow to hide the rows of a long board (.px-lb > li in pixel.css)
+  await expect(visible.first()).toHaveCSS("display", "block");
   // only Strong people, and as many as the page says; no fixed number, since the board keeps growing
   await expect(
     page
