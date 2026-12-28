@@ -31,6 +31,7 @@ import {
 } from "../../../server/core";
 import {
   dangerous,
+  nameNow,
   opens,
   readme,
   shotFile,
@@ -54,6 +55,18 @@ const rowFor = (env: Env, repo: string) =>
   env.DB.prepare("SELECT * FROM projects WHERE repo = ?1")
     .bind(repo.toLowerCase())
     .first<Row>();
+
+/** One of theirs that was added under a name the repository had before. */
+async function renamed(env: Env, mine: Row[], repo: string) {
+  const now = await Promise.all(
+    mine.slice(0, 24).map((r) => nameNow(env, r.repo)),
+  );
+  const same = mine.filter((_, i) => now[i] === repo.toLowerCase());
+  // one we took down says no, whatever else there is
+  return (
+    same.find((r) => r.off === 2) ?? same.find((r) => !r.off) ?? same[0] ?? null
+  );
+}
 
 /** Joined from another college: they are on the board, but /projects says TIU. */
 async function elsewhere(env: Env, c: ClaimRow) {
@@ -99,7 +112,9 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
   if (!REPO.test(repo)) return bad("repo", "That isn't a GitHub repository.");
   if (await limited(env, request, "draft", 120, c.github_id))
     return error("busy", 429, "Too many tries. Try again in an hour.");
-  const row = await rowFor(env, repo);
+  const row =
+    (await rowFor(env, repo)) ??
+    (await renamed(env, await rowsOf(env, c), repo));
   if (row && (row.github_id !== c.github_id || row.off === 2))
     return bad("repo", row.off === 2 ? "This one can't be added." : TAKEN, 409);
   if (!row && (await pickedFrom(env, repo, c))) return bad("repo", TAKEN, 409);
@@ -139,6 +154,8 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
             shots: [],
           }),
       repo: facts.full,
+      /** its name on the site: an older one when the repository was renamed since */
+      on: said ? said.repo : facts.full,
     });
   } catch (e) {
     console.error("draft", (e as Error).message);
@@ -172,7 +189,9 @@ export const onRequestPost = async ({
   if (p.shots.some((s) => !s.startsWith(`${c.person_id}-`)))
     return bad("shots", "Add the pictures again.");
 
-  const before = await rowFor(env, o.repo);
+  const all = await rowsOf(env, c);
+  const before =
+    (await rowFor(env, o.repo)) ?? (await renamed(env, all, o.repo));
   if (before && (before.github_id !== c.github_id || before.off === 2))
     return bad(
       "repo",
@@ -181,7 +200,7 @@ export const onRequestPost = async ({
     );
   if (!before && (await pickedFrom(env, o.repo, c)))
     return bad("repo", TAKEN, 409);
-  const mine = (await rowsOf(env, c)).filter((r) => !r.off);
+  const mine = all.filter((r) => !r.off);
   if (!before && mine.length >= MOST_PROJECTS)
     return bad(
       "repo",
@@ -213,21 +232,28 @@ export const onRequestPost = async ({
 
   const now = new Date().toISOString();
   const { full, stars, lang } = facts;
+  // renamed since: it goes on under its new name, in the same place
+  const old = before && before.repo !== full.toLowerCase() ? before.repo : null;
   // only its first owner can write a row, however close together two people press Publish
-  const kept = await env.DB.prepare(
-    "INSERT INTO projects (repo, github_id, person_id, data, off, added_at, updated_at) VALUES (?1, ?2, ?3, ?4, 0, ?5, ?5) ON CONFLICT(repo) DO UPDATE SET data = ?4, person_id = ?3, off = 0, updated_at = ?5 WHERE github_id = ?2 AND off != 2 RETURNING repo",
-  )
-    .bind(
-      full.toLowerCase(),
-      c.github_id,
-      c.person_id,
-      JSON.stringify({ ...p, full, stars, lang }),
-      now,
-    )
-    .first();
-  if (!kept) return bad("repo", TAKEN, 409);
+  const write = env.DB.prepare(
+    "INSERT INTO projects (repo, github_id, person_id, data, off, added_at, updated_at) VALUES (?1, ?2, ?3, ?4, 0, ?6, ?5) ON CONFLICT(repo) DO UPDATE SET data = ?4, person_id = ?3, off = 0, updated_at = ?5 WHERE github_id = ?2 AND off != 2 RETURNING repo",
+  ).bind(
+    full.toLowerCase(),
+    c.github_id,
+    c.person_id,
+    JSON.stringify({ ...p, full, stars, lang }),
+    now,
+    old ? before!.added_at : now,
+  );
+  // the old row goes only when the new one is theirs: a teammate may have added it under the new name
+  const drop = env.DB.prepare(
+    "DELETE FROM projects WHERE repo = ?1 AND github_id = ?2 AND off != 2 AND EXISTS (SELECT 1 FROM projects WHERE repo = ?3 AND github_id = ?2 AND off = 0)",
+  ).bind(old, c.github_id, full.toLowerCase());
+  const [kept] = await env.DB.batch(old ? [write, drop] : [write]);
+  if (!kept?.results.length) return bad("repo", TAKEN, 409);
   const at = await pageOf(env, c);
-  await redraw([`owner:${at}`, "release"]);
+  // other people's project pages may lead to its old address
+  await redraw([`owner:${at}`, "release", ...(old ? ["profiles"] : [])]);
   waitUntil(tidy(env, c).catch((e) => console.error("tidy", e)));
   // two of theirs can share a name, and which comes first is the page's business (lib/listings.ts): the gallery, then
   const name = full.split("/")[1]!;
@@ -237,6 +263,7 @@ export const onRequestPost = async ({
     mine.some(
       (r) =>
         r.repo !== full.toLowerCase() &&
+        r.repo !== old &&
         r.repo.endsWith(`/${name.toLowerCase()}`),
     );
   const page = twin

@@ -37,6 +37,8 @@ import { send } from "./shrink";
 
 type Draft = {
   repo: string;
+  /** its name on the site: an older one when the repository was renamed since */
+  on: string;
   saved: boolean;
   listed: boolean;
   /** the picture we took ourselves, if there is one */
@@ -139,7 +141,7 @@ function Pick({ login, person }: { login: string; person: string }) {
   const added = mine.data?.projects ?? [];
   const chosen = other ? OTHER : (repo ?? "");
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-  // GitHub may not show it any more, or under another name: what is on the site can come down all the same
+  // GitHub may not show it any more: what is on the site can come down all the same
   const up = added.find((p) => !!repo && same(p.repo, repo));
 
   const find = () => {
@@ -277,12 +279,7 @@ function Pick({ login, person }: { login: string; person: string }) {
               {up && <Unread key={up.repo} repo={up.repo} />}
             </>
           ) : (
-            <Fill
-              key={draft.data.repo}
-              draft={draft.data}
-              up={up?.repo ?? draft.data.repo}
-              person={person}
-            />
+            <Fill key={draft.data.repo} draft={draft.data} person={person} />
           ))}
       </div>
     </>
@@ -439,16 +436,7 @@ function F({
   );
 }
 
-function Fill({
-  draft,
-  up,
-  person,
-}: {
-  draft: Draft;
-  /** its name on the site: an older one when the repository was renamed since */
-  up: string;
-  person: string;
-}) {
+function Fill({ draft, person }: { draft: Draft; person: string }) {
   const client = useQueryClient();
   const id = useId();
   const [first] = useState(() => valuesOf(draft));
@@ -527,7 +515,7 @@ function Fill({
     mutationFn: () =>
       call<{ page: string }>("/api/me/projects", {
         method: "POST",
-        body: JSON.stringify({ ...v, repo: draft.repo }),
+        body: JSON.stringify({ ...v, repo: draft.on }),
       }),
     // a whole new page load: this tab may have kept the ones from before
     onSuccess: ({ page }) => {
@@ -536,7 +524,7 @@ function Fill({
     },
     onError: fail,
   });
-  const remove = useTakeDown(up, {
+  const remove = useTakeDown(draft.on, {
     gone: () => {
       saved.current = true;
     },
