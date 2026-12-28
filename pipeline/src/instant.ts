@@ -59,6 +59,10 @@ export function instantOf(p: Person, of: number, photo: string | null): Instant 
 
 /** People the site's own release doesn't have yet, by GitHub id. */
 const unpublished = new Set<string>();
+/** After a restart: whoever was worked out but isn't known to be on the site yet. */
+export async function resume() {
+  for (const r of await sql<{ github_id: string }>("SELECT github_id FROM instant WHERE data IS NOT NULL AND published_at IS NULL")) unpublished.add(r.github_id);
+}
 
 /** Ranks one new person among everyone, exactly as the next publish will. Null when they may not be listed. */
 export function place(raw: PersonRaw, claim: ClaimRow, join: JoinRow, now: { people: PersonRaw[]; claims: ClaimsFile | null; manual: Manual; suppress: string[] }) {
@@ -157,24 +161,32 @@ async function takeOff() {
     }
 }
 
-/** Forgets who is on the site by now. Their full page isn't ours to bring: the watcher sees them join too (watch.ts). */
-async function published() {
+/**
+ * Forgets who is on the site by now, and marks them, so whoever is taken off the board later isn't new again (/api/new).
+ * Their full page isn't ours to bring: the watcher sees them join too (watch.ts).
+ */
+export async function published() {
   if (!unpublished.size) return;
   const live = (await (await fetch(`${SITE}/claim-index.json`, { signal: AbortSignal.timeout(20_000) })).json()) as { byNode: Record<string, string> };
-  for (const id of unpublished) if (live.byNode[id]) unpublished.delete(id);
+  const there = [...unpublished].filter((id) => live.byNode[id]);
+  if (!there.length) return;
+  await sql("UPDATE instant SET published_at = ?1 WHERE github_id IN (SELECT value FROM json_each(?2))", new Date().toISOString(), JSON.stringify(there));
+  // only now: one that fails is tried again in half a minute
+  for (const id of there) unpublished.delete(id);
 }
 
 async function main() {
   mkdirSync(paths.joined, { recursive: true });
-  // after a restart: whoever was worked out but isn't on the site yet
-  for (const r of await sql<{ github_id: string }>("SELECT github_id FROM instant WHERE data IS NOT NULL").catch(() => [])) unpublished.add(r.github_id);
   const busy = new Set<string>();
   const next = new Map<string, number>(); // don't ask a GitHub that isn't answering again at once
   let failing = 0;
   let tidied = 0;
+  let resumed = false;
   log("watching for people who join");
   for (;;) {
     try {
+      // until it works, and never in the way of someone who joins
+      resumed ||= await resume().then(() => true, () => false);
       for (const w of await waiting()) {
         if (busy.has(w.github_id) || busy.size >= 3 || (next.get(w.github_id) ?? 0) > Date.now()) continue;
         busy.add(w.github_id);
