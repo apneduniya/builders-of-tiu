@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type Done, order } from "./ready-order";
+import { type Done, order, projectsIn } from "./ready-order";
 
 const MINUTE = 60_000;
 const everyone = Array.from({ length: 10 }, (_, i) => `p${i}`);
@@ -68,4 +68,14 @@ test("a file from before there was a wait: what is left is opened at once", () =
   );
   expect(todo).toEqual(everyone.filter((id) => id !== "p0" && id !== "p5"));
   expect(done.pages).toEqual({ p0: "a", p5: "a" });
+});
+
+test("a project's page is found in the gallery under whose it is, once, and nothing else is", () => {
+  const gallery = `<a href="/u/ann/">Ann</a><a href="/u/ann/p/one/">One</a><a href="/u/ann/p/one/">One</a>
+    <a href="/u/ann/p/two.js/">Two</a><a href="/u/bob-1/p/one/">One</a><a href="/projects/new/">Add</a>`;
+  expect([...projectsIn(gallery)]).toEqual([
+    ["ann", ["/u/ann/p/one/", "/u/ann/p/two.js/"]],
+    ["bob-1", ["/u/bob-1/p/one/"]],
+  ]);
+  expect(projectsIn("").size).toBe(0);
 });
