@@ -47,8 +47,8 @@ export const markOf = (n: Look): Mark => {
  * must not take the turns of others.
  */
 export function whoseTurn(ids: string[], marks: Record<string, string>, asked: Map<string, number>, looks: number, now = Date.now()): string[] {
-  const pushed = (id: string) => marks[id]?.split(" ")[0] ?? "";
-  const byPush = [...new Set(ids)].sort((a, b) => (pushed(a) < pushed(b) ? 1 : pushed(a) > pushed(b) ? -1 : 0));
+  const mark = (id: string) => marks[id] ?? ""; // it starts with when they pushed (markOf)
+  const byPush = [...new Set(ids)].sort((a, b) => (mark(a) < mark(b) ? 1 : mark(a) > mark(b) ? -1 : 0));
   const rest = byPush.slice(AT_A_TIME).sort((a, b) => (asked.get(a) ?? 0) - (asked.get(b) ?? 0));
   const some = [...byPush.slice(0, AT_A_TIME), ...rest.slice(0, Math.ceil(rest.length / looks / AT_A_TIME) * AT_A_TIME)];
   for (const id of some) asked.set(id, now);

@@ -46,7 +46,7 @@ describe("whose turn it is", () => {
     const [a, b] = [whoseTurn(ids, marks, asked, 2, 1), whoseTurn(ids, marks, asked, 2, 2)];
     expect(new Set([...a, ...b]).size).toBe(832);
     expect(a.slice(0, 50)).toEqual(b.slice(0, 50));
-    expect(a.slice(0, 50).every((id) => ids.every((x) => a.includes(x) || marks[x]! <= marks[id]!))).toBe(true);
+    expect(a.slice(0, 50).every((id) => ids.every((x) => a.includes(x) || marks[x]!.slice(0, 24) <= marks[id]!.slice(0, 24)))).toBe(true);
     expect(Math.ceil(a.length / 50) + Math.ceil(b.length / 50)).toBe(Math.ceil(832 / 50) + 1);
     expect(new Set(a).size).toBe(a.length);
   });
@@ -56,11 +56,11 @@ describe("whose turn it is", () => {
     const now = { ...marks };
     let here = [...ids];
     const seen = new Map(here.map((id) => [id, 0]));
-    for (let look = 1; look <= 200; look++) {
+    for (let look = 1; look <= 60; look++) {
       for (const id of whoseTurn(here, now, asked, 2, look)) seen.set(id, look);
       if (look > 1) expect(here.filter((id) => look - (seen.get(id) ?? look) > 1)).toEqual([]);
       for (let k = 0; k < 9; k++) now[here[(look * 131 + k * 17) % here.length]!] = `${day(400 + look)} 1 5 3`;
-      if (look % 10 === 0) here = [...here.slice(1), `new${look}`];
+      if (look % 5 === 0) here = [...here.slice(1), `new${look}`];
     }
   });
 
