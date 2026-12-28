@@ -47,6 +47,17 @@
 }
 .px-tile-pj {
   position: relative;
+  display: block; /* not list-item: Chrome renumbers after each one a filter hides (.px-lb > li in pixel.css) */
+}
+/* only the tiles near the screen are styled and laid out, or on a phone a switch waits for all of them. The height is a tile's
+   on a phone until it has been seen */
+#project-list > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 318px;
+}
+/* or the ring around it is cut off */
+#project-list > li:has(:focus-visible) {
+  content-visibility: visible;
 }
 .px-tile-pj .shot {
   width: 100%;
