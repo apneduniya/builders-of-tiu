@@ -7,7 +7,7 @@ import type { PartKey } from "@/components/pixel/parts-data";
 import { Contents } from "@/components/site/contents";
 import { PageDrawn } from "@/components/site/drawn";
 import SCORING from "@/generated/scoring";
-import { drawnNow, snapshot } from "@/lib/data";
+import { shared } from "@/lib/data";
 import { LEVEL_BAND, LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
 import { REPO } from "@/lib/stars";
 
@@ -146,11 +146,11 @@ const TOC = [
 ] as const;
 
 export default async function Method() {
-  const s = await snapshot();
+  const { shown, drawn } = await shared("/method/");
   const { body, changelog } = scoring();
   return (
     <div className="px-wrap">
-      <PageDrawn {...(await drawnNow())} />
+      <PageDrawn {...drawn} />
       <header className="px-mdt px-mhead">
         <h1>How ranking works</h1>
         <p>
@@ -159,7 +159,7 @@ export default async function Method() {
           logged at the end.
         </p>
         <p className="ver">
-          Scoring v{s.scoringVersion} ·{" "}
+          Scoring v{shown.scoringVersion} ·{" "}
           <a href="#changelog">changelog at the end</a>
         </p>
       </header>

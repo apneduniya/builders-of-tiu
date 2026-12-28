@@ -1159,26 +1159,35 @@ test.describe("what only the pipeline may do", () => {
     expect((await release(request, KEY, "fixture")).status()).toBe(200);
   });
 
-  test("after a release, the first to open a page gets the new one, and a profile it doesn't change is kept", async ({
+  test("after a release, the first to open a page gets the new one, and what it doesn't change is kept", async ({
     request,
   }) => {
     const renamed = `u/${people.at(-1)!.id}/`; // in fixture-2 (test/worker/seed.ts)
-    const same = `u/${otherId}/`;
+    const same = [
+      `u/${otherId}/`,
+      "method/",
+      "coding-at-tiu/",
+      "hackathons/sample-hack/",
+    ];
     const paths = [
       "./",
       "leetcode/",
       "activity/",
       "students/",
-      "method/",
+      "hackathons/",
       "version.json",
       "pages.json",
       renamed,
     ];
     const isNew = async (path: string) =>
       (await (await request.get(path)).text()).includes("fixture-2");
-    const named = { profiles: [people.at(-1)!.id], frame: false };
+    const named = {
+      profiles: [people.at(-1)!.id],
+      pages: ["/hackathons/"],
+      frame: false,
+    };
     // each names the release it was drawn from; opened twice, so they are kept
-    for (const p of [...paths, same, ...paths, same])
+    for (const p of [...paths, ...same, ...paths, ...same])
       expect(await isNew(p), p).toBe(false);
     expect((await release(request, KEY, "fixture-2", named)).status()).toBe(
       200,
@@ -1188,12 +1197,12 @@ test.describe("what only the pipeline may do", () => {
     expect(await (await request.get(renamed)).text()).toContain(
       "Someone Renamed",
     );
-    expect(await isNew(same)).toBe(false);
-    // when nobody says which profiles changed, all are drawn again
+    for (const p of same) expect.soft(await isNew(p), p).toBe(false);
+    // when nobody says which changed, all are drawn again
     expect((await release(request, KEY, "fixture-2")).status()).toBe(200);
-    expect(await isNew(same)).toBe(true);
+    for (const p of same) expect.soft(await isNew(p), p).toBe(true);
     expect((await release(request, KEY, "fixture")).status()).toBe(200);
-    for (const p of [renamed, same]) expect(await isNew(p), p).toBe(false);
+    for (const p of [renamed, ...same]) expect(await isNew(p), p).toBe(false);
   });
 
   test("nobody outside can have pages drawn again", async ({ request }) => {
