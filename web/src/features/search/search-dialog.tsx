@@ -9,6 +9,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -24,8 +25,10 @@ import { dropRecent, pushRecent, useDevice, usePage } from "@/lib/store";
 import type { SearchEntry } from "@/lib/types";
 import { match, terms } from "./match";
 
-/** How many people are drawn at first, and added each time the end comes near. A phone shows about 14. */
-const STEP = 40;
+/** How many people are drawn after each key (a phone shows about 14), and added each time the end of them comes near. */
+const FIRST = 40;
+const MORE = 80;
+const START = { from: 0, to: FIRST };
 
 /** Marks where the query's words occur, so a match through a username isn't a mystery. */
 function Hi({ text, q }: { text: string; q: string[] }): ReactNode {
@@ -49,20 +52,46 @@ function Hi({ text, q }: { text: string; q: string[] }): ReactNode {
   return out;
 }
 
-/** Where the drawn people end. It asks for more well before it is on the screen, so a fast scroll doesn't run into it. */
-function DrawnEnd({ onNear }: { onNear: () => void }) {
-  const end = useRef<HTMLDivElement>(null);
-  // onNear is new after each batch, so this starts over: an observer only speaks up on a change, and the end can still be near
-  useEffect(() => {
-    if (!end.current) return;
+/**
+ * Empty room, as tall as the people above or below who aren't drawn, so the scrollbar is right. Well before it is on the
+ * screen it asks for the next ones, enough to reach where the list is: a dragged scrollbar can land far inside it.
+ */
+function Room({
+  people,
+  above,
+  onNear,
+}: {
+  people: number;
+  above?: boolean;
+  onNear: (people: number) => void;
+}) {
+  const room = useRef<HTMLDivElement>(null);
+  // before paint, so the rows on the screen never move. It starts over with each batch (onNear is new then): an observer
+  // only speaks up on a change, and the room can still be near
+  useLayoutEffect(() => {
+    const el = room.current;
+    const list = el?.closest(".px-pal-list");
+    const row = list?.querySelector(".px-pal-row");
+    if (!el || !list || !row) return;
+    const { height } = row.getBoundingClientRect(); // every row is as tall as the next
+    el.style.height = `${people * height}px`;
     const near = new IntersectionObserver(
-      ([e]) => e?.isIntersecting && onNear(),
-      { root: end.current.closest(".px-pal-list"), rootMargin: "1200px" },
+      (seen) => {
+        // a slow phone hands over several at once: the last one is how things are now
+        const e = seen.at(-1);
+        if (!e?.isIntersecting || !e.rootBounds) return;
+        const reach = above
+          ? e.boundingClientRect.bottom - e.rootBounds.top
+          : e.rootBounds.bottom - e.boundingClientRect.top;
+        onNear(Math.ceil(reach / height));
+      },
+      { root: list, rootMargin: "1200px" },
     );
-    near.observe(end.current);
+    near.observe(el);
     return () => near.disconnect();
-  }, [onNear]);
-  return <div ref={end} aria-hidden />;
+  }, [people, above, onNear]);
+  // never what the browser holds still when rows take its place: it would carry the list along to the far end
+  return <div ref={room} aria-hidden style={{ overflowAnchor: "none" }} />;
 }
 
 /** Kept between renders (memo), so adding people to the end draws only the new ones. */
@@ -160,7 +189,8 @@ export default function SearchDialog({
   // asked again on opening if the last try failed
   const { data: index, isError: failed } = useSearchIndex(open);
   const [query, setQuery] = useState("");
-  const [drawn, setDrawn] = useState(STEP);
+  /** the part of the list that is drawn */
+  const [drawn, setDrawn] = useState(START);
   const recent = useDevice((s) => s.recent);
   const me = useMe();
   const router = useRouter();
@@ -172,14 +202,14 @@ export default function SearchDialog({
   const search = (text: string) => {
     flushSync(() => {
       setQuery(text);
-      setDrawn(STEP);
+      setDrawn(START);
     });
     list.current?.scrollTo(0, 0);
   };
   useEffect(() => {
     if (open) return;
     setQuery("");
-    setDrawn(STEP);
+    setDrawn(START);
   }, [open]);
 
   const pick = useCallback(
@@ -211,6 +241,8 @@ export default function SearchDialog({
   // You and Recent stand above everyone until something is typed
   const above = q.length ? 0 : (mine ? 1 : 0) + recents.length;
   const of = above + found.length;
+  /** the last people at least, should a new list be much shorter while the end of the old one is showing */
+  const from = Math.min(drawn.from, Math.max(0, found.length - FIRST));
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
@@ -228,9 +260,20 @@ export default function SearchDialog({
             // match.ts finds and sorts; cmdk would need everyone on the page for that
             shouldFilter={false}
             onKeyDown={(e) => {
-              // to the last person (⌘↓ on a Mac): cmdk picks the last row on the page, so all of them have to be there
-              if (e.key === "End" || (e.key === "ArrowDown" && e.metaKey))
-                flushSync(() => setDrawn(found.length));
+              // cmdk goes to the first or last row on the page, so the first or last people have to be there
+              const { key, metaKey } = e; // ⌘↑ and ⌘↓ on a Mac
+              const n = found.length;
+              if (key === "Home" || (key === "ArrowUp" && metaKey)) {
+                if (from > 0) {
+                  flushSync(() => setDrawn(START));
+                  list.current?.scrollTo(0, 0);
+                }
+              } else if (key === "End" || (key === "ArrowDown" && metaKey)) {
+                if (drawn.to < n)
+                  flushSync(() =>
+                    setDrawn({ from: Math.max(0, n - FIRST), to: n }),
+                  );
+              }
             }}
           >
             <div className="px-pal-in">
@@ -323,20 +366,40 @@ export default function SearchDialog({
                         </span>
                       }
                     >
-                      {found.slice(0, drawn).map((p, i) => (
+                      {from > 0 && (
+                        <Room
+                          above
+                          people={from}
+                          onNear={(n) =>
+                            setDrawn(({ from, to }) => ({
+                              from: Math.max(0, from - n - MORE),
+                              to,
+                            }))
+                          }
+                        />
+                      )}
+                      {found.slice(from, drawn.to).map((p, i) => (
                         <Row
                           key={p.id}
                           p={p}
                           q={q}
                           you={p.id === me}
                           group="all"
-                          nth={above + i + 1}
+                          nth={above + from + i + 1}
                           of={of}
                           onPick={pick}
                         />
                       ))}
-                      {drawn < found.length && (
-                        <DrawnEnd onNear={() => setDrawn((n) => n + STEP)} />
+                      {drawn.to < found.length && (
+                        <Room
+                          people={found.length - drawn.to}
+                          onNear={(n) =>
+                            setDrawn(({ from, to }) => ({
+                              from,
+                              to: to + n + MORE,
+                            }))
+                          }
+                        />
                       )}
                     </Command.Group>
                   )}

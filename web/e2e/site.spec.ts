@@ -226,6 +226,22 @@ test("search draws a few people at first, and everyone can still be reached @pho
   const all: { id: string }[] = await (
     await request.get("search-index.json")
   ).json();
+  // a slow phone hands an observer several reports at once, the oldest first: that one must not be taken for the truth
+  await page.addInitScript(() => {
+    const Real = window.IntersectionObserver;
+    window.IntersectionObserver = class extends Real {
+      constructor(
+        seen: IntersectionObserverCallback,
+        options?: IntersectionObserverInit,
+      ) {
+        const old = { isIntersecting: false } as IntersectionObserverEntry;
+        super(
+          (now, me) => seen(options?.root ? [old, ...now] : now, me),
+          options,
+        );
+      }
+    };
+  });
   await page.goto("./");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: /Find a student/ }).click();
@@ -262,12 +278,24 @@ test("search draws a few people at first, and everyone can still be reached @pho
   ).toEqual([]);
 
   if (isMobile) return;
+  // the ends of the list, without drawing everyone between them
   await input.press("End");
   await expect(last).toHaveAttribute("aria-selected", "true");
   await expect(last).toBeInViewport();
+  expect(await options.count()).toBeLessThan(all.length);
   await input.press("Home");
   await expect(top).toHaveAttribute("aria-selected", "true");
   await expect(top).toBeInViewport();
+  // and back up from the end
+  await input.press("End");
+  await expect(async () => {
+    await options.first().scrollIntoViewIfNeeded();
+    await expect(top).toBeInViewport({ timeout: 100 });
+  }).toPass();
+  await input.press("ArrowUp");
+  await expect(
+    page.locator(`[data-value="all:${all.at(-2)!.id}"]`),
+  ).toBeInViewport();
 });
 
 test("on a phone, search's code is already there when you tap @phone", async ({
