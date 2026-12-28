@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Line, REST } from "../src/line";
+import { FIRST, Line, onlyMoved, REST } from "../src/line";
 
 const line = () => {
   const at = { now: 1_000_000 };
@@ -17,6 +17,16 @@ describe("the watcher's line", () => {
     expect(keys(l)).toEqual(["joined"]);
     l.done("joined");
     expect(keys(l)).toEqual(["pushed", "old"]);
+  });
+
+  test("only those a look saw change are asked about in part; the rolling refresh and new people in full", () => {
+    expect(onlyMoved(FIRST.map((why) => [why, { why }]), true)).toEqual(["GitHub", "LeetCode"]);
+    expect(onlyMoved(FIRST.map((why) => [why, { why }]), false)).toEqual([]); // SHORT_FETCH=off
+    // in line for the refresh, and then they push: in part now, in full when their turn comes again
+    const { l } = line();
+    l.add("both", { why: "longest ago" });
+    l.add("both", { why: "GitHub" });
+    expect(onlyMoved(l.next(6), true)).toEqual(["both"]);
   });
 
   test("a group that takes too long goes one by one, and only the slow one is left for hours", () => {

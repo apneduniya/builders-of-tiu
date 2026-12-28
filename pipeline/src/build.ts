@@ -247,6 +247,11 @@ export function publicFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFi
   return out;
 }
 
+/** Marks who has a photo. Nothing else in a snapshot depends on that, so nobody is scored a second time for it. */
+export function markPhotos(snapshot: Snapshot, avatars: Set<string>) {
+  for (const p of snapshot.people) p.avatar = avatars.has(p.id);
+}
+
 async function main() {
   const people = await readJson<PersonRaw[]>(paths.people, []);
   const claimsFile = await readClaims();
@@ -263,12 +268,12 @@ async function main() {
   const hdir = historyDir(paths.root);
   const history = await readHistory(hdir);
   const now = Date.now();
-  // first pass finds who is listed; avatars are synced for exactly those people, then the snapshot is rebuilt with the flags
-  const first = buildSnapshot(people, manual, suppress, now, history, new Set(), claimed);
-  const listed = new Set(first.snapshot.people.map((p) => p.id));
+  // this finds who is listed; avatars are synced for exactly those people, then marked in it
+  const { snapshot, ranks, avatarSources } = buildSnapshot(people, manual, suppress, now, history, new Set(), claimed);
+  const listed = new Set(snapshot.people.map((p) => p.id));
   await scrub(hdir, history, new Set([...new Set(history.flatMap((d) => Object.keys(d.ranks)))].filter((id) => !listed.has(id) && handSuppress.some((s) => s.toLowerCase() === id || `lc-${s.toLowerCase().replace(/^lc:/, "")}` === id))));
-  const avatars = await syncAvatars(paths.avatars, first.avatarSources, now);
-  const { snapshot, ranks } = buildSnapshot(people, manual, suppress, now, history, avatars, claimed);
+  const avatars = await syncAvatars(paths.avatars, avatarSources, now);
+  markPhotos(snapshot, avatars);
   await writeJson(paths.snapshot, snapshot);
   await writeJson(paths.removed, removedPaths(manual, handSuppress, listed));
   // today's state joins the history before the feed compares days (feed-state.ts)

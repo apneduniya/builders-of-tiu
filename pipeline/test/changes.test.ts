@@ -34,4 +34,10 @@ describe("who did something", () => {
     expect(longestAgo(all, 2, 3_600_000, now)).toEqual(["never", "older"]);
     expect(longestAgo(all, 9, 3_600_000, now)).toEqual(["never", "older", "old"]);
   });
+  test("someone who pushes all day is still asked about in full in their turn", () => {
+    const now = Date.parse("2026-12-25T12:00:00Z");
+    const pushes: Known = { ...alice, fetchedAt: "2026-12-25T11:59:00Z", fullAt: "2026-12-25T03:00:00Z" };
+    expect(longestAgo([pushes], 6, 5 * 3_600_000, now)).toEqual(["alice"]);
+    expect(longestAgo([{ ...pushes, fullAt: "2026-12-25T11:00:00Z" }], 6, 5 * 3_600_000, now)).toEqual([]);
+  });
 });

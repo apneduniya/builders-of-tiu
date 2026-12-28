@@ -7,6 +7,7 @@ import { joinedRows } from "./claims";
 import { readPins } from "./claims-shared";
 import { paths, readJson, writeJson } from "./lib/paths";
 import { pool } from "./lib/pool";
+import { missed, ShortFetches } from "./short";
 import {
   type Activity,
   fetchActivity,
@@ -18,6 +19,9 @@ import {
   type GitHubUser,
   type PullRequest,
   fetchRepos,
+  checkKept,
+  LastFetch,
+  reopenUser,
   type Repo,
 } from "./sources/github";
 import { fetchLeetCode, type LeetCodeData } from "./sources/leetcode";
@@ -26,7 +30,7 @@ export type LcEntry = { username: string; foundIn: "readme" | "bio" | "website" 
 export type PersonRaw = {
   key: string;
   sources: string[];
-  github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; activity?: Activity; /** picked repos not in `user` */ pinned?: Repo[]; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string };
+  github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; activity?: Activity; /** picked repos not in `user` */ pinned?: Repo[]; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string; /** when everything was last asked for, not only what moved (missing before 28 Dec 2026) */ fullAt?: string };
   githubMissing?: string;
   leetcode: LcEntry[];
 };
@@ -35,29 +39,56 @@ export type PersonRaw = {
  *  Without it, a fetch run by hand skips whoever was fetched in the last 4 hours. */
 const ALL = process.env.FETCH_ALL === "1";
 const FRESH_MS = 4 * 3_600_000;
-/** People fetched at once, about three questions each. GitHub locks us out for 5 minutes when we ask for too much in one minute: a
+/** People fetched at once, about four questions each. GitHub locks us out for 5 minutes when we ask for too much in one minute: a
  *  few who changed go 4 at a time, everyone at once by hand is better with AT_ONCE=2. */
 const AT_ONCE = Number(process.env.AT_ONCE) || 4;
+/** MOVED=key1,key2: a look saw these change (watch.ts), so of them only what changed is asked for. Everyone else, and a fetch by hand, in full. */
+const MOVED = new Set((process.env.MOVED ?? "").toLowerCase().split(",").filter(Boolean));
+/** The watcher asks for everything about everyone within about 7 hours. If it didn't get to someone, their next push does. */
+const FULL_MS = 24 * 3_600_000;
 const fresh = (iso?: string) => !ALL && !!iso && Date.now() - Date.parse(iso) < FRESH_MS;
 
 const keyOf = (c: Candidate) => (c.github ? c.github.toLowerCase() : `lc:${c.leetcode![0]!.toLowerCase()}`);
 
-/** Everything we ask GitHub about one person. Throws when GitHub doesn't answer, NotFound when the account is gone. */
-export async function fetchGitHub(login: string): Promise<NonNullable<PersonRaw["github"]>> {
+/** The last fetch, if a new one can build on it. */
+function lastFetch(g: PersonRaw["github"], now = Date.now()): LastFetch | undefined {
+  const age = now - Date.parse(g?.fullAt ?? "");
+  if (!(age >= 0 && age < FULL_MS)) return undefined;
+  return LastFetch.safeParse(g).success ? (g as LastFetch) : undefined;
+}
+
+/**
+ * Everything we ask GitHub about one person. Throws when GitHub doesn't answer, NotFound when the account is gone.
+ * With `last`, what we have of them, the result is the same but only the repos that moved are read again. What a push doesn't
+ * show (another default branch, a commit that became theirs later) waits for the next fetch without it.
+ */
+export async function fetchGitHub(login: string, last?: PersonRaw["github"]): Promise<NonNullable<PersonRaw["github"]>> {
   // nothing here waits for what it doesn't need: a big account takes GitHub a while in every one of these
   const merged = fetchMergedOutsidePRs(login);
   merged.catch(() => {}); // thrown below, unless the account is gone: then that is what went wrong
-  const { user: listed, counted } = await openUser(login);
+  const was = lastFetch(last);
+  let early: Promise<Activity> | undefined;
+  let again: Awaited<ReturnType<typeof reopenUser>> = null;
+  if (was) {
+    // their id is known, so their days don't wait for the list of repos
+    const opening = reopenUser(login, was);
+    const repos = opening.then((o) => o?.user ?? was.user);
+    early = fetchActivity(was.user, Date.now(), was, repos);
+    for (const p of [repos, early]) p.catch(() => {}); // thrown by what is awaited here and below
+    again = await opening;
+  }
+  const { user: listed, counted } = again ?? (await openUser(login));
   const [user, { prs, total }, readme, activity] = await Promise.all([
     counted,
     merged,
     fetchProfileReadme(listed.login),
-    fetchActivity(listed).catch((e) => {
+    ((again && early) ?? fetchActivity(listed)).catch((e) => {
       console.error(`activity ${listed.login}: ${(e as Error).message}`);
       return undefined;
     }),
   ]);
   const text = [user.bio, user.websiteUrl, readme, ...user.socialAccounts.nodes.map((s) => s.url)].join("\n");
+  const fetchedAt = new Date().toISOString();
   return {
     user,
     prs,
@@ -65,8 +96,38 @@ export async function fetchGitHub(login: string): Promise<NonNullable<PersonRaw[
     activity,
     readme: readme.slice(0, 4_000),
     readmeLinks: { leetcode: findLeetCodeUsernames(text), linkedin: findLinkedIn(text) },
-    fetchedAt: new Date().toISOString(),
+    fetchedAt,
+    fullAt: again ? last!.fullAt : fetchedAt,
   };
+}
+
+/** Everything was asked for, nothing kept from an earlier fetch. */
+const isFull = (g: PersonRaw["github"]) => g?.fullAt === g?.fetchedAt;
+
+/** One person, for the watcher. `moved`: only what moved is asked for, as long as that is right (short.ts). */
+export async function fetchChecked(login: string, key: string, last: PersonRaw["github"], moved: boolean, short: ShortFetches): Promise<NonNullable<PersonRaw["github"]>> {
+  const got = await fetchGitHub(login, moved && short.allowed(key) ? last : undefined);
+  if (isFull(got)) {
+    const was = isFull(last) ? undefined : lastFetch(last);
+    if (was && got.activity) short.found(key, checkKept(was, got as LastFetch), false);
+    return got;
+  }
+  if (!short.due(key)) return got;
+  let best = got;
+  const check = async () => {
+    const full = await fetchGitHub(login);
+    if (full.activity) best = full;
+    if (!full.activity || !got.activity) throw new Error("no days of work");
+    if (!missed(got as LastFetch, full as LastFetch).length) return [];
+    await Bun.sleep(short.lag);
+    return missed(got as LastFetch, full as LastFetch, (await fetchGitHub(login, last)) as LastFetch);
+  };
+  const tooLong = Bun.sleep(short.patience).then(() => Promise.reject(new Error("took too long")));
+  await Promise.race([check(), tooLong]).then(
+    (wrong) => short.found(key, wrong, true),
+    (e) => short.failed(key, e instanceof NotFound ? "the account is gone" : (e as Error).message),
+  );
+  return best;
 }
 
 /** Where instant.ts leaves the data of someone who just joined, so the next publish doesn't have to ask again. */
@@ -93,6 +154,7 @@ async function main() {
   const only = process.env.ONLY ? new Set(process.env.ONLY.split(",").map((k) => k.trim().toLowerCase()).filter(Boolean)) : null;
   const cands = only ? all.filter((c) => only.has(keyOf(c))) : all;
   const done = new Map<string, PersonRaw>();
+  const short = await ShortFetches.load();
   let lcFailures = 0;
   // in candidate order, whoever finished first; then everyone not reached yet, as they were
   const fetched = () => cands.flatMap((c) => done.get(keyOf(c)) ?? []);
@@ -114,7 +176,7 @@ async function main() {
     } else if (c.github && (!fresh(p.github?.fetchedAt) || !p.github?.activity)) {
       try {
         const saved = only ? await readJson<PersonRaw["github"] | null>(joinedFile(c.github), null) : null;
-        p.github = saved && Date.now() - Date.parse(saved.fetchedAt) < JUST_MS ? saved : await fetchGitHub(c.github);
+        p.github = saved && Date.now() - Date.parse(saved.fetchedAt) < JUST_MS ? saved : await fetchChecked(c.github, key, p.github, MOVED.has(key), short);
         delete p.githubMissing;
       } catch (e) {
         if (e instanceof NotFound) p.githubMissing = "not found";
@@ -167,6 +229,9 @@ async function main() {
       await writeJson(paths.people, soFar());
     }
   });
+  // first: if this stops here, who it was wrong for is known. Without the file every short fetch is checked
+  await short.save().catch((e) => console.log(`check: couldn't be written down (${(e as Error).message})`));
+  for (const l of short.lines()) console.log(l);
   const out = fetched();
   if (only) {
     await writeJson(paths.people, [...prev.values()].map((p) => done.get(p.key) ?? p).concat(out.filter((o) => !prev.has(o.key))));
@@ -178,4 +243,7 @@ async function main() {
   console.log(`fetched ${out.length} people`);
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  await main();
+  process.exit(); // a check that took too long may still be waiting for GitHub
+}

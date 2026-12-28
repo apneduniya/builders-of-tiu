@@ -64,6 +64,8 @@ export function StepLoops() {
       document.documentElement.removeAttribute("data-loops");
       return;
     }
+    // if this starts so late that HOLD let the loops go, they wait for the screen again
+    document.documentElement.setAttribute("data-loops", "held");
     const homes = new WeakMap<Element, Set<Loop>>();
     const taken = new WeakSet<Animation>();
     const onScreen = new Set<Element>();
