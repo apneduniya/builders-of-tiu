@@ -8,6 +8,7 @@ import {
   readPins,
 } from "../../pipeline/src/claims-shared";
 import { piiIn } from "../../pipeline/src/pii";
+import { siteLink } from "../../pipeline/src/submitted";
 import type { ClaimRow } from "./core";
 import type { OwnRepo } from "./upstream";
 
@@ -143,7 +144,7 @@ export function pinCards(pins: string[], repos: OwnRepo[]): PinCard[] {
             description: safe(r.description),
             stars: r.stars,
             lang: r.lang,
-            homepage: safe(r.homepage),
+            homepage: safe(siteLink(r.homepage)),
           },
         ]
       : [];

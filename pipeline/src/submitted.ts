@@ -103,6 +103,9 @@ export function cleanLink(v: unknown): string | null {
   return u.toString();
 }
 
+/** The website of a repo on GitHub, as a link. GitHub keeps what was typed, and "my-app.vercel.app" is as live as "https://my-app.vercel.app". */
+export const siteLink = (typed: string | null | undefined): string | null => (typed && /^https?:\/\//.test(typed) ? typed : cleanLink(typed));
+
 /** A YouTube or Loom video, in one form. */
 export function cleanDemo(v: string): string | null {
   const s = v.trim();

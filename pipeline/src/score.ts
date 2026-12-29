@@ -3,8 +3,9 @@ import { leetcodeActive } from "./active";
 import { buildWeeks, provenDays, weekIndex } from "./activity";
 import type { Activity, GitHubUser, PullRequest, Repo } from "./sources/github";
 import type { LeetCodeData } from "./sources/leetcode";
+import { siteLink } from "./submitted";
 
-export const SCORING_VERSION = "0.5.5";
+export const SCORING_VERSION = "0.5.6";
 
 /**
  * BQ (Builder Quotient): points out of 100 read on a 10-point curve, so the number means what students expect
@@ -173,7 +174,7 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(),
   const pBreadth = cap(langs.size * 1.5, 6);
 
   // Shipping (cap 6): counted projects with a homepage link
-  const shippedRepos = projects.filter((r) => r.homepageUrl && /^https?:\/\//.test(r.homepageUrl));
+  const shippedRepos = projects.filter((r) => siteLink(r.homepageUrl));
   const shipped = shippedRepos.length;
   const pShipping = cap(shippedRepos.reduce((sum, r) => sum + 2 * recency(r, now), 0), 6);
 
