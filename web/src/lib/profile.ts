@@ -4,11 +4,13 @@
 //
 // So it holds what is shown, as it is shown: the drawing of the board, not everyone's scores, or one point for anyone would
 // be news on every page.
+
 import { createHash } from "node:crypto";
 import { type Field, fieldOf } from "@/features/profile/field";
 import { type Race, raceOf } from "@/features/profile/race";
 import { fastestWayUp, type Tip } from "./advice";
 import { type FeedItem, itemOf } from "./feed-item";
+import { displayName } from "./format";
 import { type Listing, listingsOf } from "./listings";
 import { bqGain, type Payoff, payoff } from "./payoff";
 import { moreLike, type Tile, tilesOf } from "./project-tiles";
@@ -172,7 +174,7 @@ export function profilesOf({
     const sameYear = p.year ? ranked.filter((r) => r.year === p.year) : [];
     const both = p.gh && p.lc;
     return {
-      p,
+      p: { ...p, name: displayName(p.name) },
       // for anyone else one more person ranked would be news on a page that never says it
       of: {
         github: p.gh?.rank ? of.github : 0,

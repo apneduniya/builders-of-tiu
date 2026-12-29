@@ -73,6 +73,14 @@ describe("cleanText", () => {
   test("says nothing for low-signal titles", () => {
     for (const t of ["fix", "Update", "wip", "Merge", "changes", "readme"]) expect(cleanText(t)).toBeNull();
   });
+  test("marks of Markdown go, the same signs inside a word stay", () => {
+    expect(cleanText("A 2D platformer made with Unity and C#")).toBe("A 2D platformer made with Unity and C#");
+    expect(cleanText("feat: read user_id from the session")).toBe("Read user_id from the session");
+    expect(cleanText("## **Notes** for _every_ `course`, fixes #12")).toBe("Notes for every course, fixes 12");
+  });
+  test("words count in any script", () => {
+    for (const t of ["\u09aa\u09a1\u09bc\u09be\u09b0 \u09a8\u09cb\u099f \u098f\u0995 \u099c\u09be\u09af\u09bc\u0997\u09be\u09af\u09bc", "\u0928\u094b\u091f\u094d\u0938 \u0938\u093e\u091d\u093e \u0915\u0930\u0947\u0902"]) expect(cleanText(t)).toBe(t);
+  });
   test("cuts long text on a word boundary", () => {
     const t = cleanText("Add a much longer description of the change that goes well past the seventy character limit");
     expect(t).toBe("Add a much longer description of the change that goes well past the…");

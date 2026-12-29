@@ -104,3 +104,17 @@ test("a first keeps the time it was first seen, however often today is looked at
   expect(two.events).toEqual(one.events);
   expect(three.events).toEqual(one.events);
 });
+
+test("with more firsts in a day than are shown, the same ones stay, however often today is looked at again", () => {
+  const snap = { people: [{ id: "a", ghId: "U_a", leetcode: "alice", gh: { rank: 1 } }] } as unknown as Snapshot;
+  let last: ReturnType<typeof buildFeed> | null = null;
+  const seen = [0, 3, 6, 9, 12].map((min) => {
+    const time = `2026-12-21T09:${String(min).padStart(2, "0")}:00.000Z`;
+    const days = [day("2026-12-20", { a: { ll: "starting", solved: 95, hard: 0 } }), day("2026-12-21", { a: { ll: "builder", solved: 101, hard: 1 } })];
+    days[1]!.state.at = time;
+    last = buildFeed([], snap, null, Date.parse(time), days, last);
+    return last.events;
+  });
+  expect(seen[0]).toHaveLength(2);
+  for (const events of seen) expect(events).toEqual(seen[0]!);
+});

@@ -1,4 +1,5 @@
 import type { FeedEvent } from "@pipeline/feed";
+import { displayName } from "./format";
 import type { Level, Person } from "./types";
 
 /** One feed event joined with the public bits of the person it belongs to. */
@@ -12,7 +13,7 @@ export type FeedItem = FeedEvent & {
 
 export const itemOf = (e: FeedEvent, p: Person): FeedItem => ({
   ...e,
-  name: p.name,
+  name: displayName(p.name),
   avatar: p.avatar,
   claimed: p.claimed,
   personLevel: (p.gh ?? p.lc)?.level ?? null,
