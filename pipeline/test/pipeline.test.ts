@@ -4,7 +4,7 @@ import type { PersonRaw } from "../src/fetch";
 import type { History } from "../src/history";
 import { findLeetCodeUsernames, findLinkedIn, linkGitHubLeetCode, portfolioUrl, classFromText, tiuFromText } from "../src/link";
 import { bq, githubScore, isMeaningfulPR, isProject, leetcodeScore, level } from "../src/score";
-import { streaks, why } from "../src/stats";
+import { streaks, topRepos, why } from "../src/stats";
 import type { GitHubUser, Repo } from "../src/sources/github";
 
 const NOW = Date.parse("2026-12-17T00:00:00Z");
@@ -80,6 +80,16 @@ describe("project ageing (v0.4)", () => {
     expect(pts([repo({ pushedAt: "2024-01-01T00:00:00Z" })], "projects")).toBe(1));
   test("live links age the same way", () =>
     expect(pts([repo({ homepageUrl: "https://x.dev", lastOwn: "2025-06-01T00:00:00Z" })], "shipping")).toBe(1));
+  test("a live link counts with or without https://, and shows on the profile", () => {
+    const site = (homepageUrl: string) => {
+      const r = repo({ homepageUrl, lastOwn: "2026-11-01T00:00:00Z" });
+      return [pts([r], "shipping"), topRepos(user([r]), 3, NOW).repos[0]!.homepage];
+    };
+    expect(site("https://x.dev")).toEqual([2, "https://x.dev"]);
+    expect(site("my-app.vercel.app")).toEqual([2, "https://my-app.vercel.app/"]);
+    expect(site(" www.my-app.in/start ")).toEqual([2, "https://www.my-app.in/start"]);
+    for (const not of ["coming soon", "localhost:3000", "me@gmail.com", "javascript:alert(1)", "v1.0", ""]) expect(site(not)).toEqual([0, null]);
+  });
   test("the cap still applies", () =>
     expect(pts(Array.from({ length: 12 }, (_, i) => repo({ name: `p${i}`, lastOwn: "2026-11-01T00:00:00Z" })), "projects")).toBe(28));
 });

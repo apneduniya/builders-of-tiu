@@ -2,6 +2,7 @@
 import type { GitHubBoard } from "./schema";
 import type { GitHubUser, PullRequest, Repo } from "./sources/github";
 import { count, isAcceptedByOthers, isMeaningfulPR, isProject, recency } from "./score";
+import { siteLink } from "./submitted";
 
 const DAY = 86_400_000;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -80,7 +81,7 @@ export function topRepos(u: GitHubUser, n = 3, now = Date.now(), pins: string[] 
       description: r.description,
       stars: r.stargazerCount,
       lang: r.primaryLanguage?.name ?? null,
-      homepage: r.homepageUrl && /^https?:\/\//.test(r.homepageUrl) ? r.homepageUrl : null,
+      homepage: siteLink(r.homepageUrl),
       commits: r.defaultBranchRef?.target?.history?.totalCount ?? 0,
     };
   };

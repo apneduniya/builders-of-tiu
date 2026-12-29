@@ -182,7 +182,13 @@ describe("what it answers", () => {
     const { db, ask, redrawn } = await owner();
     globalThis.fetch = (async () =>
       Response.json([
-        { name: "Two", description: "b", stargazers_count: 3, language: "Go" },
+        {
+          name: "Two",
+          description: "b",
+          stargazers_count: 3,
+          language: "Go",
+          homepage: "two.vercel.app",
+        },
       ])) as unknown as typeof fetch;
     const { me } = await ask({ pins: ["two", "one"] });
     expect(me).toEqual({ ...ALICE, pins: ["two", "one"] });
@@ -191,7 +197,13 @@ describe("what it answers", () => {
         .query<{ pin_cards: string | null }, []>("SELECT pin_cards FROM claims")
         .get()!.pin_cards;
     expect(JSON.parse(cards()!)).toEqual([
-      { name: "Two", description: "b", stars: 3, lang: "Go", homepage: null },
+      {
+        name: "Two",
+        description: "b",
+        stars: 3,
+        lang: "Go",
+        homepage: "https://two.vercel.app/",
+      },
     ]);
     expect(redrawn.map((r) => r.tags)).toEqual([["owner:alice"]]);
     // back to the site's own choice
