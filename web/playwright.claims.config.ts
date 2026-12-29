@@ -10,7 +10,10 @@ export default defineConfig({
   // one at a time, as they share a database; `fullyParallel` only lets CI's shards take a file's groups apart
   fullyParallel: true,
   workers: 1,
-  reporter: [["list"]],
+  // the report is what a failed job uploads
+  reporter: process.env.CI
+    ? [["list"], ["html", { open: "never" }]]
+    : [["list"]],
   use: {
     baseURL: "http://127.0.0.1:4410/",
     // the form posts to GitHub; the mock lives on another port, which the real CSP (github.com only) would block

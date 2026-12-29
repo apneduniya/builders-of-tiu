@@ -545,7 +545,7 @@ def main():
     lines.append("export type PartKey = keyof typeof PARTS;")
     open(OUT, "w").write("\n".join(lines) + "\n")
     subprocess.run(["bunx", "biome", "format", "--write", os.path.abspath(OUT)],
-                   cwd=os.path.join(HERE, "../../web"), check=True, capture_output=True)
+                   cwd=os.path.join(HERE, "../../web"), check=True, stdout=subprocess.DEVNULL)
 
     def svg(k, size):
         pal, rows = PARTS[k]

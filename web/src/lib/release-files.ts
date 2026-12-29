@@ -14,6 +14,13 @@ const dir = () =>
     ? dirname(process.env.SNAPSHOT_PATH)
     : join(/* turbopackIgnore: true */ process.cwd(), "..", "data", "public");
 
+/** What people added and what pick.ts let in are kept beside the private files, though /projects shows them. Made-up data has
+ *  everything in one folder. */
+const listOf = (file: string) =>
+  process.env.SNAPSHOT_PATH
+    ? join(/* turbopackIgnore: true */ dir(), file)
+    : join(/* turbopackIgnore: true */ dir(), "..", "private", file);
+
 function read<T>(file: string): T | null {
   return existsSync(/* turbopackIgnore: true */ file)
     ? (JSON.parse(readFileSync(/* turbopackIgnore: true */ file, "utf8")) as T)
@@ -35,9 +42,9 @@ export async function fromFiles(): Promise<Release> {
     ) ?? NO_FEED;
   const projects: Release["projects"] = withIntros(
     read<Release["projects"]>(join(dir(), "projects.json")) ?? {},
-    read(join(dir(), "picks.json")) ?? {},
+    read(listOf("picks.json")) ?? {},
   );
-  const added: Release["added"] = read(join(dir(), "submitted.json")) ?? [];
+  const added: Release["added"] = read(listOf("submitted.json")) ?? [];
   const hackathons: Release["hackathons"] = read(
     join(dir(), "hackathons.json"),
   );
