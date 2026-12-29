@@ -190,6 +190,25 @@ describe("what isn't sure is asked again", () => {
     const later = (await again(got)).asked;
     expect([later.counted, later.read]).toEqual([[], []]);
   });
+
+  test("languages GitHub works out half an hour after a push are seen, in the question that is asked anyway", async () => {
+    gh.push("api", START - 20 * MINUTE);
+    let last = await fetchGitHub(LOGIN);
+    gh.get("api").language = "Rust"; // and the time of the push stays the same
+    wait(HOUR);
+    gh.push("notes");
+    const { asked, got } = await again(last);
+    expect([asked.counted, asked.kinds.filter((k) => k === "languages").length]).toEqual([["notes"], 1]);
+    expect(got.user.repositories.nodes.find((r) => r.name === "api")!.languages.edges[0]!.node.name).toBe("Rust");
+    // held against a full one hours later, languages that were late are no mistake
+    const full = await fetchGitHub(LOGIN);
+    expect(checkKept(last as LastFetch, full as LastFetch)).toEqual([]);
+    // from 6 hours after the push on they stand
+    wait(7 * HOUR);
+    last = (await again(got)).got;
+    wait(HOUR);
+    expect((await again(last)).asked.kinds).not.toContain("languages");
+  });
 });
 
 describe("everything is asked again", () => {
