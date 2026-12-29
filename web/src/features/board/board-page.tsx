@@ -97,12 +97,12 @@ export async function BoardPage({ board }: { board: BoardId }) {
   };
   const all = lists[board];
   const data = all.filter((r) => r.rank != null);
-  const yearOptions = [
-    ...new Set(data.map((r) => r.year).filter((y): y is string => !!y)),
-  ].sort();
-  const deptOptions = [
-    ...new Set(data.map((r) => r.dept).filter((d): d is string => !!d)),
-  ].sort();
+  /** what the filter offers: only what someone in the list has */
+  const found = (of: "year" | "dept"): Record<Show, string[]> => {
+    const some = (list: Row[]) =>
+      [...new Set(list.flatMap((r) => r[of] ?? []))].sort();
+    return { active: some(data), everyone: some(all) };
+  };
   const totals = (b: BoardId) => ({
     active: lists[b].filter((r) => r.rank != null).length,
     everyone: lists[b].length,
@@ -180,8 +180,8 @@ export async function BoardPage({ board }: { board: BoardId }) {
                 <BoardToolbar
                   board={board}
                   totals={counts[board]}
-                  yearOptions={yearOptions}
-                  deptOptions={deptOptions}
+                  yearOptions={found("year")}
+                  deptOptions={found("dept")}
                 />
               </Suspense>
             </div>

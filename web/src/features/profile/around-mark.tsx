@@ -6,12 +6,15 @@ import { useMe } from "@/hooks/use-me";
 /** In "Around …", the profile's own row gets an ink bar. Blue is added only when the viewer is that person. */
 export function AroundMark({ id }: { id: string }) {
   const me = useMe();
-  const sel = `.px-lb.compact li[data-id="${id}"] .px-row`;
+  const li = `.px-lb.compact li[data-id="${id}"]`;
+  const sel = `${li} .px-row`;
+  // the focus ring is a shadow too, and a row has one at a time (pixel.css: it shows when the name in it has focus)
+  const bar = `${li}:not(:has(.px-nm:focus-visible)) .px-row`;
   return (
     <style>
       {me === id
-        ? `${sel}{background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}`
-        : `${sel}{box-shadow:inset 3px 0 0 var(--px-ink)}`}
+        ? `${sel}{background:var(--px-blue-wash)}${bar}{box-shadow:inset 3px 0 0 var(--px-blue)}`
+        : `${bar}{box-shadow:inset 3px 0 0 var(--px-ink)}`}
     </style>
   );
 }

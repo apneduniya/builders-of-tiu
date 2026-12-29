@@ -180,7 +180,7 @@ const Row = memo(function Row({
           }}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          <PixelSprite name="close" size={14} />
+          <PixelSprite name="close" size={12} />
         </button>
       )}
     </Command.Item>
