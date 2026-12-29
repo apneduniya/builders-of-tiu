@@ -31,6 +31,7 @@ import { ApiError, call } from "@/features/claim/client";
 import { inputClass, primaryButton, Select } from "@/features/claim/parts";
 import { asset } from "@/lib/base";
 import { meQuery, reposQuery, searchQuery } from "@/lib/query";
+import { forget, keep, keptKey, withKept } from "./kept";
 import { KIND_PART } from "./kind-part";
 import { ProjectTile } from "./project-tile";
 import { send } from "./shrink";
@@ -147,9 +148,13 @@ function Pick({ login, person }: { login: string; person: string }) {
   const draft = useQuery({ ...draftQuery(repo ?? ""), enabled: !!repo });
   const id = useId();
   // half a page of typing isn't lost to a stray click
-  const unsaved = useRef(false);
-  const mayLeave = () =>
-    !unsaved.current || window.confirm("Leave without saving your changes?");
+  const unsaved = useRef<(() => void) | null>(null);
+  const mayLeave = () => {
+    if (!unsaved.current) return true;
+    if (!window.confirm("Leave without saving your changes?")) return false;
+    unsaved.current();
+    return true;
+  };
   const own = (repos.data?.repos ?? []).map((r) => `${login}/${r.name}`);
   const added = mine.data?.projects ?? [];
   const chosen = other ? OTHER : (repo ?? "");
@@ -474,13 +479,15 @@ function Fill({
 }: {
   draft: Draft;
   person: string;
-  /** set while there is something to lose */
-  unsaved: React.RefObject<boolean>;
+  /** forgets what was typed; set while there is something to lose */
+  unsaved: React.RefObject<(() => void) | null>;
   mayLeave: () => boolean;
 }) {
   const client = useQueryClient();
   const id = useId();
   const [first] = useState(() => valuesOf(draft));
+  const kept = keptKey(person, draft.on);
+  const [start] = useState(() => withKept(kept, first));
   // what only the server can tell, until that field changes: the link doesn't open, someone has this repository
   const [refused, setRefused] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(0);
@@ -493,7 +500,7 @@ function Fill({
     )?.focus();
   };
   const form = useForm({
-    defaultValues: first,
+    defaultValues: start,
     // a field is checked when it is left, and as it is typed in once Publish was pressed
     validationLogic: revalidateLogic({
       mode: "blur",
@@ -567,6 +574,7 @@ function Fill({
     // a whole new page load: this tab may have kept the ones from before
     onSuccess: ({ page }) => {
       saved.current = true;
+      forget(kept);
       location.assign(asset(page));
     },
     onError: fail,
@@ -574,6 +582,7 @@ function Fill({
   const remove = useTakeDown(draft.on, {
     gone: () => {
       saved.current = true;
+      forget(kept);
     },
     failed: fail,
   });
@@ -583,7 +592,7 @@ function Fill({
   stay.current = mayLeave;
   useEffect(() => {
     if (!dirty) return;
-    unsaved.current = true;
+    unsaved.current = () => forget(kept);
     const ask = (e: BeforeUnloadEvent) => {
       if (!saved.current) e.preventDefault();
     };
@@ -602,11 +611,16 @@ function Fill({
     addEventListener("beforeunload", ask);
     document.addEventListener("click", click, true);
     return () => {
-      unsaved.current = false;
+      unsaved.current = null;
       removeEventListener("beforeunload", ask);
       document.removeEventListener("click", click, true);
     };
-  }, [dirty, unsaved]);
+  }, [dirty, unsaved, kept]);
+  // the browser's Back button can't be asked about, so what is here waits for them to come back
+  const typed = JSON.stringify(v);
+  useEffect(() => {
+    if (!saved.current) keep(kept, first, JSON.parse(typed) as Values);
+  }, [typed, kept, first]);
 
   const addShots = async (list: FileList | null) => {
     const room = MOST.shots - v.shots.length - sending;
