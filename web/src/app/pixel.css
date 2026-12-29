@@ -628,6 +628,7 @@ html[data-in] [data-claim-card] {
   background: #fff;
   color: #111114;
   --brand-gh: #111114;
+  --brand-lc: #111114;
 }
 @media (hover: hover) {
   .px-sky[data-dark] .px-join .px-btn:hover {
@@ -4410,6 +4411,10 @@ html[data-view="all"] .px-full {
   }
   html[data-in] .px-sky-text .px-kick {
     --kick: inline-flex;
+  }
+  /* signed in, and asked for LeetCode instead (features/board/link-leetcode.tsx) */
+  html[data-in] .px-sky-text:has(.px-join.mine) .px-kick {
+    --kick: none;
   }
   .px-sky {
     --hdr: 64px;

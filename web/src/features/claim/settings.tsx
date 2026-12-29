@@ -211,6 +211,7 @@ function Ready({
  * so icons, names and controls keep the same three edges all the way down.
  */
 function Tile({
+  id,
   icon,
   title,
   htmlFor,
@@ -219,6 +220,8 @@ function Tile({
   control,
   roomy,
 }: {
+  /** for a link that leads straight to it */
+  id?: string;
   icon: React.ReactNode;
   title: string;
   /** the control's id, when the title is its label */
@@ -230,7 +233,7 @@ function Tile({
   roomy?: boolean;
 }) {
   return (
-    <div className={cn("px-tile", roomy && "roomy")}>
+    <div id={id} className={cn("px-tile", roomy && "roomy")}>
       <span className="ic">{icon}</span>
       <div className="tx">
         <p className="t">
@@ -506,6 +509,11 @@ function LinksSection({
   const id = useId();
   // the button that opened the dialog went with it: Remove stands in its place
   const remove = useRef<HTMLButtonElement>(null);
+  // the LeetCode board leads to its tile, which wasn't there yet when the browser looked for it
+  useEffect(() => {
+    if (location.hash === "#leetcode")
+      document.getElementById("leetcode")?.scrollIntoView({ block: "center" });
+  }, []);
   const had = useRef(me.leetcode);
   useEffect(() => {
     if (!had.current && me.leetcode && document.activeElement === document.body)
@@ -525,6 +533,7 @@ function LinksSection({
     >
       <div className="px-tiles">
         <Tile
+          id="leetcode"
           icon={<PixelSprite name="leetcode" size={24} />}
           title="LeetCode"
           status={

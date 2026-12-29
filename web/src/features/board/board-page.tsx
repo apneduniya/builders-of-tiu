@@ -30,6 +30,7 @@ import { BoardHead, rowsWithBands } from "./board-row";
 import { BoardTabs } from "./board-tabs";
 import { climbers } from "./climbers";
 import { HeroBand, Num } from "./hero-band";
+import { LinkLeetCode } from "./link-leetcode";
 import { MovedUp } from "./moved-up";
 import { ClimbersCard, LevelsCard, SolvedCard, WeekCard } from "./side-panels";
 
@@ -154,6 +155,7 @@ export async function BoardPage({ board }: { board: BoardId }) {
                 </p>
               </>
             )}
+            {CLAIMS && board === "leetcode" && <LinkLeetCode />}
             <MovedUp board={board} />
           </>
         }

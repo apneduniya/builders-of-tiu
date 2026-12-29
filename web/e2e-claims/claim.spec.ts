@@ -550,6 +550,41 @@ test.describe
       ).toBeNull();
     });
 
+    test("the LeetCode board asks someone it doesn't have, in its hero, and leads to where they link it", async ({
+      page,
+    }) => {
+      let leetcode: string | null = null;
+      await page.route("**/api/person?*", async (route) => {
+        const res = await route.fetch();
+        return route.fulfill({ json: { ...(await res.json()), leetcode } });
+      });
+      const offer = page
+        .locator(".px-sky")
+        .getByRole("link", { name: /^Link (your account|LeetCode)$/ });
+      await page.goto("leetcode/");
+      await expect(offer).toHaveText("Link your account");
+      await expect(page.getByText("Updated").first()).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+      // one ask at a time on a phone: the button stands where the update line was
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(offer).toHaveText("Link LeetCode");
+      await expect(page.locator(".px-sky .px-kick")).toBeHidden();
+      await offer.click();
+      await expect(
+        page.getByRole("button", { name: "Link LeetCode" }),
+      ).toBeInViewport();
+      // the GitHub board has nothing to ask them
+      await page.goto("");
+      await expect(page.locator(".px-sky .px-kick")).toBeVisible();
+      await expect(offer).toHaveCount(0);
+      // on the board already, by a link on their GitHub profile
+      leetcode = "owner-lc";
+      const known = page.waitForResponse("**/api/person?*");
+      await page.goto("leetcode/");
+      await known;
+      await expect(offer).toHaveCount(0);
+    });
+
     test("LeetCode links only with the code in the summary", async ({
       page,
       request,
