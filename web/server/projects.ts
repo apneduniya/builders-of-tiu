@@ -48,14 +48,14 @@ export async function theirs(
   if (r.private) return "missing";
   const me = login.toLowerCase();
   if (r.owner.login.toLowerCase() !== me) {
+    // one of their commits: the list of contributors comes a hundred at a time, most commits first
     const by = await github(
       env,
-      `/repos/${r.full_name}/contributors?per_page=100`,
+      `/repos/${r.full_name}/commits?author=${encodeURIComponent(login)}&per_page=1`,
     );
-    if (!by.ok) throw new Error(`contributors: ${by.status}`);
-    const list =
-      by.status === 204 ? [] : ((await by.json()) as { login?: string }[]);
-    if (!list.some((c) => c.login?.toLowerCase() === me)) return "not-yours";
+    // 409: there are no commits at all
+    if (!by.ok && by.status !== 409) throw new Error(`commits: ${by.status}`);
+    if (!by.ok || !((await by.json()) as unknown[]).length) return "not-yours";
   }
   return {
     full: r.full_name,

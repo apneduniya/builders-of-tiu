@@ -8,8 +8,9 @@ export type Field = keyof Said;
 export type Problems = Partial<Record<Field, string>>;
 export type Checked = { ok: true; value: Said } | { ok: false; errors: Problems };
 
-/** One line of someone's words: control characters and odd spaces out. */
-const oneLine = (v: string) => v.replace(/[\p{Cc}\p{Cf}\s]+/gu, (m) => (/\u200d/.test(m) ? m : " ")).trim();
+/** One line of someone's words: control characters and odd spaces out. The joiners stay: emoji are made with one, and Bengali and
+ *  Hindi words are spelled with both. */
+const oneLine = (v: string) => v.replace(/[\p{Cc}\p{Cf}\s]+/gu, (m) => m.replace(/[^\u200c\u200d]+/g, " ")).trim();
 const lines = (v: string) => v.replace(/\r\n?/g, "\n").split("\n").map(oneLine).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
 const isPublic = (text: string, ctx: z.RefinementCtx) => {

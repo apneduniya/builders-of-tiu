@@ -9,6 +9,7 @@ import {
   onRequestPost,
 } from "../functions/api/me/projects";
 import { type Ctx, type Env, sessionCookies } from "./core";
+import { theirs } from "./projects";
 
 const SITE = "https://buildersof.example";
 const MIGRATIONS = join(import.meta.dir, "../migrations");
@@ -189,4 +190,67 @@ test("another project of theirs is still added beside it", async () => {
   expect((await save("asha/other")).status).toBe(200);
   expect(rows().map((r) => r.repo)).toEqual(["asha/old", "asha/other"]);
   expect(redrawn).toEqual([["owner:asha", "release"]]);
+});
+
+test("a teammate who took it down leaves it to the repository's owner, not to everyone who worked on it", async () => {
+  const { ask, save, rows, has } = await site();
+  has("asha/other", "G2", 1);
+  has("team/app", "G2", 1);
+  expect(await ask(onRequestGet, "?repo=asha/other")).toMatchObject({
+    status: 200,
+    said: { saved: false },
+  });
+  expect((await save("asha/other")).status).toBe(200);
+  expect(rows()).toContainEqual({ ...MOVED, repo: "asha/other" });
+  expect((await save("team/app")).status).toBe(409);
+});
+
+test("one a teammate has up stays theirs", async () => {
+  const { save, rows, has } = await site();
+  has("asha/other", "G2");
+  expect((await save("asha/other")).status).toBe(409);
+  expect(rows()).toContainEqual({ ...MOVED, repo: "asha/other", by: "G2" });
+});
+
+test("one that was taken down counts towards the twelve when it comes back", async () => {
+  const { ask, save, rows, has } = await site();
+  for (let i = 1; i <= 11; i++) has(`asha/p${i}`);
+  await ask(onRequestDelete, "?repo=asha/p1", { method: "DELETE" });
+  expect((await save("asha/other")).status).toBe(200);
+  expect(await save("asha/p1")).toMatchObject({
+    status: 409,
+    said: { message: "You have 12 here. Take one down to add another." },
+  });
+  expect(rows().filter((r) => !r.off)).toHaveLength(12);
+  // changing one that is up is no addition
+  expect((await save("asha/other", "Other")).status).toBe(200);
+});
+
+test("someone with one commit among hundreds of people has worked on it", async () => {
+  const crowd = Array.from({ length: 150 }, (_, i) => ({ login: `dev${i}` }));
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    const at = new URL(url instanceof Request ? url.url : url);
+    if (at.pathname.endsWith("/contributors"))
+      return Response.json(crowd.slice(0, 100));
+    if (at.pathname.endsWith("/commits"))
+      return Response.json(
+        crowd.some((c) => c.login === at.searchParams.get("author"))
+          ? [{ sha: "a" }]
+          : [],
+      );
+    return Response.json({
+      full_name: "org/app",
+      name: "app",
+      owner: { login: "org" },
+      private: false,
+      homepage: null,
+      stargazers_count: 2,
+      language: "Go",
+    });
+  }) as unknown as typeof fetch;
+  const env = { GITHUB_API: "https://github.example" } as unknown as Env;
+  expect(await theirs(env, "dev120", "org/app")).toMatchObject({
+    full: "org/app",
+  });
+  expect(await theirs(env, "stranger", "org/app")).toBe("not-yours");
 });

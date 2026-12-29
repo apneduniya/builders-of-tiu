@@ -212,8 +212,7 @@ beforeEach(() => {
     if (pathname.startsWith("/users/")) return Response.json([repo]);
     const [, , owner, name, more] = pathname.split("/");
     if (more === "readme") return new Response("# Notes");
-    if (more === "contributors")
-      return Response.json([{ login: "alice-gh" }, { login: "bob-gh" }]);
+    if (more === "commits") return Response.json([{ sha: "a" }]);
     return Response.json({
       ...repo,
       name,

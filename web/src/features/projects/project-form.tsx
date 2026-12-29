@@ -71,8 +71,17 @@ const draftQuery = (repo: string) =>
   });
 
 const OTHER = "?";
-const REPO_LINK =
-  /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w-]+\/[\w.-]+?)(?:\.git)?\/?$/i;
+/** owner/name in what someone pasted: any page of a repository on GitHub, or just those two words. */
+export const repoIn = (typed: string): string | undefined => {
+  const link = typed
+    .trim()
+    .match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([^?#]+)/i)?.[1];
+  const [owner = "", name = "", ...more] = (link ?? typed.trim()).split("/");
+  const repo = `${owner}/${name.replace(/\.git$/i, "")}`;
+  return (link || !more.join("")) && /^[\w-]+\/[\w.-]+$/.test(repo)
+    ? repo
+    : undefined;
+};
 
 /** Add a project, or change one (?repo=owner/name). */
 export function ProjectForm() {
@@ -137,6 +146,10 @@ function Pick({ login, person }: { login: string; person: string }) {
   const mine = useQuery(mineQuery);
   const draft = useQuery({ ...draftQuery(repo ?? ""), enabled: !!repo });
   const id = useId();
+  // half a page of typing isn't lost to a stray click
+  const unsaved = useRef(false);
+  const mayLeave = () =>
+    !unsaved.current || window.confirm("Leave without saving your changes?");
   const own = (repos.data?.repos ?? []).map((r) => `${login}/${r.name}`);
   const added = mine.data?.projects ?? [];
   const chosen = other ? OTHER : (repo ?? "");
@@ -145,9 +158,10 @@ function Pick({ login, person }: { login: string; person: string }) {
   const up = added.find((p) => !!repo && same(p.repo, repo));
 
   const find = () => {
-    const name = typed.trim().match(REPO_LINK)?.[1];
+    const name = repoIn(typed);
     if (!name) return setWrong("Paste its GitHub link, or type owner/name.");
     setWrong("");
+    if (!mayLeave()) return;
     setOther(false);
     void setRepo(name);
   };
@@ -177,6 +191,7 @@ function Pick({ login, person }: { login: string; person: string }) {
                 value={chosen}
                 onChange={(e) => {
                   const v = e.target.value;
+                  if (!mayLeave()) return;
                   setOther(v === OTHER);
                   if (v !== OTHER) void setRepo(v || null);
                 }}
@@ -279,7 +294,13 @@ function Pick({ login, person }: { login: string; person: string }) {
               {up && <Unread key={up.repo} repo={up.repo} />}
             </>
           ) : (
-            <Fill key={draft.data.repo} draft={draft.data} person={person} />
+            <Fill
+              key={draft.data.repo}
+              draft={draft.data}
+              person={person}
+              unsaved={unsaved}
+              mayLeave={mayLeave}
+            />
           ))}
       </div>
     </>
@@ -405,9 +426,18 @@ function F({
 }) {
   const Box = group ? "fieldset" : "div";
   return (
-    <Box className="px-pf-f" id={group ? id : undefined}>
+    <Box
+      className="px-pf-f"
+      id={group ? id : undefined}
+      // a legend names its group only as its first child, and here it shares a row
+      aria-labelledby={group ? `${id}-l` : undefined}
+    >
       <div className="l">
-        {group ? <legend>{label}</legend> : <label htmlFor={id}>{label}</label>}
+        {group ? (
+          <legend id={`${id}-l`}>{label}</legend>
+        ) : (
+          <label htmlFor={id}>{label}</label>
+        )}
         {from && (
           <span className="from">
             <PixelSprite name="check" size={12} />
@@ -436,7 +466,18 @@ function F({
   );
 }
 
-function Fill({ draft, person }: { draft: Draft; person: string }) {
+function Fill({
+  draft,
+  person,
+  unsaved,
+  mayLeave,
+}: {
+  draft: Draft;
+  person: string;
+  /** set while there is something to lose */
+  unsaved: React.RefObject<boolean>;
+  mayLeave: () => boolean;
+}) {
   const client = useQueryClient();
   const id = useId();
   const [first] = useState(() => valuesOf(draft));
@@ -487,7 +528,9 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
     (fields[k].handleChange as (x: Values[K]) => void)(x);
     allow(k);
   };
-  const dirty = JSON.stringify(v) !== JSON.stringify(first);
+  const dirty = ORDER.some(
+    (k) => JSON.stringify(v[k]) !== JSON.stringify(first[k]),
+  );
   const tried = form.state.submissionAttempts > 0;
   /** Nothing is said about a field nobody has been to yet. */
   const wrong = (k: Field): string | undefined => {
@@ -535,24 +578,44 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
     failed: fail,
   });
 
-  // half a page of typing isn't lost to a stray click
   const saved = useRef(false);
+  const stay = useRef(mayLeave);
+  stay.current = mayLeave;
   useEffect(() => {
     if (!dirty) return;
+    unsaved.current = true;
     const ask = (e: BeforeUnloadEvent) => {
       if (!saved.current) e.preventDefault();
     };
+    // the site's own links change the page without the browser asking
+    const click = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.("a");
+      if (!a?.href || a.target === "_blank" || a.hasAttribute("download"))
+        return;
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (new URL(a.href).origin !== location.origin) return; // the browser asks
+      if (!saved.current && !stay.current()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
     addEventListener("beforeunload", ask);
-    return () => removeEventListener("beforeunload", ask);
-  }, [dirty]);
+    document.addEventListener("click", click, true);
+    return () => {
+      unsaved.current = false;
+      removeEventListener("beforeunload", ask);
+      document.removeEventListener("click", click, true);
+    };
+  }, [dirty, unsaved]);
 
   const addShots = async (list: FileList | null) => {
-    const room = MOST.shots - v.shots.length;
+    const room = MOST.shots - v.shots.length - sending;
     const some = [...(list ?? [])].slice(0, room);
     if (files.current) files.current.value = "";
     if (!some.length) return;
     allow("shots");
-    setSending(some.length);
+    // on top of any still on their way
+    setSending((n) => n + some.length);
     for (const f of some) {
       try {
         const name = await send(f);

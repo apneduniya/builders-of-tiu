@@ -81,3 +81,8 @@ test("the pictures are of the address its maker gave, and Adarsh hears of each n
   expect(projectMessage([], e)).toContain("*Snip* by riya");
   expect(projectMessage(e, e)).toBeNull();
 }, 60_000); // it loads Playwright, which takes longer than the usual 5 s on a busy machine
+
+test("words spelled with a joiner stay whole, in Bengali as in an emoji", () => {
+  for (const name of ["\u0989\u09a6\u09cd\u200c\u09af\u09be\u09aa\u09a8", "\u{1F469}\u200d\u{1F4BB} notes"]) expect(cleanProject({ ...good, name })).toMatchObject({ ok: true, value: { name } });
+  expect(cleanProject({ ...good, name: "Notes\u200b\u0007 app" })).toMatchObject({ ok: true, value: { name: "Notes app" } });
+});
