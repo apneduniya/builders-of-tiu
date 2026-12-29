@@ -513,10 +513,14 @@ function Fill({ draft, person }: { draft: Draft; person: string }) {
 
   const save = useMutation({
     mutationFn: () =>
-      call<{ page: string }>("/api/me/projects", {
-        method: "POST",
-        body: JSON.stringify({ ...v, repo: draft.on }),
-      }),
+      call<{ page: string }>(
+        "/api/me/projects",
+        {
+          method: "POST",
+          body: JSON.stringify({ ...v, repo: draft.on }),
+        },
+        { new: !draft.saved },
+      ),
     // a whole new page load: this tab may have kept the ones from before
     onSuccess: ({ page }) => {
       saved.current = true;

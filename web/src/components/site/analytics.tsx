@@ -6,6 +6,7 @@ import { cleanEvent, cleanUrl, onLiveSite } from "@/lib/analytics";
 import { BASE } from "@/lib/base";
 import { idle, touched, untouched } from "@/lib/quiet";
 import { usePage } from "@/lib/store";
+import { trackWith } from "@/lib/track";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const live = () =>
@@ -139,6 +140,9 @@ export function Analytics() {
           if (gone) return;
           nameVisitor(posthog, usePage.getState().session);
           for (const e of errors) posthog.captureException(e);
+          trackWith((name, facts, at) =>
+            posthog.capture(name, facts, { timestamp: at }),
+          );
           off = usePage.subscribe((s, was) => {
             if (s.session !== was.session) nameVisitor(posthog, s.session);
           });
