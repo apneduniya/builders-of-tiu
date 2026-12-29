@@ -222,8 +222,8 @@ export default async function Method() {
               University, or they are in a TIU organisation on GitHub.
             </li>
             <li>
-              Links shown are GitHub, LeetCode and LinkedIn, and only when the
-              person links them from their own profile.
+              Links shown are GitHub, LeetCode, LinkedIn and their own website,
+              and only when the person links them from their own profile.
             </li>
             <li>
               Updated within minutes of new work on GitHub or LeetCode. Photos

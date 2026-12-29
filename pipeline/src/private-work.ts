@@ -35,7 +35,7 @@ type Contributor = { author: { node_id: string } | null; weeks: Week[] };
 
 /**
  * Weeks (start dates) where the owner made real commits: at least one commit and more than two changed
- * lines per commit on average, the same "not trivial" bar as public commits (SCORING.md filter 6).
+ * lines per commit on average, the same "not trivial" bar as public commits (SCORING.md filter 7).
  * Only the last 52 weeks; repos over 10k commits report no line counts, so their weeks count on commits alone.
  */
 export function realWeeks(contributors: Contributor[], nodeId: string, now = Date.now()): string[] {

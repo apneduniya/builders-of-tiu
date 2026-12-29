@@ -5,7 +5,7 @@ import type { Activity, GitHubUser, PullRequest, Repo } from "./sources/github";
 import type { LeetCodeData } from "./sources/leetcode";
 import { siteLink } from "./submitted";
 
-export const SCORING_VERSION = "0.5.7";
+export const SCORING_VERSION = "0.5.8";
 
 /**
  * BQ (Builder Quotient): points out of 100 read on a 10-point curve, so the number means what students expect
@@ -135,9 +135,6 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(),
   const weeks52 = cal.weeks.slice(-52);
   const windowStart = weeks52[0]?.contributionDays[0]?.date ?? new Date(now - 364 * DAY).toISOString().slice(0, 10);
   const days = cal.weeks.flatMap((w) => w.contributionDays);
-  const counts = days.map((d) => d.contributionCount).filter((c) => c > 0).sort((a, b) => a - b);
-  const median = counts.length ? counts[Math.floor(counts.length / 2)]! : 0;
-  if (median > 0 && counts.some((c) => c > 50 * median)) flags.push("contribution spike capped");
   const proven = new Set(provenDays(days, activity?.repos));
   const activeIdx = new Set(
     weeks52.flatMap((w) => (w.contributionDays.some((d) => proven.has(d.date)) ? [weekIndex(w.contributionDays[0]!.date, windowStart)] : [])).filter((i): i is number => i !== null),

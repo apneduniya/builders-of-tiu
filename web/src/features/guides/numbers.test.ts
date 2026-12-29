@@ -36,6 +36,8 @@ test("counts people, not work, and languages only among those building now", () 
       gh: null,
       lc: { solved: { total: 300 }, contests: 2 },
     } as unknown as Person,
+    // from another college
+    { ...gh({ rank: 3, live: 2, prs: 5, langs: ["Go"] }), elsewhere: true },
   ]);
   expect(n).toEqual({
     listed: 3,

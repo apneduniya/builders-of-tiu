@@ -202,6 +202,13 @@ test("the same code, the same page, through two days of releases", async () => {
   // and a page isn't drawn again for nothing: no two codes gave the same one
   expect(new Set(seen.values()).size).toBe(seen.size);
   expect(same).toBeGreaterThan(50);
+  // none of them has a date: no year, and no comma waiting for one
+  r = release(0, (r) => {
+    for (const e of r.hackathons!.events) Object.assign(e, { starts: null });
+  });
+  expect((await list.generateMetadata()).title).toBe(
+    "Upcoming hackathons in Kolkata",
+  );
 });
 
 test("they show nothing of a release that isn't in their code", () => {

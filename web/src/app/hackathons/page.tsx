@@ -17,7 +17,9 @@ const years = (events: Listed[]) =>
 export async function generateMetadata(): Promise<Metadata> {
   const { events } = (await shared("/hackathons/")).shown;
   return {
-    title: `Upcoming hackathons in Kolkata${events.length ? `, ${years(events)}` : ""}`,
+    title: ["Upcoming hackathons in Kolkata", years(events)]
+      .filter(Boolean)
+      .join(", "),
     description:
       "Student hackathons coming up in Kolkata and the rest of West Bengal: dates, venues, team sizes and application deadlines, checked daily.",
   };
