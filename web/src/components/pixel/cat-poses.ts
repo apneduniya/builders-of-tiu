@@ -289,7 +289,7 @@ const OFF_THE_LEDGE = [...ASLEEP, ...HANG, ...TIP];
 type Dream = "peek" | "purr";
 const PEEK: Record<Dream, Record<number, string>> = {
   peek: {
-    6: ".wwkwwkwwwkkwwewwwwgwwwgwwwww",
+    6: ".wwkwwkwwwkkwwwewwwwgwwwgwwwww",
     7: ".wwwkkwwwwkkwwwewwwwwwwwwwwwww",
   },
   purr: {
