@@ -902,6 +902,84 @@ test.describe
       await expect.poll(() => sent).toBe(2);
     });
 
+    test("what someone typed isn't lost to a stray click, and nobody is asked when nothing changed", async ({
+      page,
+    }) => {
+      const asked: string[] = [];
+      let answer = false;
+      page.on("dialog", (d) => {
+        asked.push(d.message());
+        return answer ? d.accept() : d.dismiss();
+      });
+      const url = `projects/new/?repo=${owner.login}/repo-3`;
+      const open = async () => {
+        await page.goto(url);
+        await expect(page.getByLabel("Name")).toHaveValue("repo-3");
+      };
+      const activity = page
+        .getByRole("contentinfo")
+        .getByRole("link", { name: "Activity", exact: true });
+      await open();
+      for (const group of ["What it is for", "Pictures"])
+        await expect(page.getByRole("group", { name: group })).toBeVisible();
+      await page.getByLabel("Name").click();
+      await activity.click();
+      await expect(page).toHaveURL(/\/activity\/$/);
+      expect(asked).toEqual([]);
+
+      await open();
+      const does = page.getByLabel("What it does, in one line");
+      await does.fill("Shares lecture notes by course");
+      await activity.click();
+      await page.getByLabel("Repository").selectOption(`${owner.login}/repo-1`);
+      expect(asked).toHaveLength(2);
+      await expect(page).toHaveURL(/repo-3/);
+      await expect(does).toHaveValue("Shares lecture notes by course");
+      answer = true;
+      await activity.click();
+      await expect(page).toHaveURL(/\/activity\/$/);
+      expect(asked).toHaveLength(3);
+    });
+
+    test("a picture added while another is on its way doesn't stop Publish", async ({
+      page,
+    }) => {
+      let sent = 0;
+      await page.route("**/api/me/projects", (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        sent++;
+        return route.fulfill({
+          status: 503,
+          json: { error: "test", message: "Not this time." },
+        });
+      });
+      await page.goto(`projects/new/?repo=${owner.login}/repo-3`);
+      await page
+        .getByLabel("What it does, in one line")
+        .fill("Shares lecture notes by course");
+      await page.getByRole("button", { name: "Study", exact: true }).click();
+      // both wait until the second was picked
+      const both = Promise.withResolvers<void>();
+      await page.route("**/api/me/picture", async (route) => {
+        await both.promise;
+        return route.continue();
+      });
+      const add = page.getByLabel("Add", { exact: true });
+      const picture = (name: string) => ({
+        name,
+        mimeType: "image/png",
+        buffer: shot,
+      });
+      const shot = await page.screenshot();
+      await add.setInputFiles(picture("one.png"));
+      await expect(page.getByText("Adding…")).toBeVisible();
+      await add.setInputFiles(picture("two.png"));
+      both.resolve();
+      await expect(page.getByAltText("Yours, 2")).toBeVisible();
+      await page.getByRole("button", { name: "Publish" }).click();
+      await expect.poll(() => sent).toBe(1);
+    });
+
     test("only a project you worked on can be added, and only once", async ({
       page,
       request,

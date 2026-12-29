@@ -90,6 +90,14 @@ const pickedFrom = async (env: Env, repo: string, c: ClaimRow) =>
   repo.split("/")[0]!.toLowerCase() !== c.login.toLowerCase() &&
   !!(await introOf(env, repo));
 
+/** Someone else's, for as long as it is up. Once they took it down, its owner on GitHub can have it. */
+const theirsNow = (row: Row, c: ClaimRow) =>
+  row.github_id !== c.github_id &&
+  !(
+    row.off === 1 &&
+    row.repo.split("/")[0]!.toLowerCase() === c.login.toLowerCase()
+  );
+
 const TAKEN = "Someone has added this one already.";
 const GITHUB = "GitHub didn't answer. Try again in a minute.";
 const bad = (field: string, message: string, status = 400) =>
@@ -118,7 +126,7 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
   const row =
     (rest[0]?.results[0] as Row | undefined) ??
     (await renamed(env, (rest[1]?.results ?? []) as Row[], repo));
-  if (row && (row.github_id !== c.github_id || row.off === 2))
+  if (row && (theirsNow(row, c) || row.off === 2))
     return bad("repo", row.off === 2 ? "This one can't be added." : TAKEN, 409);
   if (!row && (await pickedFrom(env, repo, c))) return bad("repo", TAKEN, 409);
   try {
@@ -204,7 +212,7 @@ export const onRequestPost = async ({
   const all = (own?.results ?? []) as Row[];
   const before =
     (same?.results[0] as Row | undefined) ?? (await renamed(env, all, repo));
-  if (before && (before.github_id !== c.github_id || before.off === 2))
+  if (before && (theirsNow(before, c) || before.off === 2))
     return bad(
       "repo",
       before.off === 2 ? "This one can't be added." : TAKEN,
@@ -213,7 +221,8 @@ export const onRequestPost = async ({
   if (!before && (await pickedFrom(env, repo, c)))
     return bad("repo", TAKEN, 409);
   const mine = all.filter((r) => !r.off);
-  if (!before && mine.length >= MOST_PROJECTS)
+  // one they took down counts again when it comes back
+  if ((!before || before.off) && mine.length >= MOST_PROJECTS)
     return bad(
       "repo",
       `You have ${MOST_PROJECTS} here. Take one down to add another.`,
@@ -249,7 +258,7 @@ export const onRequestPost = async ({
   // only its first owner can write a row, however close together two people press Publish
   // and only while they are still signed in: the checks above take seconds, enough to unclaim in another tab
   const write = env.DB.prepare(
-    "INSERT INTO projects (repo, github_id, person_id, data, off, added_at, updated_at) SELECT ?1, ?2, ?3, ?4, 0, ?6, ?5 FROM claims WHERE github_id = ?2 AND v = ?7 ON CONFLICT(repo) DO UPDATE SET data = ?4, person_id = ?3, off = 0, updated_at = ?5 WHERE github_id = ?2 AND off != 2 RETURNING repo",
+    "INSERT INTO projects (repo, github_id, person_id, data, off, added_at, updated_at) SELECT ?1, ?2, ?3, ?4, 0, ?6, ?5 FROM claims WHERE github_id = ?2 AND v = ?7 ON CONFLICT(repo) DO UPDATE SET data = ?4, github_id = ?2, person_id = ?3, off = 0, updated_at = ?5 WHERE (github_id = ?2 AND off != 2) OR (off = 1 AND ?8) RETURNING repo",
   ).bind(
     full.toLowerCase(),
     c.github_id,
@@ -258,6 +267,7 @@ export const onRequestPost = async ({
     now,
     old ? before!.added_at : now,
     s.v,
+    full.split("/")[0]!.toLowerCase() === c.login.toLowerCase() ? 1 : 0,
   );
   // the old row goes only when the new one is theirs: a teammate may have added it under the new name
   const drop = env.DB.prepare(
@@ -308,7 +318,7 @@ export const onRequestDelete = async ({
   if (!REPO.test(repo)) return bad("repo", "Pick a repository.");
   const now = new Date().toISOString();
   const row = rest[0]?.results[0] as Row | undefined;
-  if (row && row.github_id !== c.github_id) return bad("repo", TAKEN, 409);
+  if (row && theirsNow(row, c)) return bad("repo", TAKEN, 409);
   // one we had picked has no row until its owner says something about it
   if (!row && repo.split("/")[0]!.toLowerCase() !== c.login.toLowerCase())
     return error("missing", 404, "That project isn't here.");

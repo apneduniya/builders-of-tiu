@@ -145,8 +145,8 @@ Bun.serve({
         string?,
       ];
       if (name === "nowhere") return new Response("not found", { status: 404 });
-      if (part === "/contributors")
-        return Response.json(name === "shared" ? [{ login: next.login }] : []);
+      if (part === "/commits")
+        return Response.json(name === "shared" ? [{ sha: "a" }] : []);
       if (part === "/readme")
         return new Response(
           `# ${name}\n\nKeeps every lecture note in one place, so nobody asks for them twice the night before an exam.\n`,
