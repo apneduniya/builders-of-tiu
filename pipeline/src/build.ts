@@ -13,8 +13,8 @@ import { LEVELS, type Level, type Person, Snapshot as SnapshotSchema, type Snaps
 import { join } from "node:path";
 import { syncFavicons } from "./favicons";
 import { archiveFeed, buildFeed, type Feed } from "./feed";
-import { type Account, removedAccounts, removedPaths, withRenames } from "./removed";
-import { captureState, readStates, type StateDay, stateDir, writeState } from "./feed-state";
+import { type Account, removedAccounts, removedPaths, suppressedIds, withRenames } from "./removed";
+import { captureState, readStates, scrubStates, type StateDay, stateDir, writeState } from "./feed-state";
 import { bq, githubScore, leetcodeScore, levelKey, SCORING_VERSION } from "./score";
 import { githubStats, topRepos, why } from "./stats";
 import type { Entry } from "./submitted";
@@ -34,6 +34,8 @@ function lcClaim(p: PersonRaw, entry: PersonRaw["leetcode"][number], foundIn = e
   const lc = entry.data!.user;
   return linkGitHubLeetCode({ ghLogin: u.login, ghName: u.name, ghLinkedIn: p.github!.readmeLinks.linkedin, foundIn, lcUsername: lc.username, lcGithubUrl: lc.githubUrl, lcLinkedinUrl: lc.linkedinUrl, lcRealName: lc.profile.realName });
 }
+/** Where we have this account from; a yes in manual.yaml goes before anything else. */
+const foundIn = (p: PersonRaw, entry: PersonRaw["leetcode"][number], manual: Manual) => (manual.leetcode?.[p.key]?.toLowerCase() === entry.username.toLowerCase() ? "manual" : entry.foundIn);
 /** An account we only guessed, which turned out to be someone else's as far as we can tell: not worth asking about often. */
 export const notTheirs = (p: PersonRaw, entry: PersonRaw["leetcode"][number]) => entry.foundIn === "guess" && (!entry.data || !atLeast(lcClaim(p, entry).confidence, "medium"));
 
@@ -53,11 +55,10 @@ export function decide(p: PersonRaw, manual: Manual): { tiu: Claim | null; lc: {
     if (org) claims.push(org);
   }
   // LeetCode link
-  const manualLc = manual.leetcode?.[p.key];
   let lc: { entry: PersonRaw["leetcode"][number]; claim: Claim } | null = null;
   for (const entry of p.leetcode) {
     if (!entry.data) continue;
-    const claim = lcClaim(p, entry, manualLc?.toLowerCase() === entry.username ? "manual" : entry.foundIn);
+    const claim = lcClaim(p, entry, foundIn(p, entry, manual));
     const school = tiuFromText(entry.data.user.profile.school, "LeetCode school");
     if (school && atLeast(claim.confidence, "high")) claims.push(school);
     if (atLeast(claim.confidence, "high") && (!lc || claim.confidence === "certain")) lc = { entry, claim };
@@ -232,9 +233,10 @@ export function buildSnapshot(
     },
     people: rows,
   };
-  SnapshotSchema.parse(snapshot);
-  assertNoPII(snapshot);
-  return { snapshot, ranks, avatarSources };
+  // what comes back holds the fields of schema.ts and nothing else: one that isn't on that list never leaves the server
+  const out = SnapshotSchema.parse(snapshot);
+  assertNoPII(out);
+  return { snapshot: out, ranks, avatarSources };
 }
 
 // Fails the build if anything that looks like private data made it into a public file.
@@ -330,16 +332,21 @@ async function main() {
   // this finds who is listed; avatars are synced for exactly those people, then marked in it
   const { snapshot, ranks, avatarSources } = buildSnapshot(people, manual, suppress, now, history, new Set(), claimed);
   const listed = new Set(snapshot.people.map((p) => p.id));
-  await scrub(hdir, history, new Set([...new Set(history.flatMap((d) => Object.keys(d.ranks)))].filter((id) => !listed.has(id) && lists.suppress.some((s) => s.toLowerCase() === id || `lc-${s.toLowerCase().replace(/^lc:/, "")}` === id))));
+  // whoever is on the suppress list goes from every past day too
+  const gone = suppressedIds(lists.suppress, listed);
+  const sdir = stateDir(paths.root);
+  const states = await readStates(sdir);
+  await scrub(hdir, history, gone);
+  await scrubStates(sdir, states, gone);
   const avatars = await syncAvatars(paths.avatars, avatarSources, now);
   markPhotos(snapshot, avatars);
   await writeJson(paths.snapshot, snapshot);
   await writeJson(paths.removed, removedPaths(hand.manual, hand.suppress, listed));
   // today's state joins the history before the feed compares days (feed-state.ts)
-  const sdir = stateDir(paths.root);
-  await writeState(sdir, snapshot.generatedAt.slice(0, 10), captureState(snapshot, people));
+  const today: StateDay = { date: snapshot.generatedAt.slice(0, 10), state: captureState(snapshot, people) };
+  await writeState(sdir, today.date, today.state);
   const prevFeed = await readJson<Feed | null>(paths.activity, null);
-  const feed = publicFeed(people, snapshot, claimsFile, now, await readStates(sdir), prevFeed);
+  const feed = publicFeed(people, snapshot, claimsFile, now, [...states.filter((d) => d.date !== today.date), today], prevFeed);
   const icons = await syncFavicons(paths.favicons, join(paths.cache, "favicon-none"), feed.events.flatMap((e) => (e.live ? [e.live] : [])), now);
   for (const e of feed.events) {
     if (!e.live) continue;
@@ -353,7 +360,7 @@ async function main() {
   assertNoPII(feed, "activity feed");
   await writeJson(paths.activity, feed);
   await writeDay(hdir, snapshot.generatedAt.slice(0, 10), ranks);
-  await writeReview(people, snapshot, joinLines(claimsFile));
+  await writeReview(people, manual, joinLines(claimsFile));
   console.log(
     `snapshot v2: ${snapshot.people.length} listed of ${people.length} candidates (${snapshot.board.counts.rankedLeetcode} on LeetCode); avatars ${avatars.size}; history days ${history.length}; feed ${feed.events.length} events`,
   );
@@ -365,14 +372,14 @@ export async function readClaims(): Promise<ClaimsFile | null> {
   return (await f.exists()) ? ClaimsFile.parse(await f.json()) : null;
 }
 
-async function writeReview(people: PersonRaw[], snap: Snapshot, extra: string[] = []) {
+async function writeReview(people: PersonRaw[], manual: Manual, extra: string[] = []) {
   const lines = ["# Needs a look (generated)", "", "## Possible LeetCode matches (same username + same name): add to manual.yaml `leetcode:` if right", ""];
   for (const p of people) {
     const u = p.github?.user;
     if (!u) continue;
     for (const e of p.leetcode) {
       if (!e.data) continue;
-      const c = lcClaim(p, e);
+      const c = lcClaim(p, e, foundIn(p, e, manual));
       if (c.confidence === "medium") lines.push(`- ${p.key} → ${e.data.user.username} (${u.name ?? ""} / ${e.data.user.profile.realName ?? ""}; school: ${e.data.user.profile.school ?? "–"})`);
     }
   }

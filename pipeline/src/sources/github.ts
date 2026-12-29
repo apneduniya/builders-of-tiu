@@ -69,7 +69,7 @@ export async function rest<T>(path: string): Promise<T> {
     signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`GitHub REST ${res.status} ${path}`);
-  return (await res.json()) as T;
+  return (res.status === 204 ? [] : await res.json()) as T; // 204: a list with nothing in it, as an empty repo's contributors
 }
 
 // ---- when GitHub got what (pushes.ts) ----

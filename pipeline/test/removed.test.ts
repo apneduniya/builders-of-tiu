@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { removedAccounts, removedPaths, withRenames } from "../src/removed";
+import { suppressedIds, removedAccounts, removedPaths, withRenames } from "../src/removed";
 
 describe("removed people's addresses", () => {
   test("page and both photos, for the reject and suppress lists, by the id the page had", () => {
@@ -36,4 +36,9 @@ describe("someone taken off who changes their GitHub username", () => {
     expect(removedAccounts({}, ["lc:some_one"], [now, other], { "old-name": "U_1" })).toEqual({});
     expect(lists({ reject_tiu: ["gone"] }, ["lc:some_one"], [now, other])).toEqual({ manual: { reject_tiu: ["gone"] }, suppress: ["lc:some_one"] });
   });
+});
+
+test("a suppressed person's ids: a GitHub name, or a LeetCode one with an underscore; never someone listed now", () => {
+  expect([...suppressedIds(["Some_User", "lc:plain-user"], new Set())].sort()).toEqual(["lc-plain-user", "lc-some-user", "some-user"]);
+  expect(suppressedIds(["ann"], new Set(["ann"])).has("ann")).toBe(false);
 });

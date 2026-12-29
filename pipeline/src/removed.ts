@@ -5,6 +5,10 @@ import type { Manual } from "./manual";
 /** A login or `lc:username` from the private lists, as the id its page had (build.ts). */
 const pageId = (key: string) => key.toLowerCase().replace(/[^a-z0-9-]/g, "-");
 
+/** The page ids behind the suppress list, unless someone listed has one now. A bare name can be a LeetCode one. */
+export const suppressedIds = (suppress: string[], listed: Set<string>): Set<string> =>
+  new Set(suppress.flatMap((s) => [pageId(s), pageId(`lc:${s.replace(/^lc:/i, "")}`)]).filter((id) => !listed.has(id)));
+
 /** Every address of the people Adarsh took off by hand (`reject_tiu`, the suppress list) who aren't listed now. */
 export function removedPaths(manual: Manual, suppress: string[], listed: Set<string>): string[] {
   const ids = new Set([...(manual.reject_tiu ?? []), ...suppress].map(pageId));

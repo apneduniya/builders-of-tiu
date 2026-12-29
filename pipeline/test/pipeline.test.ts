@@ -1,9 +1,10 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { assertNoPII, buildSnapshot, dataTime, markPhotos, onePerAccount } from "../src/build";
 import type { PersonRaw } from "../src/fetch";
 import type { History } from "../src/history";
 import { findLeetCodeUsernames, findLinkedIn, linkGitHubLeetCode, portfolioUrl, classFromText, tiuFromText } from "../src/link";
 import { bq, githubScore, isMeaningfulPR, isProject, leetcodeScore, level } from "../src/score";
+import * as stats from "../src/stats";
 import { streaks, topRepos, why } from "../src/stats";
 import type { GitHubUser, Repo } from "../src/sources/github";
 
@@ -213,6 +214,15 @@ describe("snapshot", () => {
   test("only TIU-verified people are published", () => {
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("bob", "IIT Kharagpur")], {}, [], NOW).snapshot;
     expect(s.people.map((p) => p.github)).toEqual(["alice"]);
+  });
+  test("a field that isn't in the schema never gets into it", () => {
+    const real = stats.githubStats;
+    const slip = spyOn(stats, "githubStats").mockImplementation((...a) => ({ ...real(...a), secret: "unlisted" }));
+    const { snapshot } = buildSnapshot([raw("alice", "Techno India University")], {}, [], NOW);
+    expect(slip).toHaveBeenCalled();
+    slip.mockRestore();
+    expect(snapshot.people[0]!.gh!.stats.calendarStart).toBeString();
+    expect(JSON.stringify(snapshot)).not.toContain("unlisted");
   });
   test("manual confirmation publishes, suppress list removes", () => {
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("bob", null)], { confirm_tiu: ["bob"] }, ["alice"], NOW).snapshot;

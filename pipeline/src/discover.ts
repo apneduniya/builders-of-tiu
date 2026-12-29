@@ -19,6 +19,26 @@ const SEARCHES = [
 ];
 const ORGS = ["GDG-on-Campus-TIU", "gdg-tiu"];
 
+/** Who is in a TIU organisation, and who works on its repos. While GitHub doesn't answer for all of it, whoever we had from it stays. */
+export async function fromOrg(org: string, prev: Candidate[], add: (login: string, source: string) => void, ask: <T>(path: string) => Promise<T> = rest): Promise<string> {
+  let failed = "";
+  const list = <T>(path: string) =>
+    ask<T[]>(`${path}?per_page=100`).catch((e: Error) => {
+      failed = e.message;
+      return [] as T[];
+    });
+  const [member, contributor] = [`org-member:${org}`, `org-contributor:${org}`];
+  const members = await list<{ login: string }>(`orgs/${org}/public_members`);
+  for (const m of members) add(m.login, member);
+  const repos = await list<{ name: string; fork: boolean }>(`orgs/${org}/repos`);
+  for (const r of repos.filter((r) => !r.fork)) {
+    const contribs = await list<{ login: string; type: string }>(`repos/${org}/${r.name}/contributors`);
+    for (const c of contribs) if (c.type === "User") add(c.login, contributor);
+  }
+  if (failed) for (const c of prev) for (const source of [member, contributor]) if (c.github && c.sources.includes(source)) add(c.github, source);
+  return `${members.length} public members, ${repos.length} repos${failed ? `; not all of it (${failed}), so those we had from it stay` : ""}`;
+}
+
 async function main() {
   const out = new Map<string, Candidate>();
   const add = (login: string, source: string, lc?: string) => {
@@ -36,16 +56,8 @@ async function main() {
     await Bun.sleep(2_500);
   }
 
-  for (const org of ORGS) {
-    const members = await rest<{ login: string }[]>(`orgs/${org}/public_members?per_page=100`).catch(() => []);
-    members.forEach((m) => add(m.login, `org-member:${org}`));
-    const repos = await rest<{ name: string; fork: boolean }[]>(`orgs/${org}/repos?per_page=100`).catch(() => []);
-    for (const r of repos.filter((r) => !r.fork)) {
-      const contribs = await rest<{ login: string; type: string }[]>(`repos/${org}/${r.name}/contributors?per_page=100`).catch(() => []);
-      contribs.filter((c) => c.type === "User").forEach((c) => add(c.login, `org-contributor:${org}`));
-    }
-    console.log(`org ${org}: ${members.length} public members, ${repos.length} repos`);
-  }
+  const prev = await readJson<Candidate[]>(paths.candidates, []);
+  for (const org of ORGS) console.log(`org ${org}: ${await fromOrg(org, prev, add)}`);
 
   for (const file of [paths.seeds, paths.eventSeeds]) {
     const seedFile = Bun.file(file);
@@ -72,7 +84,6 @@ async function main() {
   for (const j of joinedRows(claims)) add(j.login, "joined");
   for (const c of claims?.claims ?? []) if (c.leetcode && c.leetcode_verified_at) add(c.login, "claim", c.leetcode);
 
-  const prev = await readJson<Candidate[]>(paths.candidates, []);
   await writeJson(paths.candidates, [...out.values()]);
   console.log(`candidates: ${out.size} (was ${prev.length})`);
 }
