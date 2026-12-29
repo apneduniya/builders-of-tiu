@@ -48,7 +48,8 @@ export async function gql<T>(query: string, variables: Record<string, unknown>, 
         continue;
       }
       if (body.errors?.some((e) => e.type === "NOT_FOUND")) throw new NotFound(body.errors[0]!.message);
-      if (body.data) return body.data; // partial data is still usable
+      // partial data is still usable; nothing but nulls beside an error is no answer, not "there is no such user"
+      if (body.data && Object.values(body.data).some((v) => v !== null)) return body.data;
       throw new Error(body.errors?.map((e) => e.message).join("; ") ?? "GraphQL error");
     }
     if (res && (res.status === 403 || res.status === 429)) {

@@ -90,7 +90,7 @@ export function searchWithNew(
   const have = new Set(list.map((e) => e.id));
   const news = people.filter((n) => !have.has(n.id));
   if (!news.length) return list;
-  return [
+  const all = [
     ...list.map((e) => ({ ...e, gh: moved(e.gh, news) })),
     ...placed(news).map(({ n, rank }) => ({
       id: n.id,
@@ -107,4 +107,9 @@ export function searchWithNew(
       year: n.year,
     })),
   ];
+  // the list says it is in this order; those without a rank stay as they were
+  return all.sort(
+    (a, b) =>
+      (a.gh ?? Number.MAX_SAFE_INTEGER) - (b.gh ?? Number.MAX_SAFE_INTEGER),
+  );
 }

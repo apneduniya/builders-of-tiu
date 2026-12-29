@@ -83,7 +83,7 @@ function AccountMenu({ id }: { id: string }) {
             View profile
           </a>
         )}
-        {(person || !listed.isSuccess) && (
+        {!instant && (person || !listed.isSuccess) && (
           <Link href={`/u/${id}`} className="it" onClick={() => setOpen(false)}>
             <PixelSprite name="user" size={18} />
             View profile

@@ -67,16 +67,26 @@ export function Welcome({ scene }: { scene: string }) {
         )}
       </section>
     );
-  return <Honour me={me} person={listed.data} scene={scene} />;
+  return (
+    <Honour
+      me={me}
+      person={listed.data}
+      unread={listed.isError}
+      scene={scene}
+    />
+  );
 }
 
 function Honour({
   me,
   person,
+  unread,
   scene,
 }: {
   me: Me;
   person?: IndexPerson | null;
+  /** whether the board has them couldn't be read */
+  unread: boolean;
   scene: string;
 }) {
   const sky = useRef<HTMLElement>(null);
@@ -156,7 +166,7 @@ function Honour({
               : "You're on the board at TIU. The blue tick is on your name"}
             {me.number ? ", and this number is yours for good." : "."}
           </p>
-          {!person && (
+          {!person && (instant || waiting || !unread) && (
             <output className="px-wl-place">
               {instant ? (
                 instant.rank ? (

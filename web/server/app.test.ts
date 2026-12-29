@@ -1,12 +1,14 @@
-// Taking the GitHub App off someone's account when GitHub doesn't answer, on the real migrations.
+// What an owner can take away or link while something else fails, on the real migrations.
 import { Database, type SQLQueryBindings } from "bun:sqlite";
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { onRequestDelete as remove } from "../functions/api/me/app";
+import { onRequestPost as verify } from "../functions/api/me/leetcode/verify";
 import { onRequestPost as unclaim } from "../functions/api/me/unclaim";
-import { type Ctx, type Env, sessionCookies } from "./core";
+import { createClaim } from "./claim";
+import { type Ctx, currentClaim, type Env, sessionCookies } from "./core";
 
 const SITE = "https://buildersof.example";
 const MIGRATIONS = join(import.meta.dir, "../migrations");
@@ -85,7 +87,7 @@ async function owner(...answers: (() => Response)[]) {
         "SELECT app_installation_id AS id FROM claims",
       )
       .get();
-  return { ask, kept, asked: () => asked };
+  return { ask, kept, db, env, session: session!, asked: () => asked };
 }
 const says = (status: number) => () => new Response(null, { status });
 const down = () => {
@@ -120,5 +122,60 @@ test("one slip is tried again, and an app already gone is gone", async () => {
   expect(await gone.ask(unclaim)).toEqual({
     status: 200,
     said: { ok: true, appLeft: false },
+  });
+});
+
+test("a session from before they unclaimed doesn't fit the claim they make later", async () => {
+  const { env, db } = await owner(says(204));
+  const claim = async () =>
+    (await createClaim(
+      env,
+      { g: "G2", login: "riya", email: null },
+      { id: "riya", listed: true },
+      { classOf: null, dept: null },
+    ))!;
+  const open = async (row: Awaited<ReturnType<typeof claim>>) => {
+    const [cookie] = await sessionCookies(env, new Request(SITE), row);
+    const headers = { cookie: cookie!.split(";")[0]! };
+    return () => currentClaim(env, new Request(SITE, { headers }));
+  };
+  const lab = await open(await claim());
+  expect(await lab()).toMatchObject({ login: "riya" });
+  db.run("DELETE FROM claims WHERE github_id = 'G2'");
+  await Bun.sleep(2);
+  const home = await open(await claim());
+  expect(await home()).toMatchObject({ login: "riya" });
+  expect(await lab()).toBeNull();
+});
+
+test("a database that fails while LeetCode is linked isn't someone else's account", async () => {
+  const summary = () =>
+    Response.json({
+      data: { matchedUser: { profile: { aboutMe: "my C0DE" } } },
+    });
+  const { ask, db, env } = await owner(summary);
+  db.run(
+    "INSERT INTO lc_challenges (github_id, handle, code, expires_at) VALUES ('G1', 'asha-lc', 'C0DE', 9999999999)",
+  );
+  const batch = env.DB.batch;
+  let trips = 0;
+  // the first is the session and the code
+  env.DB.batch = ((all: never) => {
+    if (trips++) throw new Error("D1_ERROR: Network connection lost.");
+    return batch(all);
+  }) as typeof batch;
+  expect(await ask(verify)).toMatchObject({
+    status: 503,
+    said: { error: "later" },
+  });
+  expect(logged).toHaveBeenCalledTimes(1);
+  // one that is taken still says so
+  env.DB.batch = batch;
+  db.run(
+    "INSERT INTO claims (github_id, person_id, login, claimed_at, consent_version, adult_confirmed_at, updated_at, leetcode, leetcode_verified_at) VALUES ('G2', 'riya', 'riya', '', 'c', '', '', 'asha-lc', '2026-12-01')",
+  );
+  expect(await ask(verify)).toMatchObject({
+    status: 409,
+    said: { error: "taken" },
   });
 });

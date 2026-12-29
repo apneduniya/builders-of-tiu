@@ -127,7 +127,7 @@
 .px-tile .d p[role] {
   margin-top: 4px;
 }
-.px-tile .text-destructive {
+.px-tile :is(.text-destructive, .d .text-destructive) {
   color: #c10007; /* the site's red is a shade too light on the wash */
 }
 .px-tile .d .text-up {

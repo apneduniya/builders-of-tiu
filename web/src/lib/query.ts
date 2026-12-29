@@ -58,10 +58,14 @@ export const feedQuery = queryOptions({
   queryFn: () => file<FeedItem[]>("/feed.json"),
 });
 
-/** People who joined since the published site was built (functions/api/new.ts). Not knowing is the same as nobody. */
+/** People who joined since the published site was built (functions/api/new.ts). Not knowing is the same as nobody,
+ *  unless we knew of someone: a line that drops for a moment doesn't take them off the board. */
 export const newQuery = queryOptions({
   queryKey: ["new-people"],
-  queryFn: () => file<NewPerson[]>("/api/new").catch(() => []),
+  queryFn: ({ client, queryKey }) =>
+    file<NewPerson[]>("/api/new")
+      .catch(() => file<NewPerson[]>("/api/new"))
+      .catch(() => client.getQueryData<NewPerson[]>(queryKey) ?? []),
   staleTime: 15_000,
   refetchOnWindowFocus: true,
 });

@@ -79,7 +79,11 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
         c.github_id,
       ),
     ]);
-  } catch {
+  } catch (e) {
+    if (!/UNIQUE/i.test((e as Error).message)) {
+      console.error("leetcode link", (e as Error).message);
+      return error("later", 503, "That didn't save. Check again in a minute.");
+    }
     return json(
       {
         error: "taken",

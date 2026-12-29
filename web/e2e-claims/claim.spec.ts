@@ -508,6 +508,46 @@ test.describe
       await expect(links.getByLabel("LinkedIn")).toHaveValue(
         "linkedin.com/in/test-person",
       );
+      await links.getByLabel("LinkedIn").fill("");
+      await links.getByRole("button", { name: "Save" }).click();
+      await expect(page.getByText("LinkedIn removed")).toBeVisible();
+      await expect(page.getByText("It leaves the site in a")).toBeVisible();
+    });
+
+    test("a list that didn't load doesn't make anyone new here, and an error is red", async ({
+      page,
+    }) => {
+      await page.route("**/api/person?*", (r) => r.abort());
+      await page.route("**/api/me/leetcode/verify", (r) => r.abort());
+      await page.goto("me/");
+      await expect(
+        page.getByRole("link", { name: "View profile" }).first(),
+      ).toBeVisible();
+      await expect(page.getByText("We couldn't load yours")).toBeVisible();
+      await expect(page.getByText("join your page in a minute")).toHaveCount(0);
+      expect(await serious(page)).toEqual([]);
+      await page.goto("me/?app=error");
+      await expect(page.locator("#private .text-destructive")).toHaveCSS(
+        "color",
+        "rgb(193, 0, 7)",
+      );
+    });
+
+    test("a profile once picked with This is me can be let go", async ({
+      page,
+    }) => {
+      await page.context().clearCookies();
+      await page.goto("u/student-020/");
+      await page.evaluate(() =>
+        localStorage.setItem("standings:me", "student-020"),
+      );
+      await page.reload();
+      const picked = page.getByRole("button", { name: "This is you" });
+      await picked.click();
+      await expect(picked).toHaveCount(0);
+      expect(
+        await page.evaluate(() => localStorage.getItem("standings:me")),
+      ).toBeNull();
     });
 
     test("LeetCode links only with the code in the summary", async ({
@@ -529,7 +569,13 @@ test.describe
         data: { handle: "owner-lc", about: `I like graphs ${code}` },
       });
       await dialog.getByRole("button", { name: "Check my summary" }).click();
+      // read before the dialog goes, and the keyboard goes on from the button that took its place
+      await expect(dialog.getByText("Linked. You can delete")).toBeVisible();
+      await expect(dialog).toBeHidden();
       await expect(page.locator("#links").getByText("Verified")).toBeVisible();
+      await expect(
+        page.locator("#links").getByRole("button", { name: "Remove" }),
+      ).toBeFocused();
       await expect(
         page.locator("#links").getByText("leetcode.com/u/owner-lc"),
       ).toBeVisible();

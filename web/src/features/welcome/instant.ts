@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Instant } from "@/features/claim/client";
 import { meQuery } from "@/lib/query";
 
@@ -16,20 +16,21 @@ export function useInstant(needed: boolean): {
   instant: Instant | null;
   waiting: boolean;
 } {
-  const [since] = useState(() => Date.now());
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!needed) return;
+    const t = setTimeout(() => setLate(true), PATIENCE);
+    return () => clearTimeout(t);
+  }, [needed]);
   const { data: me } = useQuery({
     ...meQuery,
     enabled: needed,
     refetchInterval: (q) =>
-      needed &&
-      q.state.data?.instant === "waiting" &&
-      Date.now() - since < PATIENCE
-        ? 2_000
-        : false,
+      needed && !late && q.state.data?.instant === "waiting" ? 2_000 : false,
   });
   const got = needed ? me?.instant : null;
   return {
     instant: got && got !== "waiting" ? got : null,
-    waiting: got === "waiting" && Date.now() - since < PATIENCE,
+    waiting: got === "waiting" && !late,
   };
 }
