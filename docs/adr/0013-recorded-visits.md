@@ -29,3 +29,18 @@ We heard about slow and broken pages only from people who wrote to us. Two thing
 - **Web vitals**: how long until the page showed (FCP, LCP), how fast it answered a tap (INP) and how much it jumped (CLS). The browser remembers them, so PostHog can still start late and never be why a page is slow.
 
 Not chosen: turning these on in PostHog's settings. What is collected is decided here, in the code, where it can be read.
+
+## Changed 29 Dec 2026: did it work
+A click says someone pressed Save, not that it was saved. These are sent by name now:
+
+| Event | With |
+|---|---|
+| `joined`, `unclaimed`, `leetcode code given`, `leetcode linked`, `leetcode unlinked`, `private work removed`, `project taken down`, `project picture added` | |
+| `leetcode check waits`: LeetCode didn't answer, the server looks again later. What comes of that isn't sent | |
+| `settings saved` | which settings, not what they are |
+| `project saved` | `new`: the first time, or an edit |
+| `save failed` | `what` it would have been called, the `status` (0: no answer), and the server's `reason` and `field` |
+| `search result opened` | `from` (typed, recent, me, all) and its `place` in the list, not what was typed |
+| `run finished` | the day, the commits, and if it was a record |
+
+Every save goes through `api` in `features/claim/client.ts`, so a new one needs a line in `saves.ts` and nothing else. What happens before PostHog runs waits in the tab, also across the next page (`lib/track.ts`), because joining and publishing leave the page at once.

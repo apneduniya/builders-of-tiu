@@ -2,6 +2,7 @@
 
 import { type Ref, useCallback, useEffect, useRef, useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
+import { track } from "@/lib/track";
 import type { Run, RunState } from "./run-game";
 import "./run.css";
 
@@ -199,16 +200,13 @@ export function RunBand() {
           onOver(day, bits) {
             const before = readBest();
             const top = Math.max(before, day);
+            const record = before > 0 && day > before;
+            track("run finished", { day, commits: bits, record });
             try {
               localStorage.setItem(BEST, String(top));
             } catch {}
             setBest(top);
-            setEnd({
-              day,
-              bits,
-              best: top,
-              record: before > 0 && day > before,
-            });
+            setEnd({ day, bits, best: top, record });
             go("over");
           },
         });

@@ -22,6 +22,7 @@ import { useMe } from "@/hooks/use-me";
 import { useSearchIndex } from "@/hooks/use-people";
 import { asset } from "@/lib/base";
 import { dropRecent, pushRecent, useDevice, usePage } from "@/lib/store";
+import { track } from "@/lib/track";
 import type { SearchEntry } from "@/lib/types";
 import { match, terms } from "./match";
 
@@ -120,7 +121,14 @@ const Row = memo(function Row({
   return (
     <Command.Item
       value={`${group}:${p.id}`}
-      onSelect={() => onPick(p)}
+      onSelect={() => {
+        // where they were found, not what was typed
+        track("search result opened", {
+          from: q.length ? "typed" : group,
+          place: nth,
+        });
+        onPick(p);
+      }}
       aria-posinset={nth}
       aria-setsize={of}
       className="px-pal-row"
