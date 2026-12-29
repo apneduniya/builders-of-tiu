@@ -44,7 +44,7 @@ export type Profile = {
   race: Race | null;
   recent: FeedItem[];
   /** pictures, stacks and links of their projects, by name; a project we haven't looked at isn't in it */
-  projects: Release["projects"];
+  projects: Record<string, Omit<Release["projects"][string], "checkedAt">>;
   /** their projects that have a page of their own (listings.ts), by the end of its address */
   pages: Record<string, ProjectPage>;
 };
@@ -215,14 +215,19 @@ export function profilesOf({
           const known = projects[`${p.github}/${r.name}`];
           if (!known) return [];
           // shown only on a project's own page, through its crew
-          const { contributors: _, asked: __, ...rest } = known;
+          // when it was last looked at is no news either: it would make their page a new one every week
+          const { contributors: _, asked: __, checkedAt: ___, ...rest } = known;
           return [[r.name, rest]];
         }),
       ),
       pages: Object.fromEntries(
         (theirs.get(id) ?? []).map((l) => {
           const { person: _, slug, project, ...rest } = l;
-          const { contributors: __, ...shown } = project;
+          const {
+            contributors: __,
+            checkedAt: ___,
+            ...shown
+          } = project as typeof project & { checkedAt?: number };
           return [
             slug,
             {

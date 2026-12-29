@@ -1,7 +1,13 @@
 import { piiIn } from "./pii";
 
 // What a README shows of the project: its demo video, first real picture, the address it is live at, and what it says it is.
-const NOT_A_PICTURE = /shields\.io|badge|skillicons|devicon|simpleicons|simple-icons|streak|stats|visitor|komarev|contrib\.rocks|capsule-render|typing-svg|trophy|star-history|logo|icon|opencollective/i;
+/** Services that draw badges and cards. */
+const SERVICE = /shields\.io|skillicons|simpleicons|komarev|contrib\.rocks|capsule-render|typing-svg|readme-stats|streak-stats|profile-trophy|star-history|opencollective/i;
+/** A file that is a badge, a logo or an icon by its own name or its folder's: not "silicon", nor "logout". */
+const SMALL = /badge|logo(?!ut)|(?:^|[^a-z])(?:fav|app|dev)?icons?(?:[^a-z]|$)/i;
+/** Where the file is inside its repository: what the repository is called says nothing about the picture. */
+const inRepo = (src: string) => src.replace(/^https:\/\/(?:raw\.githubusercontent\.com\/[^/]+\/[^/]+|github\.com\/[^/]+\/[^/]+\/(?:blob|raw))\//i, "").replace(/([a-z\d])([A-Z])/g, "$1-$2");
+const notAPicture = (src: string) => SERVICE.test(src) || SMALL.test(inRepo(src));
 const IMG = String.raw`(?:!\[[^\]]*\]\(\s*<?([^)\s>]+)[^)]*\)|<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["'][^>]*>)`;
 const YT = /(?:youtube\.com\/(?:watch\?(?:[^\s"')]*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/;
 
@@ -24,7 +30,7 @@ export function readmeImages(md: string, repo: string): string[] {
   const out: string[] = [];
   for (const m of md.matchAll(new RegExp(IMG, "gi"))) {
     const src = m[1] ?? m[2] ?? "";
-    if (!src || src.startsWith("data:") || /\.svg($|\?)/i.test(src) || NOT_A_PICTURE.test(src)) continue;
+    if (!src || src.startsWith("data:") || /\.svg($|\?)/i.test(src) || notAPicture(src)) continue;
     const blob = src.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/(?:blob|raw)\/([^?]+)/);
     if (blob) out.push(`https://raw.githubusercontent.com/${blob[1]}/${blob[2]}`);
     else if (/^https:\/\/(raw\.githubusercontent\.com|user-images\.githubusercontent\.com|github\.com\/(user-attachments|[^/]+\/[^/]+\/assets)|i\.imgur\.com)\//.test(src)) out.push(src);

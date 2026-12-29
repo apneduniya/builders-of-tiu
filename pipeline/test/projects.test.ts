@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { dueNow, verdict } from "../src/projects";
+import { dueNow, siteOf, verdict } from "../src/projects";
 import { demoVideo, readmeImages, readmeLive } from "../src/readme-media";
 import { stackOf } from "../src/stack";
 
@@ -8,6 +8,7 @@ test("stack: framework first, what it is built on left out, language last, three
   expect(stackOf({ package: [pkg(["next", "react", "mongoose", "three"])] }, [], "TypeScript")).toEqual(["nextjs", "threejs", "typescript"]);
   expect(stackOf({ package: [pkg(["expo", "react", "react-native"])] }, ["fastapi"], "TypeScript")).toEqual(["expo", "fastapi", "typescript"]);
   expect(stackOf({ python: ["Flask==2.0\nscikit_learn>=1\n# torch"] }, [], "Python")).toEqual(["flask", "scikitlearn", "python"]);
+  expect(stackOf({ python: ['[project]\nname = "x"\nkeywords = ["torch"]\ndependencies = ["fastapi[all]>=0.1", "scikit_learn"]'] }, [], "Python")).toEqual(["fastapi", "scikitlearn", "python"]);
   expect(stackOf({ package: ["not json"] }, [], "HTML")).toEqual(["html5"]);
   expect(stackOf({}, [], null)).toEqual([]);
 });
@@ -30,6 +31,19 @@ test("demo video: only a picture that links to a video counts", () => {
 test("README pictures are absolute, badges and unknown hosts left out", () => {
   const md = "![b](https://img.shields.io/x.png) ![](./docs/build-badge.png) ![](./docs/home.png) ![](https://github.com/a/b/blob/main/s.png) ![](http://evil.test/p.png) ![](https://evil.test/p.png)";
   expect(readmeImages(md, "a/b")).toEqual(["https://raw.githubusercontent.com/a/b/HEAD/docs/home.png", "https://raw.githubusercontent.com/a/b/main/s.png"]);
+});
+
+test("a picture is left out for its own name, not for its repository's or for part of a word", () => {
+  const raw = (path: string) => `https://raw.githubusercontent.com/${path}`;
+  const kept = ["a/visitor-management/main/home.png", "a/cricket-stats/main/shot.png", "a/logo-maker/main/docs/silicon.png", "a/b/main/logout-page.png"].map(raw);
+  const small = ["a/b/main/logo.png", "a/b/main/app-icon.png", "a/b/main/AppIcon.png", "a/b/main/icons/home.png", "a/b/main/build-badge.png", "a/github-readme-stats/main/x.png"].map(raw);
+  expect(readmeImages([...kept, ...small].map((u) => `![](${u})`).join(" "), "a/b")).toEqual(kept);
+});
+
+test("a website typed with http:// is tried at https://, and one that isn't an address stops nobody", () => {
+  expect(siteOf("http://riya.vercel.app")).toBe("https://riya.vercel.app/");
+  expect(siteOf("https://riya.vercel.app")).toBe("https://riya.vercel.app");
+  for (const not of ["https://", "https://my site.vercel.app", "https://<your-url>", "", null]) expect(siteOf(not)).toBeNull();
 });
 
 test("a README address is the project's only when it carries its name", () => {

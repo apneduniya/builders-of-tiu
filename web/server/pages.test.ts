@@ -56,9 +56,8 @@ describe("redrawing", () => {
   test("a few can be drawn again on their own", () => {
     expect(outOfDate({ again: ["alice"] })).toEqual(["owner:alice"]);
   });
-  test("projects redraw their owner's page, the rest the boards too", () => {
-    expect(pagesFor({ pins: "[]" }, "alice")).toEqual(["owner:alice"]);
-    expect(pagesFor({ dept: "IT" }, "a")).toEqual(["owner:a", "release"]);
+  test("a save redraws its owner's pages, and the boards and the gallery that lead to them", () => {
+    expect(pagesFor("alice")).toEqual(["owner:alice", "release"]);
   });
 });
 

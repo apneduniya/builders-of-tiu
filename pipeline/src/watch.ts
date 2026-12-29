@@ -238,17 +238,16 @@ async function main() {
   const last: Partial<Record<keyof typeof EVERY, number>> = { day: s.at.day };
   const due = (k: keyof typeof EVERY) => Date.now() - (last[k] ?? 0) >= EVERY[k] && !!(last[k] = Date.now());
   let looking = false;
-  let picturing: Promise<unknown> | null = null;
+  let picturing = false;
   /** Looks at projects beside the work, since pages of other sites can be slow. One run at a time: each writes the whole list. */
-  const picture = (...which: string[]) => {
-    picturing ??= step(["timeout", "300", "bash", "../web/scripts/heavy.sh", "bun", "src/projects.ts", ...which])
+  const picture = beside(async (...which: string[]) => {
+    picturing = true;
+    await step(["timeout", "300", "bash", "../web/scripts/heavy.sh", "bun", "src/projects.ts", ...which])
       // a picture is what decides whether a project goes on /projects by itself
       .then(() => step(["bun", "src/pick.ts"]).then((out) => log(out.trim().split("\n").at(-1)!), (e) => log((e as Error).message)))
-      .then(() => (poked = true), (e) => log((e as Error).message))
-      .finally(() => {
-        picturing = null;
-      });
-  };
+      .then(() => (poked = true), (e) => log((e as Error).message));
+    picturing = false;
+  });
   /** Weeks of private work: GitHub can take a while to count them, and nobody's setting waits for that. */
   const countPrivate = beside(() => step(["bun", "src/private-work.ts"]).then(() => (poked = true), (e) => log((e as Error).message)));
   let readying: Promise<unknown> | null = null;

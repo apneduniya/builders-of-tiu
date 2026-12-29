@@ -151,8 +151,5 @@ export function pinCards(pins: string[], repos: OwnRepo[]): PinCard[] {
   });
 }
 
-/** Which pages show what changed: projects are only on their own page, the rest is on the boards and lists too. */
-export const pagesFor = (p: Patch, id: string) =>
-  Object.keys(p).some((k) => k !== "pins")
-    ? [`owner:${id}`, "release"]
-    : [`owner:${id}`];
+/** Which pages show what changed: their own, and the boards, lists and gallery. */
+export const pagesFor = (id: string) => [`owner:${id}`, "release"];

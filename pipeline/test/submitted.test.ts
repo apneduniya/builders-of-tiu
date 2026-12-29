@@ -86,3 +86,10 @@ test("words spelled with a joiner stay whole, in Bengali as in an emoji", () => 
   for (const name of ["\u0989\u09a6\u09cd\u200c\u09af\u09be\u09aa\u09a8", "\u{1F469}\u200d\u{1F4BB} notes"]) expect(cleanProject({ ...good, name })).toMatchObject({ ok: true, value: { name } });
   expect(cleanProject({ ...good, name: "Notes\u200b\u0007 app" })).toMatchObject({ ok: true, value: { name: "Notes app" } });
 });
+
+test("two Bengali or Hindi words that differ in a vowel sign are two tags", () => {
+  const key = (tag: string) => tagKey({ kind: "other", tag });
+  expect(key("\u0996\u09c7\u09b2\u09be")).not.toBe(key("\u0996\u09cb\u09b2\u09be"));
+  expect(key("\u0915\u0932\u093e")).not.toBe(key("\u0915\u0932"));
+  expect(key("Campus  life!")).toBe("x-campus-life");
+});

@@ -117,7 +117,7 @@
   text-overflow: ellipsis;
 }
 @media (hover: hover) {
-  .px-tile-pj:hover .shot {
+  .px-tile-pj:hover :is(.shot, .shot.cover) {
     border-color: var(--px-ink);
   }
   .px-tile-pj .who a:hover {
