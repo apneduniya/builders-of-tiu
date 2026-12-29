@@ -454,12 +454,22 @@ export async function fetchMergedOutsidePRs(login: string): Promise<{ total: num
   return { total, prs };
 }
 
-export async function fetchProfileReadme(login: string): Promise<string> {
-  const res = await fetch(`https://raw.githubusercontent.com/${login}/${login}/HEAD/README.md`, {
-    headers: { "User-Agent": UA },
-    signal: AbortSignal.timeout(15_000),
-  }).catch(() => null);
-  return res?.ok ? (await res.text()).slice(0, 50_000) : "";
+/** Empty when they have none; null when it couldn't be read, which says nothing about what is in it. */
+export async function fetchProfileReadme(login: string): Promise<string | null> {
+  for (let tries = 0; tries < 2; tries++) {
+    if (tries) await sleep(1_000);
+    try {
+      const res = await fetch(`https://raw.githubusercontent.com/${login}/${login}/HEAD/README.md`, {
+        headers: { "User-Agent": UA },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (res.status === 404) return "";
+      if (res.ok) return (await res.text()).slice(0, 50_000);
+    } catch {
+      // no answer, or one that stopped halfway
+    }
+  }
+  return null;
 }
 
 export async function searchUsers(q: string): Promise<string[]> {

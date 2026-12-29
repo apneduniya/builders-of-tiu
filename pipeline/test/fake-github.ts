@@ -10,6 +10,7 @@ export class FakeGitHub {
   bio = "Builds things";
   repos: FakeRepo[] = [];
   prs = 3;
+  readme = "# Hello";
   /** repos GitHub can't search for commits just now, by name */
   heavy = new Set<string>();
   /** the list a short fetch reads still says this: a full one asks in other words */
@@ -68,7 +69,7 @@ export class FakeGitHub {
     this.asked.kinds.push(kind);
     const instead = await this.before(kind);
     if (instead) return instead;
-    if (kind === "readme") return new Response("# Hello");
+    if (kind === "readme") return new Response(this.readme, { status: this.readme ? 200 : 404 });
     if (kind === "push log") {
       const r = this.repos.find((x) => url.includes(`/${x.owner}/${x.name}/activity`))!;
       return Response.json(r.commits.map((c, i) => ({ timestamp: c.at, activity_type: "push", ref: `refs/heads/${r.branch}`, before: r.commits[i + 1]?.oid ?? "0000", after: c.oid, actor: { login: this.login } })));

@@ -299,7 +299,7 @@ describe("when GitHub doesn't answer", () => {
     const last = await fetchGitHub(LOGIN);
     wait(HOUR);
     gh.push("api");
-    const tried = new Set(["readme"]); // asked for once, then it is empty, as in a full fetch
+    const tried = new Set<string>();
     gh.before = (kind) => (tried.has(kind) ? undefined : (tried.add(kind), new Response("<html>502</html>", { status: 502 })));
     expect((await again(last)).asked.counted).toEqual(["api"]);
   });

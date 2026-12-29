@@ -67,6 +67,40 @@ describe("one person", () => {
   const isFull = (g: Raw) => g.fullAt === g.fetchedAt;
   const fetched = (from: Raw = last) => fetchChecked(LOGIN, LOGIN, from, true, short);
 
+  describe("a README that can't be read", () => {
+    const links = (g: Raw) => [g.readmeLinks.leetcode, g.readmeLinks.linkedin.length, g.readme?.includes("2027")];
+    const before = [["short_lc"], 1, true];
+    const down = (answer: () => Response) => (gh.before = (kind) => (kind === "readme" ? answer() : undefined));
+    beforeEach(async () => {
+      // the links are past what is kept of the text
+      gh.readme = `B.Tech, class of 2027\n${"I build things. ".repeat(300)}\nhttps://leetcode.com/u/short_lc https://www.linkedin.com/in/short-test-1`;
+      last = await fetchGitHub(LOGIN);
+      expect(links(last)).toEqual(before);
+      wait(HOUR);
+      quiet.mockClear();
+    });
+    test("is kept as it was, in a full fetch and in a short one", async () => {
+      const answers = [() => new Response("slow down", { status: 429 }), () => { throw new Error("timed out"); }];
+      for (const answer of answers) {
+        down(answer);
+        for (const moved of [true, false]) expect(links(await fetchChecked(LOGIN, LOGIN, last, moved, short))).toEqual(before);
+      }
+      expect(quiet.mock.calls.flat()).toContain(`readme ${LOGIN}: couldn't be read, kept as it was`);
+    });
+    test("is asked for once more first", async () => {
+      let n = 0;
+      gh.before = (kind) => (kind === "readme" && !n++ ? new Response("", { status: 503 }) : undefined);
+      gh.readme = "https://leetcode.com/u/new_lc";
+      expect(links(await fetchGitHub(LOGIN, undefined, last))).toEqual([["new_lc"], 0, false]);
+    });
+    test("isn't one that was deleted, nor someone else's", async () => {
+      gh.readme = "";
+      expect(links(await fetched())).toEqual([[], 0, false]);
+      down(() => new Response("", { status: 500 }));
+      expect(links(await fetchGitHub(LOGIN, undefined, { ...last, user: { ...last.user, id: "U_before" } }))).toEqual([[], 0, false]);
+    });
+  });
+
   test("nothing wrong: the full answer is used, and it says so in one line", async () => {
     gh.push("api");
     const got = await fetched();
