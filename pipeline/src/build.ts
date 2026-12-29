@@ -27,6 +27,16 @@ async function readYaml<T>(file: string, fallback: T): Promise<T> {
   return (await f.exists()) ? ((YAML.parse(await f.text()) as T) ?? fallback) : fallback;
 }
 
+/** Whose LeetCode account this is, as far as we can tell. */
+function lcClaim(p: PersonRaw, entry: PersonRaw["leetcode"][number], foundIn = entry.foundIn): Claim {
+  const u = p.github?.user;
+  if (!u) return { value: entry.username, confidence: p.key.startsWith("lc:") ? "high" : "low", evidence: "LeetCode-only profile" };
+  const lc = entry.data!.user;
+  return linkGitHubLeetCode({ ghLogin: u.login, ghName: u.name, ghLinkedIn: p.github!.readmeLinks.linkedin, foundIn, lcUsername: lc.username, lcGithubUrl: lc.githubUrl, lcLinkedinUrl: lc.linkedinUrl, lcRealName: lc.profile.realName });
+}
+/** An account we only guessed, which turned out to be someone else's as far as we can tell: not worth asking about often. */
+export const notTheirs = (p: PersonRaw, entry: PersonRaw["leetcode"][number]) => entry.foundIn === "guess" && (!entry.data || !atLeast(lcClaim(p, entry).confidence, "medium"));
+
 export function decide(p: PersonRaw, manual: Manual): { tiu: Claim | null; lc: { entry: PersonRaw["leetcode"][number]; claim: Claim } | null } {
   const u = p.github?.user;
   const claims: Claim[] = [];
@@ -47,18 +57,7 @@ export function decide(p: PersonRaw, manual: Manual): { tiu: Claim | null; lc: {
   let lc: { entry: PersonRaw["leetcode"][number]; claim: Claim } | null = null;
   for (const entry of p.leetcode) {
     if (!entry.data) continue;
-    const claim = u
-      ? linkGitHubLeetCode({
-          ghLogin: u.login,
-          ghName: u.name,
-          ghLinkedIn: p.github!.readmeLinks.linkedin,
-          foundIn: manualLc?.toLowerCase() === entry.username ? "manual" : entry.foundIn,
-          lcUsername: entry.data.user.username,
-          lcGithubUrl: entry.data.user.githubUrl,
-          lcLinkedinUrl: entry.data.user.linkedinUrl,
-          lcRealName: entry.data.user.profile.realName,
-        })
-      : { value: entry.username, confidence: (p.key.startsWith("lc:") ? "high" : "low") as Claim["confidence"], evidence: "LeetCode-only profile" };
+    const claim = lcClaim(p, entry, manualLc?.toLowerCase() === entry.username ? "manual" : entry.foundIn);
     const school = tiuFromText(entry.data.user.profile.school, "LeetCode school");
     if (school && atLeast(claim.confidence, "high")) claims.push(school);
     if (atLeast(claim.confidence, "high") && (!lc || claim.confidence === "certain")) lc = { entry, claim };
@@ -373,7 +372,7 @@ async function writeReview(people: PersonRaw[], snap: Snapshot, extra: string[] 
     if (!u) continue;
     for (const e of p.leetcode) {
       if (!e.data) continue;
-      const c = linkGitHubLeetCode({ ghLogin: u.login, ghName: u.name, ghLinkedIn: p.github!.readmeLinks.linkedin, foundIn: e.foundIn, lcUsername: e.data.user.username, lcGithubUrl: e.data.user.githubUrl, lcLinkedinUrl: e.data.user.linkedinUrl, lcRealName: e.data.user.profile.realName });
+      const c = lcClaim(p, e);
       if (c.confidence === "medium") lines.push(`- ${p.key} → ${e.data.user.username} (${u.name ?? ""} / ${e.data.user.profile.realName ?? ""}; school: ${e.data.user.profile.school ?? "–"})`);
     }
   }

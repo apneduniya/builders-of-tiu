@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { type Known, longestAgo, lookAtGitHub, lookInParts, markOf, movedOnGitHub, movedOnLeetCode, whoseTurn } from "../src/changes";
+import { known, type Known, longestAgo, lookAtGitHub, lookInParts, markOf, movedOnGitHub, movedOnLeetCode, whoseTurn } from "../src/changes";
+import type { PersonRaw } from "../src/fetch";
 import { type Asked, Pace, trouble } from "../src/pace";
 
 const look = (pushedAt: string | null, prs = 1, stars = [3]) =>
@@ -34,6 +35,16 @@ describe("who did something", () => {
     const all = [at("new", "2026-12-25T11:30:00Z"), at("old", "2026-12-24T00:00:00Z"), at("never", null), at("older", "2026-12-20T00:00:00Z")];
     expect(longestAgo(all, 2, 3_600_000, now)).toEqual(["never", "older"]);
     expect(longestAgo(all, 9, 3_600_000, now)).toEqual(["never", "older", "old"]);
+  });
+  test("someone on LeetCode only takes their turn too: a contest rating comes without a solved problem", () => {
+    const now = Date.parse("2026-12-25T12:00:00Z");
+    const only = (key: string): Known => ({ key, id: null, fetchedAt: "2026-12-20T00:00:00Z", leetcode: [] });
+    expect(longestAgo([alice, only("lc:cy"), only("gone")], 9, 3_600_000, now)).toEqual(["lc:cy", "alice"]);
+  });
+  test("a guessed LeetCode account is looked at once it links back, not when it is someone else's", () => {
+    const guess = (githubUrl: string | null) => ({ key: "ann", sources: [], github: { user: { id: "U1", login: "ann", name: "Ann" }, readmeLinks: { leetcode: [], linkedin: [] } },
+      leetcode: [{ username: "ann", foundIn: "guess", fetchedAt: "", data: { user: { username: "ann", githubUrl, linkedinUrl: null, profile: { realName: null }, submitStatsGlobal: { acSubmissionNum: [{ difficulty: "All", count: 5 }] } } } }] }) as unknown as PersonRaw;
+    expect(known([guess("https://github.com/ann"), guess(null)]).map((k) => k.leetcode)).toEqual([[{ username: "ann", total: 5 }], []]);
   });
   test("someone who pushes all day is still asked about in full in their turn", () => {
     const now = Date.parse("2026-12-25T12:00:00Z");

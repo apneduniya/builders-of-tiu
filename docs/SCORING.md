@@ -85,6 +85,7 @@ Excluded commits are shown on the person's profile as a plain count ("14 small o
 Newcomer: below BQ 4 · Getting started: BQ 4–6 · Builder: BQ 6–8 · Strong: BQ 8–9 · Top: BQ 9 and above
 
 ## Changelog
+- v0.5.7 (30 Dec 2026): when GitHub doesn't say which days someone worked, the days we last knew count. Before, they were scored by the older rule of v0.2 until the next answer. A PR counts when its title only starts like "add my name", such as "Add named exports" (filter 6). The weights are unchanged.
 - v0.5.6 (29 Dec 2026): a live link counts for Shipping, and shows on the profile, when it was typed on GitHub without `https://`. The weights are unchanged.
 - v0.5.5 (29 Dec 2026): README-only PRs are found by the files they changed (filter 6). Before, only a title starting with "Update README" gave one away, so the rest counted in full. The weights are unchanged.
 - v0.5.4 (27 Dec 2026): a commit counts in the week GitHub got it when that was more than 14 days after the date written in it (filter 11). Before, the written date was taken as it was, though anyone can set it. The weights are unchanged.

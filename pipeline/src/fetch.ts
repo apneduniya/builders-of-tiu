@@ -2,7 +2,7 @@
 import { join } from "node:path";
 import type { Candidate } from "./discover";
 import { type Claim, findLeetCodeUsernames, findLinkedIn } from "./link";
-import { decide, onePerAccount, readClaims } from "./build";
+import { decide, notTheirs, onePerAccount, readClaims } from "./build";
 import { joinedRows } from "./claims";
 import { readPins } from "./claims-shared";
 import { paths, readJson, writeJson } from "./lib/paths";
@@ -224,7 +224,10 @@ async function main() {
         const saved = only ? await readJson<PersonRaw["github"] | null>(joinedFile(c.github), null) : null;
         // once we have it, being asked about them again means something changed since
         const newer = saved && Date.now() - Date.parse(saved.fetchedAt) < JUST_MS && saved.fetchedAt > (p.github?.fetchedAt ?? "");
-        p.github = newer ? saved : await fetchChecked(c.github, key, p.github, MOVED.has(key), short);
+        const last = p.github;
+        p.github = newer ? saved : await fetchChecked(c.github, key, last, MOVED.has(key), short);
+        // Their days couldn't be read: the ones we know stand, and without `fullAt` the next fetch asks for everything
+        if (!p.github.activity && last?.activity && last.user.id === p.github.user.id) p.github = { ...p.github, activity: last.activity, fullAt: undefined };
         delete p.githubMissing;
       } catch (e) {
         if (e instanceof NotFound) p.githubMissing = "not found";
@@ -252,7 +255,7 @@ async function main() {
     const lc: LcEntry[] = [];
     for (const [u, foundIn] of wanted) {
       const old = p.leetcode.find((x) => x.username.toLowerCase() === u);
-      const guessTtl = foundIn === "guess" && old && Date.now() - Date.parse(old.fetchedAt) < 7 * 86_400_000;
+      const guessTtl = foundIn === "guess" && old && notTheirs(p, old) && Date.now() - Date.parse(old.fetchedAt) < 7 * 86_400_000;
       if (old && (fresh(old.fetchedAt) || guessTtl)) {
         lc.push({ ...old, foundIn });
         continue;

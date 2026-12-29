@@ -22,10 +22,15 @@ export function findLeetCodeUsernames(text: string): string[] {
     const u = m[1]!;
     if (!LC_RESERVED.has(u.toLowerCase())) out.add(u);
   }
-  // badge services: leetcard.jacoblin.cool/<user>, leetcode-stats-api, leetcode-badge
+  // badge services: leetcard.jacoblin.cool/<user>, leetcode-stats-api.herokuapp.com/<user>, leetcode-badge.vercel.app/api/users/<user>
   for (const m of text.matchAll(/leetcard\.jacoblin\.cool\/([A-Za-z0-9_-]{2,40})/g)) out.add(m[1]!);
-  for (const m of text.matchAll(/leetcode[-a-z.]*\.(?:vercel\.app|herokuapp\.com)\/[^\s"')]*?(?:username=|\/)([A-Za-z0-9_-]{2,40})/gi))
-    if (!LC_RESERVED.has(m[1]!.toLowerCase())) out.add(m[1]!);
+  for (const m of text.matchAll(/(leetcode[-a-z0-9.]*)\.(?:vercel\.app|herokuapp\.com)\/([^\s"')>\]]*)/gi)) {
+    const named = m[2]!.match(/[?&]username=([A-Za-z0-9_-]{2,40})/i)?.[1];
+    const parts = m[2]!.split(/[?#]/)[0]!.split("/").filter(Boolean);
+    // a single word can be a page of someone's own app, unless the service is known to take a name there
+    const user = named ?? (parts.length > 1 || /^leetcode-stats-api$/i.test(m[1]!) ? parts.find((x) => /^[A-Za-z0-9_-]{2,40}$/.test(x) && !LC_RESERVED.has(x.toLowerCase()) && !/^(users?|badges?|stats|v\d)$/i.test(x)) : undefined);
+    if (user) out.add(user);
+  }
   return [...out];
 }
 
