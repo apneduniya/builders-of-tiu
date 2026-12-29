@@ -79,7 +79,11 @@ export default async function Image({
   const subject = e ? parts(e)[1] : "";
   const long = said.join(" ").length;
   // the PR's title, or the project's own description, under the sentence
-  const detail = e?.text ?? null;
+  // the card's fonts have no Bengali or Hindi letters
+  const detail =
+    e?.text && /^[\p{Script=Latin}\p{P}\p{S}\p{N}\s]*$/u.test(e.text)
+      ? e.text
+      : null;
   return shareImage(
     <Scene bg={bg}>
       <div

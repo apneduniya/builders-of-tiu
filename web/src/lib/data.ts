@@ -1,7 +1,7 @@
 import "server-only";
 import { type ProjectRow, readEntry } from "@pipeline/project-schema";
 import { cache } from "react";
-import { type Week, weekOf } from "@/features/board/week";
+import { aligned, type Week, weekOf } from "@/features/board/week";
 import { claimIndexOf } from "./claim-index";
 import { bindings } from "./cloudflare";
 import { type Edit, withEdits } from "./edits";
@@ -134,15 +134,15 @@ export const everyone = async (board: BoardId): Promise<Row[]> =>
 /** The snapshot's last 7 days across everyone on GitHub, and how many were active the week before. */
 export async function thisWeek(): Promise<Week> {
   const s = await snapshot();
-  const stats = s.people.flatMap((p) => (p.gh ? [p.gh.stats] : []));
-  const first = stats[0];
-  const end = first
-    ? Date.parse(first.calendarStart) + (first.calendar.length - 1) * 864e5
-    : Date.parse(s.generatedAt);
-  return weekOf(
-    stats.map((s) => s.daily),
-    new Date(end).toISOString().slice(0, 10),
+  const all = aligned(
+    s.people.flatMap(({ gh }) => {
+      if (!gh) return [];
+      const { daily, calendar, calendarStart } = gh.stats;
+      const last = Date.parse(calendarStart) + (calendar.length - 1) * 864e5;
+      return [{ daily, end: new Date(last).toISOString().slice(0, 10) }];
+    }),
   );
+  return weekOf(all?.daily ?? [], all?.end ?? s.generatedAt.slice(0, 10));
 }
 
 export async function searchIndex(): Promise<SearchEntry[]> {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { columnPaths, compared, weekOf } from "./week";
+import { aligned, columnPaths, compared, weekOf } from "./week";
 
 const zeros = (n: number) => Array<number>(n).fill(0);
 // 35 days each: active both weeks, only this week, only last week, never
@@ -52,4 +52,25 @@ test("a column draws every student and is 34px wide", () => {
     expect(width).toBe(34);
     expect(new Set(paths[0]![1].match(/M\d+ \d+/g)).size).toBe(n);
   }
+});
+
+test("everyone's days stand under their own date, also just after midnight, whoever is first in the list", () => {
+  const until = (end: string, ...days: number[]) => ({
+    end,
+    daily: [...zeros(35 - days.length), ...days],
+  });
+  const people = [
+    until("2026-12-28", 1, 0), // asked about since midnight: worked on the 27th
+    until("2026-12-27", 2), // not yet: worked on the 27th too
+    until("2026-12-27", 3),
+  ];
+  for (const some of [people, people.toReversed()]) {
+    const { daily, end } = aligned(some)!;
+    const days = weekOf(daily, end).days.slice(-2);
+    expect(days.map((d) => [d.date, d.students])).toEqual([
+      ["2026-12-27", 3],
+      ["2026-12-28", 0],
+    ]);
+  }
+  expect(aligned([])).toBeNull();
 });
