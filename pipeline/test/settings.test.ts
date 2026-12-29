@@ -75,6 +75,17 @@ test("someone who joined after we last asked gets a full fetch, or the one made 
   expect([asked, person.github.user.bio]).toEqual([[], "as they joined"]);
 });
 
+test("what a new joiner pushes in their first hours is asked for, not read from the copy made when they joined", async () => {
+  const copy = github(1, "as they joined");
+  writeFileSync(at("data", "private", "joined", "ann.json"), JSON.stringify(copy));
+  const pushed = { joins: joined(1), env: { SETTING: "", FETCH_ALL: "1", MOVED: "ann" } };
+  expect((await run(copy, pushed)).asked).toEqual(["all"]);
+  expect((await run(github(0.5), pushed)).asked).toEqual(["all"]);
+  // not on the board yet: the copy is what puts them there
+  const { asked, person } = await run(null, pushed);
+  expect([asked, person.github.user.bio]).toEqual([[], "as they joined"]);
+});
+
 test("a push isn't forgotten when its owner changes a setting before it was fetched", () => {
   const line = new Line();
   const mark = { id: "U_ann", mark: "2026-12-28T10:00:00Z 1 1" };

@@ -222,7 +222,9 @@ async function main() {
     } else if (c.github && (!fresh(p.github?.fetchedAt) || !p.github?.activity)) {
       try {
         const saved = only ? await readJson<PersonRaw["github"] | null>(joinedFile(c.github), null) : null;
-        p.github = saved && Date.now() - Date.parse(saved.fetchedAt) < JUST_MS ? saved : await fetchChecked(c.github, key, p.github, MOVED.has(key), short);
+        // once we have it, being asked about them again means something changed since
+        const newer = saved && Date.now() - Date.parse(saved.fetchedAt) < JUST_MS && saved.fetchedAt > (p.github?.fetchedAt ?? "");
+        p.github = newer ? saved : await fetchChecked(c.github, key, p.github, MOVED.has(key), short);
         delete p.githubMissing;
       } catch (e) {
         if (e instanceof NotFound) p.githubMissing = "not found";
