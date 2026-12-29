@@ -63,7 +63,7 @@ export function decide(p: PersonRaw, manual: Manual): { tiu: Claim | null; lc: {
     if (school && atLeast(claim.confidence, "high")) claims.push(school);
     if (atLeast(claim.confidence, "high") && (!lc || claim.confidence === "certain")) lc = { entry, claim };
   }
-  let tiu = best(claims) ?? null;
+  let tiu = best(claims) ?? p.tiuWas ?? null;
   if (manual.reject_tiu?.includes(p.key)) tiu = null;
   return { tiu, lc };
 }

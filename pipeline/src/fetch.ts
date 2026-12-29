@@ -1,8 +1,8 @@
 // Step 2: fetch GitHub + LeetCode data for every candidate, find cross-platform links, cache privately.
 import { join } from "node:path";
 import type { Candidate } from "./discover";
-import { findLeetCodeUsernames, findLinkedIn } from "./link";
-import { onePerAccount, readClaims } from "./build";
+import { type Claim, findLeetCodeUsernames, findLinkedIn } from "./link";
+import { decide, onePerAccount, readClaims } from "./build";
 import { joinedRows } from "./claims";
 import { readPins } from "./claims-shared";
 import { paths, readJson, writeJson } from "./lib/paths";
@@ -33,6 +33,8 @@ export type PersonRaw = {
   github?: { user: GitHubUser; prs: PullRequest[]; prTotal: number; activity?: Activity; /** picked repos not in `user` */ pinned?: Repo[]; readme?: string; readmeLinks: { leetcode: string[]; linkedin: string[] }; fetchedAt: string; /** when everything was last asked for, not only what moved (missing before 28 Dec 2026) */ fullAt?: string };
   githubMissing?: string;
   leetcode: LcEntry[];
+  /** what said they are at TIU, kept from when their profile still did (stillTiu) */
+  tiuWas?: Claim;
 };
 
 /** SETTING=1: they changed a setting (watch.ts), which GitHub knows nothing about, so what we have from it does whatever its age. */
@@ -54,7 +56,7 @@ const keyOf = (c: Candidate) => (c.github ? c.github.toLowerCase() : `lc:${c.lee
 
 /**
  * People we have whom no source names any more: they took TIU out of their bio, or GitHub's search left them out. They stay on
- * the board until a fetch says otherwise, so they are asked about like everyone else. Not an old name of someone we also have.
+ * the board, so they are asked about like everyone else. Not an old name of someone we also have.
  */
 export function stillHere(people: PersonRaw[], named: Set<string>): Candidate[] {
   return onePerAccount(people)
@@ -64,6 +66,19 @@ export function stillHere(people: PersonRaw[], named: Set<string>): Candidate[] 
       leetcode: p.github ? p.leetcode.filter((l) => l.foundIn === "seed").map((l) => l.username) : [p.key.slice(3)],
       sources: p.sources,
     }));
+}
+
+/**
+ * Taking TIU out of a profile doesn't take someone off the board: that is done by hand (ADR 0002). So what their profile said is
+ * kept once it stops saying it. Not when the name now belongs to another account, or the LeetCode account that said it isn't theirs.
+ */
+export function stillTiu(before: PersonRaw, now: PersonRaw): Claim | undefined {
+  if (before.github?.user.id !== now.github?.user.id) return undefined;
+  const own = (p: PersonRaw) => decide({ ...p, sources: [], tiuWas: undefined }, {});
+  if (own(now).tiu) return undefined;
+  const was = own(before);
+  const theirs = !was.tiu?.evidence.startsWith("LeetCode") || own(now).lc?.entry.username === was.lc?.entry.username;
+  return (theirs && was.tiu) || before.tiuWas;
 }
 
 /** The last fetch, if a new one can build on it. */
@@ -181,6 +196,7 @@ async function main() {
   await pool(cands, AT_ONCE, async (c) => {
     const key = keyOf(c);
     const p: PersonRaw = prev.get(key) ?? { key, sources: [], leetcode: [] };
+    const before = { ...p, github: p.github && { ...p.github } };
     p.sources = c.sources;
 
     // v0.4 needs each repo's own last-commit date; cached users from before it get just the user query again
@@ -244,6 +260,7 @@ async function main() {
       }
     }
     p.leetcode = lc;
+    p.tiuWas = stillTiu(before, p);
     done.set(key, p);
     if (done.size % 50 === 0) {
       console.log(`${done.size}/${cands.length}`);
