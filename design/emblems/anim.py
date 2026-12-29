@@ -524,8 +524,8 @@ def write_ts():
         lines.append("} as const satisfies Record<string, Anim>;")
         out = os.path.join(PIXEL, fname)
         open(out, "w").write("\n".join(lines) + "\n")
-        subprocess.run(["npx", "biome", "format", "--write", os.path.abspath(out)],
-                       cwd=os.path.join(HERE, "../../web"), check=True, capture_output=True)
+        subprocess.run(["bunx", "biome", "format", "--write", os.path.abspath(out)],
+                       cwd=os.path.join(HERE, "../../web"), check=True, stdout=subprocess.DEVNULL)
         print("wrote", fname)
 
 
@@ -593,8 +593,8 @@ def write_loop_css():
         + "export const loops = (name: string): name is LoopName => name in LOOPS;\n"
         + f"export const EMBLEM_TIMING = {{ {timing} }} as const;\n")
     for f in (path, ts):
-        subprocess.run(["npx", "biome", "format", "--write", os.path.abspath(f)],
-                       cwd=os.path.join(HERE, "../../web"), check=True, capture_output=True)
+        subprocess.run(["bunx", "biome", "format", "--write", os.path.abspath(f)],
+                       cwd=os.path.join(HERE, "../../web"), check=True, stdout=subprocess.DEVNULL)
     print("wrote anim-loop.css, anim-loop.ts")
 
 

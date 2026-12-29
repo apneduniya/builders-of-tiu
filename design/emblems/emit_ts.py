@@ -127,8 +127,8 @@ def main():
     lines.append("};")
     open(OUT, "w").write("\n".join(lines) + "\n")
     # Match the repo's formatter so the generated file passes `biome check`.
-    subprocess.run(["npx", "biome", "format", "--write", os.path.abspath(OUT)],
-                   cwd=os.path.join(HERE, "../../web"), check=True, capture_output=True)
+    subprocess.run(["bunx", "biome", "format", "--write", os.path.abspath(OUT)],
+                   cwd=os.path.join(HERE, "../../web"), check=True, stdout=subprocess.DEVNULL)
 
     # Preview sheet of both drawings at their sizes, for review.
     def svg(layers, size):
