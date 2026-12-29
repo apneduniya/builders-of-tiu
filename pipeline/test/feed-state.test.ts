@@ -49,6 +49,11 @@ describe("changes between days", () => {
       day("2026-12-04", { a: { ll: "builder", solved: 255, hard: 2, rating: 1510 } }), // dips and returns: nothing new
     ];
     expect(kinds(changes(days, "2026-11-01"))).toEqual(["a solved 250", "a hard 1", "a rating 1500"]);
+    // linked today: an old rating isn't news, a first one on an account we knew is
+    const linked = [day("2026-12-01", { a: { gl: "builder" } }), day("2026-12-02", { a: { gl: "builder", ll: "strong", solved: 600, hard: 40, rating: 1850 } })];
+    expect(changes(linked, "2026-11-01")).toEqual([]);
+    const first = [day("2026-12-01", { a: { ll: "strong", solved: 600, hard: 40, rating: null } }), day("2026-12-02", { a: { ll: "strong", solved: 600, hard: 40, rating: 1520 } })];
+    expect(kinds(changes(first, "2026-11-01"))).toEqual(["a rating 1500"]);
   });
 
   test("stars: a mark crossed on a repo tracked the day before; a newly tracked repo says nothing", () => {

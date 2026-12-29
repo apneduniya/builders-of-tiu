@@ -11,9 +11,10 @@ export function copy() {
   symlinkSync(join(import.meta.dir, "..", "node_modules"), at("pipeline", "node_modules"));
   cpSync(join(import.meta.dir, "fake-github.ts"), at("pipeline", "fake-github.ts"));
   // Two people on the same made-up GitHub. PUSHED: one repo of each was pushed to. STALE: the list a short fetch reads doesn't
-  // say so yet. HANG: questions with this in them are never answered. What was asked goes to asked.json
+  // say so yet. HANG: questions with this in them are never answered. FAIL: those are answered with an
+  // error. LEETCODE: what LeetCode says. What was asked goes to asked.json
   writeFileSync(at("pipeline", "pretend.ts"), `import { FakeGitHub } from "./fake-github";
-    const { AT, PUSHED, STALE, HANG } = process.env;
+    const { AT, PUSHED, STALE, HANG, FAIL, LEETCODE } = process.env;
     const people = Object.fromEntries(["ann", "ben"].map((l) => {
       const g = new FakeGitHub(l);
       g.id = "U_" + l;
@@ -25,7 +26,8 @@ export function copy() {
     const sleep = Bun.sleep;
     Bun.sleep = (ms) => sleep(ms / 100); // the waits of a check
     globalThis.fetch = (async (u, i) => {
-      if (String(u).includes("leetcode.com")) return Response.json({ data: { matchedUser: null } });
+      if (String(u).includes("leetcode.com")) return Response.json(LEETCODE ? JSON.parse(LEETCODE) : { data: { matchedUser: null } });
+      if (FAIL && String(i?.body).includes(FAIL)) return Response.json({ data: null, errors: [{ message: "something went wrong" }] });
       if (HANG && String(i?.body).includes(HANG)) { console.log("hanging"); await new Promise((r) => setTimeout(r, 600_000)); }
       const l = ["ann", "ben"].find((x) => (String(u) + String(i?.body)).includes(x)) ?? "ann";
       return people[l].fetch(u, i);

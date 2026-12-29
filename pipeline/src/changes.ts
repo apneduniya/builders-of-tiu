@@ -1,5 +1,6 @@
 // Who did something since we last asked? Two questions that cover everyone for next to nothing (ADR 0015): GitHub answers
 // for 50 people per query (17 points of our 5,000 an hour for all of them), LeetCode for 50 per request.
+import { notTheirs } from "./build";
 import type { PersonRaw } from "./fetch";
 import { pool } from "./lib/pool";
 import type { Asked, Pace } from "./pace";
@@ -21,8 +22,7 @@ export const known = (people: PersonRaw[]): Known[] =>
     id: p.github?.user.id ?? null,
     fetchedAt: p.github?.fetchedAt ?? p.leetcode[0]?.fetchedAt ?? null,
     fullAt: p.github?.fullAt ?? null,
-    // a guessed account that turned out to be someone else's isn't worth asking about
-    leetcode: p.leetcode.filter((l) => l.data && l.foundIn !== "guess").map((l) => ({ username: l.username, total: solved(l.data) })),
+    leetcode: p.leetcode.filter((l) => l.data && !notTheirs(p, l)).map((l) => ({ username: l.username, total: solved(l.data) })),
   }));
 
 type Look = {
@@ -133,12 +133,13 @@ export async function lookAtLeetCode(names: string[]): Promise<Map<string, numbe
 export const movedOnLeetCode = (people: Known[], now: Map<string, number>): string[] =>
   people.filter((p) => p.leetcode.some((l) => (now.get(l.username.toLowerCase()) ?? l.total) !== l.total)).map((p) => p.key);
 
-/** Those we haven't asked about in full for the longest: names, photos, bios and links change without a push. */
+/** Those we haven't asked about in full for the longest: names, photos, bios and links change without a push,
+ *  and a contest rating without a solved problem. */
 export const longestAgo = (people: Known[], n: number, olderThan: number, now = Date.now()): string[] => {
   // someone who pushes every hour is fetched every hour, but not in full
   const full = (p: Known) => Date.parse(p.fullAt ?? p.fetchedAt ?? "1970-01-01");
   return people
-    .filter((p) => p.id && now - full(p) > olderThan)
+    .filter((p) => (p.id || p.key.startsWith("lc:")) && now - full(p) > olderThan)
     .sort((a, b) => full(a) - full(b))
     .slice(0, n)
     .map((p) => p.key);

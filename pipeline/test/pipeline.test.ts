@@ -103,6 +103,8 @@ describe("outside PRs", () => {
     expect(isMeaningfulPR(pr("sympy/sympy", 2))).toBe(false);
     expect(isMeaningfulPR(pr("sympy/sympy", 40, "Fix typo in docs"))).toBe(false);
     expect(isMeaningfulPR(pr("sympy/sympy", 40))).toBe(true);
+    for (const t of ["Add my name", "Added my name to the list", "Add name", "Add name to contributors"]) expect(isMeaningfulPR(pr("sympy/sympy", 40, t))).toBe(false);
+    for (const t of ["Add namespace support to the CLI", "feat: add named exports", "Added name validation to signup form", "Add name to the user model"]) expect(isMeaningfulPR(pr("sympy/sympy", 40, t))).toBe(true);
   });
   test("a PR that only changes READMEs doesn't count, whatever its title says", () => {
     const changed = (title: string, paths: string[], changedFiles = paths.length) => isMeaningfulPR({ ...pr("sympy/sympy", 40, title), changedFiles, files: { nodes: paths.map((path) => ({ path })) } });
@@ -183,6 +185,8 @@ describe("linking", () => {
   test("finds LeetCode usernames in READMEs and ignores reserved paths", () => {
     expect(findLeetCodeUsernames("see https://leetcode.com/u/alice_99/ and https://leetcode.com/problemset/")).toEqual(["alice_99"]);
     expect(findLeetCodeUsernames("![](https://leetcard.jacoblin.cool/bobcodes?theme=dark)")).toEqual(["bobcodes"]);
+    expect(findLeetCodeUsernames("![](https://leetcode-badge.vercel.app/api/users/riya) ![](https://leetcode-stats-api.herokuapp.com/asha_1)")).toEqual(["riya", "asha_1"]);
+    expect(findLeetCodeUsernames("![](https://leetcode-stats-six.vercel.app/api?username=dev-7&theme=dark) [mine](https://leetcode-clone.vercel.app/home)")).toEqual(["dev-7"]);
   });
   test("finds LinkedIn slugs", () => expect(findLinkedIn("https://www.linkedin.com/in/Alice-Das/")).toEqual(["alice-das"]));
   test("TIU detection excludes other Techno India colleges", () => {
@@ -455,6 +459,10 @@ describe("stats", () => {
     // equally full: the more telling part wins
     expect(why([{ key: "projects", points: 28, max: 28, detail: "40 repos pass" }, { key: "outside", points: 24, max: 24, detail: "91 merged PRs" }])).toBe("91 PRs merged into other repos");
     expect(why([])).toBe("Just getting started");
+    // never zero of something
+    const weeks = { key: "consistency", points: 4, max: 16, detail: "built in public in 0 of the last 52 weeks; 13 more weeks with only private or uncounted work (25% each)" };
+    expect(why([weeks])).toBe("Just getting started");
+    expect(why([weeks, { key: "impact", points: 3.6, max: 16, detail: "0 stars, 3 forks on own repos" }])).toBe("3 forks of own repos");
   });
 });
 

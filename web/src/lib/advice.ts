@@ -56,8 +56,16 @@ const HINT: Record<string, { ease: number; step: string; text: string }> = {
 };
 const PRIVATE_WEEKS = {
   step: "Push some of your weekly work to a public repo",
-  text: "Many of your active weeks are private-only, which count at 25%.",
+  text: "Weeks with only private or automated work count at 25%.",
 };
+/** Most of their active weeks weren't public: "built in public in 11 of the last 52 weeks; 38 more weeks with only private…". */
+function mostlyPrivate(detail: string): boolean {
+  const pub = Number(/^built in public in (\d+)/.exec(detail)?.[1] ?? 0);
+  const other = Number(
+    /(\d+) more weeks? with only private/.exec(detail)?.[1] ?? 0,
+  );
+  return other > pub;
+}
 
 export type Tip = {
   part: Part;
@@ -80,9 +88,7 @@ export function fastestWayUp(parts: Part[]): Tip | null {
     const w = room * h.ease;
     if (best && w <= best.w) continue;
     const { step, text } =
-      p.key === "consistency" && /only private/.test(p.detail)
-        ? PRIVATE_WEEKS
-        : h;
+      p.key === "consistency" && mostlyPrivate(p.detail) ? PRIVATE_WEEKS : h;
     best = { part: p, gain: Math.round(room * 10) / 10, step, text, w };
   }
   return best;

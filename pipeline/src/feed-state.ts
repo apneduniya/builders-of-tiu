@@ -108,7 +108,8 @@ export function changes(days: StateDay[], since: string, systemic = 0.1): Change
           if (t) today.push({ kind: "leetcode", person: id, at: state.at, metric: "solved", value: t });
         }
         if (s.hard && p.hard === 0 && b.hard === 0) today.push({ kind: "leetcode", person: id, at: state.at, metric: "hard", value: 1 });
-        if (s.rating != null) {
+        // no LeetCode the day before: they linked it today, whenever they got that rating
+        if (s.rating != null && p.solved != null) {
           const t = crossed(RATING_STEPS, Math.max(p.rating ?? 0, b.rating), s.rating);
           if (t) today.push({ kind: "leetcode", person: id, at: state.at, metric: "rating", value: t });
         }

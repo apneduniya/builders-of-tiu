@@ -5,7 +5,7 @@ import type { Activity, GitHubUser, PullRequest, Repo } from "./sources/github";
 import type { LeetCodeData } from "./sources/leetcode";
 import { siteLink } from "./submitted";
 
-export const SCORING_VERSION = "0.5.6";
+export const SCORING_VERSION = "0.5.7";
 
 /**
  * BQ (Builder Quotient): points out of 100 read on a 10-point curve, so the number means what students expect
@@ -108,7 +108,7 @@ function isReadmeOnly(pr: PullRequest): boolean {
 export function isMeaningfulPR(pr: PullRequest): boolean {
   if (TRIVIAL_REPOS.has(pr.repository.nameWithOwner.toLowerCase())) return false;
   if (pr.additions + pr.deletions < 5) return false;
-  if (/^(fix(ed)? )?typo|add(ed)? (my )?name/i.test(pr.title)) return false;
+  if (/^(fix(ed)? )?typo|\badd(ed)? (my name\b|name(\W*$| to\b.*\b(list|readme|contributors?)\b))/i.test(pr.title)) return false;
   return !isReadmeOnly(pr);
 }
 

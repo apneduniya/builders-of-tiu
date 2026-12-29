@@ -52,8 +52,9 @@ export async function fetchLeetCode(username: string): Promise<LeetCodeData | nu
     signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`LeetCode ${res.status}`);
-  const body = (await res.json()) as { data?: Record<string, unknown> };
-  if (!body.data?.matchedUser) return null;
+  const body = (await res.json()) as { data?: Record<string, unknown> | null };
+  if (!body.data) throw new Error("LeetCode: bad response"); // an error, which doesn't say there is no such user
+  if (!body.data.matchedUser) return null;
   return {
     user: LeetCodeUser.parse(body.data.matchedUser),
     contest: LeetCodeContest.parse(body.data.userContestRanking ?? null),

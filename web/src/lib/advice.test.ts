@@ -28,7 +28,19 @@ test("private-heavy consistency gets the right advice", () => {
       "built in public in 11 of the last 52 weeks; 38 more weeks with only private or uncounted work (25% each)",
     ),
   ]);
-  expect(tip?.text).toContain("private-only");
+  expect(tip?.text).toContain("only private");
+});
+
+test("one private week among many public ones changes nothing", () => {
+  const tip = fastestWayUp([
+    part(
+      "consistency",
+      6.2,
+      16,
+      "built in public in 20 of the last 52 weeks; 1 more week with only private or uncounted work (25% each)",
+    ),
+  ]);
+  expect(tip?.step).toBe("Build in public more weeks");
 });
 
 test("nothing to suggest when everything is full", () => {
