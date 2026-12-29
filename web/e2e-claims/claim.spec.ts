@@ -987,6 +987,38 @@ test.describe
       expect(asked).toHaveLength(3);
     });
 
+    test("the browser's Back button doesn't lose what was typed", async ({
+      page,
+    }) => {
+      const does = page.getByLabel("What it does, in one line");
+      const study = page.getByRole("button", { name: "Study", exact: true });
+      const opened = () => expect(page.getByLabel("Name")).toHaveValue(/./);
+      await page.goto("projects/");
+      await page.getByRole("link", { name: "Add your project" }).click();
+      await page.getByLabel("Repository").selectOption(`${owner.login}/repo-3`);
+      await opened();
+      await does.fill("Shares lecture notes by course");
+      await study.click();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/projects\/$/);
+      // forward again, and from the start
+      await page.goForward();
+      await expect(does).toHaveValue("Shares lecture notes by course");
+      await expect(study).toHaveAttribute("aria-pressed", "true");
+      await page.goBack();
+      await page.getByRole("link", { name: "Add your project" }).click();
+      await page.getByLabel("Repository").selectOption(`${owner.login}/repo-3`);
+      await expect(does).toHaveValue("Shares lecture notes by course");
+      // another project has its own, and leaving without saving lets go of it
+      page.on("dialog", (d) => d.accept());
+      await page.getByLabel("Repository").selectOption(`${owner.login}/repo-1`);
+      await expect(page.getByLabel("Name")).toHaveValue("repo-1");
+      await expect(does).toHaveValue("");
+      await page.getByLabel("Repository").selectOption(`${owner.login}/repo-3`);
+      await expect(page.getByLabel("Name")).toHaveValue("repo-3");
+      await expect(does).toHaveValue("");
+    });
+
     test("a picture added while another is on its way doesn't stop Publish", async ({
       page,
     }) => {
