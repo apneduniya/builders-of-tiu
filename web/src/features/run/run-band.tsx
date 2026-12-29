@@ -118,6 +118,8 @@ export function RunBand() {
   const target = useRef(0);
   const run = useRef<Run | null>(null);
   const wanted = useRef(false);
+  /** fetches the game, unless it is here or on its way */
+  const load = useRef(() => {});
   const state = useRef<RunState>("idle");
   const swipe = useRef<number | null>(null);
   const [view, setView] = useState<RunState>("idle");
@@ -133,6 +135,7 @@ export function RunBand() {
   const begin = useCallback(() => {
     if (!run.current) {
       wanted.current = true; // still loading: start as soon as it is here
+      load.current(); // it may have failed on a bad line
       return;
     }
     if (dayOut.current) dayOut.current.textContent = "1";
@@ -166,51 +169,58 @@ export function RunBand() {
     const cv = canvas.current;
     if (!el || !cv) return;
     let gone = false;
-    const near = new IntersectionObserver(
-      async ([e]) => {
-        if (!e.isIntersecting) return;
-        near.disconnect();
-        const { createRun } = await import("./run-game");
-        if (gone) return;
-        run.current = createRun(cv, el, {
-          onCount({ day, bits, spare, week: filled, zoom }) {
-            showWeek(week.current, filled, zoom);
-            if (dayOut.current) dayOut.current.textContent = String(day);
-            const out = bitsOut.current;
-            if (out && out.textContent !== String(bits)) {
-              out.textContent = String(bits);
-              // the square hops as one is picked up
-              for (const a of square.current?.getAnimations() ?? []) a.cancel();
-              if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-                square.current?.animate(
-                  { translate: ["0 0", "0 -6px", "0 -3px", "0 0"] },
-                  { duration: 200, easing: "steps(4)" },
-                );
-            }
-            const el = score.current;
-            el?.toggleAttribute("data-spare", spare);
-            if (el && target.current) {
-              el.style.setProperty(
-                "--p",
-                String(Math.min(1, day / target.current)),
+    let loading = false;
+    const fetchRun = async () => {
+      if (loading || run.current) return;
+      loading = true;
+      const game = await import("./run-game").catch(() => null);
+      loading = false;
+      if (gone || !game) return; // Play, or the band coming near again, asks once more
+      near.disconnect();
+      run.current = game.createRun(cv, el, {
+        onCount({ day, bits, spare, week: filled, zoom }) {
+          showWeek(week.current, filled, zoom);
+          if (dayOut.current) dayOut.current.textContent = String(day);
+          const out = bitsOut.current;
+          if (out && out.textContent !== String(bits)) {
+            out.textContent = String(bits);
+            // the square hops as one is picked up
+            for (const a of square.current?.getAnimations() ?? []) a.cancel();
+            if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+              square.current?.animate(
+                { translate: ["0 0", "0 -6px", "0 -3px", "0 0"] },
+                { duration: 200, easing: "steps(4)" },
               );
-              el.toggleAttribute("data-record", day > target.current);
-            }
-          },
-          onOver(day, bits) {
-            const before = readBest();
-            const top = Math.max(before, day);
-            const record = before > 0 && day > before;
-            track("run finished", { day, commits: bits, record });
-            try {
-              localStorage.setItem(BEST, String(top));
-            } catch {}
-            setBest(top);
-            setEnd({ day, bits, best: top, record });
-            go("over");
-          },
-        });
-        if (wanted.current) begin();
+          }
+          const el = score.current;
+          el?.toggleAttribute("data-spare", spare);
+          if (el && target.current) {
+            el.style.setProperty(
+              "--p",
+              String(Math.min(1, day / target.current)),
+            );
+            el.toggleAttribute("data-record", day > target.current);
+          }
+        },
+        onOver(day, bits) {
+          const before = readBest();
+          const top = Math.max(before, day);
+          const record = before > 0 && day > before;
+          track("run finished", { day, commits: bits, record });
+          try {
+            localStorage.setItem(BEST, String(top));
+          } catch {}
+          setBest(top);
+          setEnd({ day, bits, best: top, record });
+          go("over");
+        },
+      });
+      if (wanted.current) begin();
+    };
+    load.current = fetchRun;
+    const near = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) void fetchRun();
       },
       { rootMargin: "700px" },
     );

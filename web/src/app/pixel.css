@@ -884,25 +884,28 @@ body:has(.px-sky) .px-header {
 }
 /* the slow colour change plays only while the sky turns (data-turning, set by the scene for that moment), so the
    header's own hover keeps its quick timing and the first frame arrives without a fade */
-.px-sky[data-turning] .px-sky-text
-  :is(
-    h1,
-    .px-kick,
-    .px-lede,
-    .px-claimlink,
-    .px-rise,
-    .px-num,
-    .px-join .px-btn
-  ),
-body:has(.px-sky[data-turning])
-  .px-header
-  :is(.px-brand, .px-nav > a.l, .px-find, .px-connect, .px-me, .px-mm-btn) {
-  transition:
-    color 1.2s ease,
-    background-color 1.2s ease,
-    border-color 1.2s ease,
-    box-shadow 1.2s ease,
-    text-shadow 1.2s ease;
+@media (prefers-reduced-motion: no-preference) {
+  .px-sky[data-turning]
+    .px-sky-text
+    :is(
+      h1,
+      .px-kick,
+      .px-lede,
+      .px-claimlink,
+      .px-rise,
+      .px-num,
+      .px-join .px-btn
+    ),
+  body:has(.px-sky[data-turning])
+    .px-header
+    :is(.px-brand, .px-nav > a.l, .px-find, .px-connect, .px-me, .px-mm-btn) {
+    transition:
+      color 1.2s ease,
+      background-color 1.2s ease,
+      border-color 1.2s ease,
+      box-shadow 1.2s ease,
+      text-shadow 1.2s ease;
+  }
 }
 .px-sky[data-dark] .px-sky-text h1,
 .px-sky[data-dark] .px-sky-text .px-num {

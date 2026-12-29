@@ -303,8 +303,10 @@
 }
 
 /* after sunset */
-.px-run :is(h2, p, b, .px-run-how) {
-  transition: color 0.6s;
+@media (prefers-reduced-motion: no-preference) {
+  .px-run :is(h2, p, b, .px-run-how) {
+    transition: color 0.6s;
+  }
 }
 .px-run[data-dark]
   :is(h2, .px-run-score b, .px-run-score .day, .px-run-score .new) {

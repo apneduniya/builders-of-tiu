@@ -131,3 +131,18 @@ test("under reduced motion only its face answers", () => {
     expect(pose.look).toBe("happy");
   }
 });
+
+test("the eyes keep their distance at every lean", () => {
+  const xs = (lean: number) => [
+    ...new Set(
+      [...cells(drawHeart({ ...REST, squash: 0.15, lean, dx: -1 }).eyes)].map(
+        (c) => +c.split(",")[0]!,
+      ),
+    ),
+  ];
+  for (const twentyfourth of [-6, -1, 1, 6]) {
+    const [l, r] = xs(twentyfourth / 24).sort((a, b) => a - b);
+    // 4 or 5, whichever is centred in a body of this width
+    expect(r! - l!).toBeGreaterThanOrEqual(4);
+  }
+});
