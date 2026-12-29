@@ -3818,7 +3818,7 @@ html[data-view="all"] .px-full {
   font: 500 11px var(--px-mono);
 }
 @media (hover: hover) {
-  .px-find:hover {
+  .px-find:not([aria-busy="true"]):hover {
     background: #f4f4f6;
     color: #111114;
   }

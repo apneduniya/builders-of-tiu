@@ -222,8 +222,8 @@ export function BoardToolbar({
 }: {
   board: BoardId;
   totals: Record<Show, number>;
-  yearOptions: string[];
-  deptOptions: string[];
+  yearOptions: Record<Show, string[]>;
+  deptOptions: Record<Show, string[]>;
 }) {
   const f = useFilters();
   const total = totals[f.show];
@@ -300,21 +300,21 @@ export function BoardToolbar({
             label={(v) => LEVEL_NAME[v as Level]}
             onToggle={(v) => toggle(f.levels, f.setLevels, v)}
           />
-          {yearOptions.length > 1 && (
+          {yearOptions[f.show].length > 1 && (
             <Options
               title="Year"
               name="year"
-              options={yearOptions}
+              options={yearOptions[f.show]}
               chosen={f.years}
               label={(v) => `${v} year`}
               onToggle={(v) => toggle(f.years, f.setYears, v)}
             />
           )}
-          {deptOptions.length > 1 && (
+          {deptOptions[f.show].length > 1 && (
             <Options
               title="Department"
               name="dept"
-              options={deptOptions}
+              options={deptOptions[f.show]}
               chosen={f.depts}
               label={(v) => v}
               onToggle={(v) => toggle(f.depts, f.setDepts, v)}
