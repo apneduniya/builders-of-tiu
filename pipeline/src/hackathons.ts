@@ -149,14 +149,19 @@ const DAY = 86_400_000;
 /** "REFRACT 1.0 Hackathon" on one site is "Refract 1.0" on the other. */
 const same = (h: Hackathon) => slugOf(h.name.replace(/\bhackathon\b/gi, ""));
 
-/** One list: Devfolio's row where both have a hackathon, and those that were listed and ended in the last half year. */
+/** Unstop's open list leaves a hackathon out once applications close, though it is still ahead. One that goes before that was called off. */
+const closedOnUnstop = (h: Hackathon, now: number) => h.source === "Unstop" && !!h.starts && !isOver(h, now) && Date.parse(h.applyBy ?? "") < now;
+
+/** One list: Devfolio's row where both have a hackathon, those we know of that no longer take applications, and those that ended
+ *  in the last half year. */
 export function together(devfolio: Hackathon[], unstop: Hackathon[], before: Hackathon[], now: number): Hackathon[] {
   const names = new Set(devfolio.map(same));
   const slugs = new Set(devfolio.map((h) => h.slug));
   const open = [...devfolio, ...unstop.filter((h) => !names.has(same(h)) && !slugs.has(h.slug))];
   const have = new Set(open.map((h) => h.slug));
   const past = before.filter((h) => !have.has(h.slug) && isOver(h, now) && now - Date.parse(h.ends ?? h.applyBy ?? "") < 180 * DAY);
-  return inOrder([...open, ...past]);
+  const closed = before.filter((h) => !have.has(h.slug) && !names.has(same(h)) && closedOnUnstop(h, now));
+  return inOrder([...open, ...closed, ...past]);
 }
 
 async function search(type: "application_open" | "upcoming"): Promise<unknown[]> {

@@ -1,4 +1,4 @@
-// When GitHub really got a commit (docs/SCORING.md, filter 11). The dates in a commit come from the computer that made it and
+// When GitHub really got a commit (docs/SCORING.md, filter 10). The dates in a commit come from the computer that made it and
 // anyone can write any date there; the time of a push is written down by GitHub. Pure, so every rule is tested.
 
 export type Push = {

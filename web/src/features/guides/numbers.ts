@@ -1,7 +1,11 @@
 import type { Person } from "@/lib/types";
 
 /** What /coding-at-tiu says in numbers, all counted from the same public data as the boards (pure, tested). */
-export function codingNumbers(people: Pick<Person, "gh" | "lc">[]) {
+export function codingNumbers(
+  everyone: Pick<Person, "gh" | "lc" | "elsewhere">[],
+) {
+  // some on the board study at another college (ADR 0013), and the page says it counts TIU
+  const people = everyone.filter((p) => !p.elsewhere);
   const gh = people.flatMap((p) => (p.gh ? [p.gh] : []));
   const lc = people.flatMap((p) => (p.lc ? [p.lc] : []));
   const live = gh.map((g) =>
