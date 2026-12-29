@@ -9,17 +9,22 @@ import { Avatar } from "@/components/site/avatar";
 import { PageDrawn } from "@/components/site/drawn";
 import { JsonLd } from "@/components/site/json-ld";
 import { NameMarks } from "@/components/site/name-marks";
+import { Notices } from "@/components/site/notice";
 import { ProjectLinks } from "@/features/profile/project-card";
 import { ProjectCover } from "@/features/profile/project-cover";
+import { Cheer, CheerCard, CheerWhy } from "@/features/projects/cheer";
+import { Comments } from "@/features/projects/comments";
 import { EditProject } from "@/features/projects/edit-project";
 import { ProjectShots } from "@/features/projects/project-shots";
 import { ProjectTile } from "@/features/projects/project-tile";
 import { asset } from "@/lib/base";
+import { CLAIMS } from "@/lib/claims";
 import { profile } from "@/lib/data";
 import { displayName, nf, plural } from "@/lib/format";
 import type { Crew } from "@/lib/profile";
 import { STACK } from "@/lib/stack-names";
 import { projectLd } from "@/lib/structured-data";
+import { talkAbout } from "@/lib/talk";
 import "@/features/projects/projects.css";
 
 // drawn when someone first asks for it, then kept until its maker's data changes (ADR 0015)
@@ -62,6 +67,7 @@ export default async function ProjectPage(props: Params) {
   if (!it) notFound();
   const { p, x } = it;
   const { repo, project, crew, next } = x;
+  const talk = await talkAbout(x.full);
   const [owner, name] = x.full.split("/") as [string, string];
   const rest = crew.length > CREW + 1 ? crew.length - CREW : 0;
   const { stack } = project;
@@ -72,13 +78,16 @@ export default async function ProjectPage(props: Params) {
     <>
       <PageDrawn {...it.drawn} />
       <JsonLd data={projectLd(p, x)} />
+      {CLAIMS && <Notices />}
       <section className="px-wrap px-hero solo">
         <div className="px-intro px-pj-intro">
           <h1>{x.title}</h1>
           <p className="px-lede">{x.does}</p>
           <ProjectLinks owner={owner} name={name} project={project}>
             <EditProject owner={p.id} repo={x.full} />
+            {CLAIMS && <Cheer repo={x.full} name={x.title} talk={talk} />}
           </ProjectLinks>
+          {CLAIMS && <CheerWhy repo={x.full} talk={talk} />}
         </div>
       </section>
       <div className="px-wrap">
@@ -105,6 +114,7 @@ export default async function ProjectPage(props: Params) {
                 {project.about ?? repo.description ?? x.does}
               </p>
             </section>
+            {CLAIMS && <Comments repo={x.full} maker={p.id} talk={talk} />}
           </div>
           <aside className="px-rail" aria-label={`About ${repo.name}`}>
             <section className="px-rcard">
@@ -140,6 +150,7 @@ export default async function ProjectPage(props: Params) {
                 </p>
               )}
             </section>
+            {CLAIMS && <CheerCard repo={x.full} talk={talk} />}
             {x.looking.length > 0 && (
               <section className="px-rcard">
                 <h2>Looking for</h2>

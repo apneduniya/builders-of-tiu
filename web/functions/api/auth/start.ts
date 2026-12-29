@@ -11,6 +11,14 @@ import {
 } from "../../../server/core";
 import { authorizeUrl, pkcePair } from "../../../server/upstream";
 
+/** Where they pressed it: the project form, the gallery or a project's page, and never anywhere else. */
+export const backTo = (to: string | null): string | undefined =>
+  to === "project"
+    ? "/projects/new/"
+    : to && /^\/(projects|u\/[a-z0-9-]{1,60}\/p\/[a-z0-9-]{1,140})\/$/.test(to)
+      ? to
+      : undefined;
+
 export const onRequestGet = async ({ request, env }: Ctx) => {
   if (!configured(env)) return redirect(request, "/claim/result/?r=closed");
   // per address, and a whole campus on one Wi-Fi is one address
@@ -35,8 +43,7 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
       u,
       mode,
       adult: q.get("adult") === "1",
-      // where they were going; only the one place that asks
-      add: q.get("to") === "project",
+      to: backTo(q.get("to")),
     },
     600,
   );

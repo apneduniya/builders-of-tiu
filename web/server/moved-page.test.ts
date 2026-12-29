@@ -4,9 +4,12 @@ import { afterEach, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { onRequestGet as callback } from "../functions/api/auth/callback";
+import { onRequestPost as cheer } from "../functions/api/cheer";
+import { onRequestDelete as takeAway } from "../functions/api/comments";
 import { onRequestGet, onRequestPatch } from "../functions/api/me";
 import { onRequestDelete } from "../functions/api/me/projects";
 import { onRequestPost as unclaim } from "../functions/api/me/unclaim";
+import { onRequestGet as talk } from "../functions/api/talk";
 import { type Ctx, type Env, sessionCookies, sign } from "./core";
 
 const SITE = "https://buildersof.example";
@@ -48,9 +51,15 @@ async function site() {
       batch: async (all: { now: () => unknown }[]) => all.map((s) => s.now()),
     },
     DATA: {
-      get: async () => ({
-        json: async () => ({ byNode: { G1: "alice-new" }, people: {} }),
-      }),
+      get: async (file: string) =>
+        file === "listed.json"
+          ? null
+          : {
+              json: async () => ({
+                byNode: { G1: "alice-new" },
+                people: { "alice-new": { name: "Alice New", avatar: true } },
+              }),
+            },
       list: async ({ prefix }: { prefix: string }) => ({
         objects: [...files]
           .filter((k) => k.startsWith(prefix))
@@ -90,7 +99,7 @@ async function site() {
   };
   const hint = (res: Response) =>
     res.headers.getSetCookie().find((c) => c.startsWith("bt_in="));
-  return { ask, redrawn, files, kept, others, hint };
+  return { ask, redrawn, files, kept, others, hint, db };
 }
 
 test("settings lead to the page they have now, and the browser learns which one is theirs", async () => {
@@ -121,7 +130,34 @@ test("unclaiming still deletes the pictures they added under the old name, and n
   const { ask, redrawn, files, others } = await site();
   await ask(unclaim, "/api/me/unclaim", { method: "POST" });
   expect([...files]).toEqual([others]);
-  expect(redrawn).toEqual([["owner:alice-new", "release", "profiles"]]);
+  expect(redrawn).toEqual([
+    ["owner:alice-new", "release", "profiles", "cheers"],
+  ]);
+});
+
+test("what they said and built is theirs under the name they have now", async () => {
+  const { ask, db } = await site();
+  db.run(
+    "INSERT INTO comments (id, repo, github_id, text, at) VALUES ('aaaaaaaaaaaaaaaa', 'alice/app', 'G1', 'Thanks', '1'), ('bbbbbbbbbbbbbbbb', 'alice/app', 'G9', 'Spam', '2')",
+  );
+  db.run(
+    "INSERT INTO claims (github_id, person_id, login, claimed_at, consent_version, adult_confirmed_at, updated_at) VALUES ('G9', 'other', 'other', '', 'c', '', '')",
+  );
+  const said = (await (await ask(talk, "/api/talk?repo=alice/app")).json()) as {
+    threads: { by: { id: string; name: string } }[];
+    you: object;
+  };
+  expect(said.threads.map((t) => t.by)).toMatchObject([
+    { id: "other" },
+    { id: "alice-new", name: "Alice New" },
+  ]);
+  expect(said.you).toMatchObject({ id: "alice-new", maker: true, crew: true });
+  // still the maker: no cheering their own, and anyone's comment on it can go
+  const own = { repo: "alice/app", on: true, note: null };
+  const init = { method: "POST", body: JSON.stringify(own) };
+  expect((await ask(cheer, "/api/cheer", init)).status).toBe(403);
+  const spam = "/api/comments?id=bbbbbbbbbbbbbbbb";
+  expect((await ask(takeAway, spam, { method: "DELETE" })).status).toBe(200);
 });
 
 test("signing in from the page they have now isn't a mismatch", async () => {

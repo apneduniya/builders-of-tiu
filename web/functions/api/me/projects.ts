@@ -17,6 +17,7 @@ import {
   MOST,
   REPO,
 } from "../../../../pipeline/src/submitted";
+import { talkTag } from "../../../../pipeline/src/talk";
 import {
   body,
   type ClaimRow,
@@ -38,6 +39,7 @@ import {
   shotFile,
   theirs,
 } from "../../../server/projects";
+import { moveTalk } from "../../../server/talk";
 import { projectIntro, projectSlug } from "../../../src/lib/picked";
 
 type Row = ProjectRow & { github_id: string };
@@ -276,13 +278,19 @@ export const onRequestPost = async ({
   const { c: still, rest: wrote } = await claimWith(
     env,
     s,
-    old ? [write, drop] : [write],
+    old
+      ? [write, ...moveTalk(env, old, full.toLowerCase(), c.github_id), drop]
+      : [write],
   );
   if (!still) return signedOut();
   if (!wrote[0]?.results.length) return bad("repo", TAKEN, 409);
   const at = await pageOf(env, c);
   // other people's project pages may lead to its old address
-  await redraw([`owner:${at}`, "release", ...(old ? ["profiles"] : [])]);
+  await redraw([
+    `owner:${at}`,
+    "release",
+    ...(old ? ["profiles", "cheers", talkTag(full)] : []),
+  ]);
   waitUntil(tidy(env, c).catch((e) => console.error("tidy", e)));
   // two of theirs can share a name, and which comes first is the page's business (lib/listings.ts): the gallery, then
   const name = full.split("/")[1]!;

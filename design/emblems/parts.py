@@ -37,6 +37,9 @@ none is ink, because the chosen switch is:
   shield     shield        safety
   note       music note    music and video
   tag        blank label   steel: a tag someone wrote themselves
+What people say with a cheer, beside the wrench (useful) and the palette (great design):
+  bulb       light bulb    clever idea
+  hand       raised hand   I'd like to help
 Edges use the darkest tone of the object's own colour, light from the top left (as the emblems).
 Near-black and white fills read CSS variables so a dark theme can swap them.
 Run: python3 -I parts.py  (writes web/src/components/pixel/parts-data.ts and parts.html)
@@ -355,6 +358,34 @@ PARTS = {
         ".OOWWWWO....",
         "...OOOOO....",
         "............",
+    ]),
+    "bulb": ({"O": "#7A4A00", "D": "#E09A00", "M": "#FFC93A", "L": "#FFE27A", "H": "#FFFBE0", "S": "#B4C0CC", "s": "#7E8B99"}, [
+        "....OOOO....",
+        "..OOHLLMOO..",
+        ".OHHLLLLMMO.",
+        ".OHLLLLLLMO.",
+        ".OLLLLLLMMO.",
+        ".OLLLLLLMDO.",
+        "..OLLLLMDO..",
+        "...OLLMDO...",
+        "...OSSSSO...",
+        "...OssssO...",
+        "...OSSSSO...",
+        "....OOOO....",
+    ]),
+    "hand": ({"O": "#7A4A00", "M": "#FFC93A", "D": "#E09A00", "S": "#2F5BEA"}, [
+        "....OOOOO...",
+        "..OOOMOMOOO.",
+        "..OMOMOMOMO.",
+        "..OMOMOMOMO.",
+        "OOOMOMOMOMO.",
+        "OMMOMMMMMMO.",
+        "OOMMMMMMMDO.",
+        ".OOMMMMMMDO.",
+        "..OMMMMMDDO.",
+        "...OMMMDDO..",
+        "...OSSSSSO..",
+        "...OOOOOOO..",
     ]),
     "terminal": ({"O": "#1D4468", "L": "#8CC3EC", "M": "#3B82C4", "D": "#2C6BA6", "W": "#FFFFFF", "R": "#FF7A6B", "Y": "#FFD84D"}, [
         "............",

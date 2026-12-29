@@ -7,7 +7,8 @@ import "./notice.css";
 type Notice = {
   /** one notice per thing: the next one about it takes its place instead of piling up */
   id: string;
-  tone: "ok" | "error";
+  /** "ask": something is needed from them first */
+  tone: "ok" | "error" | "ask";
   title: string;
   text: string;
   action?: { label: string; run: () => void };
@@ -24,7 +25,12 @@ export function notify({ id, tone, title, text, action }: Notice) {
     (key) => (
       <div className="px-notice" data-tone={tone}>
         <span className="mark">
-          <PixelSprite name={tone === "ok" ? "check" : "alert"} size={24} />
+          <PixelSprite
+            name={
+              ({ ok: "check", error: "alert", ask: "github" } as const)[tone]
+            }
+            size={24}
+          />
         </span>
         <div className="say">
           <b>{title}</b>

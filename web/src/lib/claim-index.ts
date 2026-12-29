@@ -1,4 +1,4 @@
-import type { BoardId, Person } from "./types";
+import type { BoardId, Level, Person } from "./types";
 
 /** What is listed about one person. */
 export type IndexPerson = {
@@ -11,6 +11,8 @@ export type IndexPerson = {
   /** the boards they are on, with their rank; null is resting. Missing in a list made before 28 Dec 2026 */
   boards?: Partial<Record<BoardId, number | null>>;
   claimed: boolean;
+  /** the level on their main board; missing in a list made before cheers (ADR 0019) */
+  level?: Level | null;
   privateWeeks: number;
   verifiedWeeks: number;
 };
@@ -35,6 +37,7 @@ export function claimIndexOf(people: Person[]) {
         ...(p.lc && { leetcode: p.lc.rank }),
       },
       claimed: p.claimed,
+      level: (p.gh ?? p.lc)?.level ?? null,
       privateWeeks: Number(
         detail.match(/(\d+) more weeks? with only private/)?.[1] ?? 0,
       ),

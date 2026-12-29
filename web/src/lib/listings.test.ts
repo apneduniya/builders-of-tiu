@@ -115,7 +115,7 @@ test("one the pipeline put up, until its maker says otherwise", () => {
   ]);
 });
 
-test("tags: ours in order, then people's own, however they spell them", () => {
+test("tags: most used first, and one of their own however they spell it", () => {
   const all = [
     entry({ repo: "a/1", kind: "other", tag: "Campus life" }),
     entry({ repo: "a/2", kind: "other", tag: "campus life" }),
@@ -128,8 +128,8 @@ test("tags: ours in order, then people's own, however they spell them", () => {
       t.n,
     ]),
   ).toEqual([
+    ["other", 2],
     ["tools", 1],
     ["fun", 1],
-    ["other", 2],
   ]);
 });

@@ -6,6 +6,8 @@ import type { Level } from "./types";
 /** A project as the gallery shows it, and nothing it doesn't: people's pages carry some too, and are redrawn when one changes. */
 export type Tile = {
   page: `/u/${string}/p/${string}`;
+  /** owner/name on GitHub */
+  repo: string;
   name: string;
   does: string;
   kind: Tag["kind"];
@@ -28,6 +30,7 @@ const NEW = 7 * 86_400_000;
 
 export const tileOf = ({
   page,
+  full,
   title,
   does,
   kind,
@@ -37,6 +40,7 @@ export const tileOf = ({
   person: p,
 }: Listing): Tile => ({
   page,
+  repo: full,
   name: title,
   does,
   kind,
@@ -85,7 +89,7 @@ export function moreLike(page: string, all: Tile[], n = 3): Tile[] {
     .map((x) => x.t);
 }
 
-/** The tags these have: ours in their own order, then the ones people wrote, most used first. */
+/** The tags these have, most used first, and ours before people's own when as many use them. */
 export function tagsOf(all: Tile[]): (Tag & { n: number })[] {
   const by = new Map<string, Tag & { n: number }>();
   for (const { kind, tag } of all) {
@@ -94,6 +98,6 @@ export function tagsOf(all: Tile[]): (Tag & { n: number })[] {
   }
   const order: string[] = [...Object.keys(PROJECT_KINDS), "other"];
   return [...by.values()].sort(
-    (a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.n - a.n,
+    (a, b) => b.n - a.n || order.indexOf(a.kind) - order.indexOf(b.kind),
   );
 }

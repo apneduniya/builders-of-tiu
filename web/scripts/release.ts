@@ -17,8 +17,10 @@ import { type Unsafe, withoutUnsafe } from "@pipeline/safe-links";
 import { type Intro, withIntros } from "@pipeline/submitted";
 import { S3Client } from "bun";
 import sharp from "sharp";
+import type { Listed } from "../server/talk";
 import { claimIndexOf } from "../src/lib/claim-index";
 import { frameOf } from "../src/lib/frame";
+import { listingsOf } from "../src/lib/listings";
 import { stampOf, stampsOf } from "../src/lib/profile";
 import type { Release } from "../src/lib/release";
 import { sharedStampsOf } from "../src/lib/shared-pages";
@@ -294,6 +296,26 @@ await Promise.all([
     JSON.stringify(claimIndexOf(snapshot.people)),
     "application/json",
     3,
+  ),
+  // which projects can be cheered and talked about, and who built them (server/talk.ts)
+  put(
+    "listed.json",
+    JSON.stringify({
+      projects: Object.fromEntries(
+        listingsOf(body).map((l) => [
+          l.full.toLowerCase(),
+          {
+            person: l.person.id,
+            crew: [
+              l.person.github,
+              ...(l.project.contributors ?? []).map((c) => c.login),
+            ].flatMap((x) => (x ? [x.toLowerCase()] : [])),
+          },
+        ]),
+      ),
+      gone: body.removed.flatMap((p) => p.match(/^\/u\/([^/]+)\/$/)?.[1] ?? []),
+    } satisfies Listed),
+    "application/json",
   ),
   // for the project form, which has no use for the rest of a release
   put(

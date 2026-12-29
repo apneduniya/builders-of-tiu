@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fixture } from "@pipeline/fixture";
 import type { Project } from "@pipeline/projects";
 import type { Submitted } from "@pipeline/submitted";
+import { NOBODY } from "@pipeline/talk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -197,7 +198,12 @@ test("the frame is the star count, how many people, and the maker's photo", () =
 
 // Where someone has no rank their profile has 0 for how many do, so their page may not say it.
 let it: object;
-const replaceData = () =>
+const replaceData = () => {
+  // nothing said about any project
+  mock.module("@/lib/talk", () => ({
+    talkAbout: async () => NOBODY,
+    cheerCounts: async () => new Map(),
+  }));
   mock.module("@/lib/data", () => ({
     profile: async () => it,
     wasRemoved: async () => false,
@@ -205,6 +211,7 @@ const replaceData = () =>
     shared: async () => null,
     hackathon: async () => null,
   }));
+};
 
 test("a page says how many are ranked only beside a rank", async () => {
   replaceData();

@@ -125,7 +125,7 @@ async function site() {
         "SELECT repo, github_id AS by, off, substr(added_at, 1, 10) AS at FROM projects ORDER BY repo",
       )
       .all();
-  return { ask, save, rows, has, redrawn };
+  return { ask, save, rows, has, redrawn, db };
 }
 
 const MOVED = { repo: "asha/new", by: "G1", off: 0, at: "2026-12-01" };
@@ -151,7 +151,30 @@ test.each([
     said: { page: "/u/asha/p/new/" },
   });
   expect(rows()).toEqual([MOVED]);
-  expect(redrawn).toEqual([["owner:asha", "release", "profiles"]]);
+  expect(redrawn).toEqual([
+    ["owner:asha", "release", "profiles", "cheers", "talk:asha/new"],
+  ]);
+});
+
+test("what people said about it goes along to its new name", async () => {
+  const { save, db, redrawn } = await site();
+  db.run(
+    "INSERT INTO cheers (repo, github_id, at) VALUES ('asha/old', 'G2', ''), ('asha/old', 'G3', ''), ('asha/new', 'G3', ''), ('team/app', 'G2', '')",
+  );
+  db.run(
+    "INSERT INTO comments (id, repo, github_id, text, at) VALUES ('c1', 'asha/old', 'G2', 'Good one', '')",
+  );
+  expect((await save("asha/old")).status).toBe(200);
+  const on = (table: string) =>
+    db
+      .query<{ who: string }, []>(
+        `SELECT github_id AS who FROM ${table} WHERE repo = 'asha/new' ORDER BY who`,
+      )
+      .all()
+      .map((r) => r.who);
+  // one cheer each, also from someone who found it under both names
+  expect([on("cheers"), on("comments")]).toEqual([["G2", "G3"], ["G2"]]);
+  expect(redrawn[0]).toContain("talk:asha/new");
 });
 
 test("one that is listed twice already becomes one again", async () => {

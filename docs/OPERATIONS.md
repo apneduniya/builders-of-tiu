@@ -93,6 +93,13 @@ The pages follow with the next release, a few minutes later. `off = 1` instead l
 - **Why something isn't there**: `data/private/picks.json` has the verdict on each. `bun src/pick.ts owner/name` in `pipeline/` reads one again. It uses the model proxy on this server (`CLIPROXY_KEY`); `PICK_MODEL` names another model.
 - **Links** are checked with Google before they are saved (Worker secret `SAFE_BROWSING_API_KEY`), and before every release.
 
+## Cheers and comments (ADR 0019)
+New and reported comments come by WhatsApp within five minutes; a reported one with its id. To take one down, answers and all:
+```sh
+cd web && bunx wrangler d1 execute builders-of-tiu --remote -c wrangler.site.jsonc --command "DELETE FROM comments WHERE id = '<id>' OR parent = '<id>'; DELETE FROM reports WHERE comment = '<id>'"
+```
+The page is drawn again when someone next comments there, or with the maker's next change; to have it at once, delete it on the page as its maker, or deploy.
+
 ## Visits, PostHog and search
 - **Visit counts** (whole site and each profile) are kept in D1 (`web/functions/api/visit.ts`). See them with `scripts/visits.sh`. Only the published `SITE_URL` counts, never dev, previews or tests.
 - **PostHog** is off until `NEXT_PUBLIC_POSTHOG_KEY=phc_...` is in `data/private/site.env`. It records every visit: pages, clicks, scroll depth, heatmaps and a replay (ADR 0013). In the PostHog project, turn on *Session replay* (nothing is recorded without it) and *Discard client IP data*. For an EU project, set `POSTHOG_HOST=https://eu.i.posthog.com` as a variable of the Worker.
