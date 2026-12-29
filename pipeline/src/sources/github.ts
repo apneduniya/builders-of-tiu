@@ -196,6 +196,9 @@ const PR = z.object({
   mergedAt: z.string().nullable().optional(),
   url: z.string().optional(),
   mergedBy: z.object({ login: z.string() }).nullable().optional(),
+  // the first 10 files it changed, to tell a README-only PR; missing in data fetched before 29 Dec 2026
+  changedFiles: z.number().optional(),
+  files: z.object({ nodes: z.array(z.object({ path: z.string() })) }).nullable().optional(),
   repository: z.object({
     nameWithOwner: z.string(),
     stargazerCount: z.number(),
@@ -430,14 +433,15 @@ export async function fetchRepos(login: string, id: string, names: string[]): Pr
 }
 
 export async function fetchMergedOutsidePRs(login: string): Promise<{ total: number; prs: PullRequest[] }> {
-  // public only, like the repos (OWN); up to 300 most recent, so a run of self-merged team PRs doesn't hide older PRs that others accepted
-  const q = `query($q:String!,$after:String){ search(query:$q, type:ISSUE, first:50, after:$after){ issueCount pageInfo{hasNextPage endCursor} nodes{ ... on PullRequest{
-    additions deletions title createdAt mergedAt url mergedBy{login}
+  // public only, like the repos (OWN); up to 300 most recent, so a run of self-merged team PRs doesn't hide older PRs that others accepted.
+  // 25 at a time: GitHub gives up (502) on 50 for the people with the most
+  const q = `query($q:String!,$after:String){ search(query:$q, type:ISSUE, first:25, after:$after){ issueCount pageInfo{hasNextPage endCursor} nodes{ ... on PullRequest{
+    additions deletions title createdAt mergedAt url mergedBy{login} changedFiles files(first:10){nodes{path}}
     repository{ nameWithOwner stargazerCount isPrivate owner{ login ... on User{createdAt} ... on Organization{createdAt} } } } } } }`;
   const prs: PullRequest[] = [];
   let total = 0;
   let after: string | null = null;
-  for (let page = 0; page < 6; page++) {
+  for (let page = 0; page < 12; page++) {
     const d: { search: { issueCount: number; pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: unknown[] } } = await gql(q, {
       q: `author:${login} is:pr is:merged is:public -user:${login}`,
       after,

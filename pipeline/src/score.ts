@@ -4,7 +4,7 @@ import { buildWeeks, provenDays, weekIndex } from "./activity";
 import type { Activity, GitHubUser, PullRequest, Repo } from "./sources/github";
 import type { LeetCodeData } from "./sources/leetcode";
 
-export const SCORING_VERSION = "0.5.4";
+export const SCORING_VERSION = "0.5.5";
 
 /**
  * BQ (Builder Quotient): points out of 100 read on a 10-point curve, so the number means what students expect
@@ -95,11 +95,20 @@ export function recency(r: Repo, now = Date.now()): 1 | 0.5 | 0.25 {
   return months <= 12 ? 1 : months <= 24 ? 0.5 : 0.25;
 }
 
+const README = /(^|\/)readme(([._-][\w-]+)*\.(md|mdx|markdown|rst|txt|adoc|org))?$/i;
+
+/** Every file it changed is a README. Without the list of files, the title has to tell. */
+function isReadmeOnly(pr: PullRequest): boolean {
+  const files = pr.files?.nodes;
+  if (!files?.length) return /^update readme/i.test(pr.title);
+  return (pr.changedFiles ?? files.length) <= files.length && files.every((f) => README.test(f.path));
+}
+
 export function isMeaningfulPR(pr: PullRequest): boolean {
   if (TRIVIAL_REPOS.has(pr.repository.nameWithOwner.toLowerCase())) return false;
   if (pr.additions + pr.deletions < 5) return false;
-  if (/^(fix(ed)? )?typo|^update readme|add(ed)? (my )?name/i.test(pr.title)) return false;
-  return true;
+  if (/^(fix(ed)? )?typo|add(ed)? (my )?name/i.test(pr.title)) return false;
+  return !isReadmeOnly(pr);
 }
 
 export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(), activity?: Activity): Score {

@@ -130,8 +130,8 @@ describe("only the repos that moved are asked about", () => {
     gh.push("r7");
     const { asked } = await again(last);
     expect([asked.counted, asked.read]).toEqual([["r7"], ["r7"]]);
-    // 4 pages of repos, 6 of PRs, and one each for profile, days, README, count, languages and commits
-    expect([full, questions(asked.kinds)]).toEqual([57, 16]);
+    // 4 pages of repos, 12 of PRs, and one each for profile, days, README, count, languages and commits
+    expect([full, questions(asked.kinds)]).toEqual([63, 22]);
   });
 });
 

@@ -94,6 +94,21 @@ describe("outside PRs", () => {
     expect(isMeaningfulPR(pr("sympy/sympy", 40, "Fix typo in docs"))).toBe(false);
     expect(isMeaningfulPR(pr("sympy/sympy", 40))).toBe(true);
   });
+  test("a PR that only changes READMEs doesn't count, whatever its title says", () => {
+    const changed = (title: string, paths: string[], changedFiles = paths.length) => isMeaningfulPR({ ...pr("sympy/sympy", 40, title), changedFiles, files: { nodes: paths.map((path) => ({ path })) } });
+    expect(changed("docs: rewrite the install steps", ["README.md"])).toBe(false);
+    expect(changed("Add Hindi translation", ["README.hi.md", "docs/readme.rst", "packages/a/README"])).toBe(false);
+    expect(changed("Update README and add retries", ["README.md", "src/retry.ts"])).toBe(true);
+    expect(changed("Improve the docs", ["docs/guide.md"])).toBe(true);
+    expect(changed("Parse READMEs", ["src/readme.ts", "src/readme-media.ts"])).toBe(true);
+    // more files than were listed: the rest may be code
+    expect(changed("Translate", Array.from({ length: 10 }, (_, i) => `docs/${i}/README.md`), 11)).toBe(true);
+  });
+  test("without the list of files, the title tells", () => {
+    expect(isMeaningfulPR(pr("sympy/sympy", 40, "Update README.md"))).toBe(false);
+    expect(isMeaningfulPR({ ...pr("sympy/sympy", 40, "Update README.md"), files: null })).toBe(false);
+    expect(isMeaningfulPR({ ...pr("sympy/sympy", 40), files: null })).toBe(true);
+  });
   test("PRs into a famous repo beat PRs into a friend's repo", () => {
     const u = user([]);
     const famous = githubScore(u, [pr("sympy/sympy", 50)], NOW).parts.find((p) => p.key === "outside")!.points;
