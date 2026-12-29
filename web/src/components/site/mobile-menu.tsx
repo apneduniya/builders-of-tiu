@@ -10,6 +10,7 @@ import { useFeedNews } from "@/hooks/use-feed-news";
 import { useSessionId } from "@/hooks/use-session";
 import { CLAIMS } from "@/lib/claims";
 import { REPO } from "@/lib/stars";
+import { belongsTo } from "./nav-links";
 import { type RowIcon, SpriteIcon } from "./sprite";
 import { Star } from "./star-link";
 import "./mobile-menu.css";
@@ -76,8 +77,7 @@ export function MobileMenu({ stars }: { stars: string | null }) {
                 href={it.href}
                 className="px-mm-a"
                 aria-current={
-                  path === it.href ||
-                  (it.href === "/hackathons" && path.startsWith("/hackathons/"))
+                  path === it.href || belongsTo(it.href, path)
                     ? "page"
                     : undefined
                 }

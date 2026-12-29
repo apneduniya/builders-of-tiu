@@ -58,7 +58,9 @@ export function stackOf(files: Files, topics: string[], lang: string | null): st
         for (const h of hides ?? []) hidden.add(h);
       }
   }
-  const py = new Set((files.python ?? []).flatMap((t) => (t ?? "").toLowerCase().match(/^[\s"']*([a-z0-9_-]+)/gm) ?? []).map((l) => l.replace(/[\s"']/g, "").replace(/_/g, "-")));
+  // a package a line, or all of them on one: dependencies = ["fastapi>=0.1", "torch"]
+  const listed = (t: string) => [...(t.match(/^[\s"']*([a-z0-9_-]+)/gm) ?? []), ...[...t.matchAll(/^\s*dependencies\s*=\s*\[(.*)\]/gm)].flatMap((m) => m[1]!.match(/["'][a-z0-9_-]+/g) ?? [])];
+  const py = new Set((files.python ?? []).flatMap((t) => listed((t ?? "").toLowerCase())).map((l) => l.replace(/[\s"']/g, "").replace(/_/g, "-")));
   for (const [logo, names] of PY) if (names.some((n) => py.has(n))) found.add(logo);
   if (files.pubspec && /\bflutter:/.test(files.pubspec)) {
     found.add("flutter");

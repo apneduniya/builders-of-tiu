@@ -16,7 +16,7 @@ import { demoVideo, readmeAbout, readmeImages, readmeLive } from "./readme-media
 import { safeBrowser } from "./safe-browser";
 import type { Snapshot } from "./schema";
 import { gql } from "./sources/github";
-import { type Entry, type Intro, isOff } from "./submitted";
+import { cleanLink, type Entry, type Intro, isOff } from "./submitted";
 import { stackOf } from "./stack";
 
 export type Project = {
@@ -127,6 +127,9 @@ export function toLookAt(people: Snapshot["people"], added: Entry[]): Look[] {
 /** Never looked at, or its maker has given another address since. */
 export const unseen = (x: Look, old: Record<string, Project>) => !old[x.key] || (!!x.asked && old[x.key]!.asked !== x.asked);
 
+/** The address to look at. One typed with http:// or without either is tried at https://, and one that isn't an address is left alone. */
+export const siteOf = (homepage: string | null): string | null => (homepage?.startsWith("https://") && URL.canParse(homepage) ? homepage : cleanLink(homepage));
+
 /** Each project is looked at once a week, the ones never looked at first. */
 export const dueNow = <T extends { key: string }>(all: T[], old: Record<string, Pick<Project, "checkedAt">>, now: number, most = Infinity): T[] =>
   all
@@ -177,7 +180,7 @@ if (import.meta.main) {
     const name = `${key.toLowerCase().replace("/", "--").replace(/[^a-z0-9_-]+/g, "-")}.webp`;
     const file = join(DIR, name);
     const demo = demoVideo(md);
-    let live = r.homepage ?? readmeLive(md, r.name);
+    let live = siteOf(r.homepage) ?? readmeLive(md, r.name);
     let shotOf: Project["shotOf"] = null;
     if (live) {
       const s = await shoot(browser, live, file);

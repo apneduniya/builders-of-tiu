@@ -156,6 +156,6 @@ export const onRequestPatch = async (ctx: Ctx) => {
   const fresh = saved?.results[0] as ClaimRow | undefined;
   // they unclaimed in another tab meanwhile, so nothing was saved
   if (!fresh) return signedOut();
-  await ctx.redraw(pagesFor(p, page));
+  await ctx.redraw(pagesFor(page));
   return answer(request, fresh, page, others);
 };

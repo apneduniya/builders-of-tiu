@@ -37,6 +37,7 @@ const TINT: Record<string, string> = {
   typescript: "#3178c6",
   vuejs: "#41b883",
 };
+TINT.flutter = TINT.dart; // it stands in for the language (pipeline/src/stack.ts)
 const FOLDER = "#d99a2b";
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -82,7 +83,8 @@ export function ProjectCover({
   name: string;
   stack: string[];
 }) {
-  const lang = stack.at(-1);
+  // the language comes last, unless what is built on it says it already
+  const lang = stack.findLast((k) => TINT[k]) ?? stack.at(-1);
   const [far, near] = hills(name);
   return (
     <div

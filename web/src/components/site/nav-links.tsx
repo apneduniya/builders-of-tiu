@@ -18,6 +18,11 @@ const PROJECT = /^\/u\/[^/]+\/p\//;
 /** A single hackathon's page stands under /hackathons/, and belongs to Hackathons. */
 const HACKATHON = /^\/hackathons\//;
 
+/** A page that stands under another address, but belongs to this link. */
+export const belongsTo = (href: string, path: string) =>
+  (href === "/projects" && PROJECT.test(path)) ||
+  (href === "/hackathons" && HACKATHON.test(path));
+
 /** Marks the page you're on. The static export serves paths with a trailing slash, so compare without it. */
 export function NavLinks() {
   const path = (usePathname() ?? "/").replace(/\/$/, "") || "/";
@@ -25,11 +30,7 @@ export function NavLinks() {
   const news = useFeedNews();
   return LINKS.map(([href, label]) => {
     const here =
-      href === "/"
-        ? BOARDS.has(path)
-        : path === href ||
-          (href === "/projects" && PROJECT.test(path)) ||
-          (href === "/hackathons" && HACKATHON.test(path));
+      href === "/" ? BOARDS.has(path) : path === href || belongsTo(href, path);
     return (
       <Link
         key={href}

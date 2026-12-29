@@ -205,7 +205,7 @@ describe("what it answers", () => {
         homepage: "https://two.vercel.app/",
       },
     ]);
-    expect(redrawn.map((r) => r.tags)).toEqual([["owner:alice"]]);
+    expect(redrawn.map((r) => r.tags)).toEqual([["owner:alice", "release"]]);
     // back to the site's own choice
     expect((await ask({ pins: [] })).me).toEqual(ALICE);
     expect(cards()).toBeNull();

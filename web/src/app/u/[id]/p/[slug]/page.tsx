@@ -1,3 +1,4 @@
+import { LANG } from "@pipeline/stack";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -34,6 +35,10 @@ async function find({ params }: Params) {
   return it && x ? { p: it.p, drawn: it.drawn, x } : null;
 }
 
+/** With its full stop, which few descriptions on GitHub have. */
+const sentence = (s: string) =>
+  /[.!?…।]$/.test(s.trim()) ? s : `${s.trim()}.`;
+
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const it = await find(props);
   if (!it) return {};
@@ -42,7 +47,7 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
   const built = x.project.stack.map((k) => STACK[k] ?? k).join(", ");
   return {
     title: `${x.title} by ${name}`,
-    description: `${x.added ? `${x.does}.` : (x.repo.description ?? x.does)} Made by ${name}, Techno India University${built ? `, with ${built}` : ""}.`,
+    description: `${sentence(x.added ? x.does : (x.repo.description ?? x.does))} Made by ${name}, Techno India University${built ? `, with ${built}` : ""}.`,
     // nothing to try any more: the page stays for whoever has the link
     robots: x.project.live ? undefined : { index: false },
   };
@@ -59,6 +64,9 @@ export default async function ProjectPage(props: Params) {
   const { repo, project, crew, next } = x;
   const [owner, name] = x.full.split("/") as [string, string];
   const rest = crew.length > CREW + 1 ? crew.length - CREW : 0;
+  const { stack } = project;
+  // a language we have no logo for isn't in the stack
+  const lang = repo.lang && !LANG[repo.lang] ? repo.lang : null;
   const commits = crew.reduce((sum, c) => sum + c.commits, 0);
   return (
     <>
@@ -88,7 +96,7 @@ export default async function ProjectPage(props: Params) {
                 }
               />
             ) : (
-              <ProjectCover name={x.title} stack={project.stack} />
+              <ProjectCover name={x.title} stack={stack} />
             )}
             <section className="px-sec" aria-labelledby="about-title">
               <h2 id="about-title">About</h2>
@@ -108,7 +116,10 @@ export default async function ProjectPage(props: Params) {
                     c={c}
                     sub={
                       crew.length > 1
-                        ? plural(c.commits, "commit")
+                        ? // the maker, when their commits aren't linked to their account
+                          c.commits > 0
+                          ? plural(c.commits, "commit")
+                          : "Maker"
                         : [p.year && `${p.year} year`, "TIU"]
                             .filter(Boolean)
                             .join(", ")
@@ -149,41 +160,46 @@ export default async function ProjectPage(props: Params) {
                 </p>
               </section>
             )}
-            <section className="px-rcard">
-              <h2>Built with</h2>
-              {project.stack.length > 0 && (
-                <ul className="px-pj-stack">
-                  {project.stack.map((k) => (
-                    <li key={k}>
-                      {/* biome-ignore lint/performance/noImgElement: a small static SVG */}
-                      <img
-                        src={asset(`/stack/${k}.svg`)}
-                        alt=""
-                        width={20}
-                        height={20}
-                      />
-                      {STACK[k] ?? k}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {commits > 0 && (
-                <ul className="px-pj-nums">
-                  <li>
-                    <PixelSprite name="commit" size={18} />
-                    <b>{nf.format(commits)}</b>
-                    <span>{commits === 1 ? "commit" : "commits"}</span>
-                  </li>
-                  {repo.stars > 0 && (
-                    <li>
-                      <PartIcon part="impact" size={18} />
-                      <b>{nf.format(repo.stars)}</b>
-                      <span>{repo.stars === 1 ? "star" : "stars"}</span>
-                    </li>
-                  )}
-                </ul>
-              )}
-            </section>
+            {(stack.length > 0 || lang || commits > 0 || repo.stars > 0) && (
+              <section className="px-rcard">
+                <h2>Built with</h2>
+                {(stack.length > 0 || lang) && (
+                  <ul className="px-pj-stack">
+                    {stack.map((k) => (
+                      <li key={k}>
+                        {/* biome-ignore lint/performance/noImgElement: a small static SVG */}
+                        <img
+                          src={asset(`/stack/${k}.svg`)}
+                          alt=""
+                          width={20}
+                          height={20}
+                        />
+                        {STACK[k] ?? k}
+                      </li>
+                    ))}
+                    {lang && <li>{lang}</li>}
+                  </ul>
+                )}
+                {(commits > 0 || repo.stars > 0) && (
+                  <ul className="px-pj-nums">
+                    {commits > 0 && (
+                      <li>
+                        <PixelSprite name="commit" size={18} />
+                        <b>{nf.format(commits)}</b>
+                        <span>{commits === 1 ? "commit" : "commits"}</span>
+                      </li>
+                    )}
+                    {repo.stars > 0 && (
+                      <li>
+                        <PartIcon part="impact" size={18} />
+                        <b>{nf.format(repo.stars)}</b>
+                        <span>{repo.stars === 1 ? "star" : "stars"}</span>
+                      </li>
+                    )}
+                  </ul>
+                )}
+              </section>
+            )}
           </aside>
         </div>
         {next.length > 0 && (
