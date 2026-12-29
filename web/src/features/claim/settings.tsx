@@ -33,6 +33,7 @@ type OnChange = (patch: Partial<Me>) => void;
 export function Settings() {
   const client = useQueryClient();
   const router = useRouter();
+  const app = useSearchParams().get("app");
   const { data: me, isPending, isFetching, refetch } = useQuery(meQuery);
   // only the name, photo and counts: settings still open when this can't load. The header has asked already (account.tsx)
   const listed = useQuery({
@@ -91,6 +92,11 @@ export function Settings() {
     return (
       <SceneCard scene="river" seed={3}>
         <h1>Manage your profile</h1>
+        {app === "signin" && (
+          <p role="alert" className="text-destructive">
+            {APP_NOTICE.signin!.text}
+          </p>
+        )}
         <p className="lead">
           Connect your GitHub to edit your profile. If you haven&apos;t claimed
           it yet, or you aren&apos;t on the board, this gets you there too.
@@ -715,7 +721,10 @@ const APP_NOTICE: Record<string, { tone: "ok" | "error"; text: string }> = {
     tone: "error",
     text: "That install isn't on your own GitHub account, so we didn't use it. Install it on your personal account.",
   },
-  signin: { tone: "error", text: "Sign in again, then connect the app." },
+  signin: {
+    tone: "error",
+    text: "You were signed out, so the app isn't connected yet. Connect GitHub, then choose your repos again.",
+  },
   error: {
     tone: "error",
     text: "We couldn't check the install with GitHub. Try again in a minute.",

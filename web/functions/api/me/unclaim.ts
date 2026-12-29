@@ -20,8 +20,11 @@ export const onRequestPost = async ({
     return error("origin", 403, "Use the button on the site.");
   const c = await currentClaim(env, request);
   if (!c) return error("signed-out", 401, "Sign in again to unclaim.");
-  if (c.app_installation_id && appConfigured(env))
-    waitUntil(uninstall(env, c.app_installation_id));
+  // leaving never waits for GitHub to be well: they are told when the app is left for them to remove
+  const appLeft =
+    !!c.app_installation_id &&
+    appConfigured(env) &&
+    !(await uninstall(env, c.app_installation_id));
   await env.DB.batch([
     env.DB.prepare("DELETE FROM claims WHERE github_id = ?1").bind(c.github_id),
     env.DB.prepare("DELETE FROM lc_challenges WHERE github_id = ?1").bind(
@@ -47,5 +50,5 @@ export const onRequestPost = async ({
     }),
   );
   await redraw([`owner:${await pageOf(env, c)}`, "release", "profiles"]);
-  return json({ ok: true }, 200, signOutCookies(request));
+  return json({ ok: true, appLeft }, 200, signOutCookies(request));
 };

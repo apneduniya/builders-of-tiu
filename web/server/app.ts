@@ -47,14 +47,28 @@ export async function installationAccount(
   return d.account ?? null;
 }
 
-export async function uninstall(env: Env, id: number): Promise<void> {
-  await fetch(new URL(`/app/installations/${id}`, api(env)), {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${await appJwt(env)}`,
-      Accept: "application/vnd.github+json",
-      "User-Agent": UA,
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-  }).catch(() => undefined);
+/** Takes the app off someone's account. False when it may still be there: GitHub didn't answer, twice. */
+export async function uninstall(env: Env, id: number): Promise<boolean> {
+  let why = "";
+  for (let tries = 0; tries < 2; tries++) {
+    try {
+      const res = await fetch(new URL(`/app/installations/${id}`, api(env)), {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${await appJwt(env)}`,
+          Accept: "application/vnd.github+json",
+          "User-Agent": UA,
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        signal: AbortSignal.timeout(5_000),
+      });
+      // 404: they had removed it on GitHub themselves
+      if (res.ok || res.status === 404) return true;
+      why = String(res.status);
+    } catch (e) {
+      why = (e as Error).message;
+    }
+  }
+  console.error("uninstall", why);
+  return false;
 }

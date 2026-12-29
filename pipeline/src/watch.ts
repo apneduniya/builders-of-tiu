@@ -19,7 +19,7 @@ import type { PersonRaw } from "./fetch";
 import { sql } from "./lib/d1";
 import { FIRST, Line, onlyMoved, seen, type Task } from "./line";
 import { paths, readJson, writeJson } from "./lib/paths";
-import { gate } from "./lib/pool";
+import { beside, gate } from "./lib/pool";
 import { type Asked, Pace, trouble } from "./pace";
 import type { Unsafe } from "./safe-links";
 import { ShortFetches } from "./short";
@@ -27,7 +27,7 @@ import { ShortFetches } from "./short";
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
-const EVERY = { claims: 5 * SECOND, ready: 2 * MINUTE, look: 2 * MINUTE, codes: 5 * MINUTE, stars: 10 * MINUTE, oldest: 3 * MINUTE, projects: 30 * MINUTE, day: 24 * HOUR };
+const EVERY = { claims: 5 * SECOND, ready: 2 * MINUTE, look: 2 * MINUTE, codes: 5 * MINUTE, stars: 10 * MINUTE, oldest: 3 * MINUTE, projects: 30 * MINUTE, private: HOUR, day: 24 * HOUR };
 /** People fetched in one go: few, so someone who has just joined never waits behind many. */
 const BATCH = 6;
 /** A few usually take under a minute: after this they go one by one (line.ts). One huge account alone may take longer,
@@ -190,7 +190,6 @@ async function work(s: State, claims: string) {
   if (asked) {
     const out = await step(["bun", "src/claims-sync.ts"]);
     for (const k of out.match(/^only=(.*)$/m)?.[1]?.split(",") ?? []) if (k) line.add(k, { why: "claims" });
-    await step(["bun", "src/private-work.ts"]).catch((e) => log((e as Error).message));
   }
   // Someone who changed a setting is waiting for it, so they go on their own (line.ts), and GitHub isn't asked again about
   // people we have its answer for (fetch.ts): linking LeetCode takes seconds, asking about 158 repos half a minute.
@@ -250,6 +249,8 @@ async function main() {
         picturing = null;
       });
   };
+  /** Weeks of private work: GitHub can take a while to count them, and nobody's setting waits for that. */
+  const countPrivate = beside(() => step(["bun", "src/private-work.ts"]).then(() => (poked = true), (e) => log((e as Error).message)));
   let readying: Promise<unknown> | null = null;
   /** Has the profiles that changed drawn before anyone asks for them: a few after a release, everyone after a deploy. */
   const ready = () => {
@@ -285,6 +286,7 @@ async function main() {
         void newDay().then(() => (poked = true), (e) => log((e as Error).message));
       }
       if (!readying && due("ready")) ready();
+      if (due("private")) countPrivate();
       if (!picturing && due("projects")) picture("--most", String(PROJECTS));
       const claims = await claimsMark();
       // the queue is otherwise empty, so this is the time for whoever was asked about longest ago
@@ -298,7 +300,10 @@ async function main() {
       if (claims !== s.claims || line.size || s.owed || !s.live) {
         const asked = await work(s, claims);
         // pictures of projects someone just picked follow with the next release
-        if (asked) picture("--new");
+        if (asked) {
+          picture("--new");
+          countPrivate();
+        }
         ready();
       }
       failing = 0;

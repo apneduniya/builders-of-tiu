@@ -30,3 +30,23 @@ export function gate(n: number) {
     }
   };
 }
+
+/** Something that goes on beside the rest, once at a time. Asked for again meanwhile, it runs once more when it is done. */
+export function beside<A extends unknown[]>(run: (...with_: A) => Promise<unknown>) {
+  let going = false;
+  let next: A | null = null;
+  const go = (...with_: A): void => {
+    if (going) {
+      next = with_;
+      return;
+    }
+    going = true;
+    void run(...with_).catch(() => {}).then(() => {
+      going = false;
+      const again = next;
+      next = null;
+      if (again) go(...again);
+    });
+  };
+  return go;
+}
