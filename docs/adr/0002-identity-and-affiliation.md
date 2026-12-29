@@ -25,6 +25,7 @@ Affiliation (is this person at TIU):
 | Member or contributor of a TIU organisation on GitHub | high |
 | On a private candidate list Adarsh has checked and marked confirmed | high |
 | Joined by connecting that GitHub account and saying so (ADR 0012, 23 Dec 2026) | high; Adarsh's `reject_tiu` wins |
+| Their profile said so when we fetched it before, and no longer does (29 Dec 2026) | as it was: people leave the board by hand, not by editing a bio |
 | Only on a private candidate list, with no public signal | medium: not published |
 
 Private candidate lists (git-ignored, in `data/private/`) only **suggest** usernames to check, unless Adarsh has checked an entry and marked it confirmed (`tiu: true` in the seed file). Nothing from a private list is ever published: the public row comes from the person's own GitHub and LeetCode.

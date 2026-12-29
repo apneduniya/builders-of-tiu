@@ -32,7 +32,7 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const claim = (o = {}) => ({ github_id: "U_ann", person_id: "ann", login: "ann", class_of: null, dept: null, linkedin: null, leetcode: null, leetcode_verified_at: null, hidden: 0, claimed_at: ago(900), ...o });
-const github = (hours: number, bio = "had") => ({ user: { id: "U_ann", login: "ann", bio, repositories: { nodes: [{ name: "one" }] } }, prs: [], prTotal: 0, activity: { repos: [] }, readmeLinks: { leetcode: [], linkedin: [] }, fetchedAt: ago(hours) });
+const github = (hours: number, bio = "had") => ({ user: { id: "U_ann", login: "ann", bio, organizations: { nodes: [] }, repositories: { nodes: [{ name: "one" }] } }, prs: [], prTotal: 0, activity: { repos: [] }, readmeLinks: { leetcode: [], linkedin: [] }, fetchedAt: ago(hours) });
 
 /** What GitHub was asked, and what we have of them afterwards. */
 async function run(has: object | null, o: { claim?: object; joins?: object[]; env?: Record<string, string> } = {}) {
