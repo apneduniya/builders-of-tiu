@@ -92,8 +92,9 @@ function lastFetch(g: PersonRaw["github"], now = Date.now()): LastFetch | undefi
  * Everything we ask GitHub about one person. Throws when GitHub doesn't answer, NotFound when the account is gone.
  * With `last`, what we have of them, the result is the same but only the repos that moved are read again. What a push doesn't
  * show (another default branch, a commit that became theirs later) waits for the next fetch without it.
+ * `known`, what we have of them too, stands in for a README that can't be read.
  */
-export async function fetchGitHub(login: string, last?: PersonRaw["github"]): Promise<NonNullable<PersonRaw["github"]>> {
+export async function fetchGitHub(login: string, last?: PersonRaw["github"], known = last): Promise<NonNullable<PersonRaw["github"]>> {
   // nothing here waits for what it doesn't need: a big account takes GitHub a while in every one of these
   const merged = fetchMergedOutsidePRs(login);
   merged.catch(() => {}); // thrown below, unless the account is gone: then that is what went wrong
@@ -109,7 +110,7 @@ export async function fetchGitHub(login: string, last?: PersonRaw["github"]): Pr
     again = await opening;
   }
   const { user: listed, counted } = again ?? (await openUser(login));
-  const [user, { prs, total }, readme, activity] = await Promise.all([
+  const [user, { prs, total }, read, activity] = await Promise.all([
     counted,
     merged,
     fetchProfileReadme(listed.login),
@@ -118,6 +119,10 @@ export async function fetchGitHub(login: string, last?: PersonRaw["github"]): Pr
       return undefined;
     }),
   ]);
+  // not from an account that had their username before
+  const had = read === null && known?.user.id === user.id ? known : undefined;
+  if (read === null) console.error(`readme ${listed.login}: couldn't be read${had ? ", kept as it was" : ""}`);
+  const readme = read ?? had?.readme ?? "";
   const text = [user.bio, user.websiteUrl, readme, ...user.socialAccounts.nodes.map((s) => s.url)].join("\n");
   const fetchedAt = new Date().toISOString();
   return {
@@ -126,7 +131,11 @@ export async function fetchGitHub(login: string, last?: PersonRaw["github"]): Pr
     prTotal: total,
     activity,
     readme: readme.slice(0, 4_000),
-    readmeLinks: { leetcode: findLeetCodeUsernames(text), linkedin: findLinkedIn(text) },
+    // only the start of a README is kept, so its links are kept too
+    readmeLinks: {
+      leetcode: [...new Set([...(had?.readmeLinks.leetcode ?? []), ...findLeetCodeUsernames(text)])],
+      linkedin: [...new Set([...(had?.readmeLinks.linkedin ?? []), ...findLinkedIn(text)])],
+    },
     fetchedAt,
     fullAt: again ? last!.fullAt : fetchedAt,
   };
@@ -137,7 +146,7 @@ const isFull = (g: PersonRaw["github"]) => g?.fullAt === g?.fetchedAt;
 
 /** One person, for the watcher. `moved`: only what moved is asked for, as long as that is right (short.ts). */
 export async function fetchChecked(login: string, key: string, last: PersonRaw["github"], moved: boolean, short: ShortFetches): Promise<NonNullable<PersonRaw["github"]>> {
-  const got = await fetchGitHub(login, moved && short.allowed(key) ? last : undefined);
+  const got = await fetchGitHub(login, moved && short.allowed(key) ? last : undefined, last);
   if (isFull(got)) {
     const was = isFull(last) ? undefined : lastFetch(last);
     if (was && got.activity) short.found(key, checkKept(was, got as LastFetch), false);
@@ -146,7 +155,7 @@ export async function fetchChecked(login: string, key: string, last: PersonRaw["
   if (!short.due(key)) return got;
   let best = got;
   const check = async () => {
-    const full = await fetchGitHub(login);
+    const full = await fetchGitHub(login, undefined, last);
     if (full.activity) best = full;
     if (!full.activity || !got.activity) throw new Error("no days of work");
     if (!missed(got as LastFetch, full as LastFetch).length) return [];
