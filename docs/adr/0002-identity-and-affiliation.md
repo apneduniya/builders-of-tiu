@@ -22,7 +22,8 @@ Affiliation (is this person at TIU):
 |---|---|
 | Manual confirmation | certain |
 | GitHub bio or company, or LeetCode school, names Techno India University or TIU, Kolkata | high |
-| Member or contributor of a TIU organisation on GitHub | high |
+| Public member of a TIU organisation on GitHub | high |
+| Has commits in a TIU organisation's repo, and nothing else says TIU | a candidate, not listed: anyone can contribute to a public repo (30 Dec 2026) |
 | On a private candidate list Adarsh has checked and marked confirmed | high |
 | Joined by connecting that GitHub account and saying so (ADR 0012, 23 Dec 2026) | high; Adarsh's `reject_tiu` wins |
 | Their profile said so when we fetched it before, and no longer does (29 Dec 2026) | as it was: people leave the board by hand, not by editing a bio |

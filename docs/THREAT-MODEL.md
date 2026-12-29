@@ -41,7 +41,7 @@ Trust boundaries: (a) external APIs → pipeline, (b) private store → public s
 | Repo descriptions, names and bios render as HTML | React text only; no `dangerouslySetInnerHTML`; outbound links built from usernames, never from free text | build |
 | Third-party scripts | None loaded from other sites. Analytics is bundled and sent through our own address (3e); fonts self-hosted via `next/font` | build |
 | Clickjacking / sniffing | `_headers` on the host: CSP `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` | build |
-| Rank history reveals who was suppressed | History files hold ids and ranks only; suppressed ids are deleted from every history file on the next run | build |
+| Rank history reveals who was suppressed | History files hold ids and ranks only; suppressed ids are deleted from every history file on the next run, and from the private daily state behind the feed (levels, solved counts, starred repos) | build |
 | Going public publishes students' names | Deploy only after Adarsh approves host and domain; private review first (PRD riskiest assumption) | open |
 
 ## 3c. Delta for confirmed seeds and portfolio links (18 Dec 2026)
