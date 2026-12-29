@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy, LoaderCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -29,6 +29,16 @@ export function LeetCodeDialog({
   const [busy, setBusy] = useState<"code" | "check" | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [copied, setCopied] = useState(false);
+  // Told to the page once this is closed: its tile has no place for this dialog any more, and would take the good news with it
+  const linked = useRef<Partial<Me> | null>(null);
+  const tell = useRef(onChange);
+  tell.current = onChange;
+  const pass = () => {
+    if (linked.current) tell.current(linked.current);
+    linked.current = null;
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the page is left before that
+  useEffect(() => pass, []);
 
   const getCode = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,16 +67,19 @@ export function LeetCodeDialog({
     }>("/api/me/leetcode/verify", { method: "POST" }).catch(() => null);
     setBusy(null);
     if (r?.ok && r.data.status === "verified") {
-      onChange({
+      linked.current = {
         leetcode: r.data.leetcode!,
         leetcodeVerifiedAt: r.data.leetcodeVerifiedAt!,
         challenge: null,
-      });
+      };
       setMsg({
         tone: "ok",
         text: "Linked. You can delete the code from your LeetCode summary now.",
       });
-      setTimeout(() => setOpen(false), 1400);
+      setTimeout(() => {
+        setOpen(false);
+        pass();
+      }, 1400);
     } else if (r?.status === 202) {
       onChange({ challenge: ch ? { ...ch, queued: true } : null });
       setMsg({
@@ -100,7 +113,9 @@ export function LeetCodeDialog({
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (!o) setMsg(null);
+        if (o) return;
+        setMsg(null);
+        pass();
       }}
     >
       <DialogTrigger asChild>
@@ -200,15 +215,18 @@ export function LeetCodeDialog({
           <button
             type="button"
             className="px-btn"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false);
+              pass();
+            }}
           >
-            Cancel
+            {msg?.tone === "ok" ? "Done" : "Cancel"}
           </button>
           <button
             type="button"
             className="px-btn dark"
             onClick={check}
-            disabled={!ch || busy !== null}
+            disabled={!ch || busy !== null || msg?.tone === "ok"}
           >
             {busy === "check" && (
               <LoaderCircle

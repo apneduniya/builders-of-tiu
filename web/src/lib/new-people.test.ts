@@ -57,10 +57,10 @@ test("search agrees with the board", () => {
   const got = searchWithNew(list, [person("new", 2, 85)]);
   expect(got.map((e) => [e.id, e.gh])).toEqual([
     ["a", 1],
+    ["new", 2],
     ["b", 3],
     ["c", 4],
     ["rest", null],
-    ["new", 2],
   ]);
 });
 

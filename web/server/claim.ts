@@ -48,7 +48,7 @@ export async function createClaim(
   const saved = await env.DB.batch<ClaimRow>([
     env.DB.prepare(
       `INSERT INTO claims (github_id, person_id, login, claimed_at, consent_version, adult_confirmed_at, class_of, dept, hidden, v, updated_at, number, email)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?6, ?7, 0, 1, ?4, (SELECT COALESCE(MAX(number), 0) + 1 FROM claims), ?8) ON CONFLICT DO NOTHING`,
+     VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?6, ?7, 0, ?9, ?4, (SELECT COALESCE(MAX(number), 0) + 1 FROM claims), ?8) ON CONFLICT DO NOTHING`,
     ).bind(
       who.g,
       profile.id,
@@ -58,6 +58,8 @@ export async function createClaim(
       about.classOf,
       about.dept,
       who.email ?? null,
+      // a new one each time: a session from before they unclaimed must not fit the claim they make later
+      Date.parse(now),
     ),
     profile.listed
       ? env.DB.prepare(
