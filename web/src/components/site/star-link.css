@@ -28,7 +28,6 @@
     color: #111114;
     font: 550 14px var(--px-sans);
     font-variant-numeric: tabular-nums;
-    text-decoration: none;
     transition: background-color var(--px-t);
   }
 }
@@ -48,9 +47,7 @@
   padding-left: 12px;
   background: #fff;
   box-shadow: var(--px-step);
-  color: var(--px-ink);
   font: 550 15px var(--px-sans);
-  text-decoration: none;
   transition: background-color var(--px-t);
 }
 .px-repo > span {

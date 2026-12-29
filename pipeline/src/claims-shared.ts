@@ -77,10 +77,10 @@ export function readCards(s: string | null | undefined): PinCard[] {
   }
 }
 
-/** LinkedIn profile URLs only, normalised; anything else is dropped. */
+/** LinkedIn profile URLs only, normalised, without what the app adds when someone shares theirs; anything else is dropped. */
 export function cleanLinkedIn(v: string | null): string | null {
   if (!v) return null;
-  const m = v.trim().match(/^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([A-Za-z0-9\-_%]{3,100})\/?$/i);
+  const m = v.trim().match(/^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([A-Za-z0-9\-_%]{3,100})\/?(?:[?#].*)?$/i);
   return m ? `https://www.linkedin.com/in/${m[1]}` : null;
 }
 

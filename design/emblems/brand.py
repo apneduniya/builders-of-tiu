@@ -148,8 +148,8 @@ def main():
     lines.append("} as const satisfies Record<string, readonly Layer[]>;")
     lines.append("export type BrandName = keyof typeof BRAND;")
     open(OUT, "w").write("\n".join(lines) + "\n")
-    subprocess.run(["npx", "biome", "format", "--write", os.path.abspath(OUT)],
-                   cwd=os.path.join(HERE, "../../web"), check=True, capture_output=True)
+    subprocess.run(["bunx", "biome", "format", "--write", os.path.abspath(OUT)],
+                   cwd=os.path.join(HERE, "../../web"), check=True, stdout=subprocess.DEVNULL)
 
     def svg(k, size, dark=False):
         pal, rows = MARKS[k]

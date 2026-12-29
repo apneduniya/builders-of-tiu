@@ -6,6 +6,7 @@ import { cleanEvent, cleanUrl, onLiveSite } from "@/lib/analytics";
 import { BASE } from "@/lib/base";
 import { idle, touched, untouched } from "@/lib/quiet";
 import { usePage } from "@/lib/store";
+import { trackWith } from "@/lib/track";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const live = () =>
@@ -52,6 +53,9 @@ async function startPostHog(key: string): Promise<PostHog> {
     session_recording: {
       maskAllInputs: true,
       maskTextSelector: "code", // the one-time LeetCode code
+      // the board's rows after the first 50 are an empty box in the replay: copying hundreds as they come froze a phone for
+      // over a second. Clicks on them still count
+      blockSelector: "#board-more",
       maskCapturedNetworkRequestFn: (r) => ({
         ...r,
         name: r.name && cleanUrl(r.name),
@@ -136,6 +140,9 @@ export function Analytics() {
           if (gone) return;
           nameVisitor(posthog, usePage.getState().session);
           for (const e of errors) posthog.captureException(e);
+          trackWith((name, facts, at) =>
+            posthog.capture(name, facts, { timestamp: at }),
+          );
           off = usePage.subscribe((s, was) => {
             if (s.session !== was.session) nameVisitor(posthog, s.session);
           });

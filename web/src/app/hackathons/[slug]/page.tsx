@@ -7,69 +7,50 @@ import { PageDrawn } from "@/components/site/drawn";
 import { JsonLd } from "@/components/site/json-ld";
 import { WinsList } from "@/features/guides/wins-list";
 import { AddToCalendar, EventRow } from "@/features/hackathons/event-row";
-import { drawnNow } from "@/lib/data";
-import {
-  closed,
-  dayMonth,
-  days,
-  inWords,
-  over,
-  pageOf,
-  team,
-  year,
-} from "@/lib/hackathon-text";
-import { type Hackathon, hackathons } from "@/lib/hackathons";
-import { hackathonLd } from "@/lib/structured-data";
+import { hackathon } from "@/lib/data";
+import { dayMonth, days, pageOf, team, year } from "@/lib/hackathon-text";
 import "@/features/guides/guides.css";
 
-// drawn when someone first asks for it, then again with each release (ADR 0015)
+// drawn when someone first asks for it, then again when a release changes something on it (ADR 0015)
 export const generateStaticParams = () => [];
 
 type Params = { params: Promise<{ slug: string }> };
 
-const find = async (slug: string) => {
-  const all = await hackathons();
-  const e = [...all.events, ...all.past].find((x) => x.slug === slug);
-  return e ? { ...all, e } : null;
-};
-
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const it = await find((await params).slug);
+  const it = (await hackathon((await params).slug)).shown;
   if (!it) return {};
-  const { e, now } = it;
+  const { e, words, done } = it;
   return {
     title: `${e.name}: ${[e.starts && `${days(e)} ${year(e.starts)}`, e.city].filter(Boolean).join(", ")}`,
-    description: inWords(e, now),
+    description: words,
     // one that is over stays for whoever has the link; search should send people to what is ahead
-    robots: over(e, now) ? { index: false } : undefined,
+    robots: done ? { index: false } : undefined,
   };
 }
 
 /** One hackathon: is it for me, where is it, and by when do I apply. A fact the organiser didn't give isn't there. */
 export default async function HackathonPage({ params }: Params) {
-  const it = await find((await params).slug);
-  if (!it) notFound();
-  const { e, events, checkedAt, now } = it;
-  const done = over(e, now);
+  const { shown, drawn } = await hackathon((await params).slug);
+  if (!shown) notFound();
+  const { e, done, closed, words, ld, checked, others } = shown;
   const site = e.source ?? "Devfolio";
-  const others = nearest(e, events);
   const map = e.venue
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.address ?? `${e.venue}, ${e.city}, West Bengal`)}`
     : null;
   return (
     <>
-      <PageDrawn {...(await drawnNow())} />
-      {!done && <JsonLd data={hackathonLd(e, now)} />}
+      <PageDrawn {...drawn} />
+      {!done && <JsonLd data={ld} />}
       <section className="px-wrap px-hero solo">
         <div className="px-intro">
-          {checkedAt && !done && (
+          {checked && (
             <p className="px-kick">
               <i aria-hidden />
-              Checked on {site}, {dayMonth(checkedAt)}
+              Checked on {site}, {checked}
             </p>
           )}
           <h1>{e.name}</h1>
-          <p className="px-lede">{inWords(e, now)}</p>
+          <p className="px-lede">{words}</p>
           <div className="px-hk-go">
             {done ? (
               <Link className="px-btn dark" href="/hackathons">
@@ -83,7 +64,7 @@ export default async function HackathonPage({ params }: Params) {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {closed(e, now) ? `Open on ${site}` : `Apply on ${site}`}
+                  {closed ? `Open on ${site}` : `Apply on ${site}`}
                   <PixelSprite name="external" size={12} />
                 </a>
                 {e.starts && <AddToCalendar e={e} className="" />}
@@ -133,9 +114,9 @@ export default async function HackathonPage({ params }: Params) {
                     </Link>
                   </span>
                 </div>
-                <ul className="px-hk-list">
+                <ul>
                   {others.map((o) => (
-                    <EventRow key={o.slug} e={o} now={now} />
+                    <EventRow key={o.e.slug} {...o} />
                   ))}
                 </ul>
               </section>
@@ -165,16 +146,6 @@ export default async function HackathonPage({ params }: Params) {
       </div>
     </>
   );
-}
-
-/** The three closest to it in time. */
-function nearest(e: Hackathon, events: Hackathon[]) {
-  const at = (x: Hackathon) => Date.parse(x.starts ?? x.applyBy ?? "") || 0;
-  return events
-    .filter((x) => x.slug !== e.slug)
-    .sort((a, b) => Math.abs(at(a) - at(e)) - Math.abs(at(b) - at(e)))
-    .slice(0, 3)
-    .sort((a, b) => at(a) - at(b));
 }
 
 const Fact = ({

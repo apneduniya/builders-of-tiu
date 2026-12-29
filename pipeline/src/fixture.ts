@@ -1,6 +1,6 @@
 // Synthetic snapshot + activity feed for CI and quick local e2e: fake students, run through the real
 // scoring, schema and feed code, so the site builds without the private daily data (data/ is git-ignored).
-// Deterministic for a given day. Usage: bun src/fixture.ts <out-dir> [count]
+// The same people every day; only their dates move with the clock. Usage: bun src/fixture.ts <out-dir> [count]
 import type { Hackathons } from "./hackathons";
 import type { RepoStats } from "./repo";
 import { mkdirSync } from "node:fs";
@@ -15,7 +15,10 @@ import type { LeetCodeData } from "./sources/leetcode";
 
 const DAY = 86_400_000;
 
-// mulberry32: small seeded RNG so every run of a given day gives the same people
+// One seed for good: a new one each day meant a pull request could fail on people it had nothing to do with.
+const SEED = 20_814;
+
+// mulberry32: small seeded RNG so every run gives the same people
 function rng(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -35,8 +38,7 @@ const DEPTS = ["CSE", "ECE", "IT", "BCA", "MCA"];
 
 export function fixture(count = 120, now = Date.now()) {
   if (count > FIRST.length * LAST.length) throw new Error(`at most ${FIRST.length * LAST.length} people`);
-  const day0 = Math.floor(now / DAY);
-  const r = rng(day0);
+  const r = rng(SEED);
   const pick = <T>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)]!;
   const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
   const iso = (msAgo: number) => new Date(now - msAgo).toISOString();
@@ -156,7 +158,9 @@ export function fixture(count = 120, now = Date.now()) {
   // one person has a photo (drawn below), everyone else the identicon
   const photo = first.people[0]!.id;
   const { snapshot } = buildSnapshot(people, manual, [], now, history, new Set([photo]), claimed);
-  const feed = publicFeed(people, snapshot, null, now);
+  // three of them claimed theirs today
+  const claims = [...claimed.keys()].slice(0, 3).map((github_id, i) => ({ github_id, person_id: "", login: "", class_of: null, dept: null, linkedin: null, leetcode: null, leetcode_verified_at: null, hidden: 0, claimed_at: iso(i * 60_000) }));
+  const feed = publicFeed(people, snapshot, { exportedAt: iso(0), claims, joins: [] }, now);
   return { snapshot, feed };
 }
 

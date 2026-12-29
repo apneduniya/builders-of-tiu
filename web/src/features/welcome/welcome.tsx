@@ -13,9 +13,9 @@ import { ClaimedTick } from "@/features/claim/claimed-tick";
 import type { Me } from "@/features/claim/client";
 import { CONNECT } from "@/features/claim/connect";
 import { ShareButton } from "@/features/profile/share-button";
+import type { IndexPerson } from "@/lib/claim-index";
 import { displayName } from "@/lib/format";
-import { meQuery, searchQuery } from "@/lib/query";
-import type { SearchEntry } from "@/lib/types";
+import { meQuery, personQuery } from "@/lib/query";
 import { Cat } from "./cat";
 import { confetti } from "./confetti";
 import { useInstant } from "./instant";
@@ -32,9 +32,13 @@ const PATIENCE = 2500;
  */
 export function Welcome({ scene }: { scene: string }) {
   const { data: me, isPending, refetch } = useQuery(meQuery);
-  const index = useQuery(searchQuery);
+  // the header asks for this too (account.tsx), so it is one request for both
+  const listed = useQuery({
+    ...personQuery(me?.personId ?? ""),
+    enabled: !!me,
+  });
   // the plain sky holds the place, so the scene arrives over it without a white flash
-  if (isPending || (me && index.isPending))
+  if (isPending || (me && listed.isPending))
     return (
       <section className="px-sky px-wl" data-ledge>
         <output className="px-sr">Getting your spot ready</output>
@@ -66,7 +70,8 @@ export function Welcome({ scene }: { scene: string }) {
   return (
     <Honour
       me={me}
-      person={index.data?.find((p) => p.id === me.personId)}
+      person={listed.data}
+      unread={listed.isError}
       scene={scene}
     />
   );
@@ -75,10 +80,13 @@ export function Welcome({ scene }: { scene: string }) {
 function Honour({
   me,
   person,
+  unread,
   scene,
 }: {
   me: Me;
-  person?: SearchEntry;
+  person?: IndexPerson | null;
+  /** whether the board has them couldn't be read */
+  unread: boolean;
   scene: string;
 }) {
   const sky = useRef<HTMLElement>(null);
@@ -139,7 +147,6 @@ function Honour({
       className="px-sky px-wl"
       data-ledge
       data-falling={falling || undefined}
-      suppressHydrationWarning
     >
       <RiverSky src={scene} />
       <div className="px-wrap px-sky-in">
@@ -159,7 +166,7 @@ function Honour({
               : "You're on the board at TIU. The blue tick is on your name"}
             {me.number ? ", and this number is yours for good." : "."}
           </p>
-          {!person && (
+          {!person && (instant || waiting || !unread) && (
             <output className="px-wl-place">
               {instant ? (
                 instant.rank ? (

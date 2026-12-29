@@ -27,6 +27,6 @@ test("a question that only reads is asked again, once", async () => {
 
 test("one that writes is never sent twice", async () => {
   const asked = cloudflare(1);
-  await expect(sql("DELETE FROM claims WHERE github_id = ?1", "x")).rejects.toThrow("timed out");
+  await expect(sql("INSERT INTO instant (github_id) SELECT ?1", "x")).rejects.toThrow("timed out");
   expect(asked.times).toBe(1);
 });

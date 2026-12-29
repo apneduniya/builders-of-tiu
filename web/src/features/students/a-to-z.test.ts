@@ -12,8 +12,8 @@ test("files people under their first letter, others last", () => {
   const groups = aToZ([
     p("riya"),
     p("42dev"),
-    p("Arjun"),
-    p("Aditi"),
+    p("Arjun", "1"),
+    p("Aditi", "2"),
     p("_sam"),
     p("𝘙ohan"),
     p("Élan"),

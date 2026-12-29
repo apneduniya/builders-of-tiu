@@ -1,5 +1,4 @@
 export const nf = new Intl.NumberFormat("en-IN");
-export const score1 = (n: number) => n.toFixed(1);
 /** BQ is shown with one decimal, like a 10-point grade. */
 export const bq1 = (n: number) => n.toFixed(1);
 export const plural = (n: number, one: string, many = `${one}s`) =>

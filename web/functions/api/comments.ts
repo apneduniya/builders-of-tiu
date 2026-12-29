@@ -8,10 +8,10 @@ import {
   Report,
   wrongWith,
 } from "../../../pipeline/src/talk-schema";
+import { asker } from "../../server/asker";
 import {
   body,
   type Ctx,
-  currentClaim,
   error,
   json,
   limited,
@@ -29,7 +29,7 @@ const MISSING = "That comment isn't here any more.";
 export const onRequestPost = async ({ request, env, redraw }: Ctx) => {
   if (!sameOrigin(request))
     return error("origin", 403, "Use the form on the site.");
-  const c = await currentClaim(env, request);
+  const c = await asker(env, request);
   if (!c) return error("signed-out", 401, "Connect your GitHub to comment.");
   if (await limited(env, request, "comment", 20, c.github_id))
     return error("busy", 429, "That's a lot at once. Try again in an hour.");
@@ -78,7 +78,7 @@ export const onRequestPost = async ({ request, env, redraw }: Ctx) => {
 export const onRequestPatch = async ({ request, env }: Ctx) => {
   if (!sameOrigin(request))
     return error("origin", 403, "Use the button on the site.");
-  const c = await currentClaim(env, request);
+  const c = await asker(env, request);
   if (!c) return error("signed-out", 401, "Connect your GitHub to report it.");
   if (await limited(env, request, "report", 20, c.github_id))
     return error("busy", 429, "Too many reports. Try again in an hour.");
@@ -98,7 +98,7 @@ export const onRequestPatch = async ({ request, env }: Ctx) => {
 export const onRequestDelete = async ({ request, env, redraw }: Ctx) => {
   if (!sameOrigin(request))
     return error("origin", 403, "Use the button on the site.");
-  const c = await currentClaim(env, request);
+  const c = await asker(env, request);
   if (!c) return error("signed-out", 401, "Sign in again to delete this.");
   const sent = Report.safeParse({
     id: new URL(request.url).searchParams.get("id"),

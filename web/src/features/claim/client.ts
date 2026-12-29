@@ -1,5 +1,7 @@
 // Talking to the claim API from the browser.
+import type { Facts } from "@/lib/track";
 import type { Level } from "@/lib/types";
+import { trackSave } from "./saves";
 
 /** Someone's place on the board, worked out as they join, until the published site has it (pipeline/src/instant.ts). */
 export type Instant = {
@@ -57,6 +59,8 @@ type Said = {
 export async function api<T>(
   path: string,
   init?: RequestInit,
+  /** more to say about a save in PostHog (saves.ts) */
+  more?: Facts,
 ): Promise<{
   ok: boolean;
   status: number;
@@ -68,8 +72,16 @@ export async function api<T>(
     headers: init?.body
       ? { "Content-Type": "application/json", ...init.headers }
       : init?.headers,
+  }).catch((e) => {
+    trackSave(path, init, { status: 0 }, more);
+    throw e;
   });
-  const data = (await r.json().catch(() => ({}))) as T & Said;
+  const data = (await r.json().catch((e) => {
+    // a read cut off on the way is a read that failed, not an empty answer. A save has been done by now, so that one counts
+    if (r.ok && !init?.method) throw e;
+    return {};
+  })) as T & Said;
+  trackSave(path, init, { status: r.status, data }, more);
   return { ok: r.ok, status: r.status, data };
 }
 
@@ -86,8 +98,12 @@ export class ApiError extends Error {
 }
 
 /** `api`, but anything except success throws with words fit to show. For useMutation. */
-export async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const r = await api<T>(path, init).catch(() => null);
+export async function call<T>(
+  path: string,
+  init?: RequestInit,
+  more?: Facts,
+): Promise<T> {
+  const r = await api<T>(path, init, more).catch(() => null);
   if (!r) throw new ApiError("You look offline. Try again.", 0);
   if (!r.ok)
     throw new ApiError(

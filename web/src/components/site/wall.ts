@@ -6,7 +6,7 @@ import { noise1, smooth } from "@/components/pixel/sky-model";
 export type Brick = { x: number; y: number; w: number };
 
 /** a course's height, mortar included, so n bricks about twice as long as they are high cover the wall */
-export const courseFor = (n: number, w: number, h: number) =>
+const courseFor = (n: number, w: number, h: number) =>
   Math.min(14, Math.max(4, Math.round(Math.sqrt((w * h) / (2 * n)))));
 
 /**

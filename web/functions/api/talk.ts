@@ -1,17 +1,12 @@
 // GET /api/talk?repo=owner/name: what is said about a project, with what you did when you are signed in.
 // GET /api/talk: the projects you have cheered, for the gallery's hearts.
 import { REPO } from "../../../pipeline/src/submitted";
-import {
-  type Ctx,
-  currentClaim,
-  error,
-  json,
-  limited,
-} from "../../server/core";
+import { asker } from "../../server/asker";
+import { type Ctx, error, json, limited } from "../../server/core";
 import { projectOf, talkFor } from "../../server/talk";
 
 export const onRequestGet = async ({ request, env }: Ctx) => {
-  const c = await currentClaim(env, request);
+  const c = await asker(env, request);
   const repo = new URL(request.url).searchParams.get("repo");
   if (!repo) {
     if (!c) return error("signed-out", 401, "Sign in to see your cheers.");

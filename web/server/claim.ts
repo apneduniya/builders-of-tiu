@@ -40,11 +40,16 @@ export async function createClaim(
   college: string | null = null,
 ): Promise<ClaimRow | null> {
   const now = new Date().toISOString();
-  const { meta } = await env.DB.prepare(
-    `INSERT INTO claims (github_id, person_id, login, claimed_at, consent_version, adult_confirmed_at, class_of, dept, hidden, v, updated_at, number, email)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?6, ?7, 0, 1, ?4, (SELECT COALESCE(MAX(number), 0) + 1 FROM claims), ?8) ON CONFLICT DO NOTHING`,
-  )
-    .bind(
+  // Only the call that made the claim touches the join request. A second press in an old tab must not: by then the board
+  // may list them, and taking "joined" away would take them off it.
+  const made =
+    "EXISTS (SELECT 1 FROM claims WHERE github_id = ?1 AND claimed_at = ?2)";
+  // one batch, so all of it is saved or none: a claim without its "joined" would never reach the board
+  const saved = await env.DB.batch<ClaimRow>([
+    env.DB.prepare(
+      `INSERT INTO claims (github_id, person_id, login, claimed_at, consent_version, adult_confirmed_at, class_of, dept, hidden, v, updated_at, number, email)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?6, ?7, 0, ?9, ?4, (SELECT COALESCE(MAX(number), 0) + 1 FROM claims), ?8) ON CONFLICT DO NOTHING`,
+    ).bind(
       who.g,
       profile.id,
       who.login,
@@ -53,21 +58,20 @@ export async function createClaim(
       about.classOf,
       about.dept,
       who.email ?? null,
-    )
-    .run();
-  if (meta.changes)
-    await (profile.listed
-      ? env.DB.prepare("DELETE FROM join_requests WHERE github_id = ?1").bind(
-          who.g,
-        )
+      // a new one each time: a session from before they unclaimed must not fit the claim they make later
+      Date.parse(now),
+    ),
+    profile.listed
+      ? env.DB.prepare(
+          `DELETE FROM join_requests WHERE github_id = ?1 AND ${made}`,
+        ).bind(who.g, now)
       : env.DB.prepare(
-          "INSERT INTO join_requests (github_id, login, class_of, dept, created_at, status, college) VALUES (?1, ?2, ?3, ?4, ?5, 'joined', ?6) ON CONFLICT(github_id) DO UPDATE SET login = ?2, class_of = ?3, dept = ?4, status = 'joined', college = ?6",
-        ).bind(who.g, who.login, about.classOf, about.dept, now, college)
-    ).run();
-  // also the second press of the button: the claim is there already, and it is theirs
-  return env.DB.prepare("SELECT * FROM claims WHERE github_id = ?1")
-    .bind(who.g)
-    .first<ClaimRow>();
+          `INSERT INTO join_requests (github_id, login, class_of, dept, created_at, status, college) SELECT ?1, ?3, ?4, ?5, ?2, 'joined', ?6 WHERE ${made} ON CONFLICT(github_id) DO UPDATE SET login = ?3, class_of = ?4, dept = ?5, status = 'joined', college = ?6`,
+        ).bind(who.g, now, who.login, about.classOf, about.dept, college),
+    // also the second press of the button: the claim is there already, and it is theirs
+    env.DB.prepare("SELECT * FROM claims WHERE github_id = ?1").bind(who.g),
+  ]);
+  return saved[2]?.results[0] ?? null;
 }
 
 export type Join = {

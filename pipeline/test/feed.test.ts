@@ -73,11 +73,17 @@ describe("cleanText", () => {
   test("says nothing for low-signal titles", () => {
     for (const t of ["fix", "Update", "wip", "Merge", "changes", "readme"]) expect(cleanText(t)).toBeNull();
   });
+  test("marks of Markdown go, the same signs inside a word stay", () => {
+    expect(cleanText("A 2D platformer made with Unity and C#")).toBe("A 2D platformer made with Unity and C#");
+    expect(cleanText("feat: read user_id from the session")).toBe("Read user_id from the session");
+    expect(cleanText("## **Notes** for _every_ `course`, fixes #12")).toBe("Notes for every course, fixes 12");
+  });
+  test("words count in any script", () => {
+    for (const t of ["\u09aa\u09a1\u09bc\u09be\u09b0 \u09a8\u09cb\u099f \u098f\u0995 \u099c\u09be\u09af\u09bc\u0997\u09be\u09af\u09bc", "\u0928\u094b\u091f\u094d\u0938 \u0938\u093e\u091d\u093e \u0915\u0930\u0947\u0902"]) expect(cleanText(t)).toBe(t);
+  });
   test("cuts long text on a word boundary", () => {
-    const t = cleanText("Add a much longer description of the change that goes well past the seventy character limit")!;
-    expect(t.length).toBeLessThanOrEqual(70);
-    expect(t.endsWith("…")).toBe(true);
-    expect(t).not.toMatch(/\s…$/);
+    const t = cleanText("Add a much longer description of the change that goes well past the seventy character limit");
+    expect(t).toBe("Add a much longer description of the change that goes well past the…");
   });
 });
 
@@ -117,21 +123,23 @@ describe("buildFeed", () => {
   });
 
   test("folds several PRs into one repo on one day", () => {
-    const prs = [pr(), pr({ title: "fix", url: "https://github.com/acme/docs/pull/43", mergedAt: "2026-12-18T12:00:00Z" })];
-    const [e] = buildFeed([person([], prs)], listed, null, NOW).events;
+    const prs = [pr({ title: "fix", url: "https://github.com/acme/docs/pull/43", mergedAt: "2026-12-18T12:00:00Z" }), pr(), pr({ mergedAt: "2026-12-16T10:00:00Z" })];
+    const [e, before] = buildFeed([person([], prs)], listed, null, NOW).events;
+    expect(before).toMatchObject({ date: "2026-12-16", count: 1 });
     expect(e!.count).toBe(2);
     expect(e!.text).toBe("Handle nested tables in the markdown parser");
     expect(e!.url).toBe("https://github.com/acme/docs");
   });
 
   test("new projects: started, or shipped with a live link; filtered like the board", () => {
+    // each on a day of its own: a person gets two events a day, which would hide the rest
     const repos = [
       repo(),
       repo({ name: "site", homepageUrl: "site.vercel.app" }),
-      repo({ name: "secret", isPrivate: true }),
-      repo({ name: "dump", pushedAt: "2026-12-10T09:00:00Z" }), // one-day dump fails the project filter
+      repo({ name: "secret", isPrivate: true, createdAt: "2026-12-11T08:00:00Z" }),
+      repo({ name: "dump", createdAt: "2026-12-12T08:00:00Z", pushedAt: "2026-12-12T09:00:00Z" }), // one-day dump fails the project filter
       repo({ name: "old", createdAt: "2026-09-01T00:00:00Z" }),
-      repo({ name: "fork", isFork: true }),
+      repo({ name: "fork", isFork: true, createdAt: "2026-12-13T08:00:00Z" }),
     ];
     const kinds = buildFeed([person(repos, [])], listed, null, NOW).events.map((e) => [e.kind, e.repo, e.live]);
     expect(kinds).toEqual([
@@ -153,15 +161,17 @@ describe("buildFeed", () => {
       claims: [
         { github_id: "U_alice", person_id: "alice", login: "alice", class_of: null, dept: null, linkedin: null, leetcode: null, leetcode_verified_at: null, hidden: 0, claimed_at: "2026-12-20T05:00:00Z" },
         { github_id: "U_bob", person_id: "bob", login: "bob", class_of: null, dept: null, linkedin: null, leetcode: null, leetcode_verified_at: null, hidden: 1, claimed_at: "2026-12-20T05:00:00Z" },
+        { github_id: "U_carol", person_id: "carol", login: "carol", class_of: null, dept: null, linkedin: null, leetcode: null, leetcode_verified_at: null, hidden: 0, claimed_at: "2026-10-01T05:00:00Z" },
       ],
     } as ClaimsFile;
-    const f = buildFeed([], snap([["U_alice", "alice"], ["U_bob", "bob"]]), claims, NOW);
+    const f = buildFeed([], snap([["U_alice", "alice"], ["U_bob", "bob"], ["U_carol", "carol"]]), claims, NOW);
     expect(f.events.map((e) => [e.kind, e.person])).toEqual([["claimed", "alice"]]);
   });
 
   test("newest day first, merged PRs before new projects on the same day", () => {
-    const f = buildFeed([person([repo({ createdAt: "2026-12-18T01:00:00Z", pushedAt: "2026-12-20T00:00:00Z" })], [pr(), pr({ repo: "z/z", mergedAt: "2026-12-20T01:00:00Z" })])], listed, null, NOW);
-    expect(f.events.map((e) => `${e.date} ${e.kind}`)).toEqual(["2026-12-20 pr", "2026-12-18 pr", "2026-12-18 started"]);
+    const repos = [repo({ createdAt: "2026-12-18T01:00:00Z", pushedAt: "2026-12-20T00:00:00Z" }), repo({ name: "later", createdAt: "2026-12-19T01:00:00Z", pushedAt: "2026-12-20T02:00:00Z" })];
+    const f = buildFeed([person(repos, [pr(), pr({ repo: "z/z", mergedAt: "2026-12-20T01:00:00Z" })])], listed, null, NOW);
+    expect(f.events.map((e) => `${e.date} ${e.kind}`)).toEqual(["2026-12-20 pr", "2026-12-19 started", "2026-12-18 pr", "2026-12-18 started"]);
   });
 
   test("ids are stable across runs", () => {
@@ -182,7 +192,7 @@ describe("buildFeed", () => {
 
 describe("favicons", () => {
   test("private, loopback, Tailscale and link-local addresses are refused", () => {
-    for (const ip of ["127.0.0.1", "10.0.0.5", "192.168.1.1", "172.20.0.1", "100.95.71.119", "169.254.169.254", "0.0.0.0", "::1", "fd7a:115c::1", "::ffff:127.0.0.1"])
+    for (const ip of ["127.0.0.1", "10.0.0.5", "192.168.1.1", "172.20.0.1", "100.95.71.119", "169.254.169.254", "0.0.0.0", "192.0.0.1", "198.18.0.1", "224.0.0.1", "::", "::1", "fe80::1", "fd7a:115c::1", "ff02::1", "::ffff:127.0.0.1"])
       expect(privateAddress(ip)).toBe(true);
     for (const ip of ["76.76.21.21", "104.16.0.1", "2606:4700::1"]) expect(privateAddress(ip)).toBe(false);
   });
@@ -215,9 +225,9 @@ describe("share archive", () => {
     ({ id: "x1", date: "2026-10-01", at: "2026-10-01T00:00:00Z", person: "alice", kind: "started", repo: "alice/rail-tracker", text: null, url: null, live: null, count: 1, lang: null, stars: null, ...o }) as ReturnType<typeof buildFeed>["events"][number];
 
   test("keeps aged-out events whose work is still public", () => {
-    const prev = fresh([old({})]);
+    const prev = { ...fresh([old({})]), archive: [old({ id: "x2" })] };
     const kept = archiveFeed(fresh([]), prev, [person([repo()], [])], listed, now);
-    expect(kept.map((e) => e.id)).toEqual(["x1"]);
+    expect(kept.map((e) => e.id).sort()).toEqual(["x1", "x2"]);
   });
   test("drops them when the repo went private or is gone, or the person left", () => {
     const prev = fresh([old({})]);
@@ -229,6 +239,10 @@ describe("share archive", () => {
     const prev = fresh([old({ kind: "pr", repo: "acme/docs" })]);
     expect(archiveFeed(fresh([]), prev, [person([], [pr()])], listed, now)).toHaveLength(1);
     expect(archiveFeed(fresh([]), prev, [person([], [pr({ isPrivate: true })])], listed, now)).toHaveLength(0);
+  });
+  test("one written before a stricter rule for private details is dropped, and doesn't stop the build", () => {
+    const prev = fresh([old({ text: "Call me on +919876543210" }), old({ id: "x2", text: "Tracks trains" })]);
+    expect(archiveFeed(fresh([]), prev, [person([repo()], [])], listed, now).map((e) => e.id)).toEqual(["x2"]);
   });
   test("leaves the 30-day window to the fresh feed, and forgets after a year", () => {
     const inWindow = old({ id: "w", date: "2026-12-10" }); // dropped from today's feed = no longer true

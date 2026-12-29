@@ -68,13 +68,21 @@ test("left alone it blinks every 4 to 8 seconds and rests in between", () => {
 test("every tap comes back to rest, and none repeats the one before", () => {
   const h = new Heart(() => null, seeded(9));
   let last = "";
+  let highest = 0;
   for (let n = 0; n < 30; n++) {
     const name = h.tap(n % 2 ? 1 : -1);
     expect(name).not.toBe(last);
     last = name;
     let up = 0;
-    for (let i = 0; i < 60 * 4; i++) up = Math.min(up, h.step(DT).pose.dy);
+    const bodies = new Set<string>();
+    for (let i = 0; i < 60 * 4; i++) {
+      const { pose } = h.step(DT);
+      up = Math.min(up, pose.dy);
+      bodies.add(drawHeart(pose).body);
+    }
     expect(up).toBeGreaterThan(-9);
+    expect(bodies.size, name).toBeGreaterThan(3);
+    highest = Math.min(highest, up);
     let end = h.step(DT);
     for (let i = 0; end.busy && i < 600; i++) end = h.step(DT);
     const { pose } = end;
@@ -83,6 +91,7 @@ test("every tap comes back to rest, and none repeats the one before", () => {
       cells(drawHeart(REST).body).size,
     );
   }
+  expect(highest).toBeLessThan(-3); // some of them jump
 });
 
 test("five quick taps make it dizzy", () => {
@@ -93,6 +102,12 @@ test("five quick taps make it dizzy", () => {
   });
   expect(names.at(-1)).toBe("dizzy");
   expect(names.slice(0, 4)).not.toContain("dizzy");
+  expect(h.step(DT).pose.look).toBe("dizzy");
+  const slow = new Heart(() => null, seeded());
+  for (let n = 0; n < 8; n++) {
+    expect(slow.tap()).not.toBe("dizzy");
+    for (let i = 0; i < 60; i++) slow.step(DT);
+  }
 });
 
 test("it looks at a pointer nearby, one cell, and not at one far away", () => {
@@ -109,10 +124,25 @@ test("it looks at a pointer nearby, one cell, and not at one far away", () => {
 
 test("under reduced motion only its face answers", () => {
   const h = new Heart(() => null, seeded(), true);
-  h.tap(0, "boing");
+  h.tap(0, "wobble");
   for (let i = 0; i < 30; i++) {
     const { pose } = h.step(DT);
     expect([pose.dx, pose.dy, pose.lean, pose.squash]).toEqual([0, 0, 0, 0]);
     expect(pose.look).toBe("happy");
+  }
+});
+
+test("the eyes keep their distance at every lean", () => {
+  const xs = (lean: number) => [
+    ...new Set(
+      [...cells(drawHeart({ ...REST, squash: 0.15, lean, dx: -1 }).eyes)].map(
+        (c) => +c.split(",")[0]!,
+      ),
+    ),
+  ];
+  for (const twentyfourth of [-6, -1, 1, 6]) {
+    const [l, r] = xs(twentyfourth / 24).sort((a, b) => a - b);
+    // 4 or 5, whichever is centred in a body of this width
+    expect(r! - l!).toBeGreaterThanOrEqual(4);
   }
 });

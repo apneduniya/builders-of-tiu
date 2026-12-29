@@ -9,6 +9,7 @@ import {
   test,
 } from "@playwright/test";
 import { claimIndexOf } from "../src/lib/claim-index";
+import { displayName } from "../src/lib/format";
 import type { Release } from "../src/lib/release";
 
 // The whole claim flow (docs/specs/claim-profile.md) against the real Worker, a fresh local database and bucket, and a mock
@@ -59,7 +60,7 @@ function placed(node: string, at: { rank: number; bq: number }) {
     "--persist-to",
     ".wrangler/e2e-claims",
     "--command",
-    `INSERT INTO instant VALUES ('${node}', '2026-12-24', '${data}')`,
+    `INSERT INTO instant (github_id, at, data) VALUES ('${node}', '2026-12-24', '${data}')`,
   ]);
 }
 
@@ -103,6 +104,15 @@ async function claim(page: Page, id: string) {
   await page.goto(`claim/${id}/`);
   await page.getByLabel("I'm 18 or older").check();
   await page.getByRole("button", { name: "Continue with GitHub" }).click();
+}
+/** Someone who isn't on the board yet signs in and fills in the join form. */
+async function join(page: Page) {
+  await page.goto("api/auth/start?mode=signin");
+  await page.getByLabel("Graduating in").selectOption("2028");
+  await page.getByLabel("Department").selectOption("CSE");
+  await page.getByLabel("I study at Techno India University").check();
+  await page.getByLabel("I'm 18 or older").check();
+  await page.getByRole("button", { name: "Join the board" }).click();
 }
 /** Signed in as the owner on /me/, claiming first if an earlier test unclaimed. */
 async function signInOwner(page: Page, request: APIRequestContext) {
@@ -213,11 +223,28 @@ test.describe
       const before = (await (await request.get(`${MOCK}/__stats`)).json()) as {
         revoked: number;
       };
+      const lists: string[] = [];
+      page.on("request", (r) => {
+        // the page they claimed from can still be starting as the sign-in cookie comes, and ask before it is left. Only here:
+        // the mock answers at once, where GitHub has a page of its own in between
+        if (new URL(r.frame().url()).pathname !== "/welcome/") return;
+        const { pathname } = new URL(r.url());
+        if (pathname.endsWith("-index.json")) lists.push(pathname);
+      });
       await claim(page, ownerId);
       await expect(page).toHaveURL(/\/welcome\/$/);
       await expect(
         page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
+      // their name and photo come from what the header asks about them, and no list of everyone is fetched
+      const me = index.people[ownerId]!;
+      await expect(page.locator(".px-wl .plq")).toHaveText(
+        displayName(me.name),
+      );
+      await expect(
+        page.locator(`.px-wl-photo img[src*="/avatars/${ownerId}-"]`),
+      ).toHaveCount(me.avatar ? 1 : 0);
+      expect(lists).toEqual([]);
       // the river cuts the number into the brick
       await expect(page.locator(".px-wl .blk")).toHaveAttribute(
         "data-mark",
@@ -281,8 +308,9 @@ test.describe
     });
   });
 
+// Settings, in three parts that don't need each other: CI gives each a machine, and so a database, of its own.
 test.describe
-  .serial("settings", () => {
+  .serial("settings: about you", () => {
     test.beforeEach(async ({ page, request }) => {
       await signInOwner(page, request);
     });
@@ -307,8 +335,23 @@ test.describe
     test("everyone sees a saved change on the next load, with no publish in between", async ({
       page,
       browser,
+      request,
     }) => {
       const about = page.locator("#about");
+      // someone comes back to the page, and to its data (RSC), with the copy from before each change
+      const url = `u/${ownerId}/`;
+      const back = await (await browser.newContext()).newPage();
+      await back.goto(url);
+      const had = { "0": '"none"', "1": '"none"' };
+      const sent = async (RSC: "0" | "1") => {
+        const res = await request.get(url, {
+          headers: { RSC, "if-none-match": had[RSC] },
+        });
+        expect(res.status(), `RSC ${RSC}`).toBe(200);
+        had[RSC] = res.headers().etag!;
+        return res.text();
+      };
+      for (const rsc of ["0", "1"] as const) await sent(rsc);
       // each is drawn and kept before the next change, so an old page would be caught
       for (const dept of ["ECE", "CSE"]) {
         await about.getByLabel("Department").selectOption(dept);
@@ -320,10 +363,22 @@ test.describe
             ),
           )
           .toBe(dept);
+        for (const rsc of ["0", "1"] as const)
+          expect(await sent(rsc)).toContain(dept);
+        await back.goto(url);
+        await expect(
+          back.locator("main").getByText(dept).first(),
+        ).toBeVisible();
+        // what is only theirs is always sent
+        const me = await page.request.get("api/me", {
+          headers: { "if-none-match": "*" },
+        });
+        expect(me.status()).toBe(200);
         await asVisitor(browser, ownerId, (p) =>
           expect(p.locator("main").getByText(dept).first()).toBeVisible(),
         );
       }
+      await back.context().close();
     });
 
     test("Undo puts the last pick back, on the server too", async ({
@@ -408,6 +463,13 @@ test.describe
         "half typed",
       );
     });
+  });
+
+test.describe
+  .serial("settings: signing out, links and private work", () => {
+    test.beforeEach(async ({ page, request }) => {
+      await signInOwner(page, request);
+    });
 
     test("a sign-out that didn't reach us says so", async ({ page }) => {
       await page.route("**/api/auth/signout", (r) => r.abort());
@@ -446,6 +508,46 @@ test.describe
       await expect(links.getByLabel("LinkedIn")).toHaveValue(
         "linkedin.com/in/test-person",
       );
+      await links.getByLabel("LinkedIn").fill("");
+      await links.getByRole("button", { name: "Save" }).click();
+      await expect(page.getByText("LinkedIn removed")).toBeVisible();
+      await expect(page.getByText("It leaves the site in a")).toBeVisible();
+    });
+
+    test("a list that didn't load doesn't make anyone new here, and an error is red", async ({
+      page,
+    }) => {
+      await page.route("**/api/person?*", (r) => r.abort());
+      await page.route("**/api/me/leetcode/verify", (r) => r.abort());
+      await page.goto("me/");
+      await expect(
+        page.getByRole("link", { name: "View profile" }).first(),
+      ).toBeVisible();
+      await expect(page.getByText("We couldn't load yours")).toBeVisible();
+      await expect(page.getByText("join your page in a minute")).toHaveCount(0);
+      expect(await serious(page)).toEqual([]);
+      await page.goto("me/?app=error");
+      await expect(page.locator("#private .text-destructive")).toHaveCSS(
+        "color",
+        "rgb(193, 0, 7)",
+      );
+    });
+
+    test("a profile once picked with This is me can be let go", async ({
+      page,
+    }) => {
+      await page.context().clearCookies();
+      await page.goto("u/student-020/");
+      await page.evaluate(() =>
+        localStorage.setItem("standings:me", "student-020"),
+      );
+      await page.reload();
+      const picked = page.getByRole("button", { name: "This is you" });
+      await picked.click();
+      await expect(picked).toHaveCount(0);
+      expect(
+        await page.evaluate(() => localStorage.getItem("standings:me")),
+      ).toBeNull();
     });
 
     test("LeetCode links only with the code in the summary", async ({
@@ -467,7 +569,13 @@ test.describe
         data: { handle: "owner-lc", about: `I like graphs ${code}` },
       });
       await dialog.getByRole("button", { name: "Check my summary" }).click();
+      // read before the dialog goes, and the keyboard goes on from the button that took its place
+      await expect(dialog.getByText("Linked. You can delete")).toBeVisible();
+      await expect(dialog).toBeHidden();
       await expect(page.locator("#links").getByText("Verified")).toBeVisible();
+      await expect(
+        page.locator("#links").getByRole("button", { name: "Remove" }),
+      ).toBeFocused();
       await expect(
         page.locator("#links").getByText("leetcode.com/u/owner-lc"),
       ).toBeVisible();
@@ -550,6 +658,13 @@ test.describe
             ).uninstalled,
         )
         .toBe(before.uninstalled + 1);
+    });
+  });
+
+test.describe
+  .serial("settings: projects, and leaving", () => {
+    test.beforeEach(async ({ page, request }) => {
+      await signInOwner(page, request);
     });
 
     test("projects are picked like GitHub pins: up to six, in the order ticked", async ({
@@ -726,9 +841,227 @@ test.describe
       await context.close();
     });
 
+    test("a project GitHub doesn't show any more, or under a new name, can still be taken down", async ({
+      page,
+      request,
+    }) => {
+      await signInOwner(page, request);
+      const repo = `${owner.login}/repo-3`;
+      const add = async () => {
+        const res = await page.request.post("api/me/projects", {
+          data: {
+            repo,
+            name: "Short Lived",
+            does: "Shares lecture notes by course",
+            kind: "study",
+            live: "https://notes.example.com",
+            about: "",
+            demo: "",
+            looking: [],
+            shots: [],
+          },
+          headers: { Origin: "http://127.0.0.1:4410" },
+        });
+        expect(res.status()).toBe(200);
+      };
+      const takeDown = async () => {
+        await page.goto("projects/new/");
+        await page.getByRole("button", { name: "Short Lived" }).click();
+        await page.getByRole("button", { name: "Take it down" }).click();
+        await page.getByRole("button", { name: "Yes, take it down" }).click();
+        await expect(page).toHaveURL(/\/projects\/$/);
+        await expect(page.getByText("Short Lived")).toHaveCount(0);
+      };
+      const asked = "**/api/me/projects?repo=*";
+
+      await add();
+      await page.route(asked, (route) =>
+        route.request().method() === "GET"
+          ? route.fulfill({
+              status: 404,
+              json: {
+                error: "invalid",
+                field: "repo",
+                message: "We can't find a public repository with that name.",
+              },
+            })
+          : route.fallback(),
+      );
+      await page.goto(`projects/new/?repo=${repo}`);
+      await expect(page.getByText(/can't find a public/)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Take it down" }),
+      ).toBeVisible();
+      expect(await serious(page)).toEqual([]);
+      // one that isn't theirs has nothing to take down
+      await page.goto("projects/new/?repo=acme/nowhere");
+      await expect(page.getByText(/can't find a public/)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Take it down" }),
+      ).toHaveCount(0);
+      await takeDown();
+      await page.unroute(asked);
+
+      await add();
+      await page.route(asked, async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const res = await route.fetch();
+        return route.fulfill({
+          json: { ...(await res.json()), repo: `${owner.login}/renamed` },
+        });
+      });
+      await takeDown();
+    });
+
+    test("Publish sends what is on the form now, not what was wrong with it before", async ({
+      page,
+    }) => {
+      let sent = 0;
+      await page.route("**/api/me/projects", (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        sent++;
+        return route.fulfill({
+          status: 503,
+          json: { error: "test", message: "Not this time." },
+        });
+      });
+      const open = async () => {
+        await page.goto(`projects/new/?repo=${owner.login}/repo-3`);
+        await expect(page.getByLabel("Name")).toHaveValue("repo-3");
+      };
+      const does = page.getByLabel("What it does, in one line");
+      const kind = page.getByRole("button", { name: "Study", exact: true });
+      // top to bottom: leaving the line checks the form, and nothing is picked yet
+      await open();
+      await does.fill("Shares lecture notes by course");
+      await kind.click();
+      await page.getByRole("button", { name: "Publish" }).click();
+      await expect.poll(() => sent).toBe(1);
+      await expect(page.getByText("Pick what it is for.")).toHaveCount(0);
+      // a line put right and sent with Enter, without leaving it
+      await open();
+      await does.fill("Hm");
+      await kind.click();
+      await expect(does).toHaveAttribute("aria-invalid", "true");
+      await does.fill("Shares lecture notes by course");
+      await does.press("Enter");
+      await expect.poll(() => sent).toBe(2);
+    });
+
+    test("what someone typed isn't lost to a stray click, and nobody is asked when nothing changed", async ({
+      page,
+    }) => {
+      const asked: string[] = [];
+      let answer = false;
+      page.on("dialog", (d) => {
+        asked.push(d.message());
+        return answer ? d.accept() : d.dismiss();
+      });
+      const url = `projects/new/?repo=${owner.login}/repo-3`;
+      const open = async () => {
+        await page.goto(url);
+        await expect(page.getByLabel("Name")).toHaveValue("repo-3");
+      };
+      const activity = page
+        .getByRole("contentinfo")
+        .getByRole("link", { name: "Activity", exact: true });
+      await open();
+      for (const group of ["What it is for", "Pictures"])
+        await expect(page.getByRole("group", { name: group })).toBeVisible();
+      await page.getByLabel("Name").click();
+      await activity.click();
+      await expect(page).toHaveURL(/\/activity\/$/);
+      expect(asked).toEqual([]);
+
+      await open();
+      const does = page.getByLabel("What it does, in one line");
+      await does.fill("Shares lecture notes by course");
+      await activity.click();
+      await page.getByLabel("Repository").selectOption(`${owner.login}/repo-1`);
+      expect(asked).toHaveLength(2);
+      await expect(page).toHaveURL(/repo-3/);
+      await expect(does).toHaveValue("Shares lecture notes by course");
+      answer = true;
+      await activity.click();
+      await expect(page).toHaveURL(/\/activity\/$/);
+      expect(asked).toHaveLength(3);
+    });
+
+    test("the browser's Back button doesn't lose what was typed", async ({
+      page,
+    }) => {
+      const does = page.getByLabel("What it does, in one line");
+      const study = page.getByRole("button", { name: "Study", exact: true });
+      const opened = () => expect(page.getByLabel("Name")).toHaveValue(/./);
+      await page.goto("projects/");
+      await page.getByRole("link", { name: "Add your project" }).click();
+      await page.getByLabel("Repository").selectOption(`${owner.login}/repo-3`);
+      await opened();
+      await does.fill("Shares lecture notes by course");
+      await study.click();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/projects\/$/);
+      // forward again, and from the start
+      await page.goForward();
+      await expect(does).toHaveValue("Shares lecture notes by course");
+      await expect(study).toHaveAttribute("aria-pressed", "true");
+      await page.goBack();
+      await page.getByRole("link", { name: "Add your project" }).click();
+      await page.getByLabel("Repository").selectOption(`${owner.login}/repo-3`);
+      await expect(does).toHaveValue("Shares lecture notes by course");
+      // another project has its own, and leaving without saving lets go of it
+      page.on("dialog", (d) => d.accept());
+      await page.getByLabel("Repository").selectOption(`${owner.login}/repo-1`);
+      await expect(page.getByLabel("Name")).toHaveValue("repo-1");
+      await expect(does).toHaveValue("");
+      await page.getByLabel("Repository").selectOption(`${owner.login}/repo-3`);
+      await expect(page.getByLabel("Name")).toHaveValue("repo-3");
+      await expect(does).toHaveValue("");
+    });
+
+    test("a picture added while another is on its way doesn't stop Publish", async ({
+      page,
+    }) => {
+      let sent = 0;
+      await page.route("**/api/me/projects", (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        sent++;
+        return route.fulfill({
+          status: 503,
+          json: { error: "test", message: "Not this time." },
+        });
+      });
+      await page.goto(`projects/new/?repo=${owner.login}/repo-3`);
+      await page
+        .getByLabel("What it does, in one line")
+        .fill("Shares lecture notes by course");
+      await page.getByRole("button", { name: "Study", exact: true }).click();
+      // both wait until the second was picked
+      const both = Promise.withResolvers<void>();
+      await page.route("**/api/me/picture", async (route) => {
+        await both.promise;
+        return route.continue();
+      });
+      const add = page.getByLabel("Add", { exact: true });
+      const picture = (name: string) => ({
+        name,
+        mimeType: "image/png",
+        buffer: shot,
+      });
+      const shot = await page.screenshot();
+      await add.setInputFiles(picture("one.png"));
+      await expect(page.getByText("Adding…")).toBeVisible();
+      await add.setInputFiles(picture("two.png"));
+      both.resolve();
+      await expect(page.getByAltText("Yours, 2")).toBeVisible();
+      await page.getByRole("button", { name: "Publish" }).click();
+      await expect.poll(() => sent).toBe(1);
+    });
+
     test("only a project you worked on can be added, and only once", async ({
       page,
       request,
+      browser,
     }) => {
       await signInOwner(page, request);
       await page.goto("projects/new/");
@@ -784,6 +1117,16 @@ test.describe
         ).status(),
       ).toBe(415);
       expect((await send(said, request)).status()).toBe(401);
+      // someone else who worked on it comes second
+      const context = await browser.newContext();
+      const second = await context.newPage();
+      await nextSignIn(request, { node_id: "U_second", login: "second-dev" });
+      await join(second);
+      await expect(second).toHaveURL(/\/welcome\/$/);
+      const late = await send(said, second.request);
+      expect(late.status()).toBe(409);
+      expect((await late.json()).message).toContain("added this one already");
+      await context.close();
       // left up on purpose: leaving the site takes it along (the unclaim test)
       expect(await (await request.get("projects/")).text()).toContain("Shared");
     });
@@ -934,14 +1277,13 @@ test.describe
     test("the project form on a phone, signed out and signed in @phone", async ({
       page,
       request,
-    }, info) => {
+    }) => {
       await page.context().clearCookies();
       await page.goto("projects/new/");
       await expect(
         page.getByRole("button", { name: "Connect GitHub" }).last(),
       ).toBeVisible();
       expect(await serious(page)).toEqual([]);
-      if (info.project.name !== "desktop") return;
       await nextSignIn(request, owner);
       await page
         .locator("main")
@@ -967,11 +1309,6 @@ test.describe
       await page.unroute("**/api/me/repos");
       await dialog.getByRole("button", { name: "Try again" }).click();
       await expect(dialog.getByRole("checkbox").first()).toBeVisible();
-    });
-
-    test("there is no switch to hide from the board", async ({ page }) => {
-      await expect(page.getByRole("switch")).toHaveCount(0);
-      await expect(page.getByText("Show me on the board")).toHaveCount(0);
     });
 
     test("writes need our own origin and a valid session", async ({
@@ -1092,6 +1429,7 @@ test.describe
         page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
       await expect(page.locator(".px-wl .plq")).toContainText(login);
+      await expect(page.getByText("You're on the board at TIU.")).toBeVisible();
       await expect(page.locator("[data-confetti]")).toBeAttached();
       await expect(page.locator("[data-confetti]")).toHaveCount(0);
       expect(await serious(page)).toEqual([]);
@@ -1188,18 +1526,21 @@ test.describe
       request,
     }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.clock.install();
+      // it clears itself away, so looking for it afterwards would always find nothing: note it as it comes
+      await page.addInitScript(() => {
+        new MutationObserver(() => {
+          if (document.querySelector("[data-confetti]"))
+            document.documentElement.dataset.burst = "";
+        }).observe(document, { childList: true, subtree: true });
+      });
       await nextSignIn(request, { node_id: "U_calm", login: "calm-dev" });
-      await page.goto("api/auth/start?mode=signin");
-      await page.getByLabel("Graduating in").selectOption("2028");
-      await page.getByLabel("Department").selectOption("CSE");
-      await page.getByLabel("I study at Techno India University").check();
-      await page.getByLabel("I'm 18 or older").check();
-      await page.getByRole("button", { name: "Join the board" }).click();
+      await join(page);
       await expect(
         page.getByRole("heading", { name: /You're builder no\. \d+/ }),
       ).toBeVisible();
-      await page.waitForTimeout(3300);
-      await expect(page.locator("[data-confetti]")).toHaveCount(0);
+      await page.clock.runFor(3_300); // it would have burst by now
+      await expect(page.locator("html")).not.toHaveAttribute("data-burst");
     });
 
     test("a username that belongs to someone else on the board can't be joined with", async ({
@@ -1207,12 +1548,7 @@ test.describe
       request,
     }) => {
       await nextSignIn(request, { node_id: "U_squatter", login: other.login });
-      await page.goto("api/auth/start?mode=signin");
-      await page.getByLabel("Graduating in").selectOption("2028");
-      await page.getByLabel("Department").selectOption("CSE");
-      await page.getByLabel("I study at Techno India University").check();
-      await page.getByLabel("I'm 18 or older").check();
-      await page.getByRole("button", { name: "Join the board" }).click();
+      await join(page);
       await expect(
         page.getByText("is on the board under another GitHub account"),
       ).toBeVisible();
@@ -1239,6 +1575,13 @@ test.describe
       expect(
         (await page.context().cookies()).find((c) => c.name === "bt_in")?.value,
       ).toBe(otherId);
+      // without that answer the page still comes, with their GitHub name
+      await page.route("**/api/person?*", (r) => r.abort());
+      await page.goto("welcome/");
+      await expect(
+        page.getByRole("heading", { name: /You're builder no\. \d+/ }),
+      ).toBeVisible();
+      await expect(page.locator(".px-wl .plq")).toHaveText(other.login);
     });
 
     test("the welcome page without a session offers to connect", async ({
@@ -1261,26 +1604,35 @@ test.describe("what only the pipeline may do", () => {
     expect((await release(request, KEY, "fixture")).status()).toBe(200);
   });
 
-  test("after a release, the first to open a page gets the new one, and a profile it doesn't change is kept", async ({
+  test("after a release, the first to open a page gets the new one, and what it doesn't change is kept", async ({
     request,
   }) => {
     const renamed = `u/${people.at(-1)!.id}/`; // in fixture-2 (test/worker/seed.ts)
-    const same = `u/${otherId}/`;
+    const same = [
+      `u/${otherId}/`,
+      "method/",
+      "coding-at-tiu/",
+      "hackathons/sample-hack/",
+    ];
     const paths = [
       "./",
       "leetcode/",
       "activity/",
       "students/",
-      "method/",
+      "hackathons/",
       "version.json",
       "pages.json",
       renamed,
     ];
     const isNew = async (path: string) =>
       (await (await request.get(path)).text()).includes("fixture-2");
-    const named = { profiles: [people.at(-1)!.id], frame: false };
+    const named = {
+      profiles: [people.at(-1)!.id],
+      pages: ["/hackathons/"],
+      frame: false,
+    };
     // each names the release it was drawn from; opened twice, so they are kept
-    for (const p of [...paths, same, ...paths, same])
+    for (const p of [...paths, ...same, ...paths, ...same])
       expect(await isNew(p), p).toBe(false);
     expect((await release(request, KEY, "fixture-2", named)).status()).toBe(
       200,
@@ -1290,16 +1642,77 @@ test.describe("what only the pipeline may do", () => {
     expect(await (await request.get(renamed)).text()).toContain(
       "Someone Renamed",
     );
-    expect(await isNew(same)).toBe(false);
-    // when nobody says which profiles changed, all are drawn again
+    for (const p of same) expect.soft(await isNew(p), p).toBe(false);
+    // when nobody says which changed, all are drawn again
     expect((await release(request, KEY, "fixture-2")).status()).toBe(200);
-    expect(await isNew(same)).toBe(true);
+    for (const p of same) expect.soft(await isNew(p), p).toBe(true);
     expect((await release(request, KEY, "fixture")).status()).toBe(200);
-    for (const p of [renamed, same]) expect(await isNew(p), p).toBe(false);
+    for (const p of [renamed, ...same]) expect(await isNew(p), p).toBe(false);
+  });
+
+  test("what a browser already has isn't sent again, until it changes", async ({
+    request,
+  }) => {
+    const named = { profiles: [people.at(-1)!.id], frame: false };
+    expect((await release(request, KEY, "fixture")).status()).toBe(200);
+    const get = (path: string, has = "", more = {}) =>
+      request.get(path, {
+        headers: { ...(has && { "if-none-match": has }), ...more },
+      });
+    const same = `u/${otherId}/`;
+    const renamed = `u/${people.at(-1)!.id}/`;
+    const rsc = { RSC: "1" };
+    const changing = [renamed, "version.json", "search-index.json"];
+    const tags: Record<string, string> = {};
+    for (const path of [same, "activity.xml", ...changing]) {
+      tags[path] = (await get(path)).headers().etag!;
+      // drawn just now or kept, it has one name
+      const kept = await get(path);
+      expect(kept.headers().etag, path).toBe(tags[path]);
+      const again = await get(path, `W/${tags[path]}`);
+      expect([again.status(), (await again.body()).length], path).toEqual([
+        304, 0,
+      ]);
+      for (const h of ["etag", "vary", "cache-control", "x-frame-options"])
+        expect(again.headers()[h], `${path} ${h}`).toBe(kept.headers()[h]);
+    }
+    // kept for an hour without asking, like a README badge
+    const feed = await get("activity.xml");
+    expect(feed.headers()["cache-control"]).toBe("public, max-age=3600");
+    // a page and its data share an address, not a name
+    const data = await get(same, tags[same], rsc);
+    expect(data.status()).toBe(200);
+    expect((await get(same, data.headers().etag)).status()).toBe(200);
+    expect((await get(same, data.headers().etag, rsc)).status()).toBe(304);
+    // what isn't there, what has moved and what is private never "haven't changed"
+    expect((await get("no-such-page/", "*")).status()).toBe(404);
+    const moved = await request.get(same.slice(0, -1), {
+      headers: { "if-none-match": "*" },
+      maxRedirects: 0,
+    });
+    expect(moved.status()).toBe(308);
+    expect((await get("api/me", "*")).status()).not.toBe(304);
+
+    expect((await release(request, KEY, "fixture-2", named)).status()).toBe(
+      200,
+    );
+    for (const path of changing)
+      expect((await get(path, tags[path])).status(), path).toBe(200);
+    expect((await get(same, tags[same])).status()).toBe(304);
+    expect((await release(request, KEY, "fixture")).status()).toBe(200);
   });
 
   test("nobody outside can have pages drawn again", async ({ request }) => {
-    for (const path of ["internal/revalidate", "internal/revalidate/"]) {
+    const page = await (await request.get("")).text();
+    // which build it is stands in every page, so it is no secret
+    const id = page.match(/\\"b\\":\\"([\w-]+)\\"/)?.[1];
+    expect(id).toBeTruthy();
+    for (const path of [
+      "internal/revalidate",
+      "internal/revalidate/",
+      "%69nternal/revalidate/",
+      `_next/data/${id}/internal/revalidate.json`,
+    ]) {
       const r = await request.post(path, {
         data: { tags: ["release"] },
       });

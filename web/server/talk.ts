@@ -10,6 +10,22 @@ import {
   type Thread,
 } from "../../pipeline/src/talk";
 
+type Index = {
+  /** the page of each GitHub account */
+  byNode?: Record<string, string>;
+  people: Record<
+    string,
+    { name: string; avatar: boolean; level?: Level | null }
+  >;
+};
+const indexOf = (env: Store) =>
+  env.DATA.get("claim-index.json").then((o) => o?.json<Index>());
+/** Where someone's page is; not listed yet, where it was when they joined. */
+const pageIn = (
+  index: Index | undefined,
+  w: { github_id: string | null; person_id: string },
+) => (w.github_id ? index?.byNode?.[w.github_id] : undefined) ?? w.person_id;
+
 type Store = { DB: D1Database; DATA: R2Bucket };
 /** listed.json, written with every release (scripts/release.ts): the projects with a page, by repo in lower case. */
 export type Listed = {
@@ -34,19 +50,25 @@ const listed = async (env: Store): Promise<Listed> =>
 /** Whose page a repo is on, or null when it has none. What its maker did since the last release counts. */
 export async function projectOf(env: Store, repo: string): Promise<On | null> {
   const key = repo.toLowerCase();
-  const [row, all] = await Promise.all([
+  const [row, all, index] = await Promise.all([
     env.DB.prepare(
-      "SELECT p.off, p.person_id, c.login FROM projects p LEFT JOIN claims c ON c.github_id = p.github_id WHERE p.repo = ?1",
+      "SELECT p.off, p.github_id, p.person_id, c.login FROM projects p LEFT JOIN claims c ON c.github_id = p.github_id WHERE p.repo = ?1",
     )
       .bind(key)
-      .first<{ off: number; person_id: string; login: string | null }>(),
+      .first<{
+        off: number;
+        github_id: string;
+        person_id: string;
+        login: string | null;
+      }>(),
     listed(env),
+    indexOf(env),
   ]);
   if (row?.off) return null;
   const on = Object.hasOwn(all.projects, key) ? all.projects[key]! : null;
   if (!row) return on;
   return {
-    person: row.person_id,
+    person: pageIn(index, row),
     crew: [
       ...(on?.crew ?? [key.split("/")[0]!]),
       ...(row.login ? [row.login.toLowerCase()] : []),
@@ -55,15 +77,10 @@ export async function projectOf(env: Store, repo: string): Promise<On | null> {
 }
 
 type Who = {
+  github_id: string | null;
   person_id: string | null;
   login: string | null;
   data: string | null;
-};
-type Index = {
-  people: Record<
-    string,
-    { name: string; avatar: boolean; level?: Level | null }
-  >;
 };
 const nameIn = (data: string | null): string | null => {
   try {
@@ -80,31 +97,31 @@ export async function talkOn(env: Store, repo: string): Promise<Talk> {
   const key = repo.toLowerCase();
   const [cheers, comments, index, { gone }] = await Promise.all([
     env.DB.prepare(
-      "SELECT x.note, c.person_id, c.login, i.data FROM cheers x JOIN claims c ON c.github_id = x.github_id LEFT JOIN instant i ON i.github_id = x.github_id WHERE x.repo = ?1 ORDER BY x.at DESC",
+      "SELECT x.note, c.github_id, c.person_id, c.login, i.data FROM cheers x JOIN claims c ON c.github_id = x.github_id LEFT JOIN instant i ON i.github_id = x.github_id WHERE x.repo = ?1 ORDER BY x.at DESC",
     )
       .bind(key)
       .all<Who & { note: string | null }>(),
     env.DB.prepare(
-      "SELECT x.id, x.parent, x.text, x.at, c.person_id, c.login, i.data FROM comments x LEFT JOIN claims c ON c.github_id = x.github_id LEFT JOIN instant i ON i.github_id = x.github_id WHERE x.repo = ?1 ORDER BY x.at DESC LIMIT 500",
+      "SELECT x.id, x.parent, x.text, x.at, c.github_id, c.person_id, c.login, i.data FROM comments x LEFT JOIN claims c ON c.github_id = x.github_id LEFT JOIN instant i ON i.github_id = x.github_id WHERE x.repo = ?1 ORDER BY x.at DESC LIMIT 500",
     )
       .bind(key)
       .all<
         Who & { id: string; parent: string | null; text: string; at: string }
       >(),
-    env.DATA.get("claim-index.json").then((o) => o?.json<Index>()),
+    indexOf(env),
     listed(env),
   ]);
   const off = new Set(gone);
   /** Someone who left or was taken off is nobody; who joined a minute ago isn't in the release yet. */
   const someone = (w: Who): Someone | null => {
-    if (!w.person_id || off.has(w.person_id)) return null;
+    if (!w.person_id) return null;
+    const id = pageIn(index, { ...w, person_id: w.person_id });
+    if (off.has(id) || off.has(w.person_id)) return null;
     const p =
-      index && Object.hasOwn(index.people, w.person_id)
-        ? index.people[w.person_id]
-        : null;
+      index && Object.hasOwn(index.people, id) ? index.people[id] : null;
     return {
-      id: w.person_id,
-      name: p?.name ?? nameIn(w.data) ?? w.login ?? w.person_id,
+      id,
+      name: p?.name ?? nameIn(w.data) ?? w.login ?? id,
       avatar: p?.avatar ?? false,
       level: p?.level ?? null,
     };
@@ -229,3 +246,16 @@ export async function forget(env: Store, githubId: string): Promise<string[]> {
   ]);
   return results.map((r) => r.repo);
 }
+
+/** What was said goes along when a repository has another name: `old` was theirs, and `now` is. In one batch with that. */
+export const moveTalk = (
+  env: Store,
+  old: string,
+  now: string,
+  githubId: string,
+) =>
+  ["cheers", "comments"].map((table) =>
+    env.DB.prepare(
+      `UPDATE OR IGNORE ${table} SET repo = ?3 WHERE repo = ?1 AND EXISTS (SELECT 1 FROM projects WHERE repo = ?1 AND github_id = ?2 AND off != 2) AND EXISTS (SELECT 1 FROM projects WHERE repo = ?3 AND github_id = ?2 AND off = 0)`,
+    ).bind(old, githubId, now),
+  );

@@ -196,7 +196,8 @@ export function drawHeart(p: Pose) {
     const top = Math.round(level - tall / 2);
     // the eyes sit 2 cells either side of the middle, moved by the lean at their height
     const at = (side: number) => MID + (side * 2 * sx - lean * (7.9 - N)) + dx;
-    let gap = Math.max(1, Math.round(at(1) - at(-1) - 1));
+    // not at(1) - at(-1): the lean leaves a rounding error there, enough to lose a cell
+    let gap = Math.max(1, Math.round(4 * sx - 1));
     // centred on the body's own row, which a lean has shifted
     const row = clamp(Math.round(level) - dy, 0, H - 1);
     let l = Math.round(MID) - 1;

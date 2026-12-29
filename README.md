@@ -119,6 +119,7 @@ bun run dev:sample
 | [`web/functions`](web/functions) | The small API for claiming a profile (same Worker, with D1) |
 | [`design`](design) | Scripts that draw the pixel emblems, icons and their animations |
 | [`docs`](docs) | [Scoring](docs/SCORING.md), [decisions and why](docs/adr), [threat model](docs/THREAT-MODEL.md), [running the live site](docs/OPERATIONS.md) |
+| [`docs/changelog`](docs/changelog) | What changed on the site, shown on [/changelog](https://buildersof.tech/changelog/) |
 
 ## 🛣 Roadmap
 
@@ -144,7 +145,7 @@ First time doing this? [CONTRIBUTING.md](CONTRIBUTING.md) walks you through it. 
 ## 🙏 Acknowledgements
 
 - [Pixelarticons](https://github.com/halfmage/pixelarticons) for the icons, and [Devicon](https://github.com/devicons/devicon) for the tool logos.
-- [shadcn/ui](https://ui.shadcn.com) and Detent UI for components.
+- [shadcn/ui](https://ui.shadcn.com) for components.
 - [Platane/snk](https://github.com/Platane/snk) for the snake that eats your contributions.
 
 Every borrowed part and its licence is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

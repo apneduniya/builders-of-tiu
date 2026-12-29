@@ -18,6 +18,18 @@ test("every picture of the cat is a full grid in known colours", () => {
     }
 });
 
+test("asleep and peeking, only the eyes differ", () => {
+  // the two pictures of a dream are the same cat, whichever way its eyes are
+  const [peek] = ACTS.peek;
+  const [purr] = ACTS.purr;
+  const row = (rows: string[], y: number) => rows[6 + y]!;
+  for (const y of [6, 7]) {
+    const [a, b] = [row(peek!.pose.rows, y), row(purr!.pose.rows, y)];
+    // the neck's line, right of the face
+    expect(a.slice(13)).toBe(b.slice(13));
+  }
+});
+
 test("back and forth is petting; passing over, trembling and slow turns are not", () => {
   const go = (xs: number[], every = 60) => {
     const s = strokes();

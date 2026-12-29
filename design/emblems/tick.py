@@ -69,6 +69,6 @@ if __name__ == "__main__":
     out += ["  [" + ", ".join(f'["{f}", "{d}"]' for f, d in layers(rows)) + "]," for rows in glint()]
     out.append("];")
     open(OUT, "w").write("\n".join(out) + "\n")
-    subprocess.run(["npx", "biome", "format", "--write", os.path.abspath(OUT)],
-                   cwd=os.path.join(HERE, "../../web"), check=True, capture_output=True)
+    subprocess.run(["bunx", "biome", "format", "--write", os.path.abspath(OUT)],
+                   cwd=os.path.join(HERE, "../../web"), check=True, stdout=subprocess.DEVNULL)
     print("wrote tick-data.ts")

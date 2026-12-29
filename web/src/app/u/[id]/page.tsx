@@ -474,6 +474,7 @@ export default async function Profile({ params }: PageProps<"/u/[id]">) {
                           row={r}
                           board={mainBoard}
                           index={i}
+                          compact
                         />
                       ))}
                     </ol>

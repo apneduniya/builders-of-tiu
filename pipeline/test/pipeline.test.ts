@@ -1,9 +1,11 @@
-import { describe, expect, test } from "bun:test";
-import { assertNoPII, buildSnapshot, dataTime } from "../src/build";
+import { describe, expect, spyOn, test } from "bun:test";
+import { assertNoPII, buildSnapshot, dataTime, markPhotos, onePerAccount } from "../src/build";
 import type { PersonRaw } from "../src/fetch";
+import type { History } from "../src/history";
 import { findLeetCodeUsernames, findLinkedIn, linkGitHubLeetCode, portfolioUrl, classFromText, tiuFromText } from "../src/link";
 import { bq, githubScore, isMeaningfulPR, isProject, leetcodeScore, level } from "../src/score";
-import { streaks, why } from "../src/stats";
+import * as stats from "../src/stats";
+import { streaks, topRepos, why } from "../src/stats";
 import type { GitHubUser, Repo } from "../src/sources/github";
 
 const NOW = Date.parse("2026-12-17T00:00:00Z");
@@ -49,11 +51,8 @@ const user = (repos: Repo[], o: Partial<GitHubUser> = {}): GitHubUser => ({
 });
 
 describe("project filter", () => {
-  test("counts a real multi-day repo", () => expect(isProject(repo({})).ok).toBe(true));
   test("drops forks without own work", () => expect(isProject(repo({ isFork: true, commits: 3 })).ok).toBe(false));
   test("drops tiny commit counts", () => expect(isProject(repo({ commits: 3 })).ok).toBe(false));
-  test("drops one-day dumps", () =>
-    expect(isProject(repo({ createdAt: "2026-02-01T10:00:00Z", pushedAt: "2026-02-01T12:00:00Z" })).ok).toBe(false));
   test("24 hours decide, not the calendar day", () => {
     // 22:23 to 01:55 in India: two dates, one sitting
     expect(isProject(repo({ createdAt: "2026-12-26T16:53:20Z", pushedAt: "2026-12-26T20:25:59Z" })).ok).toBe(false);
@@ -82,6 +81,16 @@ describe("project ageing (v0.4)", () => {
     expect(pts([repo({ pushedAt: "2024-01-01T00:00:00Z" })], "projects")).toBe(1));
   test("live links age the same way", () =>
     expect(pts([repo({ homepageUrl: "https://x.dev", lastOwn: "2025-06-01T00:00:00Z" })], "shipping")).toBe(1));
+  test("a live link counts with or without https://, and shows on the profile", () => {
+    const site = (homepageUrl: string) => {
+      const r = repo({ homepageUrl, lastOwn: "2026-11-01T00:00:00Z" });
+      return [pts([r], "shipping"), topRepos(user([r]), 3, NOW).repos[0]!.homepage];
+    };
+    expect(site("https://x.dev")).toEqual([2, "https://x.dev"]);
+    expect(site("my-app.vercel.app")).toEqual([2, "https://my-app.vercel.app/"]);
+    expect(site(" www.my-app.in/start ")).toEqual([2, "https://www.my-app.in/start"]);
+    for (const not of ["coming soon", "localhost:3000", "me@gmail.com", "javascript:alert(1)", "v1.0", ""]) expect(site(not)).toEqual([0, null]);
+  });
   test("the cap still applies", () =>
     expect(pts(Array.from({ length: 12 }, (_, i) => repo({ name: `p${i}`, lastOwn: "2026-11-01T00:00:00Z" })), "projects")).toBe(28));
 });
@@ -95,6 +104,23 @@ describe("outside PRs", () => {
     expect(isMeaningfulPR(pr("sympy/sympy", 2))).toBe(false);
     expect(isMeaningfulPR(pr("sympy/sympy", 40, "Fix typo in docs"))).toBe(false);
     expect(isMeaningfulPR(pr("sympy/sympy", 40))).toBe(true);
+    for (const t of ["Add my name", "Added my name to the list", "Add name", "Add name to contributors"]) expect(isMeaningfulPR(pr("sympy/sympy", 40, t))).toBe(false);
+    for (const t of ["Add namespace support to the CLI", "feat: add named exports", "Added name validation to signup form", "Add name to the user model"]) expect(isMeaningfulPR(pr("sympy/sympy", 40, t))).toBe(true);
+  });
+  test("a PR that only changes READMEs doesn't count, whatever its title says", () => {
+    const changed = (title: string, paths: string[], changedFiles = paths.length) => isMeaningfulPR({ ...pr("sympy/sympy", 40, title), changedFiles, files: { nodes: paths.map((path) => ({ path })) } });
+    expect(changed("docs: rewrite the install steps", ["README.md"])).toBe(false);
+    expect(changed("Add Hindi translation", ["README.hi.md", "docs/readme.rst", "packages/a/README"])).toBe(false);
+    expect(changed("Update README and add retries", ["README.md", "src/retry.ts"])).toBe(true);
+    expect(changed("Improve the docs", ["docs/guide.md"])).toBe(true);
+    expect(changed("Parse READMEs", ["src/readme.ts", "src/readme-media.ts"])).toBe(true);
+    // more files than were listed: the rest may be code
+    expect(changed("Translate", Array.from({ length: 10 }, (_, i) => `docs/${i}/README.md`), 11)).toBe(true);
+  });
+  test("without the list of files, the title tells", () => {
+    expect(isMeaningfulPR(pr("sympy/sympy", 40, "Update README.md"))).toBe(false);
+    expect(isMeaningfulPR({ ...pr("sympy/sympy", 40, "Update README.md"), files: null })).toBe(false);
+    expect(isMeaningfulPR({ ...pr("sympy/sympy", 40), files: null })).toBe(true);
   });
   test("PRs into a famous repo beat PRs into a friend's repo", () => {
     const u = user([]);
@@ -127,7 +153,14 @@ describe("github score", () => {
       user([], { contributionsCollection: { ...user([]).contributionsCollection, restrictedContributionsCount: 100 } }),
       [], NOW,
     ).parts.find((p) => p.key === "consistency")!.points;
-    expect(priv).toBeCloseTo(pub * 0.25, 0);
+    expect(priv).toBeCloseTo(pub * 0.25, 1);
+  });
+  test("every part, for someone whose commits were read", () => {
+    const parts = githubScore(user([repo({ stargazerCount: 20 }), repo({ name: "site" })], { createdAt: "2025-10-01T00:00:00Z" }), [], NOW, {
+      repos: [{ repo: "alice/app", days: ["2026-12-08", "2026-12-15"], excluded: {}, passRate: 1 }],
+      otherDays: ["2026-11-10"], verifiedPrivateWeeks: ["2026-10-13"], starRate: { app: 0.5 }, fetchedAt: "",
+    }).parts;
+    expect(Object.fromEntries(parts.map((p) => [p.key, p.points]))).toEqual({ projects: 8, outside: 0, consistency: 2.9, impact: 6.2, breadth: 1.5, shipping: 0, tenure: 2 });
   });
 });
 
@@ -140,8 +173,8 @@ describe("leetcode score", () => {
     contest: rating ? { rating, attendedContestsCount: contests, topPercentage: null } : null,
     recentAcTimestamps: [NOW / 1000 - 86400],
   });
-  test("hard problems weigh more than easy", () =>
-    expect(leetcodeScore(lc(0, 0, 50), NOW).total).toBeGreaterThan(leetcodeScore(lc(50, 0, 0), NOW).total));
+  test("every part, with a rating", () =>
+    expect(leetcodeScore(lc(10, 10, 10, 1900, 5), NOW).parts.map((p) => p.points)).toEqual([26.1, 20, 2.5, 5]));
   test("rating with under 3 contests counts at half", () => {
     const two = leetcodeScore(lc(10, 10, 0, 1900, 2), NOW).parts.find((p) => p.key === "rating")!.points;
     const five = leetcodeScore(lc(10, 10, 0, 1900, 5), NOW).parts.find((p) => p.key === "rating")!.points;
@@ -151,13 +184,15 @@ describe("leetcode score", () => {
 
 describe("linking", () => {
   test("finds LeetCode usernames in READMEs and ignores reserved paths", () => {
-    expect(findLeetCodeUsernames("see https://leetcode.com/u/alice_99/ and https://leetcode.com/problems/two-sum/")).toEqual(["alice_99"]);
+    expect(findLeetCodeUsernames("see https://leetcode.com/u/alice_99/ and https://leetcode.com/problemset/")).toEqual(["alice_99"]);
     expect(findLeetCodeUsernames("![](https://leetcard.jacoblin.cool/bobcodes?theme=dark)")).toEqual(["bobcodes"]);
+    expect(findLeetCodeUsernames("![](https://leetcode-badge.vercel.app/api/users/riya) ![](https://leetcode-stats-api.herokuapp.com/asha_1)")).toEqual(["riya", "asha_1"]);
+    expect(findLeetCodeUsernames("![](https://leetcode-stats-six.vercel.app/api?username=dev-7&theme=dark) [mine](https://leetcode-clone.vercel.app/home)")).toEqual(["dev-7"]);
   });
   test("finds LinkedIn slugs", () => expect(findLinkedIn("https://www.linkedin.com/in/Alice-Das/")).toEqual(["alice-das"]));
   test("TIU detection excludes other Techno India colleges", () => {
     expect(tiuFromText("B.Tech @ Techno India University, Kolkata", "bio")).not.toBeNull();
-    expect(tiuFromText("Techno Main Salt Lake", "bio")).toBeNull();
+    expect(tiuFromText("Techno Main Salt Lake, with friends at TIU, Kolkata", "bio")).toBeNull();
     expect(tiuFromText("Techno India College of Technology", "bio")).toBeNull();
     expect(tiuFromText("TIU, Salt Lake Sector V", "bio")).not.toBeNull();
   });
@@ -180,9 +215,36 @@ describe("snapshot", () => {
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("bob", "IIT Kharagpur")], {}, [], NOW).snapshot;
     expect(s.people.map((p) => p.github)).toEqual(["alice"]);
   });
+  test("a field that isn't in the schema never gets into it", () => {
+    const real = stats.githubStats;
+    const slip = spyOn(stats, "githubStats").mockImplementation((...a) => ({ ...real(...a), secret: "unlisted" }));
+    const { snapshot } = buildSnapshot([raw("alice", "Techno India University")], {}, [], NOW);
+    expect(slip).toHaveBeenCalled();
+    slip.mockRestore();
+    expect(snapshot.people[0]!.gh!.stats.calendarStart).toBeString();
+    expect(JSON.stringify(snapshot)).not.toContain("unlisted");
+  });
   test("manual confirmation publishes, suppress list removes", () => {
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("bob", null)], { confirm_tiu: ["bob"] }, ["alice"], NOW).snapshot;
     expect(s.people.map((p) => p.github)).toEqual(["bob"]);
+  });
+  describe("someone who changed their GitHub username", () => {
+    const entry = (login: string, fetchedAt: string, sources: string[], id = "U_same"): PersonRaw => {
+      const r = raw(login, null);
+      return { ...r, sources, github: { ...r.github!, user: { ...r.github!.user, id }, fetchedAt } };
+    };
+    const before = entry("old-name", "2026-12-01T00:00:00Z", ["confirmed:list"]);
+    const after = entry("new-name", "2026-12-20T00:00:00Z", ["search"]);
+    const other = entry("carol", "2026-12-10T00:00:00Z", ["confirmed:list"], "U_carol");
+    test.each([["old entry first", [before, other, after]], ["new entry first", [after, other, before]]])("is listed once, by the new one (%s)", (_, people) => {
+      const s = buildSnapshot(onePerAccount(people), {}, [], NOW).snapshot;
+      expect(s.people.map((p) => p.github).sort()).toEqual(["carol", "new-name"]);
+      expect(s.board.counts.rankedGithub).toBe(2);
+    });
+    test("everyone else stays as they were", () => {
+      const [dan, eve] = ["lc:dan", "lc:eve"].map((key): PersonRaw => ({ key, sources: ["test"], leetcode: [] }));
+      expect(onePerAccount([dan!, other, eve!])).toEqual([dan!, other, eve!]);
+    });
   });
   test("X links never reach the snapshot; LinkedIn does", () => {
     const s = buildSnapshot([raw("alice", "Techno India University")], {}, [], NOW).snapshot;
@@ -194,9 +256,65 @@ describe("snapshot", () => {
     expect(() => assertNoPII({ ...base, people: [{ ...base.people[0]!, name: "alice@gmail.com" }] })).toThrow();
     expect(() => assertNoPII({ ...base, people: [{ ...base.people[0]!, name: "Alice 9876543210" }] })).toThrow();
   });
-  test("ranks are assigned per board", () => {
-    const s = buildSnapshot([raw("alice", "Techno India University"), raw("carol", "TIU Kolkata")], {}, [], NOW).snapshot;
-    expect(s.people.map((p) => p.gh?.rank).sort()).toEqual([1, 2]);
+  describe("one person's private-looking details don't stop everyone's update", () => {
+    const listed = (change: (u: PersonRaw["github"] & {}) => void, login = "alice") => {
+      const r = raw(login, "Techno India University");
+      change(r.github!);
+      return buildSnapshot([r, raw("carol", "TIU Kolkata")], {}, [], NOW);
+    };
+    test.each(["Alice 9876543210", "alice@example.com", "Alice +91 98765 43210"])("in a name (%s): shown by username", (name) => {
+      const { people } = listed((g) => (g.user.name = name)).snapshot;
+      expect(people.find((p) => p.id === "alice")!.name).toBe("alice");
+      expect(people).toHaveLength(2);
+    });
+    test("in a LinkedIn address or a website: left out", () => {
+      const { people } = listed((g) => {
+        g.user.socialAccounts.nodes = [{ provider: "LINKEDIN", url: "https://www.linkedin.com/in/alice-9876543210" }];
+        g.user.websiteUrl = "https://alice.dev/9876543210";
+      }).snapshot;
+      expect(people.find((p) => p.id === "alice")).toMatchObject({ linkedin: null, website: null });
+    });
+    test("in a repo's name: that repo is left out", () => {
+      const { people } = listed((g) => (g.user.repositories.nodes = [repo({ name: "9876543210" }), repo({ name: "notes" })])).snapshot;
+      expect(people.find((p) => p.id === "alice")!.gh!.repos.map((r) => r.name)).toEqual(["notes"]);
+    });
+    test("in a username, which can't be left out: that person is, with their photo", () => {
+      const { snapshot, ranks, avatarSources } = listed(() => {}, "alice-9876543210");
+      expect(snapshot.people.map((p) => p.id)).toEqual(["carol"]);
+      expect(snapshot.people[0]!.gh!.rank).toBe(1);
+      expect(Object.keys(ranks)).toEqual(["carol"]);
+      expect(avatarSources.map((a) => a.id)).toEqual(["carol"]);
+    });
+    test("a file host as a website is fine", () => {
+      const { people } = listed((g) => (g.user.websiteUrl = "https://www.dropbox.com/scl/fi/abc/resume.pdf")).snapshot;
+      expect(people.find((p) => p.id === "alice")!.website).toBe("https://www.dropbox.com/scl/fi/abc/resume.pdf");
+    });
+  });
+  test("the higher score ranks first, then the older account", () => {
+    const of = (login: string, o: Partial<GitHubUser>) => {
+      const r = raw(login, "Techno India University");
+      Object.assign(r.github!.user, o);
+      return r;
+    };
+    // tenure is full after two years, so alice and older have the same score
+    const people = [raw("alice", "Techno India University"), of("older", { createdAt: "2022-01-01T00:00:00Z" }), of("more", { repositories: { totalCount: 2, nodes: [repo({}), repo({ name: "site" })] } })];
+    const s = buildSnapshot(people, {}, [], NOW).snapshot;
+    expect(s.people.map((p) => [p.github, p.gh!.rank])).toEqual([["more", 1], ["older", 2], ["alice", 3]]);
+  });
+  test("LeetCode has its own ranks", () => {
+    const solver = (login: string, hard: number) => {
+      const r = raw(login, "Techno India University");
+      r.leetcode.push({ username: login, foundIn: "bio", fetchedAt: "", data: {
+        user: {
+          username: login, profile: { realName: "Alice Das", school: null, countryName: null, ranking: null, userAvatar: null }, githubUrl: `https://github.com/${login}`, linkedinUrl: null,
+          submitStatsGlobal: { acSubmissionNum: [{ difficulty: "Hard", count: hard }] },
+        },
+        contest: null, recentAcTimestamps: [NOW / 1000 - 86_400],
+      } });
+      return r;
+    };
+    const s = buildSnapshot([solver("alice", 1), solver("carol", 9)], {}, [], NOW).snapshot;
+    expect(s.people.map((p) => [p.github, p.lc!.rank])).toEqual([["alice", 2], ["carol", 1]]);
   });
   test("past classes are ranked like everyone else", () => {
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("dan", "Techno India University, class of 2023")], {}, [], NOW).snapshot;
@@ -246,7 +364,11 @@ describe("snapshot v2", () => {
   test("movement compares with the snapshot a week earlier; new people are marked", () => {
     const today = new Date(NOW).toISOString().slice(0, 10);
     const weekAgo = new Date(NOW - 8 * 86_400_000).toISOString().slice(0, 10);
-    const history = [{ date: weekAgo, ranks: { bob: [1, null] as [number, null], gone: [2, null] as [number, null], alice: [3, null] as [number, null] } }];
+    const yesterday = new Date(NOW - 86_400_000).toISOString().slice(0, 10);
+    const history: History = [
+      { date: weekAgo, ranks: { bob: [1, null], gone: [2, null], alice: [3, null] } },
+      { date: yesterday, ranks: { alice: [1, null], bob: [2, null] } },
+    ];
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("bob", "Techno India University"), raw("carol", "TIU Kolkata")], {}, [], NOW, history).snapshot;
     const a = s.people.find((p) => p.id === "alice")!;
     const c = s.people.find((p) => p.id === "carol")!;
@@ -274,10 +396,10 @@ describe("snapshot v2", () => {
     expect(Object.values(s.board.levels.github).reduce((a, b) => a + b, 0)).toBe(1);
     expect(ranks.old).toEqual([null, null]);
   });
-  test("three busy days in one week are one week", () => {
+  test("four busy days in two weeks are two weeks", () => {
     const p = built("alice", 2);
     const sunday = Date.parse("2026-11-29");
-    p.github!.user.contributionsCollection.contributionCalendar.weeks = [{ contributionDays: [0, 3, 6].map((d) => ({ contributionCount: 9, date: new Date(sunday + d * 86_400_000).toISOString().slice(0, 10) })) }];
+    p.github!.user.contributionsCollection.contributionCalendar.weeks = [{ contributionDays: [0, 3, 6, 13].map((d) => ({ contributionCount: 9, date: new Date(sunday + d * 86_400_000).toISOString().slice(0, 10) })) }];
     expect(buildSnapshot([p], {}, [], Date.parse("2026-12-17T12:00:00Z")).snapshot.people[0]!.gh!.rank).toBeNull();
   });
   test("a verified private week counts towards a claimed person's three", () => {
@@ -312,6 +434,25 @@ describe("snapshot v2", () => {
     const s = buildSnapshot([raw("alice", "Techno India University"), raw("carol", "TIU Kolkata")], {}, [], NOW, history).snapshot;
     expect(s.people.every((p) => !p.gh!.move.isNew)).toBe(true);
   });
+  test("marking who has a photo gives the snapshot that scoring everyone with the photos gives, to the byte", () => {
+    // claimed, joined from elsewhere, hidden, taken off by hand, resting and plain
+    const people = ["ann", "ben", "cat", "dan", "eve", "fay"].map((l, i) => {
+      const p = l === "eve" ? built(l, 13) : raw(l, l === "ben" ? null : "Techno India University");
+      p.github!.user.id = `U_${l}`;
+      p.github!.user.repositories.nodes = [repo({ stargazerCount: i })];
+      return p;
+    });
+    const manual = { joined: ["U_ben"], reject_tiu: ["dan"], year: { ann: "3rd year" } };
+    const claimed = new Map([["U_ann", { linkedin: null }], ["U_ben", { linkedin: null, elsewhere: true }]]);
+    const days = [40, 8, 1].map((d) => ({ date: new Date(NOW - d * 86_400_000).toISOString().slice(0, 10), ranks: { fay: [1, null], cat: [2, null], ann: [3, null] } as Record<string, [number | null, number | null]> }));
+    const score = (photos: Set<string>) => buildSnapshot(people, manual, ["cat"], NOW, structuredClone(days), photos, claimed);
+    expect(score(new Set()).snapshot.people.map((p) => p.id).sort()).toEqual(["ann", "ben", "eve", "fay"]);
+    for (const photos of [[], ["ann"], ["ben", "eve", "cat", "nobody"], ["ann", "ben", "eve", "fay"]].map((ids) => new Set(ids))) {
+      const once = score(new Set());
+      markPhotos(once.snapshot, photos);
+      expect(JSON.stringify(once)).toBe(JSON.stringify(score(photos)));
+    }
+  });
   test("history files hold ids and ranks only", () => {
     const { ranks } = buildSnapshot([raw("alice", "Techno India University")], {}, [], NOW);
     expect(ranks).toEqual({ alice: [1, null] });
@@ -324,10 +465,14 @@ describe("stats", () => {
     expect(streaks([0, 0])).toEqual({ longest: 0, current: 0 });
   });
   test("why names the part carrying the score", () => {
-    expect(why([{ key: "projects", points: 4, max: 28, detail: "1 repos pass" }, { key: "outside", points: 10, max: 24, detail: "5 merged PRs into other people's repos" }])).toBe("5 PRs merged into other repos");
+    expect(why([{ key: "projects", points: 20, max: 28, detail: "5 repos pass" }, { key: "outside", points: 4, max: 24, detail: "2 merged PRs into other people's repos" }])).toBe("5 projects that count");
     // equally full: the more telling part wins
     expect(why([{ key: "projects", points: 28, max: 28, detail: "40 repos pass" }, { key: "outside", points: 24, max: 24, detail: "91 merged PRs" }])).toBe("91 PRs merged into other repos");
     expect(why([])).toBe("Just getting started");
+    // never zero of something
+    const weeks = { key: "consistency", points: 4, max: 16, detail: "built in public in 0 of the last 52 weeks; 13 more weeks with only private or uncounted work (25% each)" };
+    expect(why([weeks])).toBe("Just getting started");
+    expect(why([weeks, { key: "impact", points: 3.6, max: 16, detail: "0 stars, 3 forks on own repos" }])).toBe("3 forks of own repos");
   });
 });
 

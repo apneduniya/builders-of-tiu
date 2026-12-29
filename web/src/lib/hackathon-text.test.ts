@@ -7,7 +7,7 @@ const NOW = Date.parse("2026-12-27T00:00:00Z");
 const hack: Hackathon = {
   slug: "x",
   name: "Hack X",
-  starts: "2027-03-06T02:30:00Z",
+  starts: "2027-03-05T18:30:00Z", // midnight in India
   ends: "2027-03-07T09:30:00Z",
   applyBy: "2027-02-10T18:29:00Z",
   venue: "Some Building",
@@ -29,8 +29,9 @@ test("says when, where and by when, and never guesses a date", () => {
 });
 
 test("over once it ends, or once applications close on one without a date", () => {
-  expect(over(hack, NOW)).toBe(false);
+  expect(over(hack, Date.parse("2027-02-12"))).toBe(false);
   expect(over(hack, Date.parse("2027-03-08"))).toBe(true);
+  expect(over(undated, NOW)).toBe(false);
   expect(over(undated, Date.parse("2027-02-12"))).toBe(true);
 });
 

@@ -9,6 +9,7 @@ import { PartIcon } from "@/components/pixel/part-icon";
 import { SceneCard } from "@/components/pixel/scene-card";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { Notices, notify } from "@/components/site/notice";
+import type { IndexPerson } from "@/lib/claim-index";
 import {
   APP_INSTALL_URL,
   classOptions,
@@ -16,7 +17,7 @@ import {
   yearFromClass,
 } from "@/lib/claims";
 import { siteLabel } from "@/lib/format";
-import { claimIndexQuery, type IndexPerson, meQuery } from "@/lib/query";
+import { meQuery, personQuery } from "@/lib/query";
 import { syncSession } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { ApiError, call, type Me } from "./client";
@@ -32,9 +33,13 @@ type OnChange = (patch: Partial<Me>) => void;
 export function Settings() {
   const client = useQueryClient();
   const router = useRouter();
+  const app = useSearchParams().get("app");
   const { data: me, isPending, isFetching, refetch } = useQuery(meQuery);
-  // only the name, photo and counts: settings still open when this file can't load
-  const index = useQuery(claimIndexQuery);
+  // only the name, photo and counts: settings still open when this can't load. The header has asked already (account.tsx)
+  const listed = useQuery({
+    ...personQuery(me?.personId ?? ""),
+    enabled: !!me,
+  });
   // signed out here, in another tab, or because the session ran out: the server cleared the cookie, so read it again
   useEffect(() => {
     if (me === null) syncSession();
@@ -47,7 +52,7 @@ export function Settings() {
     router.refresh();
   };
 
-  if (isPending || (me && index.isPending))
+  if (isPending || (me && listed.isPending))
     return (
       <Center>
         <LoaderCircle
@@ -87,6 +92,11 @@ export function Settings() {
     return (
       <SceneCard scene="river" seed={3}>
         <h1>Manage your profile</h1>
+        {app === "signin" && (
+          <p role="alert" className="text-destructive">
+            {APP_NOTICE.signin!.text}
+          </p>
+        )}
         <p className="lead">
           Connect your GitHub to edit your profile. If you haven&apos;t claimed
           it yet, or you aren&apos;t on the board, this gets you there too.
@@ -102,7 +112,8 @@ export function Settings() {
   return (
     <Ready
       me={me}
-      person={index.data?.people[me.personId] ?? null}
+      person={listed.data ?? null}
+      unread={listed.isError}
       onChange={onChange}
     />
   );
@@ -119,10 +130,13 @@ function Center({ children }: { children: React.ReactNode }) {
 function Ready({
   me,
   person,
+  unread,
   onChange,
 }: {
   me: Me;
   person: IndexPerson | null;
+  /** whether the board has them couldn't be read, which doesn't make them new */
+  unread: boolean;
   onChange: OnChange;
 }) {
   const out = useLogOut();
@@ -132,7 +146,7 @@ function Ready({
       <header className="head">
         <h1>Your profile</h1>
         <div className="do">
-          {person && (
+          {(person || unread) && (
             <Link
               href={`/u/${me.personId}`}
               className="px-btn"
@@ -156,7 +170,7 @@ function Ready({
         )}
       </header>
       <div className="main">
-        {!person && (
+        {!person && !unread && (
           <output className="note">
             You&apos;re on the board. Your projects, and what you set here, join
             your page in a minute or two.
@@ -165,7 +179,12 @@ function Ready({
         <AboutSection me={me} onChange={onChange} />
         <LinksSection me={me} person={person} onChange={onChange} />
         <ProjectsSection me={me} onChange={onChange} />
-        <PrivateSection me={me} person={person} onChange={onChange} />
+        <PrivateSection
+          me={me}
+          person={person}
+          unread={unread}
+          onChange={onChange}
+        />
         <Section
           id="unclaim"
           title="Unclaim and delete"
@@ -298,6 +317,9 @@ function useSave(onChange: OnChange) {
   return { busy: m.isPending, failure, save };
 }
 
+/** What is cleared is still in the live release (lib/edits.ts). */
+const GOING = "It leaves the site in a minute or two.";
+
 const patchMe = (patch: Record<string, unknown>) =>
   call<Me>("/api/me", { method: "PATCH", body: JSON.stringify(patch) });
 
@@ -346,7 +368,7 @@ function usePick({
             : kept
               ? `${name} saved`
               : `${name} cleared`,
-          text: "It shows on the site now.",
+          text: kept ? "It shows on the site now." : GOING,
           action: undoing
             ? undefined
             : { label: "Undo", run: () => again.current(before, true) },
@@ -482,6 +504,14 @@ function LinksSection({
   const [linkedin, setLinkedin] = useDraft(linkedinLabel(me.linkedin));
   const { busy, failure, save } = useSave(onChange);
   const id = useId();
+  // the button that opened the dialog went with it: Remove stands in its place
+  const remove = useRef<HTMLButtonElement>(null);
+  const had = useRef(me.leetcode);
+  useEffect(() => {
+    if (!had.current && me.leetcode && document.activeElement === document.body)
+      remove.current?.focus();
+    had.current = me.leetcode;
+  }, [me.leetcode]);
   const removeLc = useMutation({
     mutationFn: () => call("/api/me/leetcode/verify", { method: "DELETE" }),
     onSuccess: () =>
@@ -507,6 +537,7 @@ function LinksSection({
           control={
             me.leetcode ? (
               <button
+                ref={remove}
                 type="button"
                 className="px-btn"
                 onClick={() => removeLc.mutate()}
@@ -554,7 +585,7 @@ function LinksSection({
                 id: "linkedin",
                 tone: "ok",
                 title: now.linkedin ? "LinkedIn saved" : "LinkedIn removed",
-                text: "Your profile shows it now.",
+                text: now.linkedin ? "Your profile shows it now." : GOING,
               });
             });
           }}
@@ -660,10 +691,12 @@ function ProjectsSection({ me, onChange }: { me: Me; onChange: OnChange }) {
 function PrivateSection({
   me,
   person,
+  unread,
   onChange,
 }: {
   me: Me;
   person: IndexPerson | null;
+  unread: boolean;
   onChange: OnChange;
 }) {
   const weeks = person?.privateWeeks ?? 0;
@@ -679,7 +712,11 @@ function PrivateSection({
           icon={<PartIcon part="consistency" size={24} />}
           title="Private weeks"
           status={
-            weeks > 0 ? { on: true, text: "On" } : { on: false, text: "None" }
+            unread
+              ? undefined
+              : weeks > 0
+                ? { on: true, text: "On" }
+                : { on: false, text: "None" }
           }
           control={
             <a
@@ -696,9 +733,11 @@ function PrivateSection({
             </a>
           }
         >
-          {weeks > 0
-            ? `${weeks} counted this year`
-            : "Work in private repos? Turn it on in GitHub."}
+          {unread
+            ? "We couldn't load yours just now."
+            : weeks > 0
+              ? `${weeks} counted this year`
+              : "Work in private repos? Turn it on in GitHub."}
         </Tile>
         {APP_INSTALL_URL && (
           <VerifyPrivate me={me} verified={verified} onChange={onChange} />
@@ -717,7 +756,10 @@ const APP_NOTICE: Record<string, { tone: "ok" | "error"; text: string }> = {
     tone: "error",
     text: "That install isn't on your own GitHub account, so we didn't use it. Install it on your personal account.",
   },
-  signin: { tone: "error", text: "Sign in again, then connect the app." },
+  signin: {
+    tone: "error",
+    text: "You were signed out, so the app isn't connected yet. Connect GitHub, then choose your repos again.",
+  },
   error: {
     tone: "error",
     text: "We couldn't check the install with GitHub. Try again in a minute.",

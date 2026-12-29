@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeJson } from "../src/lib/paths";
-import { gate, pool } from "../src/lib/pool";
+import { beside, gate, pool } from "../src/lib/pool";
 import { limitWait } from "../src/sources/github";
 import { turn } from "../src/sources/leetcode";
 
@@ -28,6 +28,7 @@ test("pool stops and reports the first error", async () => {
     await Bun.sleep(1);
     if (x === 3) throw new Error("no");
   })).rejects.toThrow("no");
+  await Bun.sleep(60); // long enough for a worker that didn't stop to run on
   expect(ran).toBeLessThan(10);
 });
 
@@ -48,6 +49,7 @@ test("a gate lets n through at a time, and a failure gives its place back", asyn
   );
   expect(most).toBe(4);
   expect(all.filter((r) => r.status === "fulfilled")).toHaveLength(24);
+  expect(await through(async () => 1)).toBe(1);
 });
 
 test("LeetCode calls made side by side still go one gap apart", async () => {
@@ -71,4 +73,22 @@ test("saves made at once land in order and leave no half-written file", async ()
   await Promise.all([1, 2, 3].map((n) => writeJson(f, { n })));
   expect(await Bun.file(f).json()).toEqual({ n: 3 });
   expect(readdirSync(dir)).toEqual(["a.json"]);
+});
+
+test("what goes on beside the rest runs once at a time, and once more when it was asked for meanwhile", async () => {
+  const ran: string[] = [];
+  let now = 0;
+  const go = beside(async (which: string) => {
+    expect(++now).toBe(1);
+    await Bun.sleep(2);
+    now--;
+    ran.push(which);
+    if (which === "first") throw new Error("no"); // one that fails doesn't take the next with it
+  });
+  for (const w of ["first", "lost", "last"]) go(w);
+  await Bun.sleep(30);
+  expect(ran).toEqual(["first", "last"]);
+  go("later");
+  await Bun.sleep(15);
+  expect(ran).toEqual(["first", "last", "later"]);
 });

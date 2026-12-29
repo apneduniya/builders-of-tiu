@@ -4,10 +4,9 @@ import { PartIcon } from "@/components/pixel/part-icon";
 import { PageDrawn } from "@/components/site/drawn";
 import { JsonLd } from "@/components/site/json-ld";
 import { CONNECT } from "@/features/claim/connect";
-import { codingNumbers } from "@/features/guides/numbers";
 import { WinsList } from "@/features/guides/wins-list";
 import { CLAIMS } from "@/lib/claims";
-import { drawnNow, people, snapshot } from "@/lib/data";
+import { shared } from "@/lib/data";
 import { nf } from "@/lib/format";
 import { articleLd } from "@/lib/structured-data";
 import "@/features/guides/guides.css";
@@ -21,14 +20,8 @@ export const metadata: Metadata = {
 };
 
 export default async function CodingAtTiu() {
-  const { generatedAt } = await snapshot();
-  const n = codingNumbers(await people());
-  const asOf = new Date(generatedAt).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Kolkata",
-  });
+  const { shown, at, drawn } = await shared("/coding-at-tiu/");
+  const { n, asOf } = shown;
   const most = n.languages[0]?.[1] ?? 1;
   const tiles: [string, number, string][] = [
     ["consistency", n.active, "building right now"],
@@ -38,10 +31,8 @@ export default async function CodingAtTiu() {
   ];
   return (
     <>
-      <PageDrawn {...(await drawnNow())} />
-      <JsonLd
-        data={articleLd(TITLE, "/coding-at-tiu/", "2026-12-24", generatedAt)}
-      />
+      <PageDrawn {...drawn} />
+      <JsonLd data={articleLd(TITLE, "/coding-at-tiu/", "2026-12-24", at)} />
       <section className="px-wrap px-hero solo">
         <div className="px-intro">
           <p className="px-kick">

@@ -1,6 +1,7 @@
 // What someone may send about a project: the comment box checks it while they type, the API before it saves (ADR 0019).
 import { z } from "zod";
 import { piiIn } from "./pii";
+import { oneLine } from "./project-schema";
 import { REPO } from "./submitted";
 import { LONGEST, NOTES, type Note } from "./talk";
 
@@ -16,7 +17,7 @@ export const Text = z
     v
       .replace(/\r\n?/g, "\n")
       .split("\n")
-      .map((l) => l.replace(/[\p{Cc}\p{Cf}\s]+/gu, (m) => (/\u200d/.test(m) ? m : " ")).trim())
+      .map(oneLine)
       .join("\n")
       .replace(/\n{3,}/g, "\n\n")
       // letters buried under a pile of accents run over the lines around them

@@ -35,8 +35,8 @@ Connecting GitHub doesn't work locally, because that needs the live site's secre
 ## Before you open a pull request
 
 ```sh
-cd web && bun run check:fast      # types, lint, unit tests: about a minute
-cd pipeline && bun test           # if you touched the pipeline
+(cd web && bun run check:fast)    # types, lint, unit tests: about a minute
+(cd pipeline && bun test)         # if you touched the pipeline
 ```
 
 GitHub runs the full browser tests for you. [TESTING.md](TESTING.md) says what to run when.

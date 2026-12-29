@@ -63,7 +63,10 @@ export async function image(
   el: ReactElement,
   dims: { width: number; height: number },
 ) {
-  fonts ??= loadFonts();
+  fonts ??= loadFonts().catch((e) => {
+    fonts = undefined; // the next image reads them again
+    throw e;
+  });
   return new ImageResponse(el, { ...dims, fonts: await fonts });
 }
 export const shareImage = (el: ReactElement) => image(el, size);
@@ -85,9 +88,14 @@ const rivers = new Map<Backdrop, Promise<string>>();
 export function riverPng(scene: Backdrop) {
   let url = rivers.get(scene);
   if (!url) {
-    url = asset(`river-${scene}.png`).then(
-      (png) => `data:image/png;base64,${Buffer.from(png).toString("base64")}`,
-    );
+    url = asset(`river-${scene}.png`)
+      .then(
+        (png) => `data:image/png;base64,${Buffer.from(png).toString("base64")}`,
+      )
+      .catch((e) => {
+        rivers.delete(scene);
+        throw e;
+      });
     rivers.set(scene, url);
   }
   return url;

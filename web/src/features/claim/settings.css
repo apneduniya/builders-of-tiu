@@ -12,7 +12,6 @@
   gap: 12px 16px;
 }
 .px-set h1 {
-  margin: 0;
   font: 600 clamp(32px, 4vw, 48px) / 1.02 var(--px-display);
   letter-spacing: -0.035em;
 }
@@ -46,7 +45,6 @@
   letter-spacing: -0.03em;
 }
 .px-set .about p {
-  margin: 0;
   color: var(--px-text);
   font-size: 14.5px;
   text-wrap: pretty;
@@ -80,8 +78,6 @@
   background: var(--px-wash);
 }
 /* the group has the plates' stepped corners, in its own grey: only the controls in it are outlined */
-.px-tiles > :first-child,
-.px-tiles > :last-child,
 .px-tiles > * {
   --l: -2px 0 var(--px-wash), 2px 0 var(--px-wash);
   box-shadow: var(--l);
@@ -117,14 +113,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 8px;
-  margin: 0;
   color: var(--px-ink);
   font: 600 16px / 24px var(--px-sans);
 }
 .px-tile .d,
 .px-tile .d p,
 .px-tile .d .px-msg.rest {
-  margin: 0;
   color: var(--px-ink-2);
   font: 400 14.5px / 1.5 var(--px-sans);
   overflow-wrap: anywhere;
@@ -133,7 +127,7 @@
 .px-tile .d p[role] {
   margin-top: 4px;
 }
-.px-tile .text-destructive {
+.px-tile :is(.text-destructive, .d .text-destructive) {
   color: #c10007; /* the site's red is a shade too light on the wash */
 }
 .px-tile .d .text-up {
@@ -195,7 +189,6 @@
   }
   /* a field or a pair of buttons takes the tile's full width; one short button stays at the right */
   .px-tile {
-    padding: 14px;
     gap: 12px 10px;
   }
   .px-tile .t {
@@ -242,9 +235,7 @@
   max-height: min(720px, calc(100dvh - 32px));
   overflow: hidden;
 }
-/* the plate's outline is outside the field, so its edge is 2px in */
 .px-pins .px-inp {
-  width: calc(100% - 4px);
   margin: 18px 2px 2px;
 }
 .px-pins .list {
@@ -254,11 +245,6 @@
   overscroll-behavior: contain;
   border-top: 1px solid var(--px-line);
   border-bottom: 1px solid var(--px-line);
-}
-.px-pins ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .px-pins li + li {
   border-top: 1px solid var(--px-line);
@@ -326,7 +312,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin: 0;
   padding: 20px 24px;
   color: var(--px-ink-2);
   font-size: 15px;

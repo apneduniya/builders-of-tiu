@@ -11,25 +11,32 @@ const plain = (s: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
 
-/** Edits between two words; two swapped neighbours count as one, the commonest typing slip. */
-function edits(a: string, b: string) {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [
-    i,
-    ...new Array<number>(b.length).fill(0),
-  ]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++)
+/**
+ * Edits between two words; two swapped neighbours count as one, the commonest typing slip. Past `most` it stops and says
+ * Infinity: nearly everyone on the list is that far off, and this runs for all of them while the page waits.
+ */
+export function edits(a: string, b: string, most = Number.POSITIVE_INFINITY) {
+  if (Math.abs(a.length - b.length) > most) return Number.POSITIVE_INFINITY;
+  // three rows are enough: this one, the last, and the one before for the swap
+  let before: number[] = [];
+  let last = Array.from({ length: b.length + 1 }, (_, j) => j);
+  let row: number[] = [];
+  for (let i = 1; i <= a.length; i++) {
+    row[0] = i;
+    let least = i;
     for (let j = 1; j <= b.length; j++) {
       const same = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(
-        d[i - 1][j] + 1,
-        d[i][j - 1] + 1,
-        d[i - 1][j - 1] + same,
-      );
+      let n = Math.min(last[j]! + 1, row[j - 1]! + 1, last[j - 1]! + same);
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
-        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        n = Math.min(n, before[j - 2]! + 1);
+      row[j] = n;
+      if (n < least) least = n;
     }
-  return d[a.length][b.length];
+    // a swap reaches one row further back, so one more than `most` can still come good
+    if (least > most + 1) return Number.POSITIVE_INFINITY;
+    [before, last, row] = [last, row, before];
+  }
+  return last[b.length]!;
 }
 
 /** The name or handle in a missing page's address (/u/anurag-roi, or just /anurag-roi), or null when it isn't one. */
@@ -68,7 +75,11 @@ export function suggest(wanted: string, index: SearchEntry[]): SearchEntry[] {
       // the start of a name or handle: "anurag", or a handle without its number
       else if (wanted.length >= 4 && v.startsWith(wanted))
         score = Math.min(score, 0.2);
-      else score = Math.min(score, edits(wanted, v) / wanted.length);
+      else
+        score = Math.min(
+          score,
+          edits(wanted, v, wanted.length * CUTOFF) / wanted.length,
+        );
     }
     if (score <= CUTOFF) scored.push({ p, score });
   }

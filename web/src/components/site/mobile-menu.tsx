@@ -10,6 +10,7 @@ import { useFeedNews } from "@/hooks/use-feed-news";
 import { useSessionId } from "@/hooks/use-session";
 import { CLAIMS } from "@/lib/claims";
 import { REPO } from "@/lib/stars";
+import { belongsTo } from "./nav-links";
 import { type RowIcon, SpriteIcon } from "./sprite";
 import { Star } from "./star-link";
 import "./mobile-menu.css";
@@ -32,14 +33,16 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { href: "/activity", label: "Activity", mark: { pixel: "zap" } },
       { href: "/projects", label: "Projects", mark: { pixel: "folder" } },
+      { href: "/hackathons", label: "Hackathons", mark: { pixel: "calendar" } },
       { href: "/method", label: "How ranking works", mark: { pixel: "book" } },
     ],
   },
 ];
 
 /**
- * The phone menu: under 640px the header keeps the logo, search and profile, and every page link lives here.
- * A list under the header, not a drawer: six links don't need a second screen.
+ * The menu on phones and small tablets: up to 800px, where five links don't fit at full size, the header keeps the logo,
+ * search and profile, and every page link lives here.
+ * A list under the header, not a drawer: seven links don't need a second screen.
  */
 export function MobileMenu({ stars }: { stars: string | null }) {
   const { open, setOpen, button, panel, panelId } =
@@ -64,13 +67,7 @@ export function MobileMenu({ stars }: { stars: string | null }) {
       >
         <PixelSprite name={open ? "close" : "menu"} size={18} />
       </button>
-      <div
-        ref={panel}
-        id={panelId}
-        className="px-mm"
-        data-open={open || undefined}
-        hidden={!open}
-      >
+      <div ref={panel} id={panelId} className="px-mm" hidden={!open}>
         {GROUPS.map((g) => (
           <div key={g.title} className="px-mm-g">
             <p className="px-mm-t">{g.title}</p>
@@ -79,7 +76,11 @@ export function MobileMenu({ stars }: { stars: string | null }) {
                 key={it.href}
                 href={it.href}
                 className="px-mm-a"
-                aria-current={path === it.href ? "page" : undefined}
+                aria-current={
+                  path === it.href || belongsTo(it.href, path)
+                    ? "page"
+                    : undefined
+                }
                 onClick={() => setOpen(false)}
               >
                 <span className="px-mm-mk" aria-hidden>

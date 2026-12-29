@@ -4,11 +4,13 @@
 //
 // So it holds what is shown, as it is shown: the drawing of the board, not everyone's scores, or one point for anyone would
 // be news on every page.
+
 import { createHash } from "node:crypto";
 import { type Field, fieldOf } from "@/features/profile/field";
 import { type Race, raceOf } from "@/features/profile/race";
 import { fastestWayUp, type Tip } from "./advice";
 import { type FeedItem, itemOf } from "./feed-item";
+import { displayName } from "./format";
 import { type Listing, listingsOf } from "./listings";
 import { bqGain, type Payoff, payoff } from "./payoff";
 import { moreLike, type Tile, tilesOf } from "./project-tiles";
@@ -21,7 +23,7 @@ export type Gap = { text: string; who: { id: string; name: string } };
 
 export type Profile = {
   p: Person;
-  /** how many hold a rank on each board */
+  /** how many hold a rank on each board this person ranks on; 0 where they don't, as it is only shown beside a rank */
   of: Record<BoardId, number>;
   /** the board they are shown on: GitHub, else LeetCode */
   board: BoardId | null;
@@ -44,7 +46,7 @@ export type Profile = {
   race: Race | null;
   recent: FeedItem[];
   /** pictures, stacks and links of their projects, by name; a project we haven't looked at isn't in it */
-  projects: Release["projects"];
+  projects: Record<string, Omit<Release["projects"][string], "checkedAt">>;
   /** their projects that have a page of their own (listings.ts), by the end of its address */
   pages: Record<string, ProjectPage>;
 };
@@ -172,8 +174,12 @@ export function profilesOf({
     const sameYear = p.year ? ranked.filter((r) => r.year === p.year) : [];
     const both = p.gh && p.lc;
     return {
-      p,
-      of,
+      p: { ...p, name: displayName(p.name) },
+      // for anyone else one more person ranked would be news on a page that never says it
+      of: {
+        github: p.gh?.rank ? of.github : 0,
+        leetcode: p.lc?.rank ? of.leetcode : 0,
+      },
       board: on,
       why: mine?.why ?? null,
       gap: gapOf(ranked, mine),
@@ -211,14 +217,19 @@ export function profilesOf({
           const known = projects[`${p.github}/${r.name}`];
           if (!known) return [];
           // shown only on a project's own page, through its crew
-          const { contributors: _, asked: __, ...rest } = known;
+          // when it was last looked at is no news either: it would make their page a new one every week
+          const { contributors: _, asked: __, checkedAt: ___, ...rest } = known;
           return [[r.name, rest]];
         }),
       ),
       pages: Object.fromEntries(
         (theirs.get(id) ?? []).map((l) => {
           const { person: _, slug, project, ...rest } = l;
-          const { contributors: __, ...shown } = project;
+          const {
+            contributors: __,
+            checkedAt: ___,
+            ...shown
+          } = project as typeof project & { checkedAt?: number };
           return [
             slug,
             {

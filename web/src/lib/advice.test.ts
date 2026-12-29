@@ -9,14 +9,14 @@ const part = (key: string, points: number, max: number, detail = "") => ({
   detail,
 });
 
-test("picks the reachable part with the most room, never tenure", () => {
+test("picks the part with the most reachable room, never tenure", () => {
   const tip = fastestWayUp([
     part("tenure", 0, 4),
-    part("outside", 4, 24),
+    part("outside", 14, 24),
     part("impact", 0, 16),
   ]);
   expect(tip?.part.key).toBe("outside");
-  expect(tip?.gain).toBe(20);
+  expect(tip?.gain).toBe(10);
 });
 
 test("private-heavy consistency gets the right advice", () => {
@@ -28,7 +28,19 @@ test("private-heavy consistency gets the right advice", () => {
       "built in public in 11 of the last 52 weeks; 38 more weeks with only private or uncounted work (25% each)",
     ),
   ]);
-  expect(tip?.text).toContain("private-only");
+  expect(tip?.text).toContain("only private");
+});
+
+test("one private week among many public ones changes nothing", () => {
+  const tip = fastestWayUp([
+    part(
+      "consistency",
+      6.2,
+      16,
+      "built in public in 20 of the last 52 weeks; 1 more week with only private or uncounted work (25% each)",
+    ),
+  ]);
+  expect(tip?.step).toBe("Build in public more weeks");
 });
 
 test("nothing to suggest when everything is full", () => {

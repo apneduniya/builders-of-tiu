@@ -1,0 +1,43 @@
+name: Set up
+description: Bun and the packages. For the browser jobs also the last build's cache and the browser.
+inputs:
+  build-cache:
+    description: Which build's cache to start from (next, next-claims). Without it there is no browser either.
+outputs:
+  browser-cached:
+    description: "true: the browser came from the cache"
+    value: ${{ steps.pw.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version: ${{ env.BUN_VERSION }}
+    - run: bun install --frozen-lockfile
+      shell: bash
+      working-directory: pipeline
+    - run: bun install --frozen-lockfile
+      shell: bash
+      working-directory: web
+    # only `main` saves caches (ci.yml, after the build): a pull request's own copy is of use to its next push alone, and
+    # all of them together went over GitHub's 10 GB, which threw out the ones every branch reads
+    - name: Cache the Next.js build cache
+      if: inputs.build-cache != ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: web/.next/cache
+        key: ${{ inputs.build-cache }}-${{ hashFiles('web/bun.lock') }}-${{ github.sha }}
+        restore-keys: ${{ inputs.build-cache }}-${{ hashFiles('web/bun.lock') }}-
+    - name: Cache Playwright's browser
+      id: pw
+      if: inputs.build-cache != ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: pw-shell-${{ hashFiles('web/bun.lock') }}
+    # the runner has every library it needs; --with-deps would only add Japanese, Thai, Chinese and Cyrillic fonts
+    - name: Install the headless shell
+      if: inputs.build-cache != '' && steps.pw.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: web
+      run: bunx playwright install --only-shell chromium

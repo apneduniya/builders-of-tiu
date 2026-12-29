@@ -2,8 +2,6 @@
 import type { Level, Move, Person } from "@pipeline/schema";
 
 export type {
-  GitHubBoard,
-  LeetCodeBoard,
   Level,
   Move,
   Part,
@@ -38,7 +36,6 @@ export type Row = {
   level: Level;
   move: Move;
   why: string;
-  parts: { key: string; label: string; points: number; max: number }[];
   /** github: projects, merged PRs; leetcode: solved, contest rating */
   a: number;
   b: number | null;

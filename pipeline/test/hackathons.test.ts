@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { eventDays, type Hackathon, pick, pickUnstop, together } from "../src/hackathons";
+import { eventDays, type Hackathon, isOver, pick, pickUnstop, together } from "../src/hackathons";
 
 const NOW = Date.parse("2026-12-24T00:00:00Z");
 const hit = (o: object = {}) => ({
@@ -30,8 +30,8 @@ test("leaves out what isn't an upcoming in-person hackathon in West Bengal", () 
 });
 
 test("one row per hackathon, soonest first, and missing details stay missing", () => {
-  const list = pick([hit(), hit(), hit({ slug: "early", starts_at: "2027-01-06T02:30:00+00:00", hackathon_setting: null, team_min: null })], NOW);
-  expect(list.map((h) => h.slug)).toEqual(["early", "salt-hack"]);
+  const list = pick([hit(), hit(), hit({ slug: "winter-hack", starts_at: "2027-01-06T02:30:00+00:00", hackathon_setting: null, team_min: null })], NOW);
+  expect(list.map((h) => h.slug)).toEqual(["winter-hack", "salt-hack"]);
   expect(list[0]).toMatchObject({ applyBy: null, team: null });
 });
 
@@ -64,6 +64,20 @@ test("Unstop: no online ones, other states, coding contests or closed ones", () 
 test("a hackathon on both sites is listed once, and one that ended keeps its page for half a year", () => {
   const d = pick([hit({ slug: "refract", name: "Refract 1.0" }), hit()], NOW);
   const old = (slug: string, ends: string): Hackathon => ({ ...d[0]!, slug, name: slug, starts: ends, ends });
-  const before = [old("last-week", "2026-12-18T00:00:00Z"), old("long-ago", "2026-01-01T00:00:00Z"), old("called-off", "2027-02-01T00:00:00Z")];
-  expect(together(d, pickUnstop([unstop()], NOW), before, NOW).map((h) => h.slug)).toEqual(["last-week", "refract", "salt-hack"]);
+  const before = [old("week-ago", "2026-12-18T00:00:00Z"), old("long-ago", "2026-01-01T00:00:00Z"), old("called-off", "2027-02-01T00:00:00Z")];
+  expect(together(d, pickUnstop([unstop()], NOW), before, NOW).map((h) => h.slug)).toEqual(["week-ago", "refract", "salt-hack"]);
+});
+
+test("one listed only on Unstop stays after its applications close, and has a page once it is over", () => {
+  const listed = pickUnstop([unstop()], NOW);
+  const [one] = listed;
+  expect(one!.starts).not.toBeNull();
+  const day = 86_400_000;
+  const closed = Date.parse(one!.applyBy!) + day;
+  const later = together([], [], listed, closed);
+  expect(later).toEqual(listed);
+  expect(together([], [], later, Date.parse(one!.ends!) + day)).toEqual(listed);
+  // gone while it still took applications: called off. Without a date there is nothing left to go to
+  expect(together([], [], listed, Date.parse(one!.applyBy!) - day)).toEqual([]);
+  expect(together([], [], [{ ...one!, starts: null, ends: null }], closed).every((h) => isOver(h, closed))).toBe(true);
 });

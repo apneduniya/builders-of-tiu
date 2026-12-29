@@ -1,26 +1,29 @@
 // POST /api/me/leetcode/verify: is the code in the LeetCode summary? DELETE /api/me/leetcode: unlink.
 import {
   type Ctx,
+  claimWithin,
   currentClaim,
   error,
   json,
-  limited,
   sameOrigin,
+  signedSession,
 } from "../../../../server/core";
 import { leetcodeSummary } from "../../../../server/upstream";
 
 export const onRequestPost = async ({ request, env }: Ctx) => {
   if (!sameOrigin(request))
     return error("origin", 403, "Use the button on the site.");
-  const c = await currentClaim(env, request);
+  const s = await signedSession(env, request);
+  const { c, busy, rest } = await claimWithin(env, s, "lcv", 20, ({ g }) => [
+    env.DB.prepare(
+      "SELECT handle, code, expires_at FROM lc_challenges WHERE github_id = ?1",
+    ).bind(g),
+  ]);
   if (!c) return error("signed-out", 401, "Sign in again to link LeetCode.");
-  if (await limited(env, request, "lcv", 20, c.github_id))
-    return error("busy", 429, "Too many checks. Try again in an hour.");
-  const ch = await env.DB.prepare(
-    "SELECT handle, code, expires_at FROM lc_challenges WHERE github_id = ?1",
-  )
-    .bind(c.github_id)
-    .first<{ handle: string; code: string; expires_at: number }>();
+  if (busy) return error("busy", 429, "Too many checks. Try again in an hour.");
+  const ch = rest[0]?.results[0] as
+    | { handle: string; code: string; expires_at: number }
+    | undefined;
   if (!ch || ch.expires_at < Date.now() / 1000)
     return json(
       {
@@ -76,7 +79,11 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
         c.github_id,
       ),
     ]);
-  } catch {
+  } catch (e) {
+    if (!/UNIQUE/i.test((e as Error).message)) {
+      console.error("leetcode link", (e as Error).message);
+      return error("later", 503, "That didn't save. Check again in a minute.");
+    }
     return json(
       {
         error: "taken",

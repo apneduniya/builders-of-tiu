@@ -3,43 +3,46 @@ import Link from "next/link";
 import { PageDrawn } from "@/components/site/drawn";
 import { WinsList } from "@/features/guides/wins-list";
 import { EventRow } from "@/features/hackathons/event-row";
-import { drawnNow } from "@/lib/data";
-import { closed, dayMonth, month, year } from "@/lib/hackathon-text";
-import { type Hackathon, hackathons } from "@/lib/hackathons";
+import { shared } from "@/lib/data";
+import { month, year } from "@/lib/hackathon-text";
+import type { Listed } from "@/lib/shared-pages";
 import "@/features/guides/guides.css";
 
 /** "2026 and 2027", from what is on the list */
-const years = (events: Hackathon[]) =>
-  [...new Set(events.flatMap((e) => (e.starts ? [year(e.starts)] : [])))].join(
-    " and ",
-  );
+const years = (events: Listed[]) =>
+  [
+    ...new Set(events.flatMap(({ e }) => (e.starts ? [year(e.starts)] : []))),
+  ].join(" and ");
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { events } = await hackathons();
+  const { events } = (await shared("/hackathons/")).shown;
   return {
-    title: `Upcoming hackathons in Kolkata${events.length ? `, ${years(events)}` : ""}`,
+    title: ["Upcoming hackathons in Kolkata", years(events)]
+      .filter(Boolean)
+      .join(", "),
     description:
       "Student hackathons coming up in Kolkata and the rest of West Bengal: dates, venues, team sizes and application deadlines, checked daily.",
   };
 }
 
 export default async function HackathonsPage() {
-  const { events, checkedAt, now } = await hackathons();
-  const open = events.filter((e) => !closed(e, now)).length;
-  const months = new Map<string, Hackathon[]>();
-  for (const e of events) {
-    const name = e.starts ? month(e.starts) : "Date to come";
-    months.set(name, [...(months.get(name) ?? []), e]);
+  const { shown, drawn } = await shared("/hackathons/");
+  const { events, checked } = shown;
+  const open = events.filter((x) => !x.closed).length;
+  const months = new Map<string, Listed[]>();
+  for (const x of events) {
+    const name = x.e.starts ? month(x.e.starts) : "Date to come";
+    months.set(name, [...(months.get(name) ?? []), x]);
   }
   return (
     <>
-      <PageDrawn {...(await drawnNow())} />
+      <PageDrawn {...drawn} />
       <section className="px-wrap px-hero solo">
         <div className="px-intro">
-          {checkedAt && (
+          {checked && (
             <p className="px-kick">
               <i aria-hidden />
-              Checked {dayMonth(checkedAt)}
+              Checked {checked}
             </p>
           )}
           <h1>Upcoming hackathons in Kolkata</h1>
@@ -63,8 +66,8 @@ export default async function HackathonsPage() {
               <section key={name} className="px-hk-month">
                 <h2>{name}</h2>
                 <ul>
-                  {list.map((e) => (
-                    <EventRow key={e.slug} e={e} now={now} />
+                  {list.map((x) => (
+                    <EventRow key={x.e.slug} {...x} />
                   ))}
                 </ul>
               </section>

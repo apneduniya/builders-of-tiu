@@ -3,8 +3,9 @@ import { leetcodeActive } from "./active";
 import { buildWeeks, provenDays, weekIndex } from "./activity";
 import type { Activity, GitHubUser, PullRequest, Repo } from "./sources/github";
 import type { LeetCodeData } from "./sources/leetcode";
+import { siteLink } from "./submitted";
 
-export const SCORING_VERSION = "0.5.4";
+export const SCORING_VERSION = "0.5.8";
 
 /**
  * BQ (Builder Quotient): points out of 100 read on a 10-point curve, so the number means what students expect
@@ -95,11 +96,20 @@ export function recency(r: Repo, now = Date.now()): 1 | 0.5 | 0.25 {
   return months <= 12 ? 1 : months <= 24 ? 0.5 : 0.25;
 }
 
+const README = /(^|\/)readme(([._-][\w-]+)*\.(md|mdx|markdown|rst|txt|adoc|org))?$/i;
+
+/** Every file it changed is a README. Without the list of files, the title has to tell. */
+function isReadmeOnly(pr: PullRequest): boolean {
+  const files = pr.files?.nodes;
+  if (!files?.length) return /^update readme/i.test(pr.title);
+  return (pr.changedFiles ?? files.length) <= files.length && files.every((f) => README.test(f.path));
+}
+
 export function isMeaningfulPR(pr: PullRequest): boolean {
   if (TRIVIAL_REPOS.has(pr.repository.nameWithOwner.toLowerCase())) return false;
   if (pr.additions + pr.deletions < 5) return false;
-  if (/^(fix(ed)? )?typo|^update readme|add(ed)? (my )?name/i.test(pr.title)) return false;
-  return true;
+  if (/^(fix(ed)? )?typo|\badd(ed)? (my name\b|name(\W*$| to\b.*\b(list|readme|contributors?)\b))/i.test(pr.title)) return false;
+  return !isReadmeOnly(pr);
 }
 
 export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(), activity?: Activity): Score {
@@ -125,9 +135,6 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(),
   const weeks52 = cal.weeks.slice(-52);
   const windowStart = weeks52[0]?.contributionDays[0]?.date ?? new Date(now - 364 * DAY).toISOString().slice(0, 10);
   const days = cal.weeks.flatMap((w) => w.contributionDays);
-  const counts = days.map((d) => d.contributionCount).filter((c) => c > 0).sort((a, b) => a - b);
-  const median = counts.length ? counts[Math.floor(counts.length / 2)]! : 0;
-  if (median > 0 && counts.some((c) => c > 50 * median)) flags.push("contribution spike capped");
   const proven = new Set(provenDays(days, activity?.repos));
   const activeIdx = new Set(
     weeks52.flatMap((w) => (w.contributionDays.some((d) => proven.has(d.date)) ? [weekIndex(w.contributionDays[0]!.date, windowStart)] : [])).filter((i): i is number => i !== null),
@@ -164,7 +171,7 @@ export function githubScore(u: GitHubUser, prs: PullRequest[], now = Date.now(),
   const pBreadth = cap(langs.size * 1.5, 6);
 
   // Shipping (cap 6): counted projects with a homepage link
-  const shippedRepos = projects.filter((r) => r.homepageUrl && /^https?:\/\//.test(r.homepageUrl));
+  const shippedRepos = projects.filter((r) => siteLink(r.homepageUrl));
   const shipped = shippedRepos.length;
   const pShipping = cap(shippedRepos.reduce((sum, r) => sum + 2 * recency(r, now), 0), 6);
 

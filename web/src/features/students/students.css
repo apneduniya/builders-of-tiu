@@ -11,7 +11,6 @@
 .px-az-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0;
   margin: 0 0 24px;
 }
 .px-az-nav a {
@@ -22,7 +21,6 @@
   border-radius: 8px;
   color: var(--px-ink-2);
   font: 500 15px var(--px-sans);
-  text-decoration: none;
 }
 /* the first letter starts on the page's left edge, not inside its own box */
 .px-az-nav a:first-child {
@@ -37,15 +35,12 @@
   border-top: 1px solid var(--px-ink);
 }
 .px-az-group h2 {
-  margin: 0;
   padding-top: 12px;
   font: 600 20px / 28px var(--px-display);
   scroll-margin-top: 16px;
 }
 .px-az-group ul {
-  margin: 0;
   padding: 10px 0 0;
-  list-style: none;
   columns: 3;
   column-gap: 20px;
 }
@@ -57,17 +52,14 @@
   align-items: center;
   gap: 5px;
   min-height: 32px;
-  color: var(--px-ink);
   font-size: 15px;
   line-height: 20px;
-  text-decoration: none;
 }
 .px-az-group li a > span:first-child {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .px-az-group small {
-  min-width: 0;
   overflow: hidden;
   color: var(--px-ink-3);
   font-size: 13px;

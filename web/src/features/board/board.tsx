@@ -8,7 +8,7 @@ import {
   parseAsStringLiteral,
   useQueryState,
 } from "nuqs";
-import { type ReactNode, Suspense, useEffect, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { AnchorPopover } from "@/components/site/anchor-popover";
@@ -16,7 +16,6 @@ import { Avatar } from "@/components/site/avatar";
 import { CountTo } from "@/components/site/count-to";
 import { InPlace } from "@/components/site/in-place";
 import { SlideThumb } from "@/components/site/slide-thumb";
-import { useMe } from "@/hooks/use-me";
 import { useNewPeople, useRows } from "@/hooks/use-people";
 import { FIRST } from "@/lib/board";
 import { LEVEL_NAME, LEVEL_ORDER } from "@/lib/levels";
@@ -25,6 +24,7 @@ import { usePage } from "@/lib/store";
 import type { BoardId, Level, Row } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { rowsWithBands } from "./board-row";
+import { useMyPlace } from "./use-my-place";
 
 // The first 50 rows are server-rendered HTML. Filters and "you" act on them through CSS and data
 // attributes; the rest of the board is fetched as one static JSON file only when someone filters or asks for it.
@@ -155,10 +155,17 @@ function YouChip({
   years: string[];
   depts: string[];
 }) {
-  const me = useMe();
-  const { data: all } = useRows(board, !!me);
-  const row = me ? all?.find((r) => r.id === me) : null;
+  const row = useMyPlace(board);
   if (!row) return null;
+  // beyond the first 50 its level comes with everyone's rows, which any filter fetches
+  const inFilter =
+    !row.level ||
+    matches(
+      { level: row.level, year: row.year ?? null, dept: row.dept ?? null },
+      levels,
+      years,
+      depts,
+    );
   const id = CSS.escape(row.id);
   const face = (
     <>
@@ -178,8 +185,7 @@ function YouChip({
   return (
     <>
       <style>{`[data-board-list] > li[data-id="${id}"] .px-row{--px-day0:#fff;background:var(--px-blue-wash);box-shadow:inset 3px 0 0 var(--px-blue)}[data-board-list] > li[data-id="${id}"] .px-you{display:inline}[data-claim-card]{display:none}.px-sky-text .px-kick{--kick:inline-flex}.px-hrail > .px-connect{--connect:inline-flex}`}</style>
-      {(row.rank || show === "everyone") &&
-      matches(row, levels, years, depts) ? (
+      {(row.rank || show === "everyone") && inFilter ? (
         <button
           type="button"
           className="px-chip px-youchip"
@@ -216,19 +222,22 @@ export function BoardToolbar({
 }: {
   board: BoardId;
   totals: Record<Show, number>;
-  yearOptions: string[];
-  deptOptions: string[];
+  yearOptions: Record<Show, string[]>;
+  deptOptions: Record<Show, string[]>;
 }) {
   const f = useFilters();
   const total = totals[f.show];
   const active = f.levels.length + f.years.length + f.depts.length;
   const rows = useRows(board, active > 0);
-  const shown =
-    active && rows.data
-      ? listFor(rows.data, f.show).filter((r) =>
-          matches(r, f.levels, f.years, f.depts),
-        ).length
-      : null;
+  const shown = useMemo(
+    () =>
+      active && rows.data
+        ? listFor(rows.data, f.show).filter((r) =>
+            matches(r, f.levels, f.years, f.depts),
+          ).length
+        : null,
+    [active, rows.data, f.show, f.levels, f.years, f.depts],
+  );
 
   const hide = [
     f.levels.length && `[data-board-list] > li:not(${sel("level", f.levels)})`,
@@ -291,21 +300,21 @@ export function BoardToolbar({
             label={(v) => LEVEL_NAME[v as Level]}
             onToggle={(v) => toggle(f.levels, f.setLevels, v)}
           />
-          {yearOptions.length > 1 && (
+          {yearOptions[f.show].length > 1 && (
             <Options
               title="Year"
               name="year"
-              options={yearOptions}
+              options={yearOptions[f.show]}
               chosen={f.years}
               label={(v) => `${v} year`}
               onToggle={(v) => toggle(f.years, f.setYears, v)}
             />
           )}
-          {deptOptions.length > 1 && (
+          {deptOptions[f.show].length > 1 && (
             <Options
               title="Department"
               name="dept"
-              options={deptOptions}
+              options={deptOptions[f.show]}
               chosen={f.depts}
               label={(v) => v}
               onToggle={(v) => toggle(f.depts, f.setDepts, v)}
@@ -420,7 +429,7 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
     isFetching,
     refetch,
   } = useRows(board, (want && !none) || fresh);
-  const list = all && listFor(all, f.show);
+  const list = useMemo(() => all && listFor(all, f.show), [all, f.show]);
   // until the rows are here, the HTML ones stay
   const start = everyone || (fresh && list) ? 0 : FIRST;
   const count = list && !everyone ? list.length : total;
@@ -436,6 +445,24 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
   }, [goal, open, all]);
   // leaving the board before the rows came: don't jump on the next one
   useEffect(() => () => usePage.setState({ goal: null }), []);
+
+  // Kept between renders: a press renders this twice (nuqs answers at once, then Next's router says the URL changed), and
+  // filters hide rows with CSS, so neither has anything to draw again.
+  const last = want ? undefined : FIRST;
+  const rows = useMemo(
+    () =>
+      list &&
+      (want || fresh) &&
+      rowsWithBands(
+        list.slice(start, last),
+        board,
+        start,
+        countLevels(list),
+        list[start - 1]?.level ?? null,
+        list.length,
+      ),
+    [list, board, start, last, want, fresh],
+  );
 
   if (none) return null;
   const rest = !want && count > FIRST && (
@@ -453,7 +480,7 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
       </button>
     </div>
   );
-  if ((want || fresh) && list)
+  if (rows)
     return (
       <>
         {start === 0 && <style>{"#board-list{display:none}"}</style>}
@@ -470,14 +497,7 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
           }
           className="px-lb"
         >
-          {rowsWithBands(
-            list.slice(start, want ? undefined : FIRST),
-            board,
-            start,
-            countLevels(list),
-            list[start - 1]?.level ?? null,
-            list.length,
-          )}
+          {rows}
         </ol>
         {rest}
       </>

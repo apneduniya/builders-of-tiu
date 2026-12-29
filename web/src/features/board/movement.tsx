@@ -1,3 +1,4 @@
+import { plural } from "@/lib/format";
 import type { Move } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -79,6 +80,6 @@ export function Movement({
   const label =
     d === 0
       ? `No change ${SPAN[range]}`
-      : `${d > 0 ? "Up" : "Down"} ${Math.abs(d)} places ${SPAN[range]}`;
+      : `${d > 0 ? "Up" : "Down"} ${plural(Math.abs(d), "place")} ${SPAN[range]}`;
   return <Delta d={d} label={label} className={className} />;
 }

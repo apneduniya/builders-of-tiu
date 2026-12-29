@@ -8,6 +8,7 @@ import {
   readPins,
 } from "../../pipeline/src/claims-shared";
 import { piiIn } from "../../pipeline/src/pii";
+import { siteLink } from "../../pipeline/src/submitted";
 import type { ClaimRow } from "./core";
 import type { OwnRepo } from "./upstream";
 
@@ -29,8 +30,10 @@ export const view = (
   } | null,
   /** the instant-join service's row; null while it hasn't got to them */
   instant: { data: string | null } | null = null,
+  /** where their page is now (core.ts pageOf) */
+  page = c.person_id,
 ) => ({
-  personId: c.person_id,
+  personId: page,
   login: c.login,
   number: c.number,
   claimedAt: c.claimed_at,
@@ -141,15 +144,12 @@ export function pinCards(pins: string[], repos: OwnRepo[]): PinCard[] {
             description: safe(r.description),
             stars: r.stars,
             lang: r.lang,
-            homepage: safe(r.homepage),
+            homepage: safe(siteLink(r.homepage)),
           },
         ]
       : [];
   });
 }
 
-/** Which pages show what changed: projects are only on their own page, the rest is on the boards and lists too. */
-export const pagesFor = (p: Patch, id: string) =>
-  Object.keys(p).some((k) => k !== "pins")
-    ? [`owner:${id}`, "release"]
-    : [`owner:${id}`];
+/** Which pages show what changed: their own, and the boards, lists and gallery. */
+export const pagesFor = (id: string) => [`owner:${id}`, "release"];

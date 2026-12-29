@@ -20,7 +20,6 @@
 .px-pf-fill > .main {
   display: grid;
   gap: 48px;
-  min-width: 0;
 }
 .px-pf .px-sec > h2 {
   margin: 0;
@@ -28,8 +27,6 @@
 .px-pf-f {
   min-width: 0;
   margin: 24px 0 0;
-  padding: 0;
-  border: 0;
 }
 .px-pf-f .l {
   display: flex;
@@ -38,7 +35,6 @@
   margin-bottom: 8px;
 }
 :is(.px-pf-f label:not(.add), .px-pf-f legend, .px-pf-l) {
-  padding: 0;
   color: var(--px-ink);
   font: 600 15px / 20px var(--px-sans);
 }
@@ -81,7 +77,6 @@
   pointer-events: none;
 }
 .px-pf-gh .px-inp {
-  width: calc(100% - 4px); /* its drawn border stands outside */
   padding-left: 42px;
 }
 .px-pf textarea.px-inp {
@@ -89,7 +84,6 @@
   min-height: 120px;
   padding: 11px 12px;
   line-height: 24px;
-  resize: vertical;
 }
 .px-sec .px-pf-note,
 .px-rcard .px-pf-note {
@@ -120,10 +114,6 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.px-pf-row .px-inp {
-  flex: 1 1 240px;
-  width: auto;
-}
 .px-sec > .px-pf-row {
   margin-top: 16px;
 }
@@ -131,21 +121,10 @@
   background: #c10007;
   color: #fff;
 }
-.px-pf-mine {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .px-pf-pics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .px-pf-pics li {
   position: relative;
@@ -156,9 +135,7 @@
   place-content: center;
   justify-items: center;
   gap: 4px;
-  box-sizing: border-box;
   width: 100%;
-  height: auto;
   aspect-ratio: 8 / 5;
   border: 1px solid rgba(17, 17, 20, 0.1);
   border-radius: 8px;
@@ -201,17 +178,12 @@ label.add {
   place-items: center;
   width: 28px;
   height: 28px;
-  padding: 0;
-  border: 0;
   background: #fff;
   box-shadow: var(--px-step);
   color: var(--px-ink);
-  cursor: pointer;
 }
 .px-pf-look {
   margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
 }
 .px-pf .px-pf-go {
   gap: 10px;

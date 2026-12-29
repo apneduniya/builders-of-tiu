@@ -20,8 +20,11 @@ export const liveLabel = (url: string) =>
     ? "Add to Discord"
     : "Live site";
 
+/** What a card shows of it. */
+type Shown = Omit<Project, "checkedAt">;
+
 /** Projects with a picture first: they say the most. Otherwise the order they came in. */
-export function byPicture(repos: Repo[], projects: Record<string, Project>) {
+export function byPicture(repos: Repo[], projects: Record<string, Shown>) {
   const has = (r: Repo) => Number(Boolean(projects[r.name]?.shot));
   return [...repos].sort((a, b) => has(b) - has(a));
 }
@@ -39,7 +42,7 @@ export function ProjectCard({
   owner: string;
   repo: Repo;
   /** its picture, stack and links (pipeline/src/projects.ts); one we haven't looked at shows its language and GitHub */
-  project: Project | null;
+  project: Shown | null;
   /** its own page here, when it has one */
   page?: `/u/${string}/p/${string}`;
 }) {

@@ -1,4 +1,5 @@
 # Cloudflare Pages headers (THREAT-MODEL.md 3b). The site loads nothing from other origins.
+# Only files are given these. How long a browser keeps what Next draws is in src/lib/browser-copy.ts.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://github.com; object-src 'none'
   X-Content-Type-Options: nosniff
@@ -27,13 +28,8 @@
 /*/opengraph-image
   Content-Type: image/png
 
-# GitHub keeps a copy of README pictures for as long as this says, so a new rank shows within the day
-/u/*/badge.png
-  Cache-Control: public, max-age=3600
-
 /activity.xml
   Content-Type: application/rss+xml; charset=utf-8
-  Cache-Control: public, max-age=3600
 
 /me/*
   X-Robots-Tag: noindex

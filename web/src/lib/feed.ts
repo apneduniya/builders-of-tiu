@@ -1,6 +1,5 @@
 import "server-only";
 import type { Feed, FeedEvent, FeedKind } from "@pipeline/feed";
-import { zeroCounts } from "@/features/activity/kinds";
 import { people } from "./data";
 import { type FeedItem, itemOf } from "./feed-item";
 import { release } from "./release";
@@ -41,12 +40,6 @@ export async function feedHighlights(n: number): Promise<FeedItem[]> {
     if (out.length === n) break;
   }
   return out;
-}
-
-export async function feedCounts() {
-  const c = zeroCounts();
-  for (const e of await feedItems()) c[e.kind] += e.count;
-  return c;
 }
 
 export const feedDays = async () => (await feed()).days;

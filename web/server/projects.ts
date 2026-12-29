@@ -5,7 +5,6 @@ export type RepoFacts = {
   /** owner/name, as GitHub spells it */
   full: string;
   name: string;
-  description: string | null;
   homepage: string | null;
   stars: number;
   lang: string | null;
@@ -13,7 +12,6 @@ export type RepoFacts = {
 type GitHubRepo = {
   full_name: string;
   name: string;
-  description: string | null;
   homepage: string | null;
   stargazers_count: number;
   language: string | null;
@@ -50,24 +48,31 @@ export async function theirs(
   if (r.private) return "missing";
   const me = login.toLowerCase();
   if (r.owner.login.toLowerCase() !== me) {
+    // one of their commits: the list of contributors comes a hundred at a time, most commits first
     const by = await github(
       env,
-      `/repos/${r.full_name}/contributors?per_page=100`,
+      `/repos/${r.full_name}/commits?author=${encodeURIComponent(login)}&per_page=1`,
     );
-    if (!by.ok) throw new Error(`contributors: ${by.status}`);
-    const list =
-      by.status === 204 ? [] : ((await by.json()) as { login?: string }[]);
-    if (!list.some((c) => c.login?.toLowerCase() === me)) return "not-yours";
+    // 409: there are no commits at all
+    if (!by.ok && by.status !== 409) throw new Error(`commits: ${by.status}`);
+    if (!by.ok || !((await by.json()) as unknown[]).length) return "not-yours";
   }
   return {
     full: r.full_name,
     name: r.name,
-    description: r.description,
     homepage: r.homepage || null,
     stars: r.stargazers_count,
     lang: r.language,
   };
 }
+
+/** What GitHub calls a repo now, in lower case: it knows one by its old names too. Null when it doesn't say. */
+export const nameNow = (env: Env, repo: string): Promise<string | null> =>
+  github(env, `/repos/${repo}`)
+    .then(async (r) =>
+      r.ok ? ((await r.json()) as GitHubRepo).full_name.toLowerCase() : null,
+    )
+    .catch(() => null);
 
 /** Its README as text; empty when there is none. */
 export async function readme(env: Env, full: string): Promise<string> {

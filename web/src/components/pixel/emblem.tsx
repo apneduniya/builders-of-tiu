@@ -1,9 +1,9 @@
 import { LEVEL_NAME } from "@/lib/levels";
 import type { Level } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { EMBLEM_TIMING, LOOPS } from "./anim-loop";
+import { EMBLEM_TIMING, loops } from "./anim-loop";
+import { LoopIcon } from "./loop-icon";
 import "./anim.css";
-import "./anim-loop.css";
 
 /**
  * A level's colour emblem, from the sprite in <IconSprite />. Drawn on a 16-cell grid, so it only
@@ -35,16 +35,25 @@ export function LevelEmblem({
   className?: string;
 }) {
   const v = size >= 32 ? "lg" : "sm";
-  const looping = !still && v === "sm" && LOOPS.has(level);
-  const t = v === "sm" && (looping || animate) ? EMBLEM_TIMING[level] : null;
+  if (!still && v === "sm" && loops(level))
+    return (
+      <LoopIcon
+        name={level}
+        first={<use href={`#e-${level}-sm`} width="16" height="16" />}
+        rest={<use className="px-ff" href={`#e-${level}-loop`} />}
+        label={label ? LEVEL_NAME[level] : undefined}
+        className={cn("px-em", className)}
+      />
+    );
+  const t =
+    v === "sm" && animate && !loops(level) ? EMBLEM_TIMING[level] : null;
   return (
     <svg
       viewBox={t ? "0 0 16 16" : undefined}
       width={size}
       height={size}
       shapeRendering="crispEdges"
-      className={cn("px-em", t && "px-anim", looping && "px-loop", className)}
-      data-anim={looping ? level : undefined}
+      className={cn("px-em", t && "px-anim", className)}
       style={
         t
           ? ({ "--ms": `${t.ms}ms`, "--n": t.n } as React.CSSProperties)

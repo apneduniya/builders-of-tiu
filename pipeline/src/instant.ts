@@ -9,9 +9,8 @@
 // It never takes the publish lock and never writes a file a sync writes. The user systemd service tiu-leaderboard-instant.
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
-import YAML from "yaml";
 import { type AvatarSource, isIdenticon } from "./avatars";
-import { buildSnapshot, readClaims } from "./build";
+import { accountsOf, buildSnapshot, readClaims, readPeople, readRemovals } from "./build";
 import { applyClaims, type ClaimRow, type ClaimsFile, type JoinRow } from "./claims";
 import { fetchGitHub, joinedFile, type PersonRaw } from "./fetch";
 import { sql } from "./lib/d1";
@@ -59,6 +58,10 @@ export function instantOf(p: Person, of: number, photo: string | null): Instant 
 
 /** People the site's own release doesn't have yet, by GitHub id. */
 const unpublished = new Set<string>();
+/** After a restart: whoever was worked out but isn't known to be on the site yet. */
+export async function resume() {
+  for (const r of await sql<{ github_id: string }>("SELECT github_id FROM instant WHERE data IS NOT NULL AND published_at IS NULL")) unpublished.add(r.github_id);
+}
 
 /** Ranks one new person among everyone, exactly as the next publish will. Null when they may not be listed. */
 export function place(raw: PersonRaw, claim: ClaimRow, join: JoinRow, now: { people: PersonRaw[]; claims: ClaimsFile | null; manual: Manual; suppress: string[] }) {
@@ -77,11 +80,6 @@ export function place(raw: PersonRaw, claim: ClaimRow, join: JoinRow, now: { peo
   const person = snapshot.people.find((p) => p.ghId === id);
   return person ? { person, of: snapshot.board.counts.rankedGithub, photo: avatarSources.find((s) => s.id === person.id) } : null;
 }
-
-const readYaml = async <T>(file: string, fallback: T): Promise<T> => {
-  const f = Bun.file(file);
-  return (await f.exists()) ? ((YAML.parse(await f.text()) as T | null) ?? fallback) : fallback;
-};
 
 async function photoOf(source: AvatarSource | undefined): Promise<string | null> {
   const url = source?.urls.find((u) => u.startsWith("https://avatars.githubusercontent.com/"));
@@ -126,12 +124,9 @@ async function welcome(w: Waiting) {
   await writeJson(file, github);
   const raw: PersonRaw = { key: w.login.toLowerCase(), sources: ["joined"], github, leetcode: [] };
   const join: JoinRow = { github_id: w.github_id, login: w.login, class_of: w.class_of, dept: w.dept, created_at: w.created_at, status: "joined", college: w.college };
-  const placed = place(raw, w, join, {
-    people: await readJson<PersonRaw[]>(paths.people, []),
-    claims: await readClaims(),
-    manual: await readYaml<Manual>(paths.manual, {}),
-    suppress: await readYaml<string[]>(paths.suppress, []),
-  });
+  const [people, claims] = [await readPeople(), await readClaims()];
+  const { lists } = await readRemovals(accountsOf([...people, raw], claims));
+  const placed = place(raw, w, join, { people, claims, ...lists });
   const data = placed && instantOf(placed.person, placed.of, await photoOf(placed.photo));
   if (data?.website && !(await safeSite(data.website))) data.website = null;
   await save(w.github_id, data);
@@ -147,34 +142,42 @@ export const refused = (login: string, manual: Manual, suppress: string[]) =>
 
 async function takeOff() {
   if (!unpublished.size) return;
-  const manual = await readYaml<Manual>(paths.manual, {});
-  const suppress = await readYaml<string[]>(paths.suppress, []);
-  for (const c of await sql<{ github_id: string; login: string }>("SELECT i.github_id, c.login FROM instant i JOIN claims c ON c.github_id = i.github_id WHERE i.data IS NOT NULL"))
-    if (refused(c.login, manual, suppress)) {
+  const shown = await sql<{ github_id: string; login: string }>("SELECT i.github_id, c.login FROM instant i JOIN claims c ON c.github_id = i.github_id WHERE i.data IS NOT NULL");
+  const { lists } = await readRemovals(shown.map((c) => ({ login: c.login, id: c.github_id })));
+  for (const c of shown)
+    if (refused(c.login, lists.manual, lists.suppress)) {
       await save(c.github_id, null);
       unpublished.delete(c.github_id);
       log(`${c.login}: taken off`);
     }
 }
 
-/** Forgets who is on the site by now. Their full page isn't ours to bring: the watcher sees them join too (watch.ts). */
-async function published() {
+/**
+ * Forgets who is on the site by now, and marks them, so whoever is taken off the board later isn't new again (/api/new).
+ * Their full page isn't ours to bring: the watcher sees them join too (watch.ts).
+ */
+export async function published() {
   if (!unpublished.size) return;
   const live = (await (await fetch(`${SITE}/claim-index.json`, { signal: AbortSignal.timeout(20_000) })).json()) as { byNode: Record<string, string> };
-  for (const id of unpublished) if (live.byNode[id]) unpublished.delete(id);
+  const there = [...unpublished].filter((id) => live.byNode[id]);
+  if (!there.length) return;
+  await sql("UPDATE instant SET published_at = ?1 WHERE github_id IN (SELECT value FROM json_each(?2))", new Date().toISOString(), JSON.stringify(there));
+  // only now: one that fails is tried again in half a minute
+  for (const id of there) unpublished.delete(id);
 }
 
 async function main() {
   mkdirSync(paths.joined, { recursive: true });
-  // after a restart: whoever was worked out but isn't on the site yet
-  for (const r of await sql<{ github_id: string }>("SELECT github_id FROM instant WHERE data IS NOT NULL").catch(() => [])) unpublished.add(r.github_id);
   const busy = new Set<string>();
   const next = new Map<string, number>(); // don't ask a GitHub that isn't answering again at once
   let failing = 0;
   let tidied = 0;
+  let resumed = false;
   log("watching for people who join");
   for (;;) {
     try {
+      // until it works, and never in the way of someone who joins
+      resumed ||= await resume().then(() => true, () => false);
       for (const w of await waiting()) {
         if (busy.has(w.github_id) || busy.size >= 3 || (next.get(w.github_id) ?? 0) > Date.now()) continue;
         busy.add(w.github_id);

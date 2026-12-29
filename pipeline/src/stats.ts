@@ -2,6 +2,7 @@
 import type { GitHubBoard } from "./schema";
 import type { GitHubUser, PullRequest, Repo } from "./sources/github";
 import { count, isAcceptedByOthers, isMeaningfulPR, isProject, recency } from "./score";
+import { siteLink } from "./submitted";
 
 const DAY = 86_400_000;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -80,7 +81,7 @@ export function topRepos(u: GitHubUser, n = 3, now = Date.now(), pins: string[] 
       description: r.description,
       stars: r.stargazerCount,
       lang: r.primaryLanguage?.name ?? null,
-      homepage: r.homepageUrl && /^https?:\/\//.test(r.homepageUrl) ? r.homepageUrl : null,
+      homepage: siteLink(r.homepageUrl),
       commits: r.defaultBranchRef?.target?.history?.totalCount ?? 0,
     };
   };
@@ -108,7 +109,7 @@ const PHRASE: Record<string, (d: string, parts: P[]) => string> = {
   outside: (d) => `${count(num(d), "PR")} merged into other repos`,
   projects: (d) => `${count(num(d), "project")} that count`,
   consistency: (d) => (d.startsWith("built") ? `Built in public ${num(d)} of 52 weeks` : `Active ${num(d)} of 52 weeks`),
-  impact: (d) => `${count(num(d), "star")} on own repos`,
+  impact: (d) => (num(d) ? `${count(num(d), "star")} on own repos` : `${count(num(d.replace("0 stars, ", "")), "fork")} of own repos`),
   breadth: (d) => `Real code in ${count(num(d), "language")}`,
   // shipped projects are a subset of the counted ones; say so, since the board shows the project count beside it
   shipping: (d, parts) => {
@@ -129,7 +130,8 @@ const PHRASE: Record<string, (d: string, parts: P[]) => string> = {
 export function why(parts: { key: string; points: number; max: number; detail: string }[], exclude: string[] = []): string {
   const rank = (k: string) => (PRIORITY.indexOf(k) + 1 || 99);
   const best = [...parts]
-    .filter((p) => p.points > 0 && p.key !== "tenure" && !exclude.includes(p.key))
+    // weeks that count without being public are nothing to stand out for: the line would say "0 of 52"
+    .filter((p) => p.points > 0 && p.key !== "tenure" && !exclude.includes(p.key) && !(p.key === "consistency" && num(p.detail) === 0))
     .sort((a, b) => Math.round((b.points / b.max) * 10) - Math.round((a.points / a.max) * 10) || rank(a.key) - rank(b.key))[0];
   if (!best) return "Just getting started";
   return (PHRASE[best.key] ?? ((d: string) => d.charAt(0).toUpperCase() + d.slice(1)))(best.detail, parts);

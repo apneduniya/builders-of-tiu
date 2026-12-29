@@ -25,7 +25,7 @@ Trust boundaries: (a) external APIs → pipeline, (b) private store → public s
 | Fake TIU claim | Fine to list (it's their public claim). Disputes are handled by hand and go on the suppress list | accepted |
 | Wrong identity link | Publish high confidence and above only (ADR 0002) | build |
 | Gamed stats | Published filters in SCORING.md; flag anomalies for review | build |
-| PII leaking into the snapshot | Snapshot built from an **allow-list** of fields (name as shown on GitHub/LeetCode, usernames, LinkedIn URL from their own profile, scores, levels). Tested with a check that fails the build on email, phone or DOB patterns | build |
+| PII leaking into the snapshot | Snapshot built from an **allow-list** of fields (name as shown on GitHub/LeetCode, usernames, LinkedIn URL from their own profile, scores, levels). What looks private in someone's name, links or repos is left out, and with a username that does, the person is, so one profile can't stop everyone's update. A last check still fails the build on email, phone or DOB patterns | build |
 | X / Instagram links | Not in the allow-list | build |
 | Injected HTML from bios and READMEs | Render as text only; no `dangerouslySetInnerHTML`; links only to github.com, leetcode.com and linkedin.com | build |
 | LeetCode block or ToS | Throttle (1 request per 2 s), cache 24 h, run GitHub-only if it fails, honour any block. LeetCode has no official API; this uses the public GraphQL the site itself uses | accepted risk |
@@ -41,7 +41,7 @@ Trust boundaries: (a) external APIs → pipeline, (b) private store → public s
 | Repo descriptions, names and bios render as HTML | React text only; no `dangerouslySetInnerHTML`; outbound links built from usernames, never from free text | build |
 | Third-party scripts | None loaded from other sites. Analytics is bundled and sent through our own address (3e); fonts self-hosted via `next/font` | build |
 | Clickjacking / sniffing | `_headers` on the host: CSP `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` | build |
-| Rank history reveals who was suppressed | History files hold ids and ranks only; suppressed ids are deleted from every history file on the next run | build |
+| Rank history reveals who was suppressed | History files hold ids and ranks only; suppressed ids are deleted from every history file on the next run, and from the private daily state behind the feed (levels, solved counts, starred repos) | build |
 | Going public publishes students' names | Deploy only after Adarsh approves host and domain; private review first (PRD riskiest assumption) | open |
 
 ## 3c. Delta for confirmed seeds and portfolio links (18 Dec 2026)

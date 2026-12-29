@@ -1,6 +1,6 @@
 // The site's Worker (ADR 0015): the claim API, the pipeline's pictures, and Next for every page.
 // @ts-expect-error made by scripts/sheets.ts, at the end of `next build`
-import sheets from "./.next/sheets.mjs";
+import sheets, { code } from "./.next/sheets.mjs";
 // @ts-expect-error made by `opennextjs-cloudflare build`
 import next from "./.open-next/worker.js";
 import * as setup from "./functions/api/app/setup";
@@ -20,6 +20,7 @@ import * as repos from "./functions/api/me/repos";
 import * as unclaim from "./functions/api/me/unclaim";
 import * as fresh from "./functions/api/new";
 import * as posthog from "./functions/api/p/[[path]]";
+import * as person from "./functions/api/person";
 import * as talk from "./functions/api/talk";
 import * as visit from "./functions/api/visit";
 import { type Ctx, type Env, error } from "./server/core";
@@ -32,7 +33,7 @@ import {
   sameKey,
 } from "./server/pages";
 import { picture } from "./server/pictures";
-import { askFirst } from "./src/lib/browser-copy";
+import { askFirst, ifChanged, unchanged } from "./src/lib/browser-copy";
 import { painted } from "./src/lib/first-paint";
 
 // @ts-expect-error made by `opennextjs-cloudflare build`
@@ -65,6 +66,7 @@ const API: Record<string, Module> = {
   "/api/me/repos": repos,
   "/api/me/unclaim": unclaim,
   "/api/new": fresh,
+  "/api/person": person,
   "/api/talk": talk,
   "/api/visit": visit,
 };
@@ -72,8 +74,9 @@ const apiFor = (path: string): Module | undefined =>
   path.startsWith("/api/p/") ? posthog : API[path.replace(/\/$/, "")];
 
 /**
- * POST /internal/release { version, profiles, frame }: the pipeline has uploaded a release; make it the live one. `profiles`
- * are the people whose own page it changes, and `frame` says whether the star count or the footer did (outOfDate). Without
+ * POST /internal/release { version, profiles, pages, frame }: the pipeline has uploaded a release; make it the live one.
+ * `profiles` are the people whose own page it changes, `pages` the shared pages it changes among those that are kept, and
+ * `frame` says whether the star count or the footer did (outOfDate). Without
  * a version, the live one is drawn again: what a deploy brings was drawn while it was built. { again } is for a few people's
  * own pages and nothing else (scripts/ready.ts).
  */
@@ -85,6 +88,7 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
     version?: unknown;
     people?: unknown;
     profiles?: unknown;
+    pages?: unknown;
     frame?: unknown;
     again?: unknown;
   };
@@ -113,7 +117,32 @@ async function goLive(req: Request, env: Env, ctx: ExecutionContext) {
         return 0;
       })
     : 0;
+  if (!changed.again)
+    ctx.waitUntil(drawLater(origin, changed.frame !== false, env, ctx));
   return Response.json({ live: version ?? "again", tabs });
+}
+
+/**
+ * The lists the browser fetches on its own (src/lib/query.ts), so the first to filter, search or open the settings doesn't
+ * wait for one. Then, after a deploy or frame change, the two pages someone joining goes through: nothing else puts those
+ * out of date. Last the pages people go to next, the menu's first. After the answer and one at a time: the pipeline
+ * waits for that answer, and one that fails, or that there is no time left for (Cloudflare stops this after 30 seconds), is
+ * left for whoever asks next, as it was.
+ */
+async function drawLater(
+  origin: string,
+  frame: boolean,
+  env: Env,
+  ctx: ExecutionContext,
+) {
+  const lists = ["/rows/github/", "/search-index.json", "/claim-index.json"];
+  const joining = frame ? ["/claim/join/", "/welcome/"] : [];
+  const linked = ["/activity/", "/projects/", "/students/"];
+  for (const p of [...lists, ...joining, ...linked])
+    await pages
+      .fetch(new Request(origin + p), env, ctx)
+      .then((r) => r.text())
+      .catch((e) => console.error("not drawn", p, e));
 }
 
 /**
@@ -151,11 +180,18 @@ async function answer(req: Request, env: Env, ctx: ExecutionContext) {
   }
   if (path === "/internal/release" && req.method === "POST")
     return goLive(req, env, ctx);
-  if (isInternal(path)) return error("not-found", 404, "Nothing here.");
-  return (
-    (await picture(req, env, ctx)) ??
-    askFirst(await painted(await pages.fetch(forNext(req), env, ctx), sheets))
-  );
+  // Next is only ever read from outside. Its one address that does something is ours (redraw), and it can be spelled in
+  // ways this can't list: OpenNext decodes a path and unwraps /_next/data/ after us.
+  if (isInternal(path) || !["GET", "HEAD"].includes(req.method))
+    return error("not-found", 404, "Nothing here.");
+  // docs/OPERATIONS.md: the switch that has everything sent whole again
+  const whole = !!env.SEND_WHOLE;
+  const shot = await picture(req, env, ctx);
+  if (shot) return whole ? shot : unchanged(req, shot);
+  const ask = (r: Request) => pages.fetch(forNext(r), env, ctx);
+  // before the page is finished, which is most of the work of answering
+  const res = whole ? await ask(req) : await ifChanged(req, ask, code);
+  return askFirst(await painted(res, sheets), path);
 }
 
 export default {

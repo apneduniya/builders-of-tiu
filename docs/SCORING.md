@@ -26,8 +26,8 @@ Computed from the person's public GitHub. Each part is capped, so one strong sig
 |---|---|---|
 | Projects | Own, non-fork repos that pass the project filter (below), 4 points each if the person committed to it in the last 12 months, 2 if in the last 24, 1 if older | 28 |
 | Outside contributions | Merged PRs into repos the person doesn't own (up to their 300 most recent), merged by someone else, each worth 1 + log10(that repo's stars), ×2. PRs the author merged themselves into a team or org repo count at 25%, adding at most 8 points | 24 |
-| Consistency ("build weeks") | Of the last 52 weeks: a week with at least one counted public commit, or a PR, issue or review on someone else's public repo, counts fully; a week with only private or uncounted activity counts 25%, or 75% when its private commits are verified (filter 9). How much you commit in a week doesn't matter | 16 |
-| Impact | Stars and forks on their own repos, log scale; stars from throwaway accounts don't count (filter 10) | 16 |
+| Consistency ("build weeks") | Of the last 52 weeks: a week with at least one counted public commit, or a PR, issue or review on someone else's public repo, counts fully; a week with only private or uncounted activity counts 25%, or 75% when its private commits are verified (filter 8). How much you commit in a week doesn't matter | 16 |
+| Impact | Stars and forks on their own repos, log scale; stars from throwaway accounts don't count (filter 9) | 16 |
 | Breadth | Distinct languages with real code across their projects | 6 |
 | Shipping | Counted projects with a homepage or deploy link, 2 each, aged the same way as projects | 6 |
 | Tenure | Account age, 1 point per 6 months | 4 |
@@ -38,19 +38,18 @@ Computed from the person's public GitHub. Each part is capped, so one strong sig
 3. **Commit dumps:** a repo whose whole history landed within 24 hours doesn't count as a project (covered by filter 2).
 4. **Template and tutorial clones:** repos named after common course templates (e.g. "todo-app", "portfolio", "apna-college", "namaste-react") need 20+ commits to count as a project.
 5. **Accepted by someone else:** an outside PR counts fully only if someone other than the author merged it, into a repo whose owner account was at least 90 days old when the PR was opened. A PR the author merged themselves into a team or org repo they don't own (with an owner account at least 90 days old) counts at 25%, and all such PRs together add at most 8 of the 24 points: it is real work, but nobody else reviewed it, and anyone can create an org.
-6. **Trivial outside PRs** (typo-only, README-only, or "add my name" repos such as is-a-dev/register or first-contributions) don't count.
-7. **Contribution spikes:** a day over 50× the person's median is flagged for review.
-8. **Commits that don't make a build week.** Only commit metadata is read (dates, line counts, the message's first line, who committed it), never code. A public commit doesn't count when:
+6. **Trivial outside PRs** (typo-only, README-only, or "add my name" repos such as is-a-dev/register or first-contributions) don't count. README-only is read from the files a PR changed, not its title: a PR that also changes anything else counts.
+7. **Commits that don't make a build week.** Only commit metadata is read (dates, line counts, the message's first line, who committed it), never code. A public commit doesn't count when:
    - a bot committed it (GitHub Actions and other `[bot]` accounts, such as scheduled jobs);
    - it's in the profile README repo (`username/username`), which automations update daily;
    - it changes 2 lines or fewer;
    - its message is repeated by a scheduled job (the same first line in 20+ commits and over half the repo's sampled commits). GitHub's own "Add files via upload" and "Update file" messages are exempt;
    - it was committed before the repo was created on GitHub (imported or backdated history; that work still counts through Projects).
 
-   A commit's week is the date written in it (its committer date) when GitHub got it within 14 days of that date, else the week GitHub got it (filter 11). The 100 most recent commits per repo are checked (15 busiest public repos). Older days in a repo count when at least half its checked commits pass.
-9. **Private contributions** (shown only if the person turns on "Include private contributions" on GitHub) can't be checked, so a week with only private activity counts at 25%, in Consistency and nowhere else. A student who claimed their profile can let us verify private work: they install the Builders of TIU GitHub App (Metadata: read only, it can't read code) on their own private repos. A week with at least one commit there, averaging more than two changed lines per commit, then counts at 75%. Only weekly totals are kept; organisation repos are never counted this way.
-10. **Stars from throwaway accounts:** in a sample of each repo's 100 most recent stars (top 5 repos), a star doesn't count if the account was under 90 days old when it starred and has no repos of its own. The share that passes is applied to the repo's star count.
-11. **When a commit counts.** The dates in a commit are written by the computer that made it, so they can say anything, past or future. The time of a push is written down by GitHub. So:
+   A commit's week is the date written in it (its committer date) when GitHub got it within 14 days of that date, else the week GitHub got it (filter 10). The 100 most recent commits per repo are checked (15 busiest public repos). Older days in a repo count when at least half its checked commits pass.
+8. **Private contributions** (shown only if the person turns on "Include private contributions" on GitHub) can't be checked, so a week with only private activity counts at 25%, in Consistency and nowhere else. A student who claimed their profile can let us verify private work: they install the Builders of TIU GitHub App (Metadata: read only, it can't read code) on their own private repos. A week with at least one commit there, averaging more than two changed lines per commit, then counts at 75%. Only weekly totals are kept; organisation repos are never counted this way.
+9. **Stars from throwaway accounts:** in a sample of each repo's 100 most recent stars (top 5 repos), a star doesn't count if the account was under 90 days old when it starred and has no repos of its own. The share that passes is applied to the repo's star count.
+10. **When a commit counts.** The dates in a commit are written by the computer that made it, so they can say anything, past or future. The time of a push is written down by GitHub. So:
    - a commit that reached GitHub within 14 days of the date written in it counts on that date, which leaves room for working offline;
    - a commit that arrived later, or is dated in the future, counts in the week it was pushed;
    - rewriting a branch later (a rebase, or a force push) changes nothing for work that was pushed at the time;
@@ -71,7 +70,6 @@ Excluded commits are shown on the person's profile as a plain count ("14 small o
 
 ### Filters
 - A contest rating with fewer than 3 contests counts at half weight.
-- Accounts whose solved count jumps by 200+ in a week are flagged for review, not auto-scored. *(This starts once a week of history exists.)*
 
 ## Boards and ranks
 - GitHub and LeetCode are separate boards with separate ranks. There is no combined or overall rank (decided 17 Dec 2026).
@@ -85,7 +83,11 @@ Excluded commits are shown on the person's profile as a plain count ("14 small o
 Newcomer: below BQ 4 · Getting started: BQ 4–6 · Builder: BQ 6–8 · Strong: BQ 8–9 · Top: BQ 9 and above
 
 ## Changelog
-- v0.5.4 (27 Dec 2026): a commit counts in the week GitHub got it when that was more than 14 days after the date written in it (filter 11). Before, the written date was taken as it was, though anyone can set it. The weights are unchanged.
+- v0.5.8 (30 Dec 2026): two checks this page described are gone from it, because they were never made: a review of days far above someone's usual, and of 200 or more LeetCode problems solved in a week. Scores are unchanged.
+- v0.5.7 (30 Dec 2026): when GitHub doesn't say which days someone worked, the days we last knew count. Before, they were scored by the older rule of v0.2 until the next answer. A PR counts when its title only starts like "add my name", such as "Add named exports" (filter 6). The weights are unchanged.
+- v0.5.6 (29 Dec 2026): a live link counts for Shipping, and shows on the profile, when it was typed on GitHub without `https://`. The weights are unchanged.
+- v0.5.5 (29 Dec 2026): README-only PRs are found by the files they changed (filter 6). Before, only a title starting with "Update README" gave one away, so the rest counted in full. The weights are unchanged.
+- v0.5.4 (27 Dec 2026): a commit counts in the week GitHub got it when that was more than 14 days after the date written in it (filter 10). Before, the written date was taken as it was, though anyone can set it. The weights are unchanged.
 - v0.5.3 (27 Dec 2026): the project filter's wording now matches how it has always worked: 24 hours from creating the repo to the last push, not two calendar days. Scores are unchanged. Signed-in owners see why a project on their profile doesn't count yet.
 - v0.5.2 (27 Dec 2026): all of a person's public repos count. Before, only the 100 most recently pushed ones were read, forks included, so people with more lost projects, stars and forks. Private repos and PRs are never read for these parts, whoever they belong to. The rules and weights are unchanged.
 - v0.5.1 (23 Dec 2026): a GitHub rank needs contributions in 3 different weeks of the last 12, not just one. Movement compares both days among the same people. Scores are unchanged.

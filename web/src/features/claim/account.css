@@ -4,10 +4,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0;
   color: #111114;
   text-align: left;
-  cursor: pointer;
   transition: background-color 0.15s;
 }
 .px-me > :is(img, svg:not(.chev)) {
@@ -93,7 +91,6 @@
   animation: px-mm-in 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .px-acct > .who {
-  margin: 0;
   padding: 12px;
   gap: 2px;
   border-bottom: 1px solid var(--px-line);
@@ -109,25 +106,20 @@
   color: #111114;
   font: 500 14.5px var(--px-sans);
   text-align: left;
-  text-decoration: none;
-  cursor: pointer;
 }
 .px-acct > .it + .it {
   border-top: 1px solid var(--px-line);
 }
 .px-acct > .it:disabled {
   color: #6b6c74;
-  cursor: default;
 }
 .px-acct > .it:active:not(:disabled) {
   background: #ececf0;
 }
 .px-acct > .it:focus-visible {
-  outline: 2px solid var(--px-blue);
   outline-offset: -2px;
 }
 .px-acct > .err {
-  margin: 0;
   padding: 10px 12px 12px;
   border-top: 1px solid var(--px-line);
   color: var(--destructive);
@@ -153,15 +145,20 @@
     clip-path: inset(50%);
   }
 }
-/* the panel hangs from the rail; on phones from the header, like the menu's list, but only as wide as itself */
-@media (min-width: 641px) {
+/* the panel hangs from the rail; up to 800px from the header, like the menu's list, but only as wide as itself */
+@media (min-width: 801px) {
   .px-hrail {
     position: relative;
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 800px) {
   .px-acct {
     top: calc(100% - 2px);
+    right: 26px;
+  }
+}
+@media (max-width: 640px) {
+  .px-acct {
     right: 18px;
   }
 }

@@ -3,7 +3,6 @@
 
 export interface Env {
   DB: D1Database;
-  ASSETS: Fetcher;
   /** releases and pictures (ADR 0015) */
   DATA: R2Bucket;
   /** the tabs that are open (server/live.ts) */
@@ -12,6 +11,8 @@ export interface Env {
   RELEASE_KEY?: string;
   /** set on the preview, which search engines must leave alone */
   PREVIEW?: string;
+  /** set to send every answer whole, also to a browser that has it (docs/OPERATIONS.md) */
+  SEND_WHOLE?: string;
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
   SESSION_KEY?: string;
@@ -223,6 +224,9 @@ export async function body<T>(req: Request, max = 4_000): Promise<T | null> {
 }
 
 // ---------- rate limits (per hashed IP or account, per hour; rows expire) ----------
+const sweep = (env: Env, hour: number) =>
+  env.DB.prepare("DELETE FROM rate WHERE win < ?1").bind(hour - 2);
+
 export async function limited(
   env: Env,
   req: Request,
@@ -243,10 +247,7 @@ export async function limited(
   )
     .bind(key, hour)
     .first<{ count: number }>();
-  if (Math.random() < 0.05)
-    await env.DB.prepare("DELETE FROM rate WHERE win < ?1")
-      .bind(hour - 2)
-      .run();
+  if (Math.random() < 0.05) await sweep(env, hour).run();
   return (row?.count ?? 0) > max;
 }
 
@@ -270,6 +271,16 @@ export async function claimIndex(env: Env): Promise<ClaimIndex> {
   if (!o) throw new Error("claim index: no release has been published");
   return o.json<ClaimIndex>();
 }
+
+/**
+ * Where someone's page is now. `person_id` is where it was when they claimed, and stays: their pictures are kept under it.
+ * The page moves when they change their GitHub username. Not listed yet, or no answer: the one they claimed.
+ */
+export const pageOf = async (
+  env: Env,
+  c: Pick<ClaimRow, "github_id" | "person_id">,
+): Promise<string> =>
+  (await claimIndex(env).catch(() => null))?.byNode[c.github_id] ?? c.person_id;
 
 // ---------- session ----------
 export type Session = { g: string; p: string; v: number };
@@ -306,6 +317,7 @@ export async function sessionCookies(
   env: Env,
   req: Request,
   row: Pick<ClaimRow, "github_id" | "person_id" | "v">,
+  page = row.person_id,
 ): Promise<string[]> {
   const token = await sign(
     env.SESSION_KEY!,
@@ -316,28 +328,91 @@ export async function sessionCookies(
   return [
     setCookie(req, COOKIE.session, token, SESSION_DAYS * DAY),
     // readable by the page: which profile is "you" (a public id, never a secret)
-    setCookie(req, COOKIE.hint, row.person_id, SESSION_DAYS * DAY, {
-      httpOnly: false,
-    }),
+    hintCookie(req, page),
   ];
 }
+
+const hintCookie = (req: Request, page: string) =>
+  setCookie(req, COOKIE.hint, page, SESSION_DAYS * DAY, { httpOnly: false });
+
+/** For a browser that signed in before their page moved. */
+export const movedHint = (req: Request, page: string) => {
+  const hint = cookies(req)[COOKIE.hint];
+  return hint && hint !== page ? [hintCookie(req, page)] : [];
+};
 
 export const signOutCookies = (req: Request) => [
   clearCookie(req, COOKIE.session),
   clearCookie(req, COOKIE.hint, { httpOnly: false }),
 ];
 
+/** What the session cookie says, if we signed it and it hasn't expired. They are signed in only if `v` is still their claim's. */
+export async function signedSession(
+  env: Env,
+  req: Request,
+): Promise<Session | null> {
+  if (!configured(env)) return null;
+  return verify<Session>(
+    env.SESSION_KEY!,
+    "session",
+    cookies(req)[COOKIE.session],
+  );
+}
+
+/** The claim a session belongs to, null when it no longer stands (unclaimed since, or signed out everywhere). */
+export async function claimWith(
+  env: Env,
+  s: Session,
+  /** what else the route asks for in the same trip to the database; nothing of it may be used without a claim */
+  more: D1PreparedStatement[],
+): Promise<{ c: ClaimRow | null; rest: D1Result[] }> {
+  const [claim, ...rest] = await env.DB.batch([
+    env.DB.prepare("SELECT * FROM claims WHERE github_id = ?1").bind(s.g),
+    ...more,
+  ]);
+  const row = claim?.results[0] as ClaimRow | undefined;
+  return { c: row && row.v === s.v ? row : null, rest };
+}
+
+/** Where this hour's count for one person is kept. */
+export type Rate = { key: string; win: number; max: number };
+
+/**
+ * claimWith and limited in one trip. A session that no longer stands isn't counted. A write in `more` runs before anyone
+ * has looked at the answer, so its own SQL must hold it back: the session's `v` and the count, as in functions/api/me.ts.
+ */
+export async function claimWithin(
+  env: Env,
+  s: Session | null,
+  bucket: string,
+  max: number,
+  more: (s: Session, rate: Rate) => D1PreparedStatement[] = () => [],
+): Promise<{ c: ClaimRow | null; busy: boolean; rest: D1Result[] }> {
+  if (!s) return { c: null, busy: false, rest: [] };
+  const rate = {
+    key: `${bucket}:${s.g}`,
+    win: Math.floor(Date.now() / 3_600_000),
+    max,
+  };
+  const { c, rest } = await claimWith(env, s, [
+    env.DB.prepare(
+      "INSERT INTO rate (key, win, count) SELECT ?1, ?2, 1 FROM claims WHERE github_id = ?3 AND v = ?4 ON CONFLICT(key, win) DO UPDATE SET count = count + 1 RETURNING count",
+    ).bind(rate.key, rate.win, s.g, s.v),
+    ...more(s, rate),
+    // last, so nobody counts on its place
+    ...(Math.random() < 0.05 ? [sweep(env, rate.win)] : []),
+  ]);
+  const [counted, ...others] = rest;
+  const { count } = (counted?.results[0] ?? { count: 0 }) as { count: number };
+  return { c, busy: count > max, rest: others };
+}
+
 /** The signed-in owner's claim, or null (expired, tampered, unclaimed since, or signed out everywhere). */
 export async function currentClaim(
   env: Env,
   req: Request,
 ): Promise<ClaimRow | null> {
-  if (!configured(env)) return null;
-  const s = await verify<Session>(
-    env.SESSION_KEY!,
-    "session",
-    cookies(req)[COOKIE.session],
-  );
+  const s = await signedSession(env, req);
   if (!s) return null;
   const row = await env.DB.prepare("SELECT * FROM claims WHERE github_id = ?1")
     .bind(s.g)

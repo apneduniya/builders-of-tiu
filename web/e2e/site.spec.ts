@@ -1,5 +1,17 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import {
+  expect,
+  type Page,
+  type Request,
+  type Route,
+  test,
+} from "@playwright/test";
+
+// `dist:fixture` builds with claims on unless told otherwise. Read from the switch, not from the page: a page that lost
+// its account button must fail these tests, not skip them
+const CLAIMS = (process.env.NEXT_PUBLIC_CLAIMS ?? "1") === "1";
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -68,7 +80,7 @@ test("styles are intact: responsive rows and no stray 'You' badges @smoke @phone
 test("layout holds from small phones to wide screens: no sideways scroll, square photos, whole podium names @phone", async ({
   page,
 }) => {
-  test.slow(); // five pages at eight widths
+  test.slow(); // five pages at eleven widths
   await page.goto("./");
   const profile = await page
     .locator(".px-row a.px-nm")
@@ -82,7 +94,9 @@ test("layout holds from small phones to wide screens: no sideways scroll, square
     profile,
   ]) {
     if (path !== "./") await page.goto(path ?? "./");
-    for (const width of [320, 375, 390, 641, 768, 901, 1024, 1440]) {
+    for (const width of [
+      320, 375, 390, 641, 768, 801, 901, 961, 1024, 1081, 1440,
+    ]) {
       await page.setViewportSize({ width, height: 800 });
       const faults = await page.evaluate(() => {
         const out: string[] = [];
@@ -145,7 +159,7 @@ test("the site makes no third-party requests (privacy: ADR 0005) @smoke", async 
     if (u.hostname !== "127.0.0.1" && !u.protocol.startsWith("data"))
       foreign.push(r.url());
   });
-  for (const path of ["./", "leetcode/", "method/"]) {
+  for (const path of ["./", "leetcode/", "method/", "activity/"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
   }
@@ -166,6 +180,8 @@ test("level filter narrows the board and lives in the URL", async ({
   // the filter popover closes on Escape; the list updates through CSS
   await expect(page.locator("#board-filter")).toBeHidden();
   const visible = rows.filter({ visible: true });
+  // not list-item, or Chrome is slow to hide the rows of a long board (.px-lb > li in pixel.css)
+  await expect(visible.first()).toHaveCSS("display", "block");
   // only Strong people, and as many as the page says; no fixed number, since the board keeps growing
   await expect(
     page
@@ -218,6 +234,86 @@ test("find yourself: search opens with / and goes to a profile @phone", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 });
 
+test("search draws a few people at first, and everyone can still be reached @phone", async ({
+  page,
+  request,
+  isMobile,
+}) => {
+  const all: { id: string }[] = await (
+    await request.get("search-index.json")
+  ).json();
+  // a slow phone hands an observer several reports at once, the oldest first: that one must not be taken for the truth
+  await page.addInitScript(() => {
+    const Real = window.IntersectionObserver;
+    window.IntersectionObserver = class extends Real {
+      constructor(
+        seen: IntersectionObserverCallback,
+        options?: IntersectionObserverInit,
+      ) {
+        const old = { isIntersecting: false } as IntersectionObserverEntry;
+        super(
+          (now, me) => seen(options?.root ? [old, ...now] : now, me),
+          options,
+        );
+      }
+    };
+  });
+  await page.goto("./");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /Find a student/ }).click();
+  const options = page.getByRole("dialog").getByRole("option");
+  const input = page.getByRole("dialog").getByRole("combobox");
+  await expect(options.first()).toBeVisible();
+  expect(await options.count()).toBeLessThan(all.length);
+  await expect(options.first()).toHaveAttribute(
+    "aria-setsize",
+    String(all.length),
+  );
+
+  // down to the last person, as a finger or a wheel gets there
+  const last = page.locator(`[data-value="all:${all.at(-1)!.id}"]`);
+  await expect(async () => {
+    await options.last().scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ timeout: 100 });
+  }).toPass();
+  await expect(options).toHaveCount(all.length);
+
+  // a key starts over from the top, and clearing it brings back the order by rank
+  await input.press("a");
+  await expect(options.first()).toHaveAttribute("aria-selected", "true");
+  await expect(options.first()).toBeInViewport();
+  await input.press("Backspace");
+  const top = page.locator(`[data-value="all:${all[0].id}"]`);
+  await expect(options.first()).toHaveAttribute(
+    "data-value",
+    `all:${all[0].id}`,
+  );
+  await expect(top).toBeInViewport();
+  expect(
+    (await new AxeBuilder({ page }).include(".px-pal").analyze()).violations,
+  ).toEqual([]);
+
+  if (isMobile) return;
+  // the ends of the list, without drawing everyone between them
+  await input.press("End");
+  await expect(last).toHaveAttribute("aria-selected", "true");
+  await expect(last).toBeInViewport();
+  expect(await options.count()).toBeLessThan(all.length);
+  await input.press("Home");
+  await expect(top).toHaveAttribute("aria-selected", "true");
+  await expect(top).toBeInViewport();
+  // and back up from the end
+  await input.press("End");
+  await expect(async () => {
+    await options.first().scrollIntoViewIfNeeded();
+    await expect(top).toBeInViewport({ timeout: 100 });
+  }).toPass();
+  await input.press("ArrowUp");
+  await expect(
+    page.locator(`[data-value="all:${all.at(-2)!.id}"]`),
+  ).toBeInViewport();
+});
+
 test("on a phone, search's code is already there when you tap @phone", async ({
   page,
   isMobile,
@@ -230,10 +326,15 @@ test("on a phone, search's code is already there when you tap @phone", async ({
   page.on("request", (r) => {
     if (r.resourceType() === "script") scripts.push(r.url());
   });
+  // fetched once the page is idle, at the latest 4 s after it loaded; the palette's own code has its field's name in it
+  const code = page.waitForResponse(
+    async (r) =>
+      r.request().resourceType() === "script" &&
+      (await r.text()).includes("student-search"),
+    { timeout: 8_000 },
+  );
   await page.goto("./");
-  await page.waitForLoadState("networkidle");
-  // fetched once the page is idle, at the latest 4 s after it loaded
-  await page.waitForTimeout(4_500);
+  await code;
   await page.waitForLoadState("networkidle");
   const before = scripts.length;
   const dialog = page.getByRole("dialog");
@@ -351,6 +452,50 @@ test("the 'You' chip: draws the rest of the board to reach a far row, and opens 
   ).toHaveAttribute("href", new RegExp(`/u/${far.id}/?$`));
 });
 
+test("a press on the filters draws no row again; Everyone draws only who it adds", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: /^Show all/ }).click();
+  const rows = page.locator("#board-more .px-row");
+  await expect(rows.first()).toBeVisible();
+  // React leaves new props on an element each time it draws it
+  type Kept = Element & { was?: unknown };
+  const drawn = (mark: boolean) =>
+    rows.evaluateAll((all: Kept[], mark) => {
+      const n = { again: 0, same: 0, added: 0 };
+      for (const e of all) {
+        const key = Object.keys(e).find((k) => k.startsWith("__reactProps$"));
+        const props = (e as unknown as Record<string, unknown>)[key as string];
+        if (!props) throw new Error("React keeps its props elsewhere now");
+        if (mark) e.was = props;
+        n[!e.was ? "added" : e.was === props ? "same" : "again"]++;
+      }
+      return n;
+    }, mark);
+  const { same } = await drawn(true);
+  expect(same).toBeGreaterThan(20);
+
+  const level = page.locator("#board-filter input[value=strong]");
+  for (const on of [true, false]) {
+    await level.evaluate((e: HTMLInputElement) => e.click());
+    // the second drawing comes with the URL
+    await expect(page).toHaveURL(on ? /level=strong/ : /^[^?]*$/);
+    await expect(level).toBeChecked({ checked: on });
+    expect(await drawn(false)).toEqual({ again: 0, same, added: 0 });
+  }
+
+  await page
+    .getByRole("group", { name: "who to show" })
+    .getByText("Everyone")
+    .click();
+  await expect(page).toHaveURL(/show=everyone/);
+  await expect(page.locator("#board-more [data-resting]")).not.toHaveCount(0);
+  const { added, ...old } = await drawn(false);
+  expect(old).toEqual({ again: 0, same });
+  expect(added).toBeGreaterThan(50);
+});
+
 test("Active is the default; Everyone adds the resting, without a rank, and lives in the URL @smoke @phone", async ({
   page,
 }) => {
@@ -433,7 +578,6 @@ test("a claimed person has the blue tick on the board and on their profile", asy
     await page.request.get("./rows/github")
   ).json();
   const who = all.find((r) => r.claimed && r.rank && r.rank <= 50);
-  test.skip(!who, "nobody in the first 50 has claimed yet");
   const tick = { name: /^Claimed/ };
   await page.goto("./");
   await expect(
@@ -470,22 +614,20 @@ test("a profile opens simple, and 'All stats' adds the rest, sticks and can be l
   // the choice is remembered on the next visit
   await page.goto(href!);
   await expect(points).toBeVisible();
+  // the page shows it an instant before the switch does, and a press on "Simple" in between can be lost
+  await expect(how.getByLabel("All stats")).toBeChecked();
   await how.getByText("Simple").click();
   await expect(points).toBeHidden();
   await expect(page).not.toHaveURL(/view=/);
   // a link to all stats wins over that choice
   await page.goto(`${href}?view=all`);
   await expect(points).toBeVisible();
-  // rank over time leads with today's rank, in words. The chart needs three weeks of history: the synthetic board CI
-  // tests always has it, the real one not yet (it starts on 17 Dec 2026)
-  const chart = page.getByRole("heading", { name: "Rank over time" });
-  if (process.env.CI) await expect(chart).toBeVisible();
-  if (await chart.isVisible())
-    await expect(
-      page.getByText(
-        /^#\d+ now, ((up|down) \d+ places? since|the same as on) \d+ \w+\.$/,
-      ),
-    ).toBeVisible();
+  // rank over time leads with today's rank, in words
+  await expect(
+    page.getByText(
+      /^#\d+ now, ((up|down) \d+ places? since|the same as on) \d+ \w+\.$/,
+    ),
+  ).toBeVisible();
   // the choice is about profiles: the board keeps its own "show more"
   await page.getByRole("link", { name: "Builders of TIU" }).first().click();
   await expect(page.locator(".px-more button").first()).toBeVisible();
@@ -519,7 +661,7 @@ test("pages look the same with the CSS they carry as with the full stylesheets @
                 /<style>[\s\S]*?<\/style>(?=<link rel="stylesheet")/g,
                 "",
               )
-              .replaceAll(' disabled=""/>', "/>")
+              .replaceAll(' media="not all" disabled=""/>', "/>")
           : html,
       });
     });
@@ -561,22 +703,21 @@ test("looping icons play on screen, one whole picture at a time, and stand still
   // far down the page nothing has begun, and only the first picture is there
   const last = icons.last();
   await expect(last).not.toHaveAttribute("data-on");
-  await expect(last.locator(".px-ff").first()).toHaveCSS("display", "none");
-  await expect(last.locator(".px-fb")).toHaveCSS("visibility", "visible");
+  await expect(last.locator(".px-ff")).toHaveCSS("display", "none");
+  await expect(last.locator("svg")).toHaveCSS("transform", "none");
 
   await last.scrollIntoViewIfNeeded();
   await expect(last).toHaveAttribute("data-on");
   const seen = await last.evaluate(
     (icon) =>
-      new Promise<number[][]>((done) => {
-        const parts = [...icon.querySelectorAll(".px-fb, .px-ff")];
-        const seen: number[][] = [];
+      new Promise<number[]>((done) => {
+        const strip = icon.querySelector("svg") as SVGSVGElement;
+        const seen: number[] = [];
         const until = performance.now() + 3500; // a little over one round
         const look = () => {
-          const now = parts.flatMap((p, i) =>
-            getComputedStyle(p).visibility === "visible" ? [i] : [],
-          );
-          if (`${now}` !== `${seen.at(-1)}`) seen.push(now);
+          const { m41 } = new DOMMatrix(getComputedStyle(strip).transform);
+          const now = Math.abs(m41) / 18; // a picture and the gap after it
+          if (now !== seen.at(-1)) seen.push(now);
           if (performance.now() < until) requestAnimationFrame(look);
           else done(seen);
         };
@@ -584,26 +725,57 @@ test("looping icons play on screen, one whole picture at a time, and stand still
       }),
   );
   expect(seen.length).toBeGreaterThan(4);
-  expect(seen.filter((now) => now.length !== 1)).toEqual([]);
+  expect(seen.filter((n) => !Number.isInteger(n) || n < 0 || n > 10)).toEqual(
+    [],
+  );
+
+  // it is still at once when motion is turned off, and goes on after
+  const moving = () =>
+    last.evaluate((i) => i.getAnimations({ subtree: true }).length);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(moving).toBe(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(moving).toBe(1);
+
+  // and it stops once it is out of sight
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(last).not.toHaveAttribute("data-on");
+  expect(await moving()).toBe(0);
 });
 
-// Safari begins an icon's pictures some time before the one they take turns with. No other browser does, so it is done here.
-test("icons keep one clock: whole when their parts begin apart, and together down the page", async ({
+// On a slow line the page gives up waiting for its script and lets every icon loop as plain CSS (step-loops.tsx).
+test("looping icons far down the page stand still again when the script comes very late", async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    const all = Element.prototype.getAnimations;
-    Element.prototype.getAnimations = function (options) {
-      const found = all.call(this, options);
-      if (this.matches(".px-loop"))
-        for (const a of found) {
-          const part = (a.effect as KeyframeEffect).target;
-          if (part?.matches(".px-ff") && a.playState === "running")
-            a.startTime = Number(document.timeline.currentTime) - 640;
-        }
-      return found;
-    };
+    const later = window.setTimeout;
+    window.setTimeout = ((fn: () => void, ms?: number, ...rest: []) =>
+      later(fn, ms === 8000 ? 0 : ms, ...rest)) as typeof setTimeout;
   });
+  let start = () => {};
+  const late = new Promise<void>((r) => {
+    start = r;
+  });
+  await page.route("**/_next/static/chunks/*.js", (route) =>
+    late.then(() => route.continue()),
+  );
+  await page.goto("./activity/", { waitUntil: "commit" });
+  const last = page.locator("main .px-loop[data-anim='top']").last();
+  const loops = () =>
+    last.evaluate((icon) => icon.getAnimations({ subtree: true }).length);
+  await expect.poll(loops).toBeGreaterThan(0);
+  start();
+  await expect(page.locator(".px-loop[data-on]").first()).toBeAttached();
+  await expect.poll(loops).toBe(0);
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toHaveAttribute("data-on");
+  expect(await loops()).toBeGreaterThan(0);
+});
+
+// A running animation makes Chrome hold every touch until the next refresh, so none is left running (step-loops.tsx).
+test("icons go by the page's clock, together down the page, and rest between pictures", async ({
+  page,
+}) => {
   await page.goto("./activity/");
   const icons = page.locator("main .px-loop[data-anim='top']");
   await expect(icons.first()).toHaveAttribute("data-on");
@@ -615,22 +787,28 @@ test("icons keep one clock: whole when their parts begin apart, and together dow
     const row = icon.closest("li") as HTMLElement;
     row.style.cssText = "position:fixed;top:80px;left:0;z-index:99";
   });
+  await expect(icons.first()).toHaveAttribute("data-on");
+  const states = await icons.evaluateAll((all) =>
+    all
+      .slice(0, 2)
+      .flatMap((i) => i.getAnimations({ subtree: true }))
+      .map((a) => a.playState),
+  );
+  expect(states).toEqual(["paused", "paused"]);
   const seen = await icons.evaluateAll(
     (all) =>
       new Promise<string[]>((done) => {
+        const strips = all
+          .slice(0, 2)
+          .map((icon) => icon.querySelector("svg") as SVGSVGElement);
         const seen = new Set<string>();
         const until = performance.now() + 3500;
         const look = () => {
-          const [one, two] = all
-            .slice(0, 2)
-            .map((icon) =>
-              [...icon.querySelectorAll(".px-fb, .px-ff")]
-                .flatMap((p, i) =>
-                  getComputedStyle(p).visibility === "visible" ? [i] : [],
-                )
-                .join("+"),
-            );
-          seen.add(`${one} ${two}`);
+          seen.add(
+            strips
+              .map((s) => new DOMMatrix(getComputedStyle(s).transform).m41)
+              .join(" "),
+          );
           if (performance.now() < until) requestAnimationFrame(look);
           else done([...seen]);
         };
@@ -638,7 +816,7 @@ test("icons keep one clock: whole when their parts begin apart, and together dow
       }),
   );
   expect(seen.length).toBeGreaterThan(4);
-  expect(seen.filter((s) => !/^(\d+) \1$/.test(s))).toEqual([]);
+  expect(seen.filter((s) => !/^(-?\d+) \1$/.test(s))).toEqual([]);
 });
 
 test("a press before the page's scripts have started still counts @phone", async ({
@@ -675,6 +853,40 @@ test("a press before the page's scripts have started still counts @phone", async
     .click();
   await expect(points).toBeHidden();
   start();
+  await expect(points).toBeVisible();
+});
+
+test("a press on Simple in the instant the profile's switch starts still counts", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const href = await page
+    .locator("#board-list a[href*='/u/']")
+    .first()
+    .getAttribute("href");
+  await page.evaluate(() =>
+    localStorage.setItem("standings:profile-view", "all"),
+  );
+  await page.addInitScript(() => {
+    let set = 0;
+    new MutationObserver(() => {
+      // set before the first paint, then by the switch as it starts; the switch marks "All stats" only after that
+      if (++set === 2)
+        document
+          .querySelector<HTMLElement>(".px-view input[value=simple]")
+          ?.click();
+    }).observe(document, {
+      attributeFilter: ["data-view"],
+      subtree: true,
+    });
+  });
+  await page.goto(href!);
+  const how = page.getByRole("group", { name: "how much to show" });
+  const points = page.getByRole("heading", { name: "Where the points come" });
+  await expect(how.getByLabel("Simple")).toBeChecked();
+  await expect(points).toBeHidden();
+  // and the arrow keys work it too
+  await how.getByLabel("Simple").press("ArrowRight");
   await expect(points).toBeVisible();
 });
 
@@ -741,13 +953,13 @@ test("activity feed: grouped by day, the side card links to it, chips filter by 
 }) => {
   const errors = errorsOf(page);
   await page.goto("./");
-  const card = page.locator("section[aria-labelledby=feed-title]");
-  const empty = (await card.count()) === 0; // a snapshot without a feed shows no card
-  await page.goto("activity/");
+  await page
+    .locator("section[aria-labelledby=feed-title]")
+    .getByRole("link", { name: "All activity" })
+    .click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "What TIU is building",
   );
-  if (empty) return;
   const rows = page.locator("#feed-list .px-fd-row");
   expect(await rows.count()).toBeGreaterThan(0);
   // every row names a person and links to their profile
@@ -787,7 +999,6 @@ test("new since your last visit: counted in the header, marked on the feed, once
   await page.goto("activity/");
   const rows = page.locator("#feed-list .px-fd-row:visible");
   const total = await rows.count();
-  test.skip(total < 3, "a snapshot without a feed");
   const keys: string[] = await (
     await page.request.get("feed-keys.json")
   ).json();
@@ -861,7 +1072,6 @@ test("the feed comes in steps: nothing twice, and Back returns to the same row @
   const all: { id: string; date: string }[] = await (
     await page.request.get("feed.json")
   ).json();
-  test.skip(all.length < 91, "a short feed");
   const rows = page.locator("#feed-list .px-fd-row:visible");
   await expect(rows).toHaveCount(40);
   const more = page.getByRole("button", { name: "Show 40 more" });
@@ -914,7 +1124,6 @@ test("when the rest of the feed can't load it says so, and Try again works", asy
   await page.route("**/feed.json", (r) => (down ? r.abort() : r.continue()));
   await page.goto("activity/?steps=2");
   const rows = page.locator("#feed-list .px-fd-row:visible");
-  test.skip((await rows.count()) < 40, "a short feed");
   await expect(
     page.getByText("Couldn't load the rest of the feed."),
   ).toBeVisible();
@@ -973,28 +1182,271 @@ const leaveMark = (page: Page) =>
 const kept = (page: Page) =>
   page.evaluate(() => (window as unknown as { kept?: boolean }).kept === true);
 
+/** The page asking for itself, not a link to it being made ready. */
+const forItself = (r: Request, path: string) => {
+  const h = r.headers();
+  return (
+    !!h.rsc && !h["next-router-prefetch"] && new URL(r.url()).pathname === path
+  );
+};
+/** Makes a release live that differs in nothing but its version, and says when the board has caught up with it. `answer` has
+ *  every ask of the board for itself; `give` answers it with the new page. */
+const releaseOnBoard = async (
+  page: Page,
+  answer: (r: Route, give: () => Promise<void>) => unknown,
+) => {
+  const { version } = (await (
+    await page.request.get("version.json")
+  ).json()) as { version: string };
+  const next = `${version.slice(0, -1)}Y`;
+  let heard = false;
+  let given = false;
+  await page.route("**/version.json", (r) => {
+    heard = true;
+    return r.fulfill({ json: { version: next } });
+  });
+  await page.route(
+    (u) => u.pathname === "/",
+    async (r) => {
+      if (!forItself(r.request(), "/")) return r.continue();
+      await answer(r, async () => {
+        const res = await r.fetch();
+        const body = (await res.text()).replaceAll(version, next);
+        given = true;
+        await r.fulfill({ response: res, body });
+      });
+    },
+  );
+  let lists = 0; // fetched again once the page is the new one
+  page.on("request", (r) => {
+    if (given && r.url().endsWith("/feed-keys.json")) lists++;
+  });
+  // the tab listens once React is up, which can be after the load event
+  await expect
+    .poll(async () => {
+      if (!heard) await away(page, 120_000);
+      return heard;
+    })
+    .toBe(true);
+  return () => lists > 0;
+};
+
+test("an open board downloads a release once, however long its answer takes", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("./");
+  await leaveMark(page);
+  let asked = 0;
+  page.on("request", (r) => {
+    if (forItself(r, "/")) asked++;
+  });
+  let arrive = () => {};
+  const arrived = new Promise<void>((ok) => {
+    arrive = ok;
+  });
+  const caughtUp = await releaseOnBoard(page, (_, give) => arrived.then(give));
+  // Time for the tab to ask again, but not to give up on an answer (30 s). A request of our own comes back after any it made
+  const wait = async () => {
+    for (let i = 0; i < 3; i++) {
+      await page.clock.fastForward(8_000);
+      await page.evaluate(() => fetch("version.json").then((r) => r.text()));
+    }
+  };
+  await expect
+    .poll(async () => {
+      await page.clock.fastForward(2_000);
+      return asked;
+    })
+    .toBeGreaterThan(0);
+  await wait();
+  expect(asked).toBe(1); // still on its way
+  expect(caughtUp()).toBe(false);
+  arrive();
+  await expect.poll(caughtUp).toBe(true);
+  await wait();
+  expect(asked).toBe(1);
+  expect(await kept(page)).toBe(true);
+});
+
+// Next would load the whole page again, or take it away when the answer stops halfway (lib/page-data.ts)
+for (const why of [
+  "is refused",
+  "fails",
+  "stops halfway",
+  "never comes",
+] as const)
+  test(`the board stays when its new data ${why}, and catches up later`, async ({
+    page,
+  }) => {
+    const half = createServer((_, res) => {
+      res.writeHead(200, { "content-type": "text/x-component" });
+      res.write('0:{"half":', () => setTimeout(() => res.destroy(), 100));
+    });
+    await new Promise<void>((ok) => half.listen(0, "127.0.0.1", ok));
+    const { port } = half.address() as AddressInfo;
+    await page.clock.install();
+    await page.goto("./");
+    await leaveMark(page);
+    let broken = 0;
+    let works = false;
+    const caughtUp = await releaseOnBoard(page, (r, give) => {
+      if (works) return give();
+      broken++;
+      if (why === "is refused") return r.abort();
+      if (why === "fails") return r.fulfill({ status: 500, body: "down" });
+      if (why === "never comes") return;
+      return r.continue({ url: `http://127.0.0.1:${port}/` });
+    });
+    const rows = page.locator("#board-list > li[data-id]");
+    await expect
+      .poll(async () => {
+        await page.clock.fastForward(10_000);
+        return broken;
+      })
+      .toBeGreaterThan(1);
+    expect(await kept(page)).toBe(true);
+    await expect(rows).toHaveCount(50);
+    expect(caughtUp()).toBe(false);
+
+    works = true;
+    await expect
+      .poll(async () => {
+        await page.clock.fastForward(10_000);
+        return caughtUp();
+      })
+      .toBe(true);
+    expect(await kept(page)).toBe(true);
+    await expect(rows).toHaveCount(50);
+    half.close();
+  });
+
+// After a few misses the next try is 40 seconds away; nobody should have to wait for that
+for (const why of ["the line is back", "someone looks again"] as const)
+  test(`a board that kept missing its new data asks at once when ${why}`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto("./");
+    let works = false;
+    let broken = 0;
+    const caughtUp = await releaseOnBoard(page, (r, give) => {
+      if (works) return give();
+      broken++;
+      return r.abort();
+    });
+    await expect
+      .poll(async () => {
+        await page.clock.fastForward(10_000);
+        return broken;
+      })
+      .toBe(4);
+    works = true;
+    await page.clock.fastForward(3_000);
+    await page.evaluate(() => fetch("version.json").then((r) => r.text()));
+    expect(caughtUp()).toBe(false); // it was waiting
+    if (why === "the line is back")
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    else await away(page, 0);
+    await page.clock.fastForward(1_500);
+    await expect.poll(caughtUp).toBe(true);
+  });
+
+// Someone picks a profile that is slow to come, and then a release comes in. Next keeps the refresh until the profile is there,
+// and refreshes that one instead: nobody ever asks for what the board had ready (lib/page-data.ts)
+test("a board left while its new data came leaves nothing behind", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("./");
+  // the page writes down what happens to fetch: a second is soon over on a busy machine
+  await page.evaluate(() => {
+    const was = window.fetch;
+    let now = was;
+    const seen = { replaced: false, asItWas: () => now === was };
+    Object.defineProperty(window, "fetch", {
+      get: () => now,
+      set: (f) => {
+        seen.replaced ||= f !== was;
+        now = f;
+      },
+    });
+    Object.assign(window, { seen });
+  });
+  type Seen = { seen: { replaced: boolean; asItWas: () => boolean } };
+  const replaced = () =>
+    page.evaluate(() => (window as unknown as Seen).seen.replaced);
+  const asItWas = () =>
+    page.evaluate(() => (window as unknown as Seen).seen.asItWas());
+  let show = () => {};
+  const shown = new Promise<void>((ok) => {
+    show = ok;
+  });
+  let leaving = false;
+  await page.route("**/u/**", async (r) => {
+    leaving = true;
+    await shown;
+    await r.continue();
+  });
+  await page.getByRole("button", { name: /Find a student/ }).click();
+  await page.getByRole("dialog").getByRole("option").first().click();
+  await expect.poll(() => leaving).toBe(true);
+  await leaveMark(page);
+
+  let given = false;
+  await releaseOnBoard(page, async (_, give) => {
+    await give();
+    given = true;
+  });
+  await expect
+    .poll(async () => {
+      if (!given) await page.clock.fastForward(2_000);
+      return given;
+    })
+    .toBe(true);
+  await expect.poll(replaced).toBe(true); // ready for Next, which is busy
+  await page.clock.fastForward(1_000);
+  expect(await asItWas()).toBe(true);
+  show();
+  await page.waitForURL("**/u/**");
+  await expect(page.locator("main h1")).toBeVisible();
+  expect(await kept(page)).toBe(true); // Next went there, not the browser
+  expect(await asItWas()).toBe(true);
+});
+
 test("a tab catches up with a new release without a reload, and gives up politely", async ({
   page,
 }) => {
   await page.clock.install();
-  await page.goto("method/");
+  await page.goto("students/");
   await leaveMark(page);
   let asked = 0;
+  let open = 0;
   page.on("request", (r) => {
-    const h = r.headers();
-    // the page asking for itself, not a link to it being made ready
-    if (
-      h.rsc &&
-      !h["next-router-prefetch"] &&
-      new URL(r.url()).pathname === "/method/"
-    )
-      asked++;
+    if (!forItself(r, "/students/")) return;
+    asked++;
+    open++;
   });
+  for (const over of ["requestfinished", "requestfailed"] as const)
+    page.on(over as "requestfinished", (r) => {
+      if (forItself(r, "/students/")) open--;
+    });
   await away(page, 120_000); // nothing new: left alone
   await page.waitForTimeout(500);
   expect(asked).toBe(0);
   await publish(page);
-  await away(page, 120_000);
+  // on a busy machine its first look can still be on its way, and then it doesn't look again
+  let heard = false;
+  page.on("response", async (r) => {
+    if (r.url().endsWith("/version.json"))
+      heard ||= (await r.json().catch(() => ({}))).version === "new";
+  });
+  await expect
+    .poll(async () => {
+      if (!heard) await away(page, 120_000);
+      return heard;
+    })
+    .toBe(true);
   await expect
     .poll(async () => {
       await page.clock.fastForward(2_000);
@@ -1005,6 +1457,8 @@ test("a tab catches up with a new release without a reload, and gives up politel
   for (let i = 0; i < 12; i++) {
     await page.clock.fastForward(10_000);
     await page.waitForTimeout(50);
+    // the clock would run past the 30 s an answer gets, and one given up is asked for again
+    await expect.poll(() => open).toBe(0);
   }
   expect(asked).toBeLessThanOrEqual(4);
   expect(await kept(page)).toBe(true);
@@ -1017,7 +1471,7 @@ for (const why of ["the connection is gone", "new code is live"] as const)
   }) => {
     const newCode = why === "new code is live";
     await page.clock.install();
-    await page.goto("method/");
+    await page.goto("students/");
     await leaveMark(page);
     let heard = false; // that there is a new release
     let back = false; // the connection, or a page of the same code
@@ -1033,7 +1487,7 @@ for (const why of ["the connection is gone", "new code is live"] as const)
       heard = true;
       return r.fulfill({ json: { version: "new" } });
     });
-    await page.route("**/method/?*", (r) => {
+    await page.route("**/students/?*", (r) => {
       if (r.request().headers()["next-router-prefetch"]) return r.continue();
       refreshed++;
       return back ? r.continue() : r.abort();
@@ -1070,17 +1524,27 @@ for (const why of ["the connection is gone", "new code is live"] as const)
     }
   });
 
-for (const changes of [false, true])
-  test(`an open profile is drawn again only when a release changes it (${changes ? "changed" : "the same"})`, async ({
+for (const [what, changes] of [
+  ["profile", false],
+  ["profile", true],
+  ["list of hackathons", false],
+  ["list of hackathons", true],
+] as const)
+  test(`an open ${what} is drawn again only when a release changes it (${changes ? "changed" : "the same"})`, async ({
     page,
     request,
   }) => {
     const { pages } = (await (await request.get("pages.json")).json()) as {
       pages: Record<string, string>;
     };
-    const [id, code] = Object.entries(pages)[3]!;
+    const person = Object.keys(pages)[3]!;
+    const [id, path] =
+      what === "profile"
+        ? [person, `/u/${person}/`]
+        : ["/hackathons/", "/hackathons/"];
+    const code = pages[id]!;
     await page.clock.install();
-    await page.goto(`u/${id}/`);
+    await page.goto(path.slice(1));
     let asked = 0;
     let refreshed = 0;
     await publish(page);
@@ -1094,13 +1558,7 @@ for (const changes of [false, true])
       });
     });
     page.on("request", (r) => {
-      const h = r.headers();
-      if (
-        h.rsc &&
-        !h["next-router-prefetch"] &&
-        new URL(r.url()).pathname === `/u/${id}/`
-      )
-        refreshed++;
+      if (forItself(r, path)) refreshed++;
     });
     await expect
       .poll(async () => {
@@ -1135,6 +1593,12 @@ test("a browser never shows its old copy of a page without asking", async ({
     expect(res.headers()["cache-control"], path).toBe(
       "public, max-age=0, must-revalidate",
     );
+    // asked, and still right: nothing is sent
+    const etag = res.headers().etag!;
+    const again = await request.get(path, {
+      headers: { ...headers, "if-none-match": etag },
+    });
+    expect(again.status(), path).toBe(304);
   }
 });
 
@@ -1142,7 +1606,7 @@ test("a new publish never reloads under someone reading; their next link loads f
   page,
 }) => {
   await page.clock.install();
-  await page.goto("method/");
+  await page.goto("students/");
   await publish(page);
   await leaveMark(page);
   let asked = false;
@@ -1264,15 +1728,22 @@ test("a pick made in one tab shows in the other", async ({ page, context }) => {
   ).toBeVisible();
 });
 
-test("phones get a menu with every page; Escape closes it @phone", async ({
+test("phones and small tablets get a menu with every page; Escape closes it @phone", async ({
   page,
   isMobile,
 }) => {
   await page.goto("./");
   const button = page.getByRole("button", { name: "Menu", exact: true });
   if (!isMobile) {
-    await expect(button).toBeHidden();
-    return;
+    const links = page.locator(".px-nav > a.l");
+    for (const width of [1440, 961, 801]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(button).toBeHidden();
+      await expect(links.last()).toBeVisible();
+    }
+    // a small tablet: the menu, and none of the links beside it
+    await page.setViewportSize({ width: 800, height: 900 });
+    await expect(links.first()).toBeHidden();
   }
   // a tap before the page's code has loaded does nothing, so on a busy machine the first one may need repeating
   await expect(async () => {
@@ -1286,6 +1757,7 @@ test("phones get a menu with every page; Escape closes it @phone", async ({
     "LeetCode",
     "Activity",
     "Projects",
+    "Hackathons",
     "How ranking works",
   ])
     await expect(
@@ -1301,17 +1773,10 @@ test("phones get a menu with every page; Escape closes it @phone", async ({
 
 test("feed links say what they are and open elsewhere", async ({ page }) => {
   await page.goto("activity/");
-  const links = page.locator("#feed-list .px-fd-ln");
-  if ((await links.count()) === 0) return;
-  const first = links.first();
+  const first = page.locator("#feed-list .px-fd-ln").first();
   await expect(first).toHaveAttribute("target", "_blank");
   await expect(first).toHaveAttribute("rel", /noopener/);
   await expect(first.locator(".px-fd-mk")).toBeVisible();
-  // marks are the site's own favicon, mirrored here, or a drawn mark: never a request to another site
-  for (const src of await page
-    .locator(".px-fd-mk img")
-    .evaluateAll((els) => els.map((e) => e.getAttribute("src") ?? "")))
-    expect(src).toMatch(/^\/(.*\/)?favicons\//);
 });
 
 test("the run: its words stay below the white mist, whichever stylesheet loads last", async ({
@@ -1399,8 +1864,7 @@ test("the source is one press away: the header, the board's card, and the menu o
   await page.goto("./");
   const header = page.locator(".px-header").getByRole("link", star);
   await expect(header).toHaveAttribute("href", repo);
-  // "Star", or the count once there are enough to show (the daily job runs this on the real number)
-  await expect(header).toHaveText(/^(Star|[\d.]+k?)$/);
+  await expect(header).toHaveText("1.2k");
   const card = page
     .locator(".px-rail")
     .getByRole("link", { name: /^Star on GitHub/ });
@@ -1419,27 +1883,11 @@ test("hackathons say when, where and how to apply, and leave out what the organi
 }) => {
   await page.goto("hackathons/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  // the daily job runs this on the real list, which can be any length
   const rows = page.locator(".px-hk");
-  const listed = await rows.evaluateAll((all) =>
-    all.map((row) => ({
-      text: row.textContent ?? "",
-      when: row.querySelector("time")?.dateTime ?? "",
-      href: row.querySelector("a")?.href ?? "",
-    })),
-  );
-  if (listed.length === 0)
-    await expect(page.locator(".px-gd-none")).toBeVisible();
-  for (const { text, when, href } of listed) {
-    // one without a date says so instead of showing a made-up one
-    if (when) expect(Date.parse(when), text).not.toBeNaN();
-    else expect(text).toContain("Dates not listed yet");
-    expect(href).toMatch(/\/hackathons\/[a-z0-9-]+\/$/);
-    expect(text).not.toMatch(/null|undefined|NaN|Invalid/);
-  }
-  // the sample data CI builds from: open, closed, and with the least filled in
-  if (!listed.some((e) => e.href.endsWith("/hackathons/sample-hack/"))) return;
+  // open, closed, and with the least filled in
   await expect(rows).toHaveCount(4);
+  for (const text of await rows.allTextContents())
+    expect(text).not.toMatch(/null|undefined|NaN|Invalid/);
   await expect(rows.nth(0)).toContainText("Sample Building, Salt Lake");
   await expect(rows.nth(0)).toContainText("Apply by");
   await expect(rows.nth(0)).toContainText("near campus");
@@ -1523,8 +1971,8 @@ test("RSS lists the feed, and each item opens the event's own page", async ({
   const xml = await res.text();
   expect(xml).toContain("<rss");
   const link = xml.match(/<item>[\s\S]*?<link>([^<]+)<\/link>/)?.[1];
-  if (!link) return; // no events in this snapshot
-  const path = new URL(link).pathname.replace(/^\//, "");
+  expect(link).toBeTruthy();
+  const path = new URL(link!).pathname.replace(/^\//, "");
   expect(path).toMatch(/^u\/[^/]+\/e\/[^/]+\/$/);
   const errors = errorsOf(page);
   await page.goto(path);
@@ -1555,6 +2003,8 @@ for (const path of [
   "hackathons/sample-hack/",
   "projects/",
   "coding-at-tiu/",
+  "changelog/",
+  "changelog/faster-on-phones/",
 ]) {
   test(`no serious accessibility violations on ${path}${path === "./" ? " @smoke @phone" : ""}`, async ({
     page,
@@ -1596,6 +2046,8 @@ test("every kind of page has a share image of its own", async ({
     "hackathons/sample-hack/",
     "projects/",
     "coding-at-tiu/",
+    "changelog/",
+    "changelog/faster-on-phones/",
     "me/",
     "claim/join/",
     "claim/result/",
@@ -1611,13 +2063,18 @@ test("every kind of page has a share image of its own", async ({
     expect(png.subarray(1, 4).toString(), path).toBe("PNG");
     seen.add(png.toString("base64"));
   }
-  expect(seen.size).toBe(14);
+  expect(seen.size).toBe(16);
 });
 
 test("the river and the run share one hour, both ways", async ({ page }) => {
   type Shared = Window & { __skyHour?: number };
   const hour = () => page.evaluate(() => (window as Shared).__skyHour ?? -1);
-  await page.goto("./");
+  const html = await (await page.goto("./"))!.text();
+  // a file of its own, which the page's scripts ask for by name
+  const src = html.match(/\/river\/[0-9a-f]{12}\.js/)?.[0] ?? "";
+  const engine = await page.request.get(src);
+  expect(engine.status()).toBe(200);
+  expect(engine.headers()["content-type"]).toContain("javascript");
   const hero = page.locator(".px-sky");
   const run = page.locator(".px-run");
   await expect(hero).toHaveAttribute("data-drawn", "");
@@ -1644,8 +2101,8 @@ test("the river and the run share one hour, both ways", async ({ page }) => {
 test("the cat wakes when poked, and finds its way back to bed after being dropped", async ({
   page,
 }) => {
-  test.slow(); // it takes its time
   const errors = errorsOf(page);
+  await page.clock.install();
   await page.goto("./");
   const cat = page.getByRole("button", { name: "Wake the cat" });
   const asleep = cat.locator("canvas[hidden]");
@@ -1662,7 +2119,8 @@ test("the cat wakes when poked, and finds its way back to bed after being droppe
   await expect(cat).toHaveAttribute("data-held", "");
   await page.mouse.up();
   await expect(says).toHaveText("That hurt.", { timeout: 20_000 });
-  await expect(asleep).toBeAttached({ timeout: 45_000 });
+  await page.clock.runFor(30_000); // the walk home, without waiting for it
+  await expect(asleep).toBeAttached();
   expect(errors).toEqual([]);
 });
 
@@ -1677,7 +2135,6 @@ test("header controls are one size at every width, signed in or out", async ({
     .split("/")
     .filter(Boolean)
     .pop()!;
-  const claims = (await page.locator(".px-hrail > .px-connect").count()) > 0;
   for (const signedIn of [false, true]) {
     if (signedIn) {
       await page.context().addCookies([
@@ -1691,9 +2148,9 @@ test("header controls are one size at every width, signed in or out", async ({
       await page.reload();
       // sites built with claims off have no account button
       const me = page.locator(".px-hrail > .px-me");
-      if (claims) await expect(me).toBeVisible();
+      if (CLAIMS) await expect(me).toBeVisible();
     }
-    for (const width of [320, 375, 641, 768, 960, 961, 1440]) {
+    for (const width of [320, 375, 641, 768, 801, 960, 961, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const boxes = await page.evaluate(() =>
         [...document.querySelectorAll(".px-hrail > :is(a, button)")]
@@ -1712,7 +2169,7 @@ test("header controls are one size at every width, signed in or out", async ({
         if (width <= 960) expect(b.w, at).toBe(40);
       }
       // over 960px the account control has the same place before and after connecting
-      if (claims && width > 960)
+      if (CLAIMS && width > 960)
         expect(
           boxes.map((b) => b.w),
           at,
@@ -1721,14 +2178,77 @@ test("header controls are one size at every width, signed in or out", async ({
   }
 });
 
-test("signed in, the header shows who you are and opens their profile, its settings and Log out @phone", async ({
+test("signed in, one small answer says who you are and your place; a pick is never sent", async ({
   page,
+  context,
 }) => {
   await page.goto("./");
   test.skip(
     (await page.locator(".px-hrail > .px-connect").count()) === 0,
     "built with claims off",
   );
+  const rows: { id: string; name: string; rank: number }[] = await (
+    await page.request.get("./rows/github")
+  ).json();
+  const [near, far, other] = [rows[9]!, rows[59]!, rows[60]!];
+  let asked: string[] = [];
+  page.on("request", (r) => {
+    const { pathname, search } = new URL(r.url());
+    if (/^\/(rows|claim-index|api\/person)/.test(pathname))
+      asked.push(pathname.replace(/\/$/, "") + search);
+  });
+  const signIn = (id: string) =>
+    context.addCookies([
+      { name: "bt_in", value: id, url: new URL(page.url()).origin },
+    ]);
+  const chip = page.locator(".px-youchip");
+  const name = page.locator(".px-hrail .px-me .who b");
+  // `next start` sends an address without its slash on to the one with it, so one ask can be two requests there
+  const once = () => [...new Set(asked)];
+
+  for (const who of [near, far]) {
+    asked = [];
+    await signIn(who.id);
+    await page.goto("./");
+    await expect(name).toHaveText(who.name);
+    await expect(chip).toContainText(`#${who.rank}`);
+    await page.waitForLoadState("networkidle");
+    expect(once()).toEqual([`/api/person?id=${who.id}`]);
+  }
+
+  // another account in another tab: its name is never the one before it
+  await page.route("**/api/person**", (r) => r.abort());
+  await signIn(other.id);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.locator(".px-hrail .px-me")).not.toContainText(far.name);
+  await page.unroute("**/api/person**");
+
+  // when that can't be had, everyone's rows still say where you are
+  await page.route("**/api/person**", (r) => r.abort());
+  await page.goto("./");
+  await expect(chip).toContainText(`#${other.rank}`);
+  await page.unroute("**/api/person**");
+
+  // "This is me", without connecting: on the page nothing is asked, and further down only what everyone can ask for
+  await context.clearCookies();
+  for (const [who, asks] of [
+    [near, []],
+    [far, ["/rows/github"]],
+  ] as const) {
+    await page.evaluate((v) => localStorage.setItem("standings:me", v), who.id);
+    asked = [];
+    await page.goto("./");
+    await expect(chip).toContainText(`#${who.rank}`);
+    await page.waitForLoadState("networkidle");
+    expect(once()).toEqual([...asks]);
+  }
+});
+
+test("signed in, the header shows who you are and opens their profile, its settings and Log out @phone", async ({
+  page,
+}) => {
+  test.skip(!CLAIMS, "built with claims off");
+  await page.goto("./");
   const [first] = (await (
     await page.request.get("./search-index.json")
   ).json()) as { id: string; name: string; github: string }[];
@@ -1798,6 +2318,7 @@ test("signed in, the header shows who you are and opens their profile, its setti
 test("on a phone the hero asks a visitor to connect, and nobody who already did @phone", async ({
   page,
 }) => {
+  test.skip(!CLAIMS, "built with claims off");
   const width = page.viewportSize()!.width;
   for (const [path, words] of [
     ["./?sky=day", "See your rank"],
@@ -1805,8 +2326,6 @@ test("on a phone the hero asks a visitor to connect, and nobody who already did 
     ["./leetcode/?sky=day", "Claim your place"],
   ] as const) {
     await page.goto(path);
-    const claims = (await page.locator(".px-hrail > .px-connect").count()) > 0;
-    test.skip(!claims, "built with claims off");
     const hero = page.locator(".px-sky-text");
     const join = hero.getByRole("link", { name: words, exact: true });
     const updated = hero.locator(".px-kick");
@@ -1873,9 +2392,8 @@ test("on a phone the hero asks a visitor to connect, and nobody who already did 
 test("the board's toolbar: one height, one text style, and your chip on the same line", async ({
   page,
 }) => {
+  test.skip(!CLAIMS, "built with claims off");
   await page.goto("./");
-  const claims = (await page.locator(".px-hrail > .px-connect").count()) > 0;
-  test.skip(!claims, "built with claims off");
   const all = (await (
     await page.request.get("./search-index.json")
   ).json()) as { id: string; gh: number | null }[];

@@ -7,6 +7,7 @@ import type { ClaimsFile } from "./claims";
 import type { PersonRaw } from "./fetch";
 import type { Snapshot } from "./schema";
 import { changes, type StateDay } from "./feed-state";
+import { piiIn } from "./pii";
 import { isAcceptedByOthers, isMeaningfulPR, isProject } from "./score";
 
 export const FEED_DAYS = 30;
@@ -91,7 +92,10 @@ export function cleanText(raw: string | null | undefined, max = 70): string | nu
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/gi, " ")
     .replace(/(?:\+?\d[\d\s-]{8,}\d)/g, " ")
     .replace(/(^|\s)@[\w-]+/g, " ")
-    .replace(/[`*_#>]|:[a-z_]+:/g, "")
+    .replace(/[`*>]|:[a-z_]+:/g, "")
+    // as marks of Markdown, not in C# or user_id
+    .replace(/(^|[^A-Za-z])#+/g, "$1")
+    .replace(/(^|[^\p{L}\p{N}_])_+|_+(?=[^\p{L}\p{N}_]|$)/gu, "$1")
     .replace(/\[[^\]]*\]\s*/g, (m) => (/^\[(wip|draft|skip ci)\]/i.test(m) ? "" : m))
     .replace(/\s+/g, " ")
     .trim();
@@ -100,7 +104,7 @@ export function cleanText(raw: string | null | undefined, max = 70): string | nu
   t = t.replace(/^[-–—:|.\s]+/, "").replace(/[\s.,;:-]+$/, "");
   if (!t) return null;
   t = t[0]!.toUpperCase() + t.slice(1);
-  if (LOW_SIGNAL.test(t) || t.split(" ").filter((w) => /\w/.test(w)).length < 2) return null;
+  if (LOW_SIGNAL.test(t) || t.split(" ").filter((w) => /[\p{L}\p{N}]/u.test(w)).length < 2) return null;
   if (t.length > max) {
     const cut = t.slice(0, max - 1);
     const sp = cut.lastIndexOf(" ");
@@ -236,13 +240,16 @@ export function buildFeed(people: PersonRaw[], snap: Snapshot, claims: ClaimsFil
 
   // newest day first; within a day by kind, then time
   events.sort((a, b) => b.date.localeCompare(a.date) || PRIORITY[a.kind] - PRIORITY[b.kind] || b.at.localeCompare(a.at));
-  const perDay = new Map<string, number>();
-  const kept = events.filter((e) => {
+  // Of two firsts of one kind, the one the feed has already told goes before a new one. By time, each would be the newer
+  // one in turn: what isn't told has no time of its own yet
+  const told = (e: FeedEvent) => Number((e.kind === "level" || e.kind === "leetcode" || e.kind === "stars") && firstSeen.has(e.id));
+  const perDay = new Map<string, FeedEvent[]>();
+  for (const e of events) {
     const k = `${e.person}|${e.date}`;
-    const n = perDay.get(k) ?? 0;
-    perDay.set(k, n + 1);
-    return n < PER_PERSON_DAY;
-  });
+    perDay.set(k, [...(perDay.get(k) ?? []), e]);
+  }
+  const picked = new Set([...perDay.values()].flatMap((day) => day.sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind] || (a.kind === b.kind ? told(b) - told(a) : 0)).slice(0, PER_PERSON_DAY)));
+  const kept = events.filter((e) => picked.has(e));
   const feed: Feed = { schema: 1, generatedAt: new Date(now).toISOString(), days: FEED_DAYS, events: kept };
   Feed.parse(feed);
   return feed;
@@ -270,7 +277,8 @@ export function stillPublic(e: FeedEvent, people: PersonRaw[], snap: Snapshot): 
 
 /**
  * The year of events behind the 30-day feed, for share links: last run's feed and archive, minus anything still
- * inside the window (the fresh feed decides those), anything older than a year, and anything no longer public.
+ * inside the window (the fresh feed decides those), anything older than a year, anything no longer public, and
+ * anything that looks like private data by today's rules, which may be stricter than when it was written.
  */
 export function archiveFeed(fresh: Feed, prev: Feed | null, people: PersonRaw[], snap: Snapshot, now = Date.now()): FeedEvent[] {
   const windowStart = istDay(new Date(now - FEED_DAYS * DAY).toISOString());
@@ -279,7 +287,7 @@ export function archiveFeed(fresh: Feed, prev: Feed | null, people: PersonRaw[],
   const out = new Map<string, FeedEvent>();
   for (const e of [...(prev?.events ?? []), ...(prev?.archive ?? [])]) {
     if (current.has(e.id) || out.has(e.id) || e.date >= windowStart || e.date < oldest) continue;
-    if (stillPublic(e, people, snap)) out.set(e.id, e);
+    if (!piiIn(e) && stillPublic(e, people, snap)) out.set(e.id, e);
   }
   return [...out.values()].sort((a, b) => b.date.localeCompare(a.date));
 }

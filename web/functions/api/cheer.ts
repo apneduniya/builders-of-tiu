@@ -1,10 +1,10 @@
 // POST /api/cheer { repo, on, note }: one cheer each, and what they liked. Sending it again changes the note.
 import { talkTag } from "../../../pipeline/src/talk";
 import { Cheer, wrongWith } from "../../../pipeline/src/talk-schema";
+import { asker } from "../../server/asker";
 import {
   body,
   type Ctx,
-  currentClaim,
   error,
   json,
   limited,
@@ -15,7 +15,7 @@ import { isCrew, projectOf, talkFor } from "../../server/talk";
 export const onRequestPost = async ({ request, env, redraw }: Ctx) => {
   if (!sameOrigin(request))
     return error("origin", 403, "Use the button on the site.");
-  const c = await currentClaim(env, request);
+  const c = await asker(env, request);
   if (!c) return error("signed-out", 401, "Connect your GitHub to cheer.");
   if (await limited(env, request, "cheer", 200, c.github_id))
     return error("busy", 429, "That's a lot of cheers. Try again in an hour.");

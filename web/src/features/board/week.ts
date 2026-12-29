@@ -13,6 +13,23 @@ export type Week = { active: number; before: number; days: WeekDay[] };
 
 const DAY = 86_400_000;
 
+/** Everyone's days up to the newest day anyone has: who hasn't been asked about since midnight has nothing on it yet. */
+export function aligned(
+  stats: { daily: number[]; end: string }[],
+): { daily: number[][]; end: string } | null {
+  const end = stats.reduce((last, s) => (s.end > last ? s.end : last), "");
+  if (!end) return null;
+  const behind = (s: { end: string }) =>
+    Math.round((Date.parse(end) - Date.parse(s.end)) / DAY);
+  return {
+    end,
+    daily: stats.map((s) => [
+      ...s.daily,
+      ...Array<number>(Math.min(behind(s), 14)).fill(0),
+    ]),
+  };
+}
+
 /** `daily`: each student's contributions per day, oldest first, all ending on `end` (an ISO date). */
 export function weekOf(daily: number[][], end: string): Week {
   const last = Date.parse(`${end}T00:00:00Z`);
@@ -51,7 +68,7 @@ export function compared({ active, before }: Week): string {
 }
 
 /** Whole-pixel squares in a 34px column. More to a line as days get busier, so the card keeps its height. */
-export function squares(busiest: number) {
+function squares(busiest: number) {
   if (busiest <= 36) return { per: 3, cell: 10, step: 12 };
   if (busiest <= 64) return { per: 4, cell: 7, step: 9 };
   return { per: 5, cell: 6, step: 7 };

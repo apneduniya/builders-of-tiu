@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { BASE } from "@/lib/base";
+import { shareLink } from "@/lib/share";
 import { sharedLink } from "@/lib/shared-link";
 
 export function ShareButton({
@@ -26,21 +27,9 @@ export function ShareButton({
             ? `${window.location.origin}${BASE}${path}`
             : window.location.href,
         );
-        if (navigator.share) {
-          try {
-            await navigator.share({ title, text, url });
-            return;
-          } catch {
-            /* dismissed: fall through to copy */
-          }
-        }
-        try {
-          if (!navigator.clipboard) throw new Error("no clipboard");
-          await navigator.clipboard.writeText(url);
-          setCopied("ok");
-        } catch {
-          setCopied("failed");
-        }
+        const done = await shareLink({ title, text, url });
+        if (done === "shared" || done === "closed") return;
+        setCopied(done === "copied" ? "ok" : "failed");
         setTimeout(() => setCopied(null), 1800);
       }}
     >

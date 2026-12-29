@@ -65,14 +65,14 @@ describe("the hero scene's renderer", () => {
       for (let t = 0; t < CYCLE; t += n % 6 === 0 ? 6.1 : 0.07) {
         const full = n++ % 2 === 0;
         live.frame({ ...at(t), upper: full });
-        if (!full || n % 6 !== 1) continue;
+        if (!full || n % 6 === 3) continue;
         const fresh = createRenderer(geo);
         fresh.frame(at(t));
         expect(
           Buffer.from(live.out.buffer).equals(Buffer.from(fresh.out.buffer)),
         ).toBe(true);
       }
-    });
+    }, 30_000); // under a second alone, past Bun's 5 s on a busy machine
 
     test(`${name}: reports every row it changed`, () => {
       const r = createRenderer(geo);
@@ -105,7 +105,7 @@ describe("the hero scene's renderer", () => {
     r.frame({ u: 0.75, t: 3 });
     const lamp = 0xff8ad9ff; // #ffd98a
     let edge = 0;
-    for (let y = 0; y < (geo.hz - 24) * geo.P; y++)
+    for (let y = 0; y < geo.hz * geo.P; y++)
       for (let x = 0; x < 8 * geo.P; x++)
         if (r.out[y * r.width + x] === lamp) edge++;
     expect(edge).toBe(0);

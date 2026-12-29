@@ -26,7 +26,8 @@ export type Release = {
   added?: Entry[];
   /** old addresses of people who were taken off */
   removed: string[];
-  /** what each person's page shows, as a short code that changes when it does (profile.ts); missing before 27 Dec 2026 */
+  /** what each person's page shows, as a short code that changes when it does (profile.ts); missing before 27 Dec 2026. By
+   *  address, the same for the shared pages that are kept (shared-pages.ts); one that isn't here is drawn with every release */
   pages?: Record<string, string>;
 };
 
@@ -37,21 +38,29 @@ export const NO_FEED: Feed = {
   events: [],
 };
 
-/** Marks the page being drawn, so revalidateTag(tag) redraws it. Only the mark is cached, never the data. */
+/** Marks the page being drawn, so revalidateTag(tag) redraws it. The mark itself isn't stored on Cloudflare, and a cached
+ *  `fetch` wouldn't be either (server/page-cache.ts). */
 export const drawnFrom = (tag: string) =>
   unstable_cache(async () => tag, ["drawn-from", tag], { tags: [tag] })();
 
-/** Every page and list but people's own: a new release is live, and none is handed out as it was. */
+/** Every page and list but the kept ones below: a new release is live, and none is handed out as it was. */
 export const RELEASE = "release";
 /** What stands around every page (frame.ts). */
 export const FRAME = "frame";
 /** Everyone's own pages at once: too many of them changed to name, or nobody knows which. */
 export const PROFILES = "profiles";
+/** The shared pages that are kept until they change (shared-pages.ts), all at once: nobody knows which did. */
+export const SHARED = "shared";
+/** One of those pages, by its address: a release changed something on it. */
+export const pageTag = (path: string) => `page:${path}`;
 /** One person's own pages: something on them changed, in a release or because they changed it. */
 export const ownerTag = (id: string) => `owner:${id}`;
 
-// a release never changes, so one Worker keeps the last it read
-let kept: { version: string; reading: Promise<Release> } | null = null;
+// A release never changes, so one Worker keeps the last it read. On globalThis, because Next bundles this file once for pages
+// and once for routes: each would keep a copy of its own, and a Worker may use 128 MB in all.
+const worker = globalThis as typeof globalThis & {
+  __release?: { version: string; reading: Promise<Release> } | null;
+};
 
 async function read(bucket: R2Bucket, version: string): Promise<Release> {
   const o = await bucket.get(`releases/${version}.json`);
@@ -63,12 +72,13 @@ async function live(bucket: R2Bucket): Promise<Release> {
   const now = await bucket.get("current.json");
   if (!now) throw new Error("no release has been published");
   const { version } = await now.json<{ version: string }>();
+  let kept = worker.__release;
   if (kept?.version !== version) {
     const next = { version, reading: read(bucket, version) };
-    kept = next;
+    kept = worker.__release = next;
     // a failed read is tried again by the next page, not remembered
     next.reading.catch(() => {
-      if (kept === next) kept = null;
+      if (worker.__release === next) worker.__release = null;
     });
   }
   return kept.reading;

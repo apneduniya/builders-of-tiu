@@ -17,6 +17,8 @@ test("a comment is tidied, and kept as the text it is", () => {
   expect(say("👩‍💻 good")).toBe("👩‍💻 good");
   expect(say(`Z${"\u0301".repeat(40)}algo`)!.length).toBeLessThan(12);
   expect(say("দারুণ কাজ")).toBe("দারুণ কাজ");
+  const spelled = "\u0989\u09a6\u09cd\u200c\u09af\u09be\u09aa\u09a8";
+  expect(say(spelled)).toBe(spelled);
 });
 
 test("and refused when it is empty, long, or gives someone away", () => {

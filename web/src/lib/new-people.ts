@@ -4,6 +4,10 @@ import type { Row, SearchEntry } from "./types";
 // People who joined since this build (/api/new). The pages are files, so they aren't in them yet: these functions put them
 // where the next publish will.
 
+/** As much of a row as your own chip needs. The rest isn't known unless the row is on the page. */
+export type Place = Pick<Row, "id" | "name" | "avatar" | "rank"> &
+  Partial<Pick<Row, "photo" | "level" | "year" | "dept">>;
+
 export type NewPerson = Instant & {
   id: string;
   login: string;
@@ -45,7 +49,6 @@ const rowOf = (n: NewPerson, rank: number | null): Row => ({
   level: n.level,
   move: { d7: null, d30: null, d365: null, isNew: true },
   why: n.why,
-  parts: n.parts,
   a: n.projects,
   b: n.prs,
   activity: n.activity,
@@ -67,6 +70,19 @@ export function withNew(rows: Row[], people: NewPerson[]): Row[] {
   );
 }
 
+/** One person's place on a board, the new people above them counted: what withNew gives them, without everyone's rows. `people`
+ *  are only those the live release doesn't have, which is what /api/new answers. */
+export function placeWithNew(
+  row: Place | null,
+  id: string,
+  people: NewPerson[],
+): Place | null {
+  const news = people.filter((n) => n.id !== id);
+  if (row) return news.length ? { ...row, rank: moved(row.rank, news) } : row;
+  const joined = placed(people).find(({ n }) => n.id === id);
+  return joined ? rowOf(joined.n, joined.rank) : null;
+}
+
 export function searchWithNew(
   list: SearchEntry[],
   people: NewPerson[],
@@ -74,7 +90,7 @@ export function searchWithNew(
   const have = new Set(list.map((e) => e.id));
   const news = people.filter((n) => !have.has(n.id));
   if (!news.length) return list;
-  return [
+  const all = [
     ...list.map((e) => ({ ...e, gh: moved(e.gh, news) })),
     ...placed(news).map(({ n, rank }) => ({
       id: n.id,
@@ -91,4 +107,9 @@ export function searchWithNew(
       year: n.year,
     })),
   ];
+  // the list says it is in this order; those without a rank stay as they were
+  return all.sort(
+    (a, b) =>
+      (a.gh ?? Number.MAX_SAFE_INTEGER) - (b.gh ?? Number.MAX_SAFE_INTEGER),
+  );
 }

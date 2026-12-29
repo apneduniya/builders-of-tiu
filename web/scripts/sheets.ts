@@ -96,7 +96,7 @@ if (import.meta.main) {
     ...new Bun.Glob(pattern).scanSync({ cwd: next }),
   ];
   const words = nothing();
-  // the code that draws pages, the code in the browser, and the hero's own scripts (in the pages' code as text)
+  // the code that draws pages, the code in the browser, and the hero's boot code (in the pages' code as text)
   for (const f of [...files("server/**/*.js"), ...files("static/**/*.js")])
     wordsOf(read(f), words);
   const pages = files("server/app/**/*.html").map(read);
@@ -139,7 +139,7 @@ if (import.meta.main) {
 
   writeFileSync(
     join(next, "sheets.mjs"),
-    `// made by scripts/sheets.ts\nexport default ${JSON.stringify(sheets)};\n`,
+    `// made by scripts/sheets.ts\nexport default ${JSON.stringify(sheets)};\n// this build's name, for the Worker (src/lib/code.ts)\nexport const code = ${JSON.stringify(process.env.NEXT_PUBLIC_CODE ?? "")};\n`,
   );
   console.log(
     `sheets: ${Object.keys(sheets).length} for pages to carry, ${Math.round(after / 1024)} KB of ${Math.round(before / 1024)} KB; checked on ${drawn.length} of ${pages.length} pages`,

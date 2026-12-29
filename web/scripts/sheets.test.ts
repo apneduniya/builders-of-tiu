@@ -29,11 +29,11 @@ test("a class is found in code, also when the code finishes its name", () => {
 test("rules nobody uses go; the order, layers and drawings stay", () => {
   const css = trim(
     "/_next/static/chunks/a.css",
-    `@layer base,late;@font-face{font-family:x;src:url(../media/x.woff2)}@keyframes spin{50%{top:0}to{rotate:1turn}}@layer base{a{color:red}}@layer late{.not{top:0}}.used,.not{color:#00f}.not{color:green}@media (width>1px){.not{top:0}}@media print{.used{top:0}}`,
+    `@layer base,late;@font-face{font-family:x;src:url(../media/x.woff2)}@keyframes spin{33.3%{top:0}to{rotate:1turn}}@layer base{a{color:red}}@layer late{.not{top:0}}.used,.not{color:#00f}.not{color:green}@media (width>1px){.not{top:0}}@media print{.used{top:0}}`,
     wordsOf("used", nothing()),
   );
   expect(css).toBe(
-    "@layer base,late;@font-face{font-family:x;src:url(/_next/static/chunks/../media/x.woff2)}@keyframes spin{50%{top:0}to{rotate:1turn}}@layer base{a{color:red}}@layer late{}.used{color:#00f}@media print{.used{top:0}}",
+    "@layer base,late;@font-face{font-family:x;src:url(/_next/static/chunks/../media/x.woff2)}@keyframes spin{33.3%{top:0}to{rotate:1turn}}@layer base{a{color:red}}@layer late{}.used{color:#00f}@media print{.used{top:0}}",
   );
 });
 

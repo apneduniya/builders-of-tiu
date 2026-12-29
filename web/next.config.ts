@@ -74,7 +74,10 @@ const nextConfig: NextConfig = {
     },
   },
   experimental: {
-    optimizePackageImports: ["reicon-react", "recharts", "motion"],
+    // a new worktree's first build or dev server starts from another checkout's cache, for a quarter of the CPU. Never the
+    // live site: that one builds only from its own (scripts/deploy.sh sets SITE_URL)
+    turbopackSeedCacheFromWorktree: !process.env.SITE_URL,
+    optimizePackageImports: ["reicon-react", "recharts"],
   },
 };
 

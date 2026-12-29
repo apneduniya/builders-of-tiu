@@ -2,9 +2,10 @@ import { LEVEL_NAME } from "@/lib/levels";
 import type { Level } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { EMBLEM_ANIM_LG } from "./anim-emblems-lg";
-import { LOOPS } from "./anim-loop";
+import { loops } from "./anim-loop";
 import { LevelEmblem } from "./emblem";
 import { animStyle, Frames } from "./frames";
+import { LoopIcon, Strip } from "./loop-icon";
 
 /**
  * The level as a pill with its emblem. Reads before the decimal score. The big pill (the profile's
@@ -26,14 +27,25 @@ export function LevelPill({
       className={cn("px-lv", big && "big px-anim-host", className)}
       data-lv={level}
     >
-      {big ? (
+      {big && loops(level) ? (
+        <LoopIcon
+          name={level}
+          size={32}
+          first={<use href={`#e-${level}-lg`} width="16" height="16" />}
+          rest={
+            <g className="px-ff">
+              <Strip frames={anim.frames} />
+            </g>
+          }
+          className="px-em"
+        />
+      ) : big ? (
         <svg
           viewBox="0 0 16 16"
           width={32}
           height={32}
           shapeRendering="crispEdges"
-          className={cn("px-em px-anim", LOOPS.has(level) && "px-loop")}
-          data-anim={LOOPS.has(level) ? level : undefined}
+          className="px-em px-anim"
           style={animStyle(anim)}
           aria-hidden="true"
           focusable="false"

@@ -5,8 +5,8 @@ import type { PersonRaw } from "../src/fetch";
 import type { GitHubUser } from "../src/sources/github";
 
 const DEC = Date.parse("2026-12-18T00:00:00Z");
-const MAY = Date.parse("2027-05-01T00:00:00Z");
-const AUG = Date.parse("2027-08-01T00:00:00Z");
+const JUNE = Date.parse("2027-06-30T00:00:00Z");
+const JULY = Date.parse("2027-07-01T00:00:00Z");
 
 const claim = (o: Partial<ClaimRow> = {}): ClaimRow => ({
   github_id: "U_alice",
@@ -26,12 +26,12 @@ const file = (claims: ClaimRow[], joins: ClaimsFile["joins"] = []): ClaimsFile =
 describe("year from graduating class", () => {
   test("academic year turns over in July", () => {
     expect(finalYearClass(DEC)).toBe(2027);
-    expect(finalYearClass(MAY)).toBe(2027);
-    expect(finalYearClass(AUG)).toBe(2028);
+    expect(finalYearClass(JUNE)).toBe(2027);
+    expect(finalYearClass(JULY)).toBe(2028);
   });
-  test("class of 2028 is 3rd year in Dec 2026 and 4th year after July 2027", () => {
+  test("class of 2028 is 3rd year in Dec 2026 and 4th year from July 2027", () => {
     expect(yearFromClass(2028, DEC)).toBe("3rd");
-    expect(yearFromClass(2028, AUG)).toBe("4th");
+    expect(yearFromClass(2028, JULY)).toBe("4th");
   });
   test("final year, first year, and past classes", () => {
     expect(yearFromClass(2027, DEC)).toBe("4th");
@@ -45,10 +45,14 @@ describe("LinkedIn", () => {
   test("profile URLs are normalised", () => {
     expect(cleanLinkedIn("linkedin.com/in/alice-das")).toBe("https://www.linkedin.com/in/alice-das");
     expect(cleanLinkedIn("https://in.linkedin.com/in/alice-das/")).toBe("https://www.linkedin.com/in/alice-das");
+    // as the phone app and a browser copy it: what comes after the profile is left out
+    for (const rest of ["?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app", "/?originalSubdomain=in", "#about"])
+      expect(cleanLinkedIn(`https://www.linkedin.com/in/alice-das-1a2b3c${rest}`)).toBe("https://www.linkedin.com/in/alice-das-1a2b3c");
   });
   test("anything else is dropped", () => {
     expect(cleanLinkedIn("https://linkedin.com/company/acme")).toBeNull();
-    expect(cleanLinkedIn("https://evil.example/linkedin.com/in/x")).toBeNull();
+    expect(cleanLinkedIn("https://evil.example/?u=linkedin.com/in/alice-das")).toBeNull();
+    expect(cleanLinkedIn("https://evil.example/linkedin.com/in/alice-das")).toBeNull();
     expect(cleanLinkedIn("javascript:alert(1)")).toBeNull();
     expect(cleanLinkedIn(null)).toBeNull();
   });

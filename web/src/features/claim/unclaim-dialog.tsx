@@ -13,19 +13,24 @@ import { syncSession } from "@/lib/store";
 import { call } from "./client";
 import { HoldButton } from "./hold-button";
 
+const leave = () => {
+  syncSession();
+  window.location.assign("/");
+};
+
 // Spec dialog 5B: hold to confirm, so a stray tap can't unclaim.
 export function UnclaimDialog() {
   const unclaim = useMutation({
-    mutationFn: () => call("/api/me/unclaim", { method: "POST" }),
-    onSuccess: () => {
-      syncSession();
-      window.location.assign("/");
+    mutationFn: () =>
+      call<{ appLeft?: boolean }>("/api/me/unclaim", { method: "POST" }),
+    onSuccess: ({ appLeft }) => {
+      if (!appLeft) leave();
     },
   });
   // stays busy after success, while the home page loads
   const busy = unclaim.isPending || unclaim.isSuccess;
   return (
-    <Dialog>
+    <Dialog onOpenChange={(open) => !open && unclaim.data && leave()}>
       <DialogTrigger asChild>
         <button type="button" className="px-btn danger">
           Unclaim profile
@@ -45,16 +50,39 @@ export function UnclaimDialog() {
               {unclaim.error.message}
             </p>
           )}
+          {unclaim.data?.appLeft && (
+            <p role="alert" className="mt-3 text-[14.5px] text-destructive">
+              Unclaimed, but GitHub didn&apos;t answer.{" "}
+              <a
+                href="https://github.com/settings/installations"
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                Remove the app on GitHub
+                <span className="px-sr"> (opens in a new tab)</span>
+              </a>
+              .
+            </p>
+          )}
         </div>
         <div className="flex flex-col-reverse gap-2 px-6 pb-6 sm:flex-row sm:justify-end">
-          <DialogClose asChild>
-            <button type="button" className="px-btn">
-              Keep my claim
+          {unclaim.data?.appLeft ? (
+            <button type="button" className="px-btn" onClick={leave}>
+              Done
             </button>
-          </DialogClose>
-          <HoldButton onConfirm={() => unclaim.mutate()} disabled={busy}>
-            {busy ? "Unclaiming…" : "Hold to unclaim"}
-          </HoldButton>
+          ) : (
+            <>
+              <DialogClose asChild>
+                <button type="button" className="px-btn">
+                  Keep my claim
+                </button>
+              </DialogClose>
+              <HoldButton onConfirm={() => unclaim.mutate()} disabled={busy}>
+                {busy ? "Unclaiming…" : "Hold to unclaim"}
+              </HoldButton>
+            </>
+          )}
         </div>
       </DialogContent>
     </Dialog>

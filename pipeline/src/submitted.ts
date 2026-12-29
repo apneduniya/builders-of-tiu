@@ -39,8 +39,9 @@ export function tagFor(typed: string): Tag {
   const ours = (Object.keys(PROJECT_KINDS) as ProjectKind[]).find((k) => plain(PROJECT_KINDS[k]) === p) ?? (Object.hasOwn(SAME, p) ? SAME[p] : undefined);
   return ours ? { kind: ours, tag: null } : { kind: "other", tag: typed };
 }
-/** Names a tag in the page's address and its CSS: only letters, digits and dashes. */
-export const tagKey = ({ kind, tag }: Tag) => (kind === "other" ? `x-${plain(tag ?? "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "other"}` : kind);
+/** Names a tag in the page's address and its CSS: only letters, digits and dashes. In Bengali and Hindi the vowel
+ *  signs are part of the word. */
+export const tagKey = ({ kind, tag }: Tag) => (kind === "other" ? `x-${plain(tag ?? "").replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "other"}` : kind);
 export const tagName = ({ kind, tag }: Tag) => (kind === "other" ? (tag ?? "Other") : PROJECT_KINDS[kind]);
 
 /** What the gallery says of a project its maker hasn't written about: from our own list or from pick.ts. */
@@ -102,6 +103,9 @@ export function cleanLink(v: unknown): string | null {
   if (!/^(?=.{4,253}$)([a-z0-9-]+\.)+[a-z][a-z0-9-]*[a-z0-9]$/i.test(u.hostname) || /\.(local|localhost|internal|test|invalid|home|lan)$/i.test(u.hostname)) return null;
   return u.toString();
 }
+
+/** The website of a repo on GitHub, as a link. GitHub keeps what was typed, and "my-app.vercel.app" is as live as "https://my-app.vercel.app". */
+export const siteLink = (typed: string | null | undefined): string | null => (typed && /^https?:\/\//.test(typed) ? typed : cleanLink(typed));
 
 /** A YouTube or Loom video, in one form. */
 export function cleanDemo(v: string): string | null {

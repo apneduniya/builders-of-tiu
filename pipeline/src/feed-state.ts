@@ -2,7 +2,8 @@
 // Each run saves a small private state file (data/history/state/YYYY-MM-DD.json): per listed person, their level on
 // each board, LeetCode solved / hard / rating, and stars per public repo. The feed compares consecutive days and
 // emits an event the FIRST time someone reaches a level, a solved count, a rating or a star count. Like the rest of
-// the feed it is recomputed from these files on every run, so nothing is appended and nothing needs scrubbing.
+// the feed it is recomputed from these files on every run, so nothing is appended. Whoever is on the
+// suppress list is taken out of every file (scrubStates).
 import { mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { PersonRaw } from "./fetch";
@@ -42,6 +43,16 @@ export async function readStates(dir: string): Promise<StateDay[]> {
 
 export async function writeState(dir: string, date: string, state: DayState) {
   await Bun.write(join(dir, `${date}.json`), JSON.stringify(state));
+}
+
+/** Takes these people out of every past day, as `scrub` does for ranks (history.ts). */
+export async function scrubStates(dir: string, days: StateDay[], ids: Set<string>) {
+  for (const { date, state } of days) {
+    const hit = Object.keys(state.people).filter((id) => ids.has(id));
+    if (!hit.length) continue;
+    for (const id of hit) delete state.people[id];
+    await writeState(dir, date, state);
+  }
 }
 
 /** Today's state from the snapshot (levels, LeetCode) and the raw data (stars on public repos). */
@@ -108,7 +119,8 @@ export function changes(days: StateDay[], since: string, systemic = 0.1): Change
           if (t) today.push({ kind: "leetcode", person: id, at: state.at, metric: "solved", value: t });
         }
         if (s.hard && p.hard === 0 && b.hard === 0) today.push({ kind: "leetcode", person: id, at: state.at, metric: "hard", value: 1 });
-        if (s.rating != null) {
+        // no LeetCode the day before: they linked it today, whenever they got that rating
+        if (s.rating != null && p.solved != null) {
           const t = crossed(RATING_STEPS, Math.max(p.rating ?? 0, b.rating), s.rating);
           if (t) today.push({ kind: "leetcode", person: id, at: state.at, metric: "rating", value: t });
         }

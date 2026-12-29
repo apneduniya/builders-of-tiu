@@ -49,13 +49,12 @@
 .px-run-text {
   max-width: 460px;
 }
-.px-run h2 {
-  margin: 0;
+.px-run :is(h2, .day) {
   color: var(--px-ink);
   font: 600 48px / 1 var(--px-display);
   letter-spacing: -0.035em;
 }
-.px-run h2 .n {
+.px-run :is(h2 .n, .day) {
   font-variant-numeric: tabular-nums;
 }
 .px-run-text p {
@@ -64,10 +63,6 @@
   color: #0e2a3e;
   font-size: 17px;
   line-height: 1.5;
-}
-.px-run-text p .n {
-  color: var(--px-ink);
-  font: 500 0.94em var(--px-mono);
 }
 .px-run-act {
   display: flex;
@@ -92,7 +87,6 @@
   font: 550 17px / 1 var(--px-sans);
   letter-spacing: -0.01em;
   white-space: nowrap;
-  cursor: pointer;
 }
 :is(.px-run-btn, .px-run-tool, .px-run-how kbd)::before {
   content: "";
@@ -211,19 +205,10 @@
   justify-content: space-between;
   gap: 16px;
 }
-.px-run :is(.px-run-hud, .px-run-text)[hidden] {
-  display: none;
-}
 /* the score: the day leads, at the size of the band's titles; what it is made of sits small under it */
 .px-run-score p {
   margin: 0;
   color: #0e2a3e;
-}
-.px-run-score .day {
-  color: var(--px-ink);
-  font: 600 48px / 1 var(--px-display);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.035em;
 }
 .px-run-score .day b {
   font-weight: inherit;
@@ -310,7 +295,6 @@
   color: var(--px-ink);
   font: 500 14px / 1 var(--px-sans);
   white-space: nowrap;
-  cursor: pointer;
 }
 @media (hover: hover) {
   .px-run-tool:hover {
@@ -319,17 +303,13 @@
 }
 
 /* after sunset */
-.px-run :is(h2, p, b, .px-run-how) {
-  transition: color 0.6s;
+@media (prefers-reduced-motion: no-preference) {
+  .px-run :is(h2, p, b, .px-run-how) {
+    transition: color 0.6s;
+  }
 }
 .px-run[data-dark]
-  :is(
-    h2,
-    .px-run-text p .n,
-    .px-run-score b,
-    .px-run-score .day,
-    .px-run-score .new
-  ) {
+  :is(h2, .px-run-score b, .px-run-score .day, .px-run-score .new) {
   color: #fff;
 }
 .px-run[data-dark] .px-run-score:not([data-record]) .best i {
@@ -373,7 +353,7 @@ body:has(.px-run) .px-foot {
   .px-run .px-run-in {
     padding-top: 68px;
   }
-  .px-run h2 {
+  .px-run :is(h2, .day) {
     font-size: 38px;
   }
   .px-run-text p {
@@ -382,9 +362,6 @@ body:has(.px-run) .px-foot {
   .px-run-act {
     flex-wrap: wrap;
     gap: 12px;
-  }
-  .px-run-score .day {
-    font-size: 38px;
   }
   .px-run-score .row {
     margin-top: 12px;

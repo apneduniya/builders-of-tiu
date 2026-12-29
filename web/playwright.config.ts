@@ -1,21 +1,12 @@
-import { execSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
+import { browser } from "./test/browser";
 
 // Tests run against the built site on Next's own server, its pages finished as the Worker does it (test/site/serve.ts), drawn
 // from the synthetic release in .fixture/. See TESTING.md for when to run what.
 // Locally: one worker and the light headless shell already on this machine, so a run never starves the VPS.
 // CI: Playwright's own browser and the runner's cores.
 const CI = !!process.env.CI;
-const chrome =
-  process.env.CHROME ||
-  (CI
-    ? ""
-    : execSync(
-        "ls -d ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell 2>/dev/null | tail -1",
-        { shell: "/bin/bash" },
-      )
-        .toString()
-        .trim());
+const chrome = browser();
 const PORT = Number(process.env.E2E_PORT ?? 4318);
 
 export default defineConfig({

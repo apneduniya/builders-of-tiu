@@ -1,5 +1,5 @@
 // Rank history: one small file per day (data/history/YYYY-MM-DD.json) holding only {id: [ghRank, lcRank]}.
-// No names, no scores. Suppressed ids are scrubbed from every file on each run.
+// No names, no scores. Suppressed ids are scrubbed from every file on each run, and an id that changed is changed in every file.
 import { readdirSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -23,6 +23,25 @@ export async function readHistory(dir: string): Promise<History> {
 
 export async function writeDay(dir: string, date: string, ranks: DayRanks) {
   await Bun.write(join(dir, `${date}.json`), JSON.stringify(ranks));
+}
+
+/** Old id -> new id, for everyone whose GitHub account had another username in the last snapshot. */
+export function renamedIds(last: { id: string; ghId: string | null }[], now: Map<string, string>): Map<string, string> {
+  return new Map(last.flatMap((p) => {
+    const id = p.ghId ? now.get(p.ghId) : undefined;
+    return id && id !== p.id ? [[p.id, id] as const] : [];
+  }));
+}
+
+/** Someone's past ranks go along to their new username. Whatever is there under that name was someone else's, or their own twice. */
+export async function rename(dir: string, history: History, ids: Map<string, string>) {
+  for (const day of history) {
+    const moved = Object.entries(day.ranks).filter(([id]) => ids.has(id));
+    if (!moved.length) continue;
+    for (const [id] of moved) delete day.ranks[id];
+    for (const [id, r] of moved) day.ranks[ids.get(id)!] = r;
+    await writeDay(dir, day.date, day.ranks);
+  }
 }
 
 export async function scrub(dir: string, history: History, ids: Set<string>) {

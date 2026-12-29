@@ -4,7 +4,7 @@
 import { createSign } from "node:crypto";
 import { chmod } from "node:fs/promises";
 import type { ClaimsFile } from "./claims";
-import { paths, readJson } from "./lib/paths";
+import { paths, readJson, writeJson } from "./lib/paths";
 
 export type PrivateWork = Record<string, { fetchedAt: string; weeks: string[]; repos: number }>;
 export const privateWorkPath = `${paths.private}/private-work.json`;
@@ -35,7 +35,7 @@ type Contributor = { author: { node_id: string } | null; weeks: Week[] };
 
 /**
  * Weeks (start dates) where the owner made real commits: at least one commit and more than two changed
- * lines per commit on average, the same "not trivial" bar as public commits (SCORING.md filter 6).
+ * lines per commit on average, the same "not trivial" bar as public commits (SCORING.md filter 7).
  * Only the last 52 weeks; repos over 10k commits report no line counts, so their weeks count on commits alone.
  */
 export function realWeeks(contributors: Contributor[], nodeId: string, now = Date.now()): string[] {
@@ -46,13 +46,26 @@ export function realWeeks(contributors: Contributor[], nodeId: string, now = Dat
     .map((w) => new Date(w.w * 1000).toISOString().slice(0, 10));
 }
 
+/** Throws while GitHub is still counting: that says nothing about the weeks we have. */
 async function stats(owner: string, repo: string, token: string): Promise<Contributor[]> {
   for (let i = 0; i < 4; i++) {
+    if (i) await Bun.sleep(3_000 * i);
     const r = await gh<Contributor[]>(`/repos/${owner}/${repo}/stats/contributors`, token);
+    if (r.status === 204) return []; // an empty repo
     if (r.status === 200 && Array.isArray(r.data)) return r.data;
-    await Bun.sleep(3_000 * (i + 1)); // 202: GitHub is computing the stats
   }
-  return [];
+  throw new Error("GitHub is still counting");
+}
+
+type Listed = { name: string; private: boolean; fork: boolean; owner: { login: string; node_id: string } };
+async function reposOf(token: string): Promise<Listed[]> {
+  const all: Listed[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const { data } = await gh<{ repositories: Listed[] }>(`/installation/repositories?per_page=100&page=${page}`, token);
+    all.push(...data.repositories);
+    if (data.repositories.length < 100) break;
+  }
+  return all;
 }
 
 export async function collect(claims: ClaimsFile, appId: string, pem: string): Promise<PrivateWork> {
@@ -62,14 +75,11 @@ export async function collect(claims: ClaimsFile, appId: string, pem: string): P
     try {
       const jwt = appJwt(appId, pem);
       const { data: tok } = await gh<{ token: string }>(`/app/installations/${c.app_installation_id}/access_tokens`, jwt, { method: "POST" });
-      const { data: list } = await gh<{ repositories: { name: string; private: boolean; fork: boolean; owner: { login: string; node_id: string } }[] }>(
-        "/installation/repositories?per_page=100",
-        tok.token,
-      );
+      const list = await reposOf(tok.token);
       const weeks = new Set<string>();
       let repos = 0;
       // the student's own private repos only: public work is already counted, and org repos stay out
-      for (const r of list.repositories.filter((r) => r.private && !r.fork && r.owner.node_id === c.github_id)) {
+      for (const r of list.filter((r) => r.private && !r.fork && r.owner.node_id === c.github_id)) {
         repos++;
         for (const w of realWeeks(await stats(r.owner.login, r.name, tok.token), c.github_id)) weeks.add(w);
       }
@@ -97,7 +107,7 @@ async function main() {
   const keep = new Set(claims.claims.filter((c) => c.app_installation_id).map((c) => c.github_id));
   const merged: PrivateWork = {};
   for (const id of keep) if (next[id] ?? prev[id]) merged[id] = next[id] ?? prev[id]!;
-  await Bun.write(privateWorkPath, JSON.stringify(merged, null, 1));
+  await writeJson(privateWorkPath, merged); // the build may be reading it
   await chmod(privateWorkPath, 0o600);
   console.log(`private work: ${Object.keys(merged).length} verified`);
 }

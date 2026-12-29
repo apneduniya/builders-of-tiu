@@ -5,20 +5,17 @@ import { release } from "./release";
 
 export type { Hackathon };
 
-/** Hackathons that weren't over when the release was made, the ones that were, and when that was. */
+/** Hackathons that weren't over when the release was made, for what is drawn again with each one. Their pages are kept until
+ *  they change and draw from shared-pages.ts. */
 export async function hackathons(): Promise<{
   events: Hackathon[];
-  past: Hackathon[];
   checkedAt: string | null;
-  now: number;
 }> {
   const { hackathons: h, snapshot } = await release();
   const now = Date.parse(snapshot.generatedAt);
-  if (!h) return { events: [], past: [], checkedAt: null, now };
+  if (!h) return { events: [], checkedAt: null };
   return {
     events: h.events.filter((e) => !over(e, now)),
-    past: h.events.filter((e) => over(e, now)),
     checkedAt: h.checkedAt,
-    now,
   };
 }

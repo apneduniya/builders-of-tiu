@@ -14,7 +14,7 @@ const year = (seed: number, density: number, n: number) => {
 
 describe("shades", () => {
   test("quarters of the best day, without the outliers", () => {
-    expect(shades([0, null, 2, 5, 6, 8])).toEqual([0, 0, 1, 3, 3, 4]);
+    expect(shades([0, null, 3, 4, 9, 12])).toEqual([0, 0, 1, 2, 3, 4]);
     const busy = Array(40).fill(4);
     expect(shades([...busy, 300])).toEqual([...busy, 4]);
   });
@@ -30,7 +30,6 @@ describe("snakeRoute", () => {
         for (const n of [189, 371]) {
           const grid = year(seed, density, n);
           const route = snakeRoute(grid);
-          if (route.length === SNAKE) continue;
           const seen = new Set(route.map((p) => p.x * 7 + p.y + p.x * 1000));
           const missed = grid.filter((v, i) => {
             const x = Math.floor(i / 7);
@@ -51,7 +50,7 @@ describe("snakeRoute", () => {
         }
   }, 30_000); // about a second alone, longer on a busy machine
   test("eats the lightest shade first", () => {
-    const route = snakeRoute([0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]);
+    const route = snakeRoute([0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]);
     const at = (x: number, y: number) =>
       route.findIndex((p) => p.x === x && p.y === y);
     expect(at(1, 3)).toBeLessThan(at(0, 3));

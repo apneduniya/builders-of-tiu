@@ -20,6 +20,7 @@ export const paths = {
   manual: join(root, "private", "manual.yaml"),
   suppress: join(root, "private", "suppress.yaml"),
   removed: join(root, "private", "removed.json"), // addresses that lead to the board now (removed.ts)
+  removedAccounts: join(root, "private", "removed-accounts.json"), // whose account each name taken off by hand is (removed.ts)
   unsafeByHand: join(root, "private", "unsafe-links.yaml"), // sites never linked to (safe-links.ts)
   unsafe: join(root, "cache", "unsafe-links.json"), // links a release leaves out (safe-links.ts)
   people: join(root, "private", "people.json"),
