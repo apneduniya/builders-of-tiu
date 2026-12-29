@@ -38,7 +38,7 @@ Computed from the person's public GitHub. Each part is capped, so one strong sig
 3. **Commit dumps:** a repo whose whole history landed within 24 hours doesn't count as a project (covered by filter 2).
 4. **Template and tutorial clones:** repos named after common course templates (e.g. "todo-app", "portfolio", "apna-college", "namaste-react") need 20+ commits to count as a project.
 5. **Accepted by someone else:** an outside PR counts fully only if someone other than the author merged it, into a repo whose owner account was at least 90 days old when the PR was opened. A PR the author merged themselves into a team or org repo they don't own (with an owner account at least 90 days old) counts at 25%, and all such PRs together add at most 8 of the 24 points: it is real work, but nobody else reviewed it, and anyone can create an org.
-6. **Trivial outside PRs** (typo-only, README-only, or "add my name" repos such as is-a-dev/register or first-contributions) don't count.
+6. **Trivial outside PRs** (typo-only, README-only, or "add my name" repos such as is-a-dev/register or first-contributions) don't count. README-only is read from the files a PR changed, not its title: a PR that also changes anything else counts.
 7. **Contribution spikes:** a day over 50× the person's median is flagged for review.
 8. **Commits that don't make a build week.** Only commit metadata is read (dates, line counts, the message's first line, who committed it), never code. A public commit doesn't count when:
    - a bot committed it (GitHub Actions and other `[bot]` accounts, such as scheduled jobs);
@@ -85,6 +85,7 @@ Excluded commits are shown on the person's profile as a plain count ("14 small o
 Newcomer: below BQ 4 · Getting started: BQ 4–6 · Builder: BQ 6–8 · Strong: BQ 8–9 · Top: BQ 9 and above
 
 ## Changelog
+- v0.5.5 (29 Dec 2026): README-only PRs are found by the files they changed (filter 6). Before, only a title starting with "Update README" gave one away, so the rest counted in full. The weights are unchanged.
 - v0.5.4 (27 Dec 2026): a commit counts in the week GitHub got it when that was more than 14 days after the date written in it (filter 11). Before, the written date was taken as it was, though anyone can set it. The weights are unchanged.
 - v0.5.3 (27 Dec 2026): the project filter's wording now matches how it has always worked: 24 hours from creating the repo to the last push, not two calendar days. Scores are unchanged. Signed-in owners see why a project on their profile doesn't count yet.
 - v0.5.2 (27 Dec 2026): all of a person's public repos count. Before, only the 100 most recently pushed ones were read, forks included, so people with more lost projects, stars and forks. Private repos and PRs are never read for these parts, whoever they belong to. The rules and weights are unchanged.

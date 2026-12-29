@@ -79,8 +79,9 @@ export class FakeGitHub {
 
     if (kind === "prs") {
       const from = Number(v.after ?? 0);
-      const nodes = Array.from({ length: Math.min(50, this.prs - from) }, (_, i) => ({ additions: 50, deletions: 4, title: `Add part ${from + i}`, createdAt: "2026-11-01T00:00:00Z", mergedAt: "2026-11-02T00:00:00Z", url: `https://github.com/a/b/pull/${from + i}`, mergedBy: { login: "m" }, repository: { nameWithOwner: "a/b", stargazerCount: 90, isPrivate: false, owner: { login: "a", createdAt: "2020-01-01T00:00:00Z" } } }));
-      return Response.json({ data: { search: { issueCount: this.prs, pageInfo: { hasNextPage: from + 50 < this.prs, endCursor: String(from + 50) }, nodes } } });
+      const page = Number(/first:(\d+), after/.exec(q)![1]);
+      const nodes = Array.from({ length: Math.min(page, this.prs - from) }, (_, i) => ({ additions: 50, deletions: 4, title: `Add part ${from + i}`, createdAt: "2026-11-01T00:00:00Z", mergedAt: "2026-11-02T00:00:00Z", url: `https://github.com/a/b/pull/${from + i}`, mergedBy: { login: "m" }, ...(q.includes("files(") ? { changedFiles: 1, files: { nodes: [{ path: `src/part-${from + i}.ts` }] } } : {}), repository: { nameWithOwner: "a/b", stargazerCount: 90, isPrivate: false, owner: { login: "a", createdAt: "2020-01-01T00:00:00Z" } } }));
+      return Response.json({ data: { search: { issueCount: this.prs, pageInfo: { hasNextPage: from + page < this.prs, endCursor: String(from + page) }, nodes } } });
     }
     if (kind === "counts" || kind === "languages") {
       const some = (v.ids as string[]).map((id) => this.repos.find((r) => r.id === id && !r.isPrivate));
