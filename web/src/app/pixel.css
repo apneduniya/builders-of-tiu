@@ -620,6 +620,11 @@ html[data-in] [data-claim-card] {
   display: none;
   margin: 14px 0 0;
 }
+/* linking LeetCode is a button on every width: signed in, the header has no button of its own to say it
+   (features/board/link-leetcode.tsx) */
+.px-join.mine {
+  display: block;
+}
 .px-join .px-btn {
   min-height: 44px;
   --brand-gh: #fff;

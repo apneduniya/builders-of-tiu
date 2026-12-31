@@ -560,14 +560,14 @@ test.describe
       });
       const offer = page
         .locator(".px-sky")
-        .getByRole("link", { name: /^Link (your account|LeetCode)$/ });
+        .getByRole("link", { name: "Link LeetCode" });
       await page.goto("leetcode/");
-      await expect(offer).toHaveText("Link your account");
-      await expect(page.getByText("Updated").first()).toBeVisible();
+      await expect(offer).toBeVisible();
+      await expect(page.locator(".px-sky .px-kick")).toBeVisible();
       expect(await serious(page)).toEqual([]);
       // one ask at a time on a phone: the button stands where the update line was
       await page.setViewportSize({ width: 390, height: 844 });
-      await expect(offer).toHaveText("Link LeetCode");
+      await expect(offer).toBeVisible();
       await expect(page.locator(".px-sky .px-kick")).toBeHidden();
       await offer.click();
       await expect(

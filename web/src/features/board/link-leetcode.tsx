@@ -7,11 +7,9 @@ import { useSessionId } from "@/hooks/use-session";
 import { notOnLeetCode } from "@/lib/not-on-leetcode";
 import { meQuery, personQuery } from "@/lib/query";
 
-const TO = "/me#leetcode";
-
 /**
- * On the LeetCode board, for someone signed in whom it doesn't have: the hero's offer to connect, asking for LeetCode
- * instead (board-page.tsx). It comes once we know, as the last line there, so it moves nothing; and it goes once they link.
+ * On the LeetCode board, for someone signed in whom it doesn't have: the hero's button, asking for LeetCode
+ * instead (board-page.tsx), on every width. It comes once we know, last in the hero, so it moves nothing; and it goes once they link.
  */
 export function LinkLeetCode() {
   const id = useSessionId();
@@ -25,17 +23,11 @@ export function LinkLeetCode() {
   const { data: me } = useQuery({ ...meQuery, enabled: !!id && maybe });
   if (!id || !maybe || !me || me.leetcode) return null;
   return (
-    <>
-      <p className="px-claimlink">
-        On LeetCode? <Link href={TO}>Link your account</Link> to get on this
-        board.
-      </p>
-      <p className="px-join mine">
-        <Link href={TO} className="px-btn dark">
-          <PixelMark name="leetcode" size={18} />
-          Link LeetCode
-        </Link>
-      </p>
-    </>
+    <p className="px-join mine">
+      <Link href="/me#leetcode" className="px-btn dark">
+        <PixelMark name="leetcode" size={18} />
+        Link LeetCode
+      </Link>
+    </p>
   );
 }
