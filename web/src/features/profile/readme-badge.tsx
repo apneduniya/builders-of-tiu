@@ -39,7 +39,7 @@ export function BadgeToCopy({
   return (
     <div className="px-bdg-take">
       <Badge page={page} line={line} />
-      <button type="button" onClick={copy}>
+      <button type="button" onClick={copy} data-said={copied ?? undefined}>
         <PixelSprite
           name={
             copied === "ok" ? "check" : copied === "failed" ? "alert" : "copy"
@@ -47,9 +47,10 @@ export function BadgeToCopy({
           size={24}
           animate
         />
-        <span className="px-sr" aria-live="polite">
+        {/* the button's name, seen when it is pointed at, and what to do next once it is pressed: a finger can't point */}
+        <span className="tip" aria-live="polite">
           {copied === "ok"
-            ? "Copied"
+            ? "Copied. Paste it in your README"
             : copied === "failed"
               ? "Couldn't copy"
               : "Copy badge code"}

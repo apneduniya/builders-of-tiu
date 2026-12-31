@@ -100,6 +100,10 @@ body:has(.px-wl) .px-foot-by {
 .px-wl .px-bdg-take {
   margin-top: 8px;
 }
+.px-wl[data-dark] .px-bdg-take {
+  --tip: #fff;
+  --tip-ink: #111114;
+}
 .px-wl-do:has(+ .px-wl-for) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
