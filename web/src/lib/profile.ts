@@ -211,7 +211,7 @@ export function profilesOf({
       recent: feed.events
         .filter((e) => e.person === id)
         .slice(0, 3)
-        .map((e) => itemOf(e, p)),
+        .map((e) => itemOf(e, p, theirs.get(id))),
       projects: Object.fromEntries(
         (p.gh?.repos ?? []).flatMap((r) => {
           const known = projects[`${p.github}/${r.name}`];

@@ -2506,3 +2506,26 @@ test("a pressed link is marked until its page is there, and not after Back @phon
   await expect(rows.first()).toBeVisible();
   await expect(page.locator("[data-opening]")).toHaveCount(0);
 });
+
+test("the home page leads to a few projects, and to all of them", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const row = page.getByRole("region", { name: "Projects", exact: true });
+  await expect(row.getByRole("heading", { level: 3 })).toHaveCount(3);
+  for (const a of await row.getByRole("heading").getByRole("link").all())
+    await expect(a).toHaveAttribute("href", /\/u\/[^/]+\/p\/[^/]+\/$/);
+  await row.getByRole("link", { name: "All projects" }).click();
+  await expect(page).toHaveURL(/\/projects\/$/);
+});
+
+test("a project named in the feed leads to its own page", async ({ page }) => {
+  // the first of them can be further down than the page's own HTML goes
+  await page.goto("./projects/");
+  await page.locator(".px-tile-pj .who a").first().click();
+  const name = page.locator('a.px-fd-obj[href*="/p/"]').first();
+  const href = await name.getAttribute("href");
+  await name.click();
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
+  await expect(page.locator(".px-pj-intro h1")).toBeVisible();
+});
