@@ -24,7 +24,8 @@ export function ReadmeBadge({
 }
 
 /** The same without its code, for the moment someone has just earned it: the welcome, and a project's page for its maker.
- *  One plate: the badge, and Copy as its last cell, in the badge's own two lines. */
+ *  One plate: the badge, and a copy icon as its last
+ *  cell, as pkg.go.dev and Vercel end theirs. What it is for is said above it, never in the button. */
 export function BadgeToCopy({
   page,
   line,
@@ -40,19 +41,18 @@ export function BadgeToCopy({
       <Badge page={page} line={line} />
       <button type="button" onClick={copy}>
         <PixelSprite
-          name={copied === "ok" ? "check" : "copy"}
-          size={18}
+          name={
+            copied === "ok" ? "check" : copied === "failed" ? "alert" : "copy"
+          }
+          size={24}
           animate
         />
-        <span aria-live="polite">
-          <b>
-            {copied === "ok"
-              ? "Copied"
-              : copied === "failed"
-                ? "Couldn't"
-                : "Copy"}
-          </b>{" "}
-          <small>{copied === "failed" ? "copy it" : "for README"}</small>
+        <span className="px-sr" aria-live="polite">
+          {copied === "ok"
+            ? "Copied"
+            : copied === "failed"
+              ? "Couldn't copy"
+              : "Copy badge code"}
         </span>
       </button>
     </div>

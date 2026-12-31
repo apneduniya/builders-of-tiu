@@ -273,10 +273,8 @@ test.describe
       await page
         .context()
         .grantPermissions(["clipboard-read", "clipboard-write"]);
-      await page.getByRole("button", { name: "Copy for README" }).click();
-      await expect(
-        page.getByRole("button", { name: "Copied for README" }),
-      ).toBeVisible();
+      await page.getByRole("button", { name: "Copy badge code" }).click();
+      await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
       expect(
         await page.evaluate(() => navigator.clipboard.readText()),
       ).toContain(`/u/${ownerId}/?utm_source=readme"`);

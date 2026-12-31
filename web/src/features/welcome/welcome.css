@@ -84,18 +84,30 @@ body:has(.px-wl) .px-foot-by {
   padding-inline: 22px;
 }
 /* their badge, standing in the sky as the buttons do: no box, no caption */
-.px-wl .px-bdg-take {
-  margin-top: 12px;
+/* the skyline goes behind the badge, not behind the words above it */
+.px-sky.px-wl:has(.px-bdg-take) {
+  --sky-horizon: 544px;
+  height: 756px;
 }
-/* the buttons above it keep its two edges, and Share stands over Copy */
-.px-wl-do:has(+ .px-bdg-take) {
+/* what the badge is for; the buttons above keep the badge's two edges */
+.px-wl-for {
+  margin-top: 24px;
+  font: 500 15px / 20px var(--px-sans);
+}
+.px-wl[data-dark] .px-wl-for {
+  color: #fff;
+}
+.px-wl .px-bdg-take {
+  margin-top: 8px;
+}
+.px-wl-do:has(+ .px-wl-for) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 116px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
-  width: 374px;
+  width: 320px;
   max-width: 100%;
 }
-.px-wl-do:has(+ .px-bdg-take) .px-btn {
+.px-wl-do:has(+ .px-wl-for) .px-btn {
   padding-inline: 0;
 }
 /* on a night sky the ink turns white */
@@ -218,14 +230,13 @@ body:has(.px-wl) .px-foot-by {
     flex: 1;
     padding-inline: 12px;
   }
-  .px-wl-do:has(+ .px-bdg-take) {
-    grid-template-columns: minmax(0, 1fr) 100px;
+  .px-wl-do:has(+ .px-wl-for) {
     width: 358px;
   }
   /* the badge, and the river lower by as much */
   .px-sky.px-wl:has(.px-bdg-take) {
-    --sky-horizon: 592px;
-    height: 796px;
+    --sky-horizon: 636px;
+    height: 840px;
   }
   .px-wl .px-figs {
     right: 0;

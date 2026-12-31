@@ -98,11 +98,14 @@ function Badge({
     elsewhere,
   });
   return (
-    <BadgeToCopy
-      page={`/u/${id}`}
-      line={line}
-      snippet={badgeSnippet(site, id, line, elsewhere)}
-    />
+    <>
+      <p className="px-wl-for">For your GitHub README</p>
+      <BadgeToCopy
+        page={`/u/${id}`}
+        line={line}
+        snippet={badgeSnippet(site, id, line, elsewhere)}
+      />
+    </>
   );
 }
 
