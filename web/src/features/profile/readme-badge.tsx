@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { asset } from "@/lib/base";
 import "./readme-badge.css";
@@ -23,30 +23,38 @@ export function ReadmeBadge({
   );
 }
 
-/** The same without its code, for the moment someone has just earned it: the welcome, and a project's page for its maker. */
+/** The same without its code, for the moment someone has just earned it: the welcome, and a project's page for its maker.
+ *  One plate: the badge, and Copy as its last cell, in the badge's own two lines. */
 export function BadgeToCopy({
   page,
   line,
   snippet,
-  children,
 }: {
   page: `/u/${string}`;
   line: string;
   snippet: string;
-  /** one more button, after Copy */
-  children?: ReactNode;
 }) {
+  const { copied, copy } = useCopy(snippet);
   return (
-    <div className="px-bdg take">
+    <div className="px-bdg-take">
       <Badge page={page} line={line} />
-      <div className="do">
-        <CopyButton
-          text={snippet}
-          label="Copy for README"
-          failed="Couldn't copy"
+      <button type="button" onClick={copy}>
+        <PixelSprite
+          name={copied === "ok" ? "check" : "copy"}
+          size={18}
+          animate
         />
-        {children}
-      </div>
+        <span aria-live="polite">
+          <b>
+            {copied === "ok"
+              ? "Copied"
+              : copied === "failed"
+                ? "Couldn't"
+                : "Copy"}
+          </b>{" "}
+          <small>{copied === "failed" ? "copy it" : "for README"}</small>
+        </span>
+      </button>
     </div>
   );
 }
@@ -63,6 +71,20 @@ const Badge = ({ page, line }: { page: `/u/${string}`; line: string }) => (
   />
 );
 
+function useCopy(text: string) {
+  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("ok");
+    } catch {
+      setCopied("failed");
+    }
+    setTimeout(() => setCopied(null), 2400);
+  };
+  return { copied, copy };
+}
+
 /** Something to paste elsewhere, on one line, and the button that copies it. */
 export function CopyLine({
   text,
@@ -71,51 +93,24 @@ export function CopyLine({
   text: string;
   what: "code" | "link";
 }) {
+  const { copied, copy } = useCopy(text);
   return (
     <>
       <code>{text}</code>
-      <CopyButton
-        text={text}
-        label={`Copy ${what}`}
-        failed={`Select the ${what} to copy`}
-      />
+      <button type="button" className="px-btn" onClick={copy}>
+        <PixelSprite
+          name={copied === "ok" ? "check" : "copy"}
+          size={18}
+          animate
+        />
+        <span aria-live="polite">
+          {copied === "ok"
+            ? "Copied"
+            : copied === "failed"
+              ? `Select the ${what} to copy`
+              : `Copy ${what}`}
+        </span>
+      </button>
     </>
-  );
-}
-
-function CopyButton({
-  text,
-  label,
-  failed,
-}: {
-  text: string;
-  label: string;
-  /** when the browser won't copy */
-  failed: string;
-}) {
-  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
-  return (
-    <button
-      type="button"
-      className="px-btn"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setCopied("ok");
-        } catch {
-          setCopied("failed");
-        }
-        setTimeout(() => setCopied(null), 2400);
-      }}
-    >
-      <PixelSprite
-        name={copied === "ok" ? "check" : "copy"}
-        size={18}
-        animate
-      />
-      <span aria-live="polite">
-        {copied === "ok" ? "Copied" : copied === "failed" ? failed : label}
-      </span>
-    </button>
   );
 }

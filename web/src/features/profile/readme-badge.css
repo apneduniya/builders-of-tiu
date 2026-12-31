@@ -27,13 +27,6 @@
 .px-bdg .px-btn {
   flex: none;
 }
-.px-bdg.take {
-  align-items: center;
-}
-.px-bdg .do {
-  display: flex;
-  gap: 12px;
-}
 @media (max-width: 760px) {
   .px-bdg {
     flex-direction: column;
@@ -44,19 +37,70 @@
     width: calc(100% - 4px);
     line-height: 40px;
   }
-  .px-bdg > .px-btn {
+  .px-bdg .px-btn {
     width: calc(100% - 4px);
-  }
-  .px-bdg.take {
-    align-items: flex-start;
-  }
-  .px-bdg .do {
-    align-self: stretch;
-  }
-  .px-bdg .do .px-btn {
-    flex: 1 0 auto;
   }
 }
 .px-sec > p.px-bdg-also {
   margin-top: 24px;
+}
+/* the badge and Copy as one plate. The picture has its own 2px frame inside its box; the cell goes on from it, with the
+   picture's right edge as the line between them */
+.px-bdg-take {
+  --copy: 114px;
+  display: flex;
+  width: calc(260px + var(--copy));
+  max-width: 100%;
+  margin-top: 16px;
+}
+.px-bdg-take img {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 260 / 60;
+}
+.px-bdg-take button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: var(--copy);
+  margin: 2px 2px 2px -2px;
+  background: #fff;
+  box-shadow:
+    inset 2px 0 var(--px-ink),
+    0 -2px var(--px-ink),
+    0 2px var(--px-ink),
+    2px 0 var(--px-ink);
+  color: var(--px-ink);
+  text-align: left;
+}
+.px-bdg-take :is(b, small) {
+  display: block;
+  white-space: nowrap;
+}
+.px-bdg-take b {
+  font: 600 15px / 18px var(--px-sans);
+}
+.px-bdg-take small {
+  font: 500 12px / 15px var(--px-sans);
+}
+.px-bdg-take button:focus-visible {
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .px-bdg-take button:hover {
+    background: var(--px-wash);
+  }
+}
+@media (max-width: 760px) {
+  .px-bdg-take {
+    --copy: 98px;
+  }
+  /* no room for the picture and the words: the words say it */
+  .px-bdg-take button .px-spr {
+    display: none;
+  }
 }

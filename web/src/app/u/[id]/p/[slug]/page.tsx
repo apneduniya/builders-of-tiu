@@ -14,7 +14,6 @@ import { OwnerOnly } from "@/features/profile/owner-only";
 import { ProjectLinks } from "@/features/profile/project-card";
 import { ProjectCover } from "@/features/profile/project-cover";
 import { BadgeToCopy } from "@/features/profile/readme-badge";
-import { ShareButton } from "@/features/profile/share-button";
 import { Cheer, CheerCard, CheerWhy } from "@/features/projects/cheer";
 import { Comments } from "@/features/projects/comments";
 import { EditProject } from "@/features/projects/edit-project";
@@ -120,9 +119,7 @@ export default async function ProjectPage(props: Params) {
                   page={x.page}
                   line={x.title}
                   snippet={projectBadgeSnippet(SITE, x.page, x.title)}
-                >
-                  <ShareButton title={x.title} text={`${x.title}: ${x.does}`} />
-                </BadgeToCopy>
+                />
               </section>
             </OwnerOnly>
             <section className="px-sec" aria-labelledby="about-title">

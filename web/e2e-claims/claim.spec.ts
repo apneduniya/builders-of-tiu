@@ -266,7 +266,7 @@ test.describe
         page.getByRole("link", { name: "See my profile" }),
       ).toHaveAttribute("href", `/u/${ownerId}/`);
       // their badge, and in one press the code that leads to their page
-      await expect(page.locator(".px-wl .px-bdg img")).toHaveAttribute(
+      await expect(page.locator(".px-wl .px-bdg-take img")).toHaveAttribute(
         "src",
         `/u/${ownerId}/badge.png`,
       );
@@ -274,7 +274,9 @@ test.describe
         .context()
         .grantPermissions(["clipboard-read", "clipboard-write"]);
       await page.getByRole("button", { name: "Copy for README" }).click();
-      await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Copied for README" }),
+      ).toBeVisible();
       expect(
         await page.evaluate(() => navigator.clipboard.readText()),
       ).toContain(`/u/${ownerId}/?utm_source=readme"`);
