@@ -80,7 +80,7 @@ function BadgeSection({ p }: { p: Person }) {
       </h2>
       <p>Paste this into your GitHub profile README. It updates itself.</p>
       <ReadmeBadge
-        id={p.id}
+        page={`/u/${p.id}`}
         line={line}
         snippet={badgeSnippet(SITE, p.id, line, p.elsewhere)}
       />

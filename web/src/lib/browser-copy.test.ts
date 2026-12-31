@@ -46,6 +46,7 @@ test("a badge and the feed are kept for an hour, a 'not found' never", () => {
   const ask = "public, max-age=0, must-revalidate";
   const hour = "public, max-age=3600";
   expect(at("/u/a.b-c/badge.png")).toBe(hour);
+  expect(at("/u/a.b-c/p/snip/badge.png")).toBe(hour);
   expect(at("/u/a.b-c/badge.png", 304)).toBe(hour);
   expect(at("/activity.xml")).toBe(hour);
   // Next gives a drawn picture this rule

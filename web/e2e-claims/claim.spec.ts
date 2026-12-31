@@ -265,6 +265,22 @@ test.describe
       await expect(
         page.getByRole("link", { name: "See my profile" }),
       ).toHaveAttribute("href", `/u/${ownerId}/`);
+      // their badge, and in one press the code that leads to their page
+      await expect(page.locator(".px-wl .px-bdg-take img")).toHaveAttribute(
+        "src",
+        `/u/${ownerId}/badge.png`,
+      );
+      await page
+        .context()
+        .grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.getByRole("button", { name: "Copy badge code" }).click();
+      await expect(page.getByText("Copied. Paste it in your README")).toHaveCSS(
+        "opacity",
+        "1",
+      );
+      expect(
+        await page.evaluate(() => navigator.clipboard.readText()),
+      ).toContain(`/u/${ownerId}/?utm_source=readme"`);
       const stats = (await (await request.get(`${MOCK}/__stats`)).json()) as {
         revoked: number;
         lastAuthorize: Record<string, string>;
@@ -789,6 +805,14 @@ test.describe
       await expect(
         page.getByRole("heading", { name: "Notes Shelf", level: 1 }),
       ).toBeVisible();
+      // its maker is offered its badge, and nobody else is
+      await expect(
+        page.getByAltText("Badge: Notes Shelf, Builders of TIU"),
+      ).toHaveAttribute("src", `/u/${ownerId}/p/repo-3/badge.png`);
+      await asVisitor(browser, `${ownerId}/p/repo-3`, async (p) => {
+        await expect(p.locator("#about-title")).toBeVisible();
+        await expect(p.getByAltText(/^Badge:/)).toHaveCount(0);
+      });
       expect(await serious(page)).toEqual([]);
 
       // someone who isn't signed in: the gallery, the profile, and the picture itself

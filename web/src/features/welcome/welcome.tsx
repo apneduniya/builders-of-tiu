@@ -12,7 +12,9 @@ import { slideWall } from "@/components/site/wall-slide";
 import { ClaimedTick } from "@/features/claim/claimed-tick";
 import type { Me } from "@/features/claim/client";
 import { CONNECT } from "@/features/claim/connect";
+import { BadgeToCopy } from "@/features/profile/readme-badge";
 import { ShareButton } from "@/features/profile/share-button";
+import { badgeLine, badgeSnippet } from "@/lib/badge";
 import type { IndexPerson } from "@/lib/claim-index";
 import { displayName } from "@/lib/format";
 import { meQuery, personQuery } from "@/lib/query";
@@ -30,7 +32,7 @@ const PATIENCE = 2500;
  * Straight after someone makes a profile theirs: the board's own river, and they are the one on the podium. Their photo
  * lands on the brick, their builder number is cut into it, and the cat is beside them.
  */
-export function Welcome({ scene }: { scene: string }) {
+export function Welcome({ scene, site }: { scene: string; site: string }) {
   const { data: me, isPending, refetch } = useQuery(meQuery);
   // the header asks for this too (account.tsx), so it is one request for both
   const listed = useQuery({
@@ -73,7 +75,37 @@ export function Welcome({ scene }: { scene: string }) {
       person={listed.data}
       unread={listed.isError}
       scene={scene}
+      site={site}
     />
+  );
+}
+
+/** Something to take home: their README badge as it will look, and one press to copy it. */
+function Badge({
+  id,
+  person: { boards, level = null, elsewhere },
+  site,
+}: {
+  id: string;
+  person: IndexPerson;
+  site: string;
+}) {
+  const on = (rank: number | null | undefined) =>
+    rank !== undefined && level ? { rank, level } : null;
+  const line = badgeLine({
+    gh: on(boards?.github),
+    lc: on(boards?.leetcode),
+    elsewhere,
+  });
+  return (
+    <>
+      <p className="px-wl-for">For your GitHub README</p>
+      <BadgeToCopy
+        page={`/u/${id}`}
+        line={line}
+        snippet={badgeSnippet(site, id, line, elsewhere)}
+      />
+    </>
   );
 }
 
@@ -82,12 +114,15 @@ function Honour({
   person,
   unread,
   scene,
+  site,
 }: {
   me: Me;
   person?: IndexPerson | null;
   /** whether the board has them couldn't be read */
   unread: boolean;
   scene: string;
+  /** the address the badge leads to */
+  site: string;
 }) {
   const sky = useRef<HTMLElement>(null);
   const photo = useRef<HTMLButtonElement>(null);
@@ -212,6 +247,8 @@ function Honour({
               path={person ? `/u/${me.personId}/` : "/"}
             />
           </div>
+          {/* its picture is drawn from the board, so someone who just joined has none yet; it is on their profile */}
+          {person && <Badge id={me.personId} person={person} site={site} />}
         </div>
         <div className="px-figs">
           <div className="top">

@@ -10,7 +10,7 @@ const ASK = "public, max-age=0, must-revalidate";
  *  these. */
 const KEEP: [RegExp, string][] = [
   // GitHub keeps a copy of README pictures for as long as this says
-  [/^\/u\/[^/]+\/badge\.png$/, "public, max-age=3600"],
+  [/^\/u\/[^/]+(\/p\/[^/]+)?\/badge\.png$/, "public, max-age=3600"],
   [/^\/activity\.xml$/, "public, max-age=3600"],
 ];
 

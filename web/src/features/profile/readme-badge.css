@@ -44,3 +44,89 @@
 .px-sec > p.px-bdg-also {
   margin-top: 24px;
 }
+/* the badge and Copy as one plate. The picture has its own 2px frame inside its box; the cell goes on from it, with the
+   picture's right edge as the line between them */
+.px-bdg-take {
+  --copy: 60px;
+  display: flex;
+  width: calc(260px + var(--copy));
+  max-width: 100%;
+  margin-top: 16px;
+}
+.px-bdg-take img {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 260 / 60;
+}
+.px-bdg-take button {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--copy);
+  margin: 2px 2px 2px -2px;
+  background: #fff;
+  box-shadow:
+    inset 2px 0 var(--px-ink),
+    0 -2px var(--px-ink),
+    0 2px var(--px-ink),
+    2px 0 var(--px-ink);
+  color: var(--px-ink);
+}
+.px-bdg-take button:focus-visible {
+  outline-offset: 4px;
+}
+/* under the plate, on its right edge, with a pointer of whole cells under the icon */
+.px-bdg-take .tip {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 12px);
+  right: 0;
+  padding: 0 10px;
+  background: var(--tip, var(--px-ink));
+  box-shadow:
+    -2px 0 var(--tip, var(--px-ink)),
+    2px 0 var(--tip, var(--px-ink));
+  color: var(--tip-ink, #fff);
+  font: 500 13px / 30px var(--px-sans);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.px-bdg-take .tip::before {
+  --c: var(--tip, var(--px-ink));
+  content: "";
+  position: absolute;
+  right: calc(var(--copy) / 2 - 3px);
+  bottom: calc(100% + 4px);
+  width: 4px;
+  height: 2px;
+  background: var(--c);
+  box-shadow:
+    -2px 2px var(--c),
+    2px 2px var(--c),
+    -4px 4px var(--c),
+    0 4px var(--c),
+    4px 4px var(--c);
+}
+.px-bdg-take :is([data-said], :focus-visible) .tip {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .px-bdg-take button:hover {
+    background: var(--px-wash);
+  }
+  .px-bdg-take button:hover .tip {
+    opacity: 1;
+  }
+}
+@media (max-width: 760px) {
+  /* the column's own width, up to a large phone's */
+  .px-bdg-take {
+    --copy: 66px;
+    width: 358px;
+  }
+}

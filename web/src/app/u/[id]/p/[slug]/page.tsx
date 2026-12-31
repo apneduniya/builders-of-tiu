@@ -10,18 +10,22 @@ import { PageDrawn } from "@/components/site/drawn";
 import { JsonLd } from "@/components/site/json-ld";
 import { NameMarks } from "@/components/site/name-marks";
 import { Notices } from "@/components/site/notice";
+import { OwnerOnly } from "@/features/profile/owner-only";
 import { ProjectLinks } from "@/features/profile/project-card";
 import { ProjectCover } from "@/features/profile/project-cover";
+import { BadgeToCopy } from "@/features/profile/readme-badge";
 import { Cheer, CheerCard, CheerWhy } from "@/features/projects/cheer";
 import { Comments } from "@/features/projects/comments";
 import { EditProject } from "@/features/projects/edit-project";
 import { ProjectRow } from "@/features/projects/project-row";
 import { ProjectShots } from "@/features/projects/project-shots";
+import { projectBadgeSnippet } from "@/lib/badge";
 import { asset } from "@/lib/base";
 import { CLAIMS } from "@/lib/claims";
 import { profile } from "@/lib/data";
 import { displayName, nf, plural } from "@/lib/format";
 import type { Crew } from "@/lib/profile";
+import { SITE } from "@/lib/site";
 import { STACK } from "@/lib/stack-names";
 import { projectLd } from "@/lib/structured-data";
 import { talkAbout } from "@/lib/talk";
@@ -107,6 +111,17 @@ export default async function ProjectPage(props: Params) {
             ) : (
               <ProjectCover name={x.title} stack={stack} />
             )}
+            {/* where its maker lands after adding it; nobody else has a README to put it in */}
+            <OwnerOnly id={p.id}>
+              <section className="px-sec" aria-labelledby="badge-title">
+                <h2 id="badge-title">Show it in its README</h2>
+                <BadgeToCopy
+                  page={x.page}
+                  line={x.title}
+                  snippet={projectBadgeSnippet(SITE, x.page, x.title)}
+                />
+              </section>
+            </OwnerOnly>
             <section className="px-sec" aria-labelledby="about-title">
               <h2 id="about-title">About</h2>
               {/* its maker's words or the README's opening, else what the repo says of itself */}

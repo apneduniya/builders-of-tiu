@@ -83,6 +83,37 @@ body:has(.px-wl) .px-foot-by {
   min-height: 48px;
   padding-inline: 22px;
 }
+/* their badge, standing in the sky as the buttons do: no box, no caption */
+/* the skyline goes behind the badge, not behind the words above it */
+.px-sky.px-wl:has(.px-bdg-take) {
+  --sky-horizon: 544px;
+  height: 756px;
+}
+/* what the badge is for; the buttons above keep the badge's two edges */
+.px-wl-for {
+  margin-top: 24px;
+  font: 500 15px / 20px var(--px-sans);
+}
+.px-wl[data-dark] .px-wl-for {
+  color: #fff;
+}
+.px-wl .px-bdg-take {
+  margin-top: 8px;
+}
+.px-wl[data-dark] .px-bdg-take {
+  --tip: #fff;
+  --tip-ink: #111114;
+}
+.px-wl-do:has(+ .px-wl-for) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  width: 320px;
+  max-width: 100%;
+}
+.px-wl-do:has(+ .px-wl-for) .px-btn {
+  padding-inline: 0;
+}
 /* on a night sky the ink turns white */
 .px-wl[data-dark] .px-btn {
   box-shadow:
@@ -202,6 +233,14 @@ body:has(.px-wl) .px-foot-by {
   .px-wl-do .px-btn {
     flex: 1;
     padding-inline: 12px;
+  }
+  .px-wl-do:has(+ .px-wl-for) {
+    width: 358px;
+  }
+  /* the badge, and the river lower by as much */
+  .px-sky.px-wl:has(.px-bdg-take) {
+    --sky-horizon: 636px;
+    height: 840px;
   }
   .px-wl .px-figs {
     right: 0;
