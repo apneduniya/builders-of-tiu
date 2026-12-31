@@ -13,6 +13,8 @@ export type IndexPerson = {
   claimed: boolean;
   /** the level on their main board; missing in a list made before cheers (ADR 0019) */
   level?: Level | null;
+  /** joined from another college: nothing about them says TIU */
+  elsewhere?: true;
   privateWeeks: number;
   verifiedWeeks: number;
 };
@@ -38,6 +40,7 @@ export function claimIndexOf(people: Person[]) {
       },
       claimed: p.claimed,
       level: (p.gh ?? p.lc)?.level ?? null,
+      ...(p.elsewhere && { elsewhere: true }),
       privateWeeks: Number(
         detail.match(/(\d+) more weeks? with only private/)?.[1] ?? 0,
       ),

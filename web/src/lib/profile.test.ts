@@ -293,6 +293,7 @@ test("people's own pages show nothing that isn't in their profile", () => {
     "opengraph-image.tsx",
     "badge.png/route.ts",
     "p/[slug]/page.tsx",
+    "p/[slug]/badge.png/route.ts",
     "p/[slug]/opengraph-image.tsx",
   ].map((f) => `app/u/[id]/${f}`);
   const parts = readdirSync(join(src, "features/profile"))

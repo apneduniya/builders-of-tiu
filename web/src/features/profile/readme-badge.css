@@ -27,6 +27,13 @@
 .px-bdg .px-btn {
   flex: none;
 }
+.px-bdg.take {
+  align-items: center;
+}
+.px-bdg .do {
+  display: flex;
+  gap: 12px;
+}
 @media (max-width: 760px) {
   .px-bdg {
     flex-direction: column;
@@ -37,8 +44,17 @@
     width: calc(100% - 4px);
     line-height: 40px;
   }
-  .px-bdg .px-btn {
+  .px-bdg > .px-btn {
     width: calc(100% - 4px);
+  }
+  .px-bdg.take {
+    align-items: flex-start;
+  }
+  .px-bdg .do {
+    align-self: stretch;
+  }
+  .px-bdg .do .px-btn {
+    flex: 1 0 auto;
   }
 }
 .px-sec > p.px-bdg-also {

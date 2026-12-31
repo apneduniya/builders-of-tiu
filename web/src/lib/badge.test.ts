@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { badgeLine, badgeSnippet } from "./badge";
+import { badgeLine, badgeSnippet, projectBadgeSnippet } from "./badge";
 
 test("shows a rank in the top 50 and the level below it", () => {
   const gh = (
@@ -33,4 +33,11 @@ test("someone from another college never gets a badge that says they are at TIU"
   expect(
     badgeSnippet("https://tiu.example", "a", badgeLine(p), true),
   ).not.toContain("Techno India University");
+});
+
+test("a project's badge leads to its page, whatever its name has in it", () => {
+  const s = projectBadgeSnippet("https://tiu.example", "/u/a/p/x", 'A "b" <c>');
+  expect(s).toContain('href="https://tiu.example/u/a/p/x/?utm_source=readme"');
+  expect(s).toContain('src="https://tiu.example/u/a/p/x/badge.png"');
+  expect(s).toContain('alt="A &quot;b&quot; &lt;c> on Builders of TIU"');
 });

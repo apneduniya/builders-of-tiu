@@ -83,6 +83,10 @@ body:has(.px-wl) .px-foot-by {
   min-height: 48px;
   padding-inline: 22px;
 }
+/* their badge, standing in the sky as the buttons do: no box, no caption */
+.px-wl .px-bdg {
+  margin-top: 24px;
+}
 /* on a night sky the ink turns white */
 .px-wl[data-dark] .px-btn {
   box-shadow:
@@ -202,6 +206,11 @@ body:has(.px-wl) .px-foot-by {
   .px-wl-do .px-btn {
     flex: 1;
     padding-inline: 12px;
+  }
+  /* the badge and its button, and the river lower by as much */
+  .px-sky.px-wl:has(.px-bdg) {
+    --sky-horizon: 656px;
+    height: 860px;
   }
   .px-wl .px-figs {
     right: 0;

@@ -25,3 +25,14 @@ export const badgeSnippet = (
   elsewhere = false,
 ) =>
   `<a href="${site}/u/${id}/?utm_source=readme"><img src="${site}/u/${id}/badge.png" alt="${line}. Builders of TIU${elsewhere ? "" : ", Techno India University"}" width="260"></a>`;
+
+/** The same for a project, for its own README: its name, and the way to its page. */
+export const projectBadgeSnippet = (
+  site: string,
+  page: `/u/${string}`,
+  title: string,
+) =>
+  `<a href="${site}${page}/?utm_source=readme"><img src="${site}${page}/badge.png" alt="${title
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")} on Builders of TIU" width="260"></a>`;
