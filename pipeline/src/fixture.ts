@@ -12,6 +12,7 @@ import type { History } from "./history";
 import type { Manual } from "./manual";
 import type { GitHubUser, PullRequest, Repo } from "./sources/github";
 import type { LeetCodeData } from "./sources/leetcode";
+import type { Entry } from "./submitted";
 
 const DAY = 86_400_000;
 
@@ -180,6 +181,28 @@ function sampleHackathons(now: number): Hackathons {
   };
 }
 
+/** Four of the newest projects in the feed, added by their makers: without pictures, so each shows what it is built with. */
+function sampleProjects({ snapshot, feed }: ReturnType<typeof fixture>): Entry[] {
+  const theirs = feed.events.filter((e) => e.repo && (e.kind === "shipped" || e.kind === "started"));
+  const each = [...new Map(theirs.map((e) => [e.repo!, e])).values()].slice(0, 4);
+  return each.map((e, i) => ({
+    repo: e.repo!,
+    person: e.person,
+    name: `Sample project ${i + 1}`,
+    does: "Helps with one part of campus life",
+    kind: "study",
+    tag: null,
+    live: `https://sample-${i + 1}.example.com/`,
+    about: null,
+    demo: null,
+    looking: [],
+    shots: [],
+    stars: 0,
+    lang: e.lang,
+    added: snapshot.generatedAt,
+  }));
+}
+
 if (import.meta.main) {
   const out = process.argv[2];
   if (!out) throw new Error("usage: bun src/fixture.ts <out-dir> [count]");
@@ -187,6 +210,7 @@ if (import.meta.main) {
   mkdirSync(out, { recursive: true });
   await Bun.write(join(out, "snapshot.json"), JSON.stringify(snapshot));
   await Bun.write(join(out, "activity.json"), JSON.stringify(feed));
+  await Bun.write(join(out, "submitted.json"), JSON.stringify(sampleProjects({ snapshot, feed })));
   await Bun.write(join(out, "hackathons.json"), JSON.stringify(sampleHackathons(Date.parse(snapshot.generatedAt))));
   await Bun.write(join(out, "repo.json"), JSON.stringify({ schema: 1, checkedAt: snapshot.generatedAt, stars: 1234 } satisfies RepoStats));
   // the made-up photo, where the site serves the mirrored ones from

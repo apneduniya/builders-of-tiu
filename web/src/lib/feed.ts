@@ -1,7 +1,8 @@
 import "server-only";
 import type { Feed, FeedEvent, FeedKind } from "@pipeline/feed";
-import { people } from "./data";
+import { current, people } from "./data";
 import { type FeedItem, itemOf } from "./feed-item";
+import { listingsOf } from "./listings";
 import { release } from "./release";
 
 export type { FeedItem, FeedKind };
@@ -10,9 +11,10 @@ const feed = async (): Promise<Feed> => (await release()).feed;
 
 async function withPeople(events: FeedEvent[]): Promise<FeedItem[]> {
   const byId = new Map((await people()).map((p) => [p.id, p]));
+  const listed = Map.groupBy(listingsOf(await current()), (l) => l.person.id);
   return events.flatMap((e) => {
     const p = byId.get(e.person);
-    return p ? [itemOf(e, p)] : [];
+    return p ? [itemOf(e, p, listed.get(p.id))] : [];
   });
 }
 

@@ -8,7 +8,14 @@ import {
   parseAsStringLiteral,
   useQueryState,
 } from "nuqs";
-import { type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { LevelEmblem } from "@/components/pixel/emblem";
 import { PixelSprite } from "@/components/pixel/sprite";
 import { AnchorPopover } from "@/components/site/anchor-popover";
@@ -408,6 +415,27 @@ export function BoardToolbarStatic() {
   );
 }
 
+/** Also what stands there until the page has started, so what is under the board doesn't move. */
+export function ShowAll({
+  count,
+  ...press
+}: { count: number } & Pick<
+  ComponentProps<"button">,
+  "onClick" | "onPointerEnter"
+>) {
+  if (count <= FIRST) return null;
+  return (
+    <div className="px-more">
+      <span className="px-status">
+        Showing {FIRST} of {count}
+      </span>
+      <button type="button" className="px-btn" {...press}>
+        Show all {count}
+      </button>
+    </div>
+  );
+}
+
 /** Rows after the first 50: loaded and drawn only when filtering or "Show all" needs them. "Everyone" draws the whole
  *  list here, resting people among the rest, in place of the first 50. */
 export function MoreRows({ board, total }: { board: BoardId; total: number }) {
@@ -465,20 +493,12 @@ export function MoreRows({ board, total }: { board: BoardId; total: number }) {
   );
 
   if (none) return null;
-  const rest = !want && count > FIRST && (
-    <div className="px-more">
-      <span className="px-status">
-        Showing {FIRST} of {count}
-      </span>
-      <button
-        type="button"
-        className="px-btn"
-        onClick={() => setOpen(true)}
-        onPointerEnter={() => void client.prefetchQuery(rowsQuery(board))}
-      >
-        Show all {count}
-      </button>
-    </div>
+  const rest = !want && (
+    <ShowAll
+      count={count}
+      onClick={() => setOpen(true)}
+      onPointerEnter={() => void client.prefetchQuery(rowsQuery(board))}
+    />
   );
   if (rows)
     return (
