@@ -5,6 +5,7 @@ import { OpenSourceCard } from "@/components/site/star-link";
 import { Updated } from "@/components/site/updated";
 import { FeedCard } from "@/features/activity/feed-card";
 import { CONNECT } from "@/features/claim/connect";
+import { ProjectRow } from "@/features/projects/project-row";
 import { RunBand } from "@/features/run/run-band";
 import { FIRST } from "@/lib/board";
 import { CLAIMS } from "@/lib/claims";
@@ -16,6 +17,7 @@ import {
   thisWeek,
   updatedAt,
 } from "@/lib/data";
+import { projectsWithPages } from "@/lib/projects";
 import type { BoardId, Level, Row } from "@/lib/types";
 import {
   BoardToolbar,
@@ -25,6 +27,7 @@ import {
   MoreRows,
   RestingNote,
   type Show,
+  ShowAll,
 } from "./board";
 import { BoardHead, rowsWithBands } from "./board-row";
 import { BoardTabs } from "./board-tabs";
@@ -210,7 +213,7 @@ export async function BoardPage({ board }: { board: BoardId }) {
                 <ClearFilters />
               </Suspense>
             </div>
-            <Suspense>
+            <Suspense fallback={<ShowAll count={data.length} />}>
               <MoreRows board={board} total={data.length} />
             </Suspense>
           </div>
@@ -260,6 +263,14 @@ export async function BoardPage({ board }: { board: BoardId }) {
           </aside>
         </div>
       </section>
+      {board === "github" && (
+        <div className="px-wrap">
+          <ProjectRow
+            title="Projects"
+            tiles={(await projectsWithPages()).slice(0, 3)}
+          />
+        </div>
+      )}
       <RunBand />
     </>
   );

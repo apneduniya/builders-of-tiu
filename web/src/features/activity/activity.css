@@ -63,6 +63,7 @@
   vertical-align: bottom;
 }
 @media (hover: hover) {
+  a.px-fd-obj:hover,
   a.px-fd-who:hover .px-fd-nm {
     text-decoration: underline;
     text-decoration-color: var(--px-line-2);

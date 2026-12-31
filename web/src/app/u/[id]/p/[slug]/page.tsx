@@ -17,8 +17,8 @@ import { BadgeToCopy } from "@/features/profile/readme-badge";
 import { Cheer, CheerCard, CheerWhy } from "@/features/projects/cheer";
 import { Comments } from "@/features/projects/comments";
 import { EditProject } from "@/features/projects/edit-project";
+import { ProjectRow } from "@/features/projects/project-row";
 import { ProjectShots } from "@/features/projects/project-shots";
-import { ProjectTile } from "@/features/projects/project-tile";
 import { projectBadgeSnippet } from "@/lib/badge";
 import { asset } from "@/lib/base";
 import { CLAIMS } from "@/lib/claims";
@@ -228,24 +228,7 @@ export default async function ProjectPage(props: Params) {
             )}
           </aside>
         </div>
-        {next.length > 0 && (
-          <section className="px-sec px-pj-next" aria-labelledby="next-title">
-            <div className="px-sechead">
-              <h2 id="next-title">More projects</h2>
-              <span className="px-meta">
-                <Link href="/projects">
-                  All projects
-                  <LinkArrow />
-                </Link>
-              </span>
-            </div>
-            <ul className="px-pj-all">
-              {next.map((t) => (
-                <ProjectTile key={t.page} t={t} under="h3" />
-              ))}
-            </ul>
-          </section>
-        )}
+        <ProjectRow title="More projects" tiles={next} />
       </div>
     </>
   );

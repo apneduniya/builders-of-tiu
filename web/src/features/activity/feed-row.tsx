@@ -166,6 +166,18 @@ function milestone(e: FeedItem) {
       : `passed ${n} problems on LeetCode`;
 }
 
+/** The project's name, which leads to its page here when it has one. */
+function Project({ e }: { e: FeedItem }) {
+  const name = repoName(e.repo);
+  return e.page ? (
+    <Link prefetch={false} href={e.page} className="px-fd-obj">
+      {name}
+    </Link>
+  ) : (
+    <b className="px-fd-obj">{name}</b>
+  );
+}
+
 /** What they did, on its own line under the name (Layers-style title and subtitle), so it gets the full width. */
 export function Action({ e }: { e: FeedItem }) {
   switch (e.kind) {
@@ -183,7 +195,7 @@ export function Action({ e }: { e: FeedItem }) {
       return (
         <>
           {e.kind === "shipped" ? "Shipped " : "Started "}
-          <b className="px-fd-obj">{repoName(e.repo)}</b>
+          <Project e={e} />
         </>
       );
     case "level":
@@ -217,7 +229,7 @@ export function Action({ e }: { e: FeedItem }) {
           {"Reached "}
           <b className="px-fd-obj">{e.value}</b>
           {" stars on "}
-          <b className="px-fd-obj">{repoName(e.repo)}</b>
+          <Project e={e} />
         </>
       );
     case "claimed":

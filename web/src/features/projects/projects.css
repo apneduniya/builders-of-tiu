@@ -179,6 +179,10 @@
 .px-pj-next .px-pj-all {
   padding: 16px 0 0;
 }
+/* under the board; the run below keeps its own distance */
+section + .px-wrap > .px-pj-next {
+  margin: 64px 0 0;
+}
 .px-pj-shot {
   display: block;
   width: 100%;
