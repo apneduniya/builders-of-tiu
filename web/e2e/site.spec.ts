@@ -819,21 +819,23 @@ test("icons go by the page's clock, together down the page, and rest between pic
   expect(seen.filter((s) => !/^(-?\d+) \1$/.test(s))).toEqual([]);
 });
 
+/** Every script waits until the function this gives is called: after the press. */
+async function holdScripts(page: Page) {
+  let start = () => {};
+  const pressed = new Promise<void>((r) => {
+    start = r;
+  });
+  await page.unrouteAll();
+  await page.route("**/_next/static/chunks/*.js", (route) =>
+    pressed.then(() => route.continue()),
+  );
+  return start;
+}
+
 test("a press before the page's scripts have started still counts @phone", async ({
   page,
 }) => {
-  // every script waits until the press has happened
-  let start = () => {};
-  const hold = async () => {
-    const pressed = new Promise<void>((r) => {
-      start = r;
-    });
-    await page.unrouteAll();
-    await page.route("**/_next/static/chunks/*.js", (route) =>
-      pressed.then(() => route.continue()),
-    );
-  };
-  await hold();
+  let start = await holdScripts(page);
   await page.goto("./", { waitUntil: "commit" });
   const href = await page
     .locator("#board-list a[href*='/u/']")
@@ -844,7 +846,7 @@ test("a press before the page's scripts have started still counts @phone", async
   start();
   await expect(page.getByRole("dialog")).toBeVisible();
 
-  await hold();
+  start = await holdScripts(page);
   await page.goto(href!, { waitUntil: "commit" });
   const points = page.getByRole("heading", { name: "Where the points come" });
   await page
@@ -854,6 +856,53 @@ test("a press before the page's scripts have started still counts @phone", async
   await expect(points).toBeHidden();
   start();
   await expect(points).toBeVisible();
+});
+
+// once the page has started, another button stands in the place of the one that was pressed
+test("a press before the scripts have started counts on a button that is drawn anew @phone", async ({
+  page,
+}) => {
+  let start = await holdScripts(page);
+  await page.goto("./", { waitUntil: "commit" });
+  await page.getByRole("button", { name: /^Show all/ }).click();
+  start();
+  await expect(page.locator("#board-more .px-row").first()).toBeVisible();
+
+  start = await holdScripts(page);
+  await page.goto("./projects/", { waitUntil: "commit" });
+  const kind = page
+    .getByRole("group", { name: "Show projects for" })
+    .getByRole("button")
+    .nth(1);
+  await kind.click();
+  await expect(kind).toHaveAttribute("aria-pressed", "false");
+  start();
+  await expect(kind).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/[?]for=/);
+});
+
+test("a press on Show all in the instant React starts still counts", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const marked = (e: object, mark: string) =>
+      Object.keys(e).some((k) => k.startsWith(mark));
+    const look = () => {
+      // React has the page, and the button that stands there isn't one of its own yet
+      if (!marked(document, "__reactContainer$")) return setTimeout(look);
+      const button = [...document.querySelectorAll("button")].find((b) =>
+        b.textContent?.startsWith("Show all"),
+      );
+      if (button && !marked(button, "__reactProps$")) {
+        button.click();
+        document.documentElement.dataset.pressed = "";
+      }
+    };
+    look();
+  });
+  await page.goto("./");
+  await expect(page.locator("html")).toHaveAttribute("data-pressed", "");
+  await expect(page.locator("#board-more .px-row").first()).toBeVisible();
 });
 
 test("a press on Simple in the instant the profile's switch starts still counts", async ({
